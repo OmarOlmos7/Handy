@@ -22,12 +22,15 @@ export async function CompaneroDelAlumno({
   grupoId,
   temaInicial,
   tipoInicial,
+  flotante,
 }: {
   db: BaseDeDatos;
   alumno: AlumnoConSesion;
   grupoId?: string;
   /** Desde la ruta de aprendizaje: el formulario abre con el tema y el tipo sugeridos. */
   temaInicial?: string;
+  /** En una tarjeta flotante que se arrastra (vista del curso). */
+  flotante?: boolean;
   tipoInicial?: TipoAutoactividad;
 }) {
   const { t } = await textos();
@@ -46,6 +49,7 @@ export async function CompaneroDelAlumno({
       conCreditos={conCreditos}
       temaInicial={temaInicial}
       tipoInicial={tipoInicial}
+      flotante={flotante}
     />
   );
 }

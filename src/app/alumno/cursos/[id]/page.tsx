@@ -129,9 +129,8 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
           <BotonLink href={`/alumno/cursos/${grupo.id}/valoracion`}>{t.ruta.valoracion.avisoBoton} →</BotonLink>
         </div>
       )}
-      <CompaneroDelAlumno db={db} alumno={alumno} grupoId={grupo.id} />
-      {/* Vista rápida: lo que puede entregar ya, de lo que vence antes a lo más lejano. */}
-      <PendientesAlumno pendientes={pendientesPorEntregar(items, ahora)} ahora={ahora} t={t} locale={locale} />
+      {/* Pascal va en una tarjeta flotante (a la derecha; el alumno la arrastra a donde quiera). */}
+      <CompaneroDelAlumno db={db} alumno={alumno} grupoId={grupo.id} flotante />
       {conTemario && (
         <LineaTiempoCurso
           grupoId={grupo.id}
@@ -147,6 +146,9 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
           vista="alumno"
         />
       )}
+      {/* Debajo de la línea de tiempo, la vista rápida: lo que puede entregar ya, de lo que vence
+          antes a lo más lejano. Al final, las actividades por unidad. */}
+      <PendientesAlumno pendientes={pendientesPorEntregar(items, ahora)} ahora={ahora} t={t} locale={locale} />
       {actividades.length === 0 ? (
         <Tarjeta className="text-sm text-slate-600">{tc.sinActividadesCurso}</Tarjeta>
       ) : porUnidad ? (

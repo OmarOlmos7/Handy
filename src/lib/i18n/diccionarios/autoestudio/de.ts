@@ -32,6 +32,11 @@ const autoestudio: typeof es = {
     numerica_desarrollo: "Numerisch mit Lösungsweg",
   },
   companero: {
+    flotantePascal: "Pascal, dein Assistent",
+    flotanteOjitos: "Dein Lernbegleiter",
+    mover: "Zum Verschieben ziehen",
+    minimizar: "Minimieren",
+    mostrar: "Anzeigen",
     nombre: "Dein Lernbuddy",
     animos: { feliz: "Fröhlich", serio: "Ernst", triste: "Traurig", enojado: "Verärgert", llorando: "Weinend" },
     mensajes: {

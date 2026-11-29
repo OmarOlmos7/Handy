@@ -34,6 +34,11 @@ const autoestudio = {
     numerica_desarrollo: "Numérica con desarrollo",
   },
   companero: {
+    flotantePascal: "Pascal, tu asistente",
+    flotanteOjitos: "Tu compañero de estudio",
+    mover: "Arrastra para mover",
+    minimizar: "Minimizar",
+    mostrar: "Mostrar",
     nombre: "Tu compañero de estudio",
     animos: { feliz: "Feliz", serio: "Serio", triste: "Triste", enojado: "Enojado", llorando: "Llorando" },
     mensajes: {
