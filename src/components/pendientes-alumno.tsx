@@ -6,6 +6,7 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { formato } from "@/lib/i18n/idiomas";
 import { iconoTipoActividad } from "@/lib/iconos-tipo";
 import { diasParaCierre, type ActividadDelAlumno } from "@/lib/portal-alumno";
+import type { ProximaActividad } from "@/lib/proximas-actividades";
 import { ZONA_HORARIA as ZONA, fechaHoraLarga } from "@/lib/resultados";
 
 /** Tono de la fecha según lo que falta: hoy o mañana en rojo, hasta 3 días en ámbar. */
@@ -89,6 +90,65 @@ export function PendientesAlumno({ pendientes, ahora, t, locale }: { pendientes:
               })}
             </ol>
           </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+/** Próximas actividades: lo que abre, se aplica o vence la semana siguiente (plegable, cerrada). */
+export function ProximasAlumno({ proximas, desde, hasta, t, locale }: { proximas: ProximaActividad[]; desde: string; hasta: string; t: Diccionario; locale: string }) {
+  const tc = t.alumno.cursos;
+  const dia = (f: string, o: Intl.DateTimeFormatOptions) => new Date(`${f}T12:00:00Z`).toLocaleDateString(locale, { ...o, timeZone: "UTC" });
+  const texto = { vence: tc.proximaVence, abre: tc.proximaAbre, aplica: tc.proximaAplica };
+  const chip = { vence: "bg-error-suave text-error", abre: "bg-acierto-suave text-acierto", aplica: "bg-tinta-50 text-tinta-700" };
+  return (
+    <details className="group mb-6 -mt-3 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="text-slate-400 transition group-open:rotate-90">
+          ▸
+        </span>
+        <span aria-hidden className="text-xl">
+          🗓️
+        </span>
+        <h2 className="text-base font-semibold text-slate-900">{tc.proximasTitulo}</h2>
+        <span className="hidden text-xs text-slate-500 sm:inline">
+          {dia(desde, { day: "numeric", month: "short" })} – {dia(hasta, { day: "numeric", month: "short" })}
+        </span>
+        <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${proximas.length ? "bg-tinta-50 text-tinta-700" : "bg-slate-100 text-slate-500"}`}>{proximas.length}</span>
+      </summary>
+      <div className="border-t border-slate-100">
+        <p className="px-5 pt-3 text-xs text-slate-500">
+          {formato(tc.proximasNota, { i: dia(desde, { weekday: "long", day: "numeric", month: "long" }), f: dia(hasta, { weekday: "long", day: "numeric", month: "long" }) })}
+        </p>
+        {proximas.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-slate-600">{tc.proximasNinguna}</p>
+        ) : (
+          <ol className="divide-y divide-slate-100">
+            {proximas.map(({ actividad: a, fecha, motivo }) => (
+              <li key={a.id} className="flex items-center gap-3 px-5 py-3">
+                <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-slate-100 leading-none text-slate-700" aria-hidden>
+                  <span className="text-lg font-bold">{dia(fecha, { day: "numeric" })}</span>
+                  <span className="mt-0.5 text-[10px] font-semibold uppercase">{dia(fecha, { month: "short" }).replace(".", "")}</span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 text-sm font-semibold text-slate-900" title={a.titulo}>
+                    {a.etiqueta && (
+                      <span aria-hidden className="mr-1">
+                        {iconoTipoActividad(a.etiqueta)}
+                      </span>
+                    )}
+                    {a.titulo}
+                  </p>
+                  <p className="mt-0.5 text-xs">
+                    <span className={`rounded-md px-1.5 py-0.5 font-semibold first-letter:uppercase ${chip[motivo]}`}>
+                      {formato(texto[motivo], { f: dia(fecha, { weekday: "long", day: "numeric", month: "long" }) })}
+                    </span>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         )}
       </div>
     </details>

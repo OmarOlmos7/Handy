@@ -44,7 +44,7 @@ const pt: Diccionario = {
     nuevoCurso: "Novo curso",
     creditos: "Créditos",
     administracion: "Administração",
-    misActividades: "Minhas atividades",
+    misActividades: "Meus cursos",
     avisos: "Avisos",
     alumno: "Aluno",
     sinSesion: "Sem sessão",

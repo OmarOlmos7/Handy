@@ -326,6 +326,29 @@ export function revisarFranja(
   if (pendientes.length >= MAX_PENDIENTES_ALUMNO) throw new ErrorAsesoriaCurso("limite");
 }
 
+/**
+ * Cambia la fecha y la hora de una asesoría agendada que aún no empieza. La franja nueva se revisa
+ * como una solicitud nueva, sin contar la propia asesoría (su hora anterior queda libre).
+ */
+export function moverAsesoria(
+  datos: { agenda?: AgendaConAsuetos; asesorias: Asesoria[]; grupo: Pick<Grupo, "id" | "profesorId" | "inicio" | "fin">; matricula: string },
+  a: Asesoria,
+  fecha: string,
+  inicio: number,
+  duracion: number,
+  ahora: Date = new Date(),
+) {
+  if (a.estado !== "agendada") throw new ErrorAsesoriaCurso("cerrada");
+  if (yaEmpezo(a, ahora)) throw new ErrorAsesoriaCurso("empezada");
+  revisarFranja({ ...datos, asesorias: datos.asesorias.filter((x) => x.id !== a.id) }, fecha, inicio, duracion, ahora);
+  a.fecha = fecha;
+  a.inicio = inicio;
+  a.duracion = duracion;
+  delete a.recordatorio;
+  a.vistaProfesor = false;
+  a.reprogramadaEn = ahora.toISOString();
+}
+
 /** Limpia tema, motivo y comentarios del alumno; el tema es obligatorio. */
 export function limpiarSolicitud(tema: string, motivo: string, comentarios: string): { tema: string; motivo?: Motivo; comentarios: string } {
   const t = tema.replace(/\s+/g, " ").trim().slice(0, MAX_TEMA);

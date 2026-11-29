@@ -239,6 +239,12 @@ const asesorias: typeof es = {
     noSeGuardo: "It could not be saved.",
   },
   alumno: {
+    cambiarHorario: "Reschedule",
+    cambiarAqui: "Move my session here",
+    conservaTema: "The topic “{t}”, the reason and your comments are kept.",
+    confirmarCambio: "Confirm change",
+    cambiando: "Rescheduling…",
+    cambiada: "Done! Your session was rescheduled. Your teacher will see the notice on their calendar.",
     tusAsesorias: "Your office hours in this class",
     elegir: "Tap a green slot to book your session.",
     sinAgenda: "Your teacher hasn't published office hours yet.",

@@ -6,6 +6,17 @@ const tableroAlumno = {
     calificaciones: "Calificaciones",
   },
   asesorias: {
+    menu: {
+      titulo: "Opciones de asesoría",
+      alta: "Programar",
+      baja: "Cancelar",
+      cambio: "Cambiar horario",
+      bajaNota: "Estas son tus asesorías por venir. Cancela la que ya no necesites antes de que empiece.",
+      cambioNota: "Elige la asesoría que quieres mover. Conserva su tema y tus notas; solo cambia el día o la hora.",
+      sinProximas: "No tienes asesorías por venir.",
+      cambiando: "Estás cambiando tu asesoría del {dia}, {hora} ({tema}). Toca una franja verde para moverla ahí.",
+      noCambiar: "No cambiar",
+    },
     titulo: "Mis asesorías",
     subtitulo: "Elige un curso para ver los horarios libres de su profesor y pedir una asesoría. Abajo están las que ya tienes en todos tus cursos.",
     proximas: "Próximas",

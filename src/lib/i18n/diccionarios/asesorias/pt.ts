@@ -239,6 +239,12 @@ const asesorias: typeof es = {
     noSeGuardo: "Não foi possível salvar.",
   },
   alumno: {
+    cambiarHorario: "Mudar horário",
+    cambiarAqui: "Mover meu atendimento para cá",
+    conservaTema: "O tema “{t}”, o motivo e seus comentários são mantidos.",
+    confirmarCambio: "Confirmar mudança",
+    cambiando: "Mudando…",
+    cambiada: "Pronto! Seu atendimento mudou de horário. Seu professor verá o aviso no calendário.",
     tusAsesorias: "Seus atendimentos nesta turma",
     elegir: "Toque em um horário verde para pedir seu atendimento.",
     sinAgenda: "Seu professor ainda não publicou horários de atendimento.",

@@ -44,7 +44,7 @@ const de: Diccionario = {
     nuevoCurso: "Neuer Kurs",
     creditos: "Credits",
     administracion: "Verwaltung",
-    misActividades: "Meine Aufgaben",
+    misActividades: "Meine Kurse",
     avisos: "Mitteilungen",
     alumno: "Schüler",
     sinSesion: "Nicht angemeldet",

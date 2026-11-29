@@ -43,7 +43,7 @@ const zh: Diccionario = {
     nuevoCurso: "新建课程",
     creditos: "点数",
     administracion: "管理",
-    misActividades: "我的作业",
+    misActividades: "我的课程",
     avisos: "通知",
     alumno: "学生",
     sinSesion: "未登录",

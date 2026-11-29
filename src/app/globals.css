@@ -154,3 +154,18 @@ body {
     animation: none;
   }
 }
+
+/* Línea de tiempo del curso: la unidad que se desarrolla hoy parpadea y su etiqueta lleva una luz verde. */
+@keyframes unidad-en-curso {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(16, 185, 129, 0)); }
+  50% { filter: drop-shadow(0 0 7px rgba(16, 185, 129, 0.95)) drop-shadow(0 0 2px rgba(16, 185, 129, 0.9)); }
+}
+@keyframes luz-en-curso {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+  50% { opacity: 0.25; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
+}
+.unidad-en-curso { animation: unidad-en-curso 1.6s ease-in-out infinite; }
+.luz-en-curso { animation: luz-en-curso 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .unidad-en-curso, .luz-en-curso { animation: none; }
+}

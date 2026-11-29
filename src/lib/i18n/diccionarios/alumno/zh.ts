@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const alumno: Diccionario["alumno"] = {
   panel: {
-    titulo: "我的作业",
+    titulo: "我的课程",
     subtituloEntrar: "使用邮箱和访问密钥登录，查看你的成绩。",
     subtituloCrear: "用邮箱和访问密钥创建账户。只有你能看到自己的成绩。",
     subtituloSesion: "作业批改完成后，或从老师设定的公布日期起，你的成绩会显示在这里。",
@@ -30,6 +30,12 @@ const alumno: Diccionario["alumno"] = {
     solucionRetro: "解答与反馈",
   },
   cursos: {
+    proximasTitulo: "下周活动",
+    proximasNota: "{i} 至 {f} 这一周：开放、进行或截止的活动。",
+    proximasNinguna: "下周没有安排的活动。",
+    proximaAbre: "{f} 开放",
+    proximaVence: "{f} 截止",
+    proximaAplica: "{f} 进行",
     categoriaSinTipo: "无类型",
     resumenCategoria: "{n} 项作业",
     resumenCategoria1: "1 项作业",
@@ -179,7 +185,7 @@ const alumno: Diccionario["alumno"] = {
     iaRevisa: "AI 正在查看你的书面回答和照片，几分钟后即可查看反馈。",
     profesorRevisara: "老师会查看你的答案。",
     verRetro: "查看我的反馈",
-    misActividades: "我的作业",
+    misActividades: "我的课程",
     yaRespondiste: "你已经回答了这份作业。",
     puedesCambiar: "还未评分：如需修改，可以重新作答，新的提交会替换之前的。",
     volverResponder: "重新作答",
@@ -217,7 +223,7 @@ const alumno: Diccionario["alumno"] = {
     profesorRevisara: "老师会查看你的作业。",
     consultaAntes: "请在",
     consultaDespues: "中用邮箱和访问密钥查看反馈。",
-    misActividades: "我的作业",
+    misActividades: "我的课程",
     entregarOtra: "提交另一份作业纸",
     incompletas: "照片不完整或传错了文件？",
     puedesReenviar: "你可以在 {hora} 之前重新提交",

@@ -44,7 +44,7 @@ const ja: Diccionario = {
     nuevoCurso: "新しいコース",
     creditos: "クレジット",
     administracion: "管理",
-    misActividades: "自分の課題",
+    misActividades: "自分のコース",
     avisos: "お知らせ",
     alumno: "生徒",
     sinSesion: "未ログイン",

@@ -6,6 +6,17 @@ const tableroAlumno: typeof es = {
     calificaciones: "Grades",
   },
   asesorias: {
+    menu: {
+      titulo: "Office hours options",
+      alta: "Book",
+      baja: "Cancel",
+      cambio: "Reschedule",
+      bajaNota: "These are your upcoming sessions. Cancel any you no longer need before it starts.",
+      cambioNota: "Choose the session you want to move. It keeps its topic and your notes; only the day or time changes.",
+      sinProximas: "You have no upcoming sessions.",
+      cambiando: "You're rescheduling your session on {dia}, {hora} ({tema}). Tap a green slot to move it there.",
+      noCambiar: "Don't reschedule",
+    },
     titulo: "My tutoring",
     subtitulo: "Choose a class to see its teacher's open times and request a tutoring session. Below are the ones you already have in all your classes.",
     proximas: "Upcoming",

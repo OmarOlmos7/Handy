@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const alumno: Diccionario["alumno"] = {
   panel: {
-    titulo: "自分の課題",
+    titulo: "自分のコース",
     subtituloEntrar: "メールアドレスとアクセスキーでログインすると、結果を確認できます。",
     subtituloCrear: "メールアドレスとアクセスキーでアカウントを作成します。結果を見られるのはあなただけです。",
     subtituloSesion: "結果は採点が終わるとすぐ、または先生が設定した公開日からここに表示されます。",
@@ -31,6 +31,12 @@ const alumno: Diccionario["alumno"] = {
     solucionRetro: "解答とフィードバック",
   },
   cursos: {
+    proximasTitulo: "次週の課題",
+    proximasNota: "{i}〜{f} の週：開始・実施・締め切りのある課題。",
+    proximasNinguna: "来週の予定はありません。",
+    proximaAbre: "{f} に開始",
+    proximaVence: "{f} 締め切り",
+    proximaAplica: "{f} に実施",
     categoriaSinTipo: "種類なし",
     resumenCategoria: "課題 {n} 件",
     resumenCategoria1: "課題 1 件",
@@ -180,7 +186,7 @@ const alumno: Diccionario["alumno"] = {
     iaRevisa: "AIが記述式の回答と写真を確認しています。数分でフィードバックが届きます。",
     profesorRevisara: "先生が回答を確認します。",
     verRetro: "フィードバックを見る",
-    misActividades: "自分の課題",
+    misActividades: "自分のコース",
     yaRespondiste: "この課題はすでに回答済みです。",
     puedesCambiar: "まだ採点されていません。変更したい場合はもう一度回答すると、前の回答と置き換わります。",
     volverResponder: "もう一度回答する",
@@ -218,7 +224,7 @@ const alumno: Diccionario["alumno"] = {
     profesorRevisara: "先生が課題を確認します。",
     consultaAntes: "フィードバックは",
     consultaDespues: "で、メールアドレスとアクセスキーを使って確認できます。",
-    misActividades: "自分の課題",
+    misActividades: "自分のコース",
     entregarOtra: "別の用紙を提出",
     incompletas: "写真が足りない、またはファイルを間違えましたか？",
     puedesReenviar: "{hora} まで再提出できます",

@@ -933,6 +933,8 @@ export interface Asesoria {
   idioma?: string;
   /** Cuándo salió el recordatorio de la mañana (ISO). */
   recordatorio?: string;
+  /** Cuándo el alumno le cambió la fecha o la hora (ISO). */
+  reprogramadaEn?: string;
   /** false mientras el profesor no la ve en su calendario (aviso en el ícono de Calendario). */
   vistaProfesor?: boolean;
 }

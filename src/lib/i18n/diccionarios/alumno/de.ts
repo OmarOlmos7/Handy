@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const alumno: Diccionario["alumno"] = {
   panel: {
-    titulo: "Meine Aufgaben",
+    titulo: "Meine Kurse",
     subtituloEntrar: "Melde dich mit deiner E-Mail und deinem Zugangsschlüssel an, um deine Ergebnisse zu sehen.",
     subtituloCrear: "Erstelle dein Konto mit deiner E-Mail und einem Zugangsschlüssel. Nur du kannst deine Ergebnisse sehen.",
     subtituloSesion: "Hier erscheinen deine Ergebnisse, sobald sie bewertet sind, oder ab dem Freigabedatum, das deine Lehrkraft festlegt.",
@@ -31,6 +31,12 @@ const alumno: Diccionario["alumno"] = {
     solucionRetro: "Lösung und Feedback",
   },
   cursos: {
+    proximasTitulo: "Nächste Aktivitäten",
+    proximasNota: "Woche vom {i} bis {f}: was öffnet, stattfindet oder fällig ist.",
+    proximasNinguna: "Für nächste Woche ist nichts geplant.",
+    proximaAbre: "Öffnet am {f}",
+    proximaVence: "Fällig am {f}",
+    proximaAplica: "Findet am {f} statt",
     categoriaSinTipo: "Ohne Typ",
     resumenCategoria: "{n} Aufgaben",
     resumenCategoria1: "1 Aufgabe",
@@ -180,7 +186,7 @@ const alumno: Diccionario["alumno"] = {
     iaRevisa: "Die KI prüft deine schriftlichen Antworten und Fotos; dein Feedback ist in wenigen Minuten fertig.",
     profesorRevisara: "Deine Lehrkraft prüft deine Antworten.",
     verRetro: "Mein Feedback ansehen",
-    misActividades: "Meine Aufgaben",
+    misActividades: "Meine Kurse",
     yaRespondiste: "Du hast diese Aufgabe bereits beantwortet.",
     puedesCambiar: "Sie ist noch nicht bewertet: Wenn du etwas ändern willst, antworte erneut; die neue Abgabe ersetzt die vorherige.",
     volverResponder: "Erneut antworten",
@@ -218,7 +224,7 @@ const alumno: Diccionario["alumno"] = {
     profesorRevisara: "Deine Lehrkraft prüft deine Aufgabe.",
     consultaAntes: "Dein Feedback findest du unter",
     consultaDespues: "mit deiner E-Mail und deinem Zugangsschlüssel.",
-    misActividades: "Meine Aufgaben",
+    misActividades: "Meine Kurse",
     entregarOtra: "Weiteres Blatt abgeben",
     incompletas: "Unvollständige Fotos oder die falsche Datei geschickt?",
     puedesReenviar: "Du kannst bis {hora} erneut senden",

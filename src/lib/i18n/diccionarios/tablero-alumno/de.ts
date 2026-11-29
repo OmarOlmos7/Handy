@@ -6,6 +6,17 @@ const tableroAlumno: typeof es = {
     calificaciones: "Noten",
   },
   asesorias: {
+    menu: {
+      titulo: "Sprechstunden-Optionen",
+      alta: "Buchen",
+      baja: "Absagen",
+      cambio: "Termin ändern",
+      bajaNota: "Das sind deine kommenden Sprechstunden. Sag die ab, die du nicht mehr brauchst, bevor sie beginnt.",
+      cambioNota: "Wähle die Sprechstunde, die du verschieben willst. Thema und Notizen bleiben; nur Tag oder Uhrzeit ändern sich.",
+      sinProximas: "Du hast keine kommenden Sprechstunden.",
+      cambiando: "Du verschiebst deine Sprechstunde am {dia}, {hora} ({tema}). Tippe auf ein grünes Feld, um sie dorthin zu legen.",
+      noCambiar: "Nicht ändern",
+    },
     titulo: "Meine Sprechstunden",
     subtitulo: "Wähle einen Kurs, um die freien Zeiten der Lehrkraft zu sehen und eine Sprechstunde anzufragen. Darunter stehen deine Termine aus allen Kursen.",
     proximas: "Anstehend",

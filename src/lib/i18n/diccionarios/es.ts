@@ -45,7 +45,7 @@ const es = {
     nuevoCurso: "Nuevo curso",
     creditos: "Créditos",
     administracion: "Administración",
-    misActividades: "Mis actividades",
+    misActividades: "Mis cursos",
     avisos: "Avisos",
     alumno: "Alumno",
     sinSesion: "Sin sesión",

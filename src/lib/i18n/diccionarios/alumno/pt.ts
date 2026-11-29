@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const alumno: Diccionario["alumno"] = {
   panel: {
-    titulo: "Minhas atividades",
+    titulo: "Meus cursos",
     subtituloEntrar: "Entre com seu e-mail e sua chave de acesso para ver seus resultados.",
     subtituloCrear: "Crie sua conta com seu e-mail e uma chave de acesso. Só você poderá ver seus resultados.",
     subtituloSesion: "Seus resultados aparecem aqui assim que são corrigidos, ou a partir da data de divulgação definida pelo seu professor.",
@@ -31,6 +31,12 @@ const alumno: Diccionario["alumno"] = {
     solucionRetro: "Solução e feedback",
   },
   cursos: {
+    proximasTitulo: "Próximas atividades",
+    proximasNota: "Semana de {i} a {f}: o que abre, é aplicado ou vence.",
+    proximasNinguna: "Não há atividades programadas para a próxima semana.",
+    proximaAbre: "Abre em {f}",
+    proximaVence: "Vence em {f}",
+    proximaAplica: "Aplicada em {f}",
     categoriaSinTipo: "Sem tipo",
     resumenCategoria: "{n} atividades",
     resumenCategoria1: "1 atividade",
@@ -180,7 +186,7 @@ const alumno: Diccionario["alumno"] = {
     iaRevisa: "A IA está revisando suas respostas escritas e fotos; seu retorno ficará pronto em alguns minutos.",
     profesorRevisara: "Seu professor vai revisar suas respostas.",
     verRetro: "Ver meu retorno",
-    misActividades: "Minhas atividades",
+    misActividades: "Meus cursos",
     yaRespondiste: "Você já respondeu esta atividade.",
     puedesCambiar: "Ainda não foi corrigida: se quiser mudar algo, responda de novo e o novo envio substituirá o anterior.",
     volverResponder: "Responder de novo",
@@ -218,7 +224,7 @@ const alumno: Diccionario["alumno"] = {
     profesorRevisara: "Seu professor vai revisar sua atividade.",
     consultaAntes: "Veja seu feedback em",
     consultaDespues: "com seu e-mail e sua chave de acesso.",
-    misActividades: "Minhas atividades",
+    misActividades: "Meus cursos",
     entregarOtra: "Entregar outra folha",
     incompletas: "Enviou fotos incompletas ou o arquivo errado?",
     puedesReenviar: "Você pode enviar de novo até as {hora}",

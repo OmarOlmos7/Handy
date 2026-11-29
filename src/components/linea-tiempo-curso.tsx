@@ -303,7 +303,7 @@ export function LineaTiempoCurso({
                 <li key={u.indice} className="relative w-[calc((100%_-_(var(--cols)_-_1)_*_2.25rem)_/_var(--cols))]">
                   <Envoltura indice={u.indice} nombre={u.nombre}>
                   <div
-                    className={`flex h-full min-h-[6.5rem] overflow-hidden rounded-2xl shadow-sm ring-1 ${u.estado === "en_curso" ? "ring-2 ring-slate-900" : "ring-slate-200"}`}
+                    className={`flex h-full min-h-[6.5rem] overflow-hidden rounded-2xl shadow-sm ring-1 ${u.estado === "en_curso" ? "unidad-en-curso ring-2 ring-slate-900" : "ring-slate-200"}`}
                     style={{ background: bloque }}
                   >
                     <span className="flex w-12 shrink-0 items-center justify-center text-3xl font-light" style={{ color: textoBloque }} aria-hidden>
@@ -314,9 +314,17 @@ export function LineaTiempoCurso({
                         <span style={{ color: u.estado === "pendiente" ? c.borde : c.nodo }}>
                           <IconoDeUnidad icono={u.icono} />
                         </span>
-                        <span className="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: u.estado === "pendiente" ? "#f1f5f9" : c.fondo, color: u.estado === "pendiente" ? "#64748b" : c.nodo }}>
-                          {estado}
-                        </span>
+                        {u.estado === "en_curso" ? (
+                          // Hoy se desarrolla: etiqueta con una luz verde que parpadea.
+                          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                            <span className="luz-en-curso h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+                            {estado}
+                          </span>
+                        ) : (
+                          <span className="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: u.estado === "pendiente" ? "#f1f5f9" : c.fondo, color: u.estado === "pendiente" ? "#64748b" : c.nodo }}>
+                            {estado}
+                          </span>
+                        )}
                       </div>
                       <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900" title={u.nombre}>
                         <span className="sr-only">{formato(tl.unidad, { n: u.indice + 1 })}: </span>

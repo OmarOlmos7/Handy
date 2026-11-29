@@ -4,7 +4,8 @@ import { CompaneroDelAlumno } from "@/components/companero-servidor";
 import { LineaTiempoCurso } from "@/components/linea-tiempo-curso";
 import { BarraUnidades, SeccionUnidad, SeleccionUnidades } from "@/components/unidades-curso";
 import { FilaActividadAlumno } from "@/components/fila-actividad-alumno";
-import { PendientesAlumno } from "@/components/pendientes-alumno";
+import { PendientesAlumno, ProximasAlumno } from "@/components/pendientes-alumno";
+import { proximasActividades, semanaSiguiente } from "@/lib/proximas-actividades";
 import { TablaAutoestudio } from "@/components/tabla-autoestudio";
 import { IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "@/components/iconos";
 import { ResumenCategoria } from "@/components/resumen-categoria";
@@ -149,6 +150,7 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
       {/* Debajo de la línea de tiempo, la vista rápida: lo que puede entregar ya, de lo que vence
           antes a lo más lejano. Al final, las actividades por unidad. */}
       <PendientesAlumno pendientes={pendientesPorEntregar(items, ahora)} ahora={ahora} t={t} locale={locale} />
+      <ProximasAlumno proximas={proximasActividades(items, hoy)} {...semanaSiguiente(hoy)} t={t} locale={locale} />
       {actividades.length === 0 ? (
         <Tarjeta className="text-sm text-slate-600">{tc.sinActividadesCurso}</Tarjeta>
       ) : porUnidad ? (

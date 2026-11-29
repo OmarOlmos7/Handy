@@ -6,6 +6,17 @@ const tableroAlumno: typeof es = {
     calificaciones: "成績",
   },
   asesorias: {
+    menu: {
+      titulo: "個別相談のメニュー",
+      alta: "予約",
+      baja: "キャンセル",
+      cambio: "日時を変更",
+      bajaNota: "今後の個別相談です。不要になったものは開始前にキャンセルしてください。",
+      cambioNota: "移動したい個別相談を選んでください。テーマとメモはそのままで、日付または時間だけが変わります。",
+      sinProximas: "今後の個別相談はありません。",
+      cambiando: "{dia} {hora}（{tema}）の個別相談を変更しています。緑の枠をタップしてそこへ移動します。",
+      noCambiar: "変更しない",
+    },
     titulo: "個別指導",
     subtitulo: "コースを選ぶと先生の空き時間が表示され、個別指導を申し込めます。下にはすべてのコースの予約があります。",
     proximas: "予定",

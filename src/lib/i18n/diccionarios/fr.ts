@@ -44,7 +44,7 @@ const fr: Diccionario = {
     nuevoCurso: "Nouveau cours",
     creditos: "Crédits",
     administracion: "Administration",
-    misActividades: "Mes devoirs",
+    misActividades: "Mes cours",
     avisos: "Messages",
     alumno: "Élève",
     sinSesion: "Non connecté",

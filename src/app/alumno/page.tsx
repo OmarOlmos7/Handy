@@ -54,7 +54,6 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
   const db = await leer();
   const ahora = new Date();
   const cuenta = db.cuentasAlumno.find((c) => c.id === alumno.id);
-  const tc = t.alumno.cursos;
   const tl = t.licencias.alumno;
   const ta = t.archivados;
   const todas = alumno.cursos.map(({ grupo, alumno: enCurso }) => ({
@@ -122,7 +121,6 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
         <p className="rounded-xl bg-white px-5 py-4 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{tp.sinActividades}</p>
       ) : (
         <>
-          {tarjetas.length > 0 && <h2 className="mb-3 text-lg font-semibold">{tc.misCursos}</h2>}
           <div className="space-y-6">
             {agruparPorColor(tarjetas).map(({ color, items }, _i, todos) => (
               <section key={color?.clave ?? "sin-color"}>

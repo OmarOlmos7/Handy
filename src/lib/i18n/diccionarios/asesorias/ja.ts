@@ -239,6 +239,12 @@ const asesorias: typeof es = {
     noSeGuardo: "保存できませんでした。",
   },
   alumno: {
+    cambiarHorario: "日時を変更",
+    cambiarAqui: "ここに移動する",
+    conservaTema: "テーマ「{t}」、理由、コメントはそのまま残ります。",
+    confirmarCambio: "変更を確定",
+    cambiando: "変更中…",
+    cambiada: "完了！個別相談の日時が変わりました。先生のカレンダーに通知が表示されます。",
     tusAsesorias: "このコースでのあなたの個別指導",
     elegir: "緑の枠をタップして予約してください。",
     sinAgenda: "先生はまだ個別指導の時間を公開していません。",
