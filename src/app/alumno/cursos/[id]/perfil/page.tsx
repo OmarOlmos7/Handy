@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ConsentimientoPerfil } from "@/components/consentimiento-perfil";
+import { DesempenoSolo, type FilaActividadPerfil, type FilaUnidadPerfil, ReporteActividades, ResumenUnidades } from "@/components/reporte-perfil";
+import { PerfilEtapasCrear, tarjetaTablero } from "@/components/tablero-perfil";
 import { BotonLink, Encabezado, fechaLarga } from "@/components/ui";
 import { leer } from "@/lib/almacen";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
@@ -9,7 +11,10 @@ import { alumnoEnGrupo } from "@/lib/cuentas";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { consentimientoVigente } from "@/lib/perfil/consentimiento";
+import type { NivelSolo } from "@/lib/perfil/crear";
 import { diagnosticoInicial, finesDeCursos } from "@/lib/perfil/diagnostico-inicial";
+import { esNivelSolo, nivelQueExige, progresionSolo, tableroSolo, ultimosIntentos } from "@/lib/perfil/solo";
+import { porUnidad, reporteAlumno } from "@/lib/perfil/tablero";
 import { alumnoActual } from "@/lib/sesion";
 import type { AplicacionStroop } from "@/lib/tipos";
 
@@ -18,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.perfil.titulo };
 }
 
-const tarjeta = "rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_rgba(15,23,42,0.06)]";
+const tarjeta = "rounded-xl border border-slate-200 bg-white p-4";
 
 function Paso({ n, titulo, hecho, etiqueta, children }: { n: number; titulo: string; hecho: boolean; etiqueta: string; children: React.ReactNode }) {
   return (
@@ -34,8 +39,9 @@ function Paso({ n, titulo, hecho, etiqueta, children }: { n: number; titulo: str
 }
 
 /**
- * Perfil de aprendizaje del alumno en el curso. Etapa 1 (diagnóstico inicial): consentimiento,
- * autodiagnóstico de las unidades y prueba de Stroop del semestre.
+ * Perfil de aprendizaje del alumno en el curso. Orden pedido por Omar: desempeño SOLO, atributos CREAR
+ * del curso, reporte de actividades y resumen SOLO + CREAR por unidad. El diagnóstico inicial
+ * (consentimiento, autodiagnóstico y Stroop) queda en un menú plegable para verlo o cambiarlo.
  */
 export default async function PerfilCurso({ params }: PageProps<"/alumno/cursos/[id]/perfil">) {
   const { id } = await params;
@@ -58,6 +64,41 @@ export default async function PerfilCurso({ params }: PageProps<"/alumno/cursos/
   const consentimiento = consentimientoVigente(db.consentimientosPerfil, alumno.id);
   const fecha = (iso: string) => fechaLarga(iso.slice(0, 10), locale);
   const base = `/alumno/cursos/${grupo.id}`;
+
+  // Reporte (todo calculado en src/lib/perfil; con el último intento de cada actividad).
+  const nombres = tp.crear.solo;
+  const intentos = (db.intentosPerfil ?? []).filter((x) => x.alumnoId === alumno.id && x.grupoId === grupo.id);
+  const actividades = db.actividades.filter((a) => a.grupoId === grupo.id);
+  const unidadesTemario = conTemario ? (asignatura?.unidades.map((u) => u.nombre) ?? []) : [];
+  const reporte = reporteAlumno(intentos, alumno.id, grupo.id);
+  const solo = tableroSolo(intentos, [alumno.id], grupo.id, actividades, unidadesTemario);
+  const yo = solo.estudiantes[0];
+  const titulos = new Map(actividades.map((a) => [a.id, a.titulo]));
+  const progresion = progresionSolo(intentos).map((p) => ({ nivel: p.nivel, titulo: `${titulos.get(p.actividadId) ?? ""} · ${fecha(p.fecha)}: ${nombres[p.nivel]}` }));
+  const filasActividades: FilaActividadPerfil[] = ultimosIntentos(intentos)
+    .map((x) => ({ x, a: actividades.find((a) => a.id === x.actividadId) }))
+    .sort((p, q) => (p.a?.fechaAplicacion ?? p.x.fecha).localeCompare(q.a?.fechaAplicacion ?? q.x.fecha))
+    .map(({ x, a }) => ({
+      actividadId: x.actividadId,
+      titulo: a?.titulo ?? "—",
+      unidad: a?.temario?.unidad,
+      calificacion: x.calificacion,
+      intentos: x.numero,
+      exige: a ? nivelQueExige(a) : undefined,
+      nivel: esNivelSolo(x.nivel) ? (x.nivel as NivelSolo) : undefined,
+      porEtapa: x.porEtapa,
+    }));
+  const valoracion = (db.valoraciones ?? []).find((v) => v.alumnoId === alumno.id && v.grupoId === grupo.id);
+  const filasUnidades: FilaUnidadPerfil[] | null = conTemario
+    ? porUnidad(intentos, actividades, unidadesTemario, valoracion).map((u, i) => ({
+        unidad: u.unidad,
+        nivel: yo?.unidades[i],
+        calificacion: u.calificacion,
+        actividades: u.actividades,
+        porEtapa: u.porEtapa,
+      }))
+    : null;
+  const listos = [dx.consentimiento, dx.autodiagnostico !== "pendiente", Boolean(dx.stroop.inicio) && dx.stroopPendiente === null].filter(Boolean).length;
 
   const resultado = (a: AplicacionStroop) => (
     <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
@@ -92,73 +133,94 @@ export default async function PerfilCurso({ params }: PageProps<"/alumno/cursos/
         ]}
         rutaEtiqueta={t.profesor.comun.ruta}
         titulo={tp.titulo}
-        subtitulo={tp.subtitulo}
+        subtitulo={tp.reporte.subtitulo}
       />
-      <div className="mx-auto max-w-3xl space-y-4">
-        {dx.completo && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 ring-1 ring-emerald-200">{tp.completo}</p>}
+      <div className="mx-auto max-w-4xl space-y-4">
+        {!dx.consentimiento ? (
+          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200">{tp.reporte.sinConsentimiento}</p>
+        ) : reporte.intentos === 0 ? (
+          <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">{tp.reporte.sinDatos}</p>
+        ) : (
+          <>
+            <DesempenoSolo nivel={yo?.curso} progresion={progresion} />
+            <PerfilEtapasCrear reporte={reporte} titulo={tp.reporte.crear.titulo} subtitulo={tp.reporte.crear.subtitulo} />
+            <ReporteActividades
+              filas={filasActividades}
+              accion={
+                <BotonLink variante="secundario" href={`${base}/perfil/seguimiento`}>
+                  {tp.reporte.actividades.seguimiento}
+                </BotonLink>
+              }
+            />
+            <ResumenUnidades filas={filasUnidades} />
+          </>
+        )}
 
-        <Paso n={1} titulo={tp.pasos.consentimiento} hecho={dx.consentimiento} etiqueta={dx.consentimiento ? tp.estado.hecho : tp.estado.pendiente}>
-          <ConsentimientoPerfil dado={consentimiento ? fecha(consentimiento.fecha) : undefined} />
-        </Paso>
+        <details id="diagnostico" open={!dx.completo} className={`${tarjetaTablero} group scroll-mt-6`}>
+          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="text-slate-400 transition group-open:rotate-90">▸</span>
+            <h2 className="flex-1 text-base font-semibold text-slate-900">{tp.reporte.diagnostico.titulo}</h2>
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${listos === 3 ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+              {formato(tp.reporte.diagnostico.listos, { n: listos, t: 3 })}
+            </span>
+          </summary>
+          <p className="mt-2 text-sm text-slate-600">{tp.reporte.diagnostico.subtitulo}</p>
+          <div className="mt-4 space-y-3">
+            {dx.completo && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 ring-1 ring-emerald-200">{tp.completo}</p>}
+            <Paso n={1} titulo={tp.pasos.consentimiento} hecho={dx.consentimiento} etiqueta={dx.consentimiento ? tp.estado.hecho : tp.estado.pendiente}>
+              <ConsentimientoPerfil dado={consentimiento ? fecha(consentimiento.fecha) : undefined} />
+            </Paso>
 
-        <Paso
-          n={2}
-          titulo={tp.pasos.autodiagnostico}
-          hecho={dx.autodiagnostico === "hecho"}
-          etiqueta={dx.autodiagnostico === "hecho" ? tp.estado.hecho : dx.autodiagnostico === "sin_temario" ? "—" : tp.estado.pendiente}
-        >
-          {!dx.consentimiento ? (
-            <p className="text-sm text-slate-500">{tp.estado.bloqueado}</p>
-          ) : dx.autodiagnostico === "sin_temario" ? (
-            <p className="text-sm text-slate-600">{tp.estado.sinTemario}</p>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-700">{tp.autodiagnostico.texto}</p>
-              <BotonLink variante={dx.autodiagnostico === "hecho" ? "secundario" : "primario"} href={`${base}/valoracion`}>
-                {dx.autodiagnostico === "hecho" ? tp.autodiagnostico.revisar : tp.autodiagnostico.boton}
-              </BotonLink>
-            </div>
-          )}
-        </Paso>
-
-        <Paso n={3} titulo={tp.pasos.stroop} hecho={stroopHecho} etiqueta={stroopHecho ? tp.estado.hecho : tp.estado.pendiente}>
-          {!dx.consentimiento ? (
-            <p className="text-sm text-slate-500">{tp.estado.bloqueado}</p>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-slate-700">{ts.unaVez}</p>
-              {(dx.stroop.inicio || dx.stroop.fin) && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {dx.stroop.inicio && resultado(dx.stroop.inicio)}
-                  {dx.stroop.fin && resultado(dx.stroop.fin)}
+            <Paso
+              n={2}
+              titulo={tp.pasos.autodiagnostico}
+              hecho={dx.autodiagnostico === "hecho"}
+              etiqueta={dx.autodiagnostico === "hecho" ? tp.estado.hecho : dx.autodiagnostico === "sin_temario" ? "—" : tp.estado.pendiente}
+            >
+              {!dx.consentimiento ? (
+                <p className="text-sm text-slate-500">{tp.estado.bloqueado}</p>
+              ) : dx.autodiagnostico === "sin_temario" ? (
+                <p className="text-sm text-slate-600">{tp.estado.sinTemario}</p>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm text-slate-700">{tp.autodiagnostico.texto}</p>
+                  <BotonLink variante={dx.autodiagnostico === "hecho" ? "secundario" : "primario"} href={`${base}/valoracion`}>
+                    {dx.autodiagnostico === "hecho" ? tp.autodiagnostico.revisar : tp.autodiagnostico.boton}
+                  </BotonLink>
                 </div>
               )}
-              {dx.stroopPendiente ? (
-                <BotonLink href={`${base}/perfil/stroop`}>
-                  {ts.presentar} · {ts.momento[dx.stroopPendiente]}
-                </BotonLink>
+            </Paso>
+
+            <Paso n={3} titulo={tp.pasos.stroop} hecho={stroopHecho} etiqueta={stroopHecho ? tp.estado.hecho : tp.estado.pendiente}>
+              {!dx.consentimiento ? (
+                <p className="text-sm text-slate-500">{tp.estado.bloqueado}</p>
               ) : (
-                !dx.stroop.fin && <p className="text-sm text-slate-500">{tp.estado.proximo}</p>
+                <div className="space-y-3">
+                  <p className="text-sm text-slate-700">{ts.unaVez}</p>
+                  {(dx.stroop.inicio || dx.stroop.fin) && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {dx.stroop.inicio && resultado(dx.stroop.inicio)}
+                      {dx.stroop.fin && resultado(dx.stroop.fin)}
+                    </div>
+                  )}
+                  {dx.stroopPendiente ? (
+                    <BotonLink href={`${base}/perfil/stroop`}>
+                      {ts.presentar} · {ts.momento[dx.stroopPendiente]}
+                    </BotonLink>
+                  ) : (
+                    !dx.stroop.fin && <p className="text-sm text-slate-500">{tp.estado.proximo}</p>
+                  )}
+                  <p className="text-xs text-slate-500">{ts.nota}</p>
+                </div>
               )}
-              <p className="text-xs text-slate-500">{ts.nota}</p>
-            </div>
-          )}
-        </Paso>
-
-        <section className={`${tarjeta} flex flex-wrap items-center justify-between gap-3`}>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-slate-900">{tp.seguimiento.titulo}</h2>
-            <p className="mt-1 text-sm text-slate-600">{tp.seguimiento.subtitulo}</p>
+            </Paso>
           </div>
-          <BotonLink variante={dx.consentimiento ? "primario" : "secundario"} href={`${base}/perfil/seguimiento`}>
-            {tp.seguimiento.titulo}
-          </BotonLink>
-        </section>
+        </details>
 
-        <section className={`${tarjeta} flex flex-wrap items-center justify-between gap-3`}>
+        <section className={`${tarjetaTablero} flex flex-wrap items-center justify-between gap-3`}>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-slate-900">{tp.tablero.titulo}</h2>
-            <p className="mt-1 text-sm text-slate-600">{tp.tablero.subtitulo}</p>
+            <h2 className="text-base font-semibold text-slate-900">{tp.reporte.mas.titulo}</h2>
+            <p className="mt-1 text-sm text-slate-600">{tp.reporte.mas.texto}</p>
           </div>
           <BotonLink variante={dx.consentimiento ? "primario" : "secundario"} href={`${base}/perfil/tablero`}>
             {tp.tablero.boton}

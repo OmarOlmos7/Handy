@@ -406,6 +406,36 @@ const perfil: typeof es = {
     sinUnidad: "Sem unidade",
     sinDatos: "Ainda não há tentativas registradas.",
   },
+  reporte: {
+    subtitulo: "Seu desempenho neste curso com a taxonomia SOLO e o Modelo CREAR.",
+    sinConsentimiento: "Para ver seu relatório de desempenho, primeiro dê seu consentimento no diagnóstico inicial (abaixo).",
+    sinDatos: "Ainda não há atividades avaliadas no seu perfil. Seu relatório aparecerá quando seu professor avaliar sua primeira atividade.",
+    solo: { titulo: "Desempenho SOLO" },
+    crear: { titulo: "Atributos CREAR do curso", subtitulo: "Seu desempenho médio em cada etapa do Modelo CREAR, com a última tentativa de cada atividade." },
+    actividades: {
+      titulo: "Relatório de atividades",
+      subtitulo: "Cada atividade avaliada: sua nota, o nível SOLO exigido e o alcançado, e seu desempenho em cada etapa CREAR.",
+      vacio: "Você ainda não tem atividades avaliadas.",
+      unIntento: "1 tentativa",
+      intentos: "{n} tentativas",
+      seguimiento: "Casos equivalentes e histórico",
+    },
+    unidades: {
+      titulo: "Resumo por unidade",
+      subtitulo: "Seu nível SOLO e seu desempenho em cada etapa CREAR, unidade por unidade.",
+      sinActividades: "Sem atividades ainda",
+      unaActividad: "1 atividade",
+      actividades: "{n} atividades",
+    },
+    columnas: { calificacion: "Nota", solo: "Nível SOLO", logro: "Desempenho" },
+    cortos: { comprender: "Comp.", representar: "Repr.", estrategia: "Estr.", aplicar: "Apl.", resultado: "Res.", transferencia: "Transf." },
+    diagnostico: {
+      titulo: "Diagnóstico inicial",
+      subtitulo: "Consentimento, autodiagnóstico e teste de leitura de cores. Abra para ver ou alterar.",
+      listos: "{n} de {t} prontos",
+    },
+    mas: { titulo: "Mais do meu perfil", texto: "Recomendações, evolução das notas, quando você trabalha e rota de melhoria com IA." },
+  },
 };
 
 export default perfil;

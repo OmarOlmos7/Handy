@@ -108,7 +108,7 @@ export function MapaHorario({
   );
 }
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+export function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
       <p className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">{etiqueta}</p>
@@ -178,40 +178,7 @@ export async function TableroAlumno({
         </div>
       </section>
 
-      <section className={tarjetaTablero}>
-        <h2 className="mb-3 text-base font-semibold text-slate-900">{tt.perfilEtapas}</h2>
-        <EtapasLogro porEtapa={reporte.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} />
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-emerald-50/60 p-3 ring-1 ring-emerald-200">
-            <h3 className="text-sm font-semibold text-emerald-900">{tt.fortalezas}</h3>
-            {reporte.fortalezas.length ? (
-              <ul className="mt-1 space-y-0.5 text-sm text-slate-800">
-                {reporte.fortalezas.map((x) => (
-                  <li key={x.etapa}>
-                    ✓ {nombreEtapa(x.etapa)} · <span className="font-semibold tabular-nums">{x.logro}%</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-sm text-slate-600">{tt.sinFortalezas}</p>
-            )}
-          </div>
-          <div className="rounded-xl bg-amber-50/60 p-3 ring-1 ring-amber-200">
-            <h3 className="text-sm font-semibold text-amber-900">{tt.areas}</h3>
-            {reporte.areas.length ? (
-              <ul className="mt-1 space-y-0.5 text-sm text-slate-800">
-                {reporte.areas.map((x) => (
-                  <li key={x.etapa}>
-                    ▲ {nombreEtapa(x.etapa)} · <span className="font-semibold tabular-nums">{x.logro}%</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-sm text-slate-600">{tt.sinAreas}</p>
-            )}
-          </div>
-        </div>
-      </section>
+      <PerfilEtapasCrear reporte={reporte} titulo={tt.perfilEtapas} />
 
       <SeccionSolo vista={vista} solo={solo} titulos={titulos} progresion={reporte.evolucion} fecha={fecha} />
 
@@ -393,6 +360,51 @@ export async function TableroAlumno({
         )}
       </section>
     </div>
+  );
+}
+
+/** Logro del alumno en cada etapa CREAR del curso con sus fortalezas y áreas a desarrollar. */
+export async function PerfilEtapasCrear({ reporte, titulo, subtitulo }: { reporte: Pick<ReporteAlumno, "porEtapa" | "fortalezas" | "areas">; titulo: string; subtitulo?: string }) {
+  const { t } = await textos();
+  const tp = t.perfil;
+  const tt = tp.tablero;
+  const nombreEtapa = (e: EtapaCrear) => tp.crear.etapas[e].nombre;
+  return (
+    <section className={tarjetaTablero}>
+      <h2 className={`${subtitulo ? "" : "mb-3 "}text-base font-semibold text-slate-900`}>{titulo}</h2>
+      {subtitulo && <p className="mb-4 text-sm text-slate-600">{subtitulo}</p>}
+      <EtapasLogro porEtapa={reporte.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} />
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl bg-emerald-50/60 p-3 ring-1 ring-emerald-200">
+          <h3 className="text-sm font-semibold text-emerald-900">{tt.fortalezas}</h3>
+          {reporte.fortalezas.length ? (
+            <ul className="mt-1 space-y-0.5 text-sm text-slate-800">
+              {reporte.fortalezas.map((x) => (
+                <li key={x.etapa}>
+                  ✓ {nombreEtapa(x.etapa)} · <span className="font-semibold tabular-nums">{x.logro}%</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm text-slate-600">{tt.sinFortalezas}</p>
+          )}
+        </div>
+        <div className="rounded-xl bg-amber-50/60 p-3 ring-1 ring-amber-200">
+          <h3 className="text-sm font-semibold text-amber-900">{tt.areas}</h3>
+          {reporte.areas.length ? (
+            <ul className="mt-1 space-y-0.5 text-sm text-slate-800">
+              {reporte.areas.map((x) => (
+                <li key={x.etapa}>
+                  ▲ {nombreEtapa(x.etapa)} · <span className="font-semibold tabular-nums">{x.logro}%</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm text-slate-600">{tt.sinAreas}</p>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 

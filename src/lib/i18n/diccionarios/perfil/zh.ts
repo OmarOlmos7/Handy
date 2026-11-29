@@ -406,6 +406,36 @@ const perfil: typeof es = {
     sinUnidad: "无单元",
     sinDatos: "还没有记录任何作答。",
   },
+  reporte: {
+    subtitulo: "按SOLO分类和CREAR模型显示你在本课程的表现。",
+    sinConsentimiento: "要查看表现报告，请先在下方的初始诊断中给出同意。",
+    sinDatos: "你的档案中还没有已评分的作业。老师评完你的第一份作业后会显示报告。",
+    solo: { titulo: "SOLO表现" },
+    crear: { titulo: "课程CREAR属性", subtitulo: "按每项作业的最后一次尝试，计算你在CREAR模型各阶段的平均达成度。" },
+    actividades: {
+      titulo: "作业报告",
+      subtitulo: "每项已评分作业：你的成绩、要求的与达到的SOLO层级，以及各CREAR阶段的达成度。",
+      vacio: "你还没有已评分的作业。",
+      unIntento: "1次尝试",
+      intentos: "{n}次尝试",
+      seguimiento: "等效案例和历史",
+    },
+    unidades: {
+      titulo: "按单元汇总",
+      subtitulo: "逐单元显示你的SOLO层级和各CREAR阶段的达成度。",
+      sinActividades: "尚无作业",
+      unaActividad: "1项作业",
+      actividades: "{n}项作业",
+    },
+    columnas: { calificacion: "成绩", solo: "SOLO层级", logro: "达成度" },
+    cortos: { comprender: "理解", representar: "表征", estrategia: "策略", aplicar: "应用", resultado: "结果", transferencia: "迁移" },
+    diagnostico: {
+      titulo: "初始诊断",
+      subtitulo: "同意书、自我诊断和颜色读取测试。展开即可查看或修改。",
+      listos: "已完成{n}/{t}",
+    },
+    mas: { titulo: "更多档案内容", texto: "建议、成绩变化、学习时段和AI改进路线。" },
+  },
 };
 
 export default perfil;

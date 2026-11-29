@@ -406,6 +406,36 @@ const perfil: typeof es = {
     sinUnidad: "単元なし",
     sinDatos: "まだ取り組みが記録されていません。",
   },
+  reporte: {
+    subtitulo: "SOLO分類とCREARモデルによる、このコースでのあなたの成績。",
+    sinConsentimiento: "成績レポートを見るには、まず下の初期診断で同意してください。",
+    sinDatos: "プロフィールにはまだ採点済みの課題がありません。先生が最初の課題を採点するとレポートが表示されます。",
+    solo: { titulo: "SOLOの成績" },
+    crear: { titulo: "コースのCREAR属性", subtitulo: "各課題の最新の試行による、CREARモデル各段階の平均達成度。" },
+    actividades: {
+      titulo: "課題レポート",
+      subtitulo: "採点済みの各課題：得点、求められるSOLOレベルと到達レベル、CREAR各段階の達成度。",
+      vacio: "採点済みの課題はまだありません。",
+      unIntento: "1回",
+      intentos: "{n}回",
+      seguimiento: "同等ケースと履歴",
+    },
+    unidades: {
+      titulo: "単元ごとのまとめ",
+      subtitulo: "単元ごとのSOLOレベルとCREAR各段階の達成度。",
+      sinActividades: "課題なし",
+      unaActividad: "課題1件",
+      actividades: "課題{n}件",
+    },
+    columnas: { calificacion: "得点", solo: "SOLOレベル", logro: "達成度" },
+    cortos: { comprender: "理解", representar: "表現", estrategia: "方略", aplicar: "適用", resultado: "結果", transferencia: "転移" },
+    diagnostico: {
+      titulo: "初期診断",
+      subtitulo: "同意、自己診断、色読みテスト。開いて確認・変更できます。",
+      listos: "{t}件中{n}件完了",
+    },
+    mas: { titulo: "プロフィールの詳細", texto: "おすすめ、得点の推移、学習時間帯、AIによる改善ルート。" },
+  },
 };
 
 export default perfil;
