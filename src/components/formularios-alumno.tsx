@@ -71,6 +71,7 @@ export function FormIngresoAlumno({
   clase = TARJETA,
   registro = "/alumno?crear=1",
   volver,
+  boton,
 }: {
   t: Diccionario;
   error?: string;
@@ -79,6 +80,8 @@ export function FormIngresoAlumno({
   registro?: string;
   /** Página de entrega a la que vuelve al entrar. */
   volver?: string;
+  /** Texto del botón (por omisión, "Ver mis resultados"). */
+  boton?: string;
 }) {
   const tp = t.alumno.panel;
   const tc = t.alumno.campos;
@@ -98,7 +101,7 @@ export function FormIngresoAlumno({
       </label>
       {error && <p className="rounded-lg bg-error-suave p-3 text-sm text-error">{errorAlumno(t, error)}</p>}
       <Boton type="submit" className="w-full">
-        {tp.verResultados}
+        {boton ?? tp.verResultados}
       </Boton>
       <p className="text-center text-sm text-slate-600">
         {tp.primeraVez}{" "}

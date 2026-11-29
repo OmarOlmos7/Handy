@@ -767,9 +767,18 @@ export interface RegistroAsistencia {
   inicio: number;
   fin: number;
   marcas: MarcaAsistencia[];
-  /** Cómo se tomó: a mano o con la foto del grupo (y luego revisada por el profesor). */
-  metodo: "manual" | "foto";
+  /** Cómo se tomó: a mano, con la foto del grupo o con el QR que escanean los alumnos (y luego revisada por el profesor). */
+  metodo: MetodoAsistencia;
+  /** Alumnos que se registraron solos con el QR de la sesión, con la hora (ISO) en que lo escanearon. */
+  qr?: RegistroQr[];
   actualizadoEn: string;
+}
+
+export type MetodoAsistencia = "manual" | "foto" | "qr";
+
+export interface RegistroQr {
+  matricula: string;
+  hora: string;
 }
 
 /**

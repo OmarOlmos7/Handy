@@ -4,6 +4,13 @@
 import { fechaValida, lunesDe, sumarDias } from "./asesorias";
 import type { ClaseHorario, EstadoAsistencia, Grupo, MarcaAsistencia, RegistroAsistencia } from "./tipos";
 
+/**
+ * La toma de asistencia con la foto del grupo (reconocimiento facial) está desactivada por ahora:
+ * el código y los datos se conservan y se vuelve a activar con NEXT_PUBLIC_ASISTENCIA_FOTO=1 al
+ * construir la imagen. Mientras tanto los alumnos registran su asistencia con el QR de la sesión.
+ */
+export const ASISTENCIA_CON_FOTO = process.env.NEXT_PUBLIC_ASISTENCIA_FOTO === "1";
+
 export const ESTADOS_ASISTENCIA: EstadoAsistencia[] = ["asistencia", "retardo", "falta"];
 /** Días de la semana del horario: 1 = lunes … 7 = domingo. */
 export const DIAS_SEMANA = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -13,7 +20,7 @@ const SEMANAS_ANTES = 8;
 const SEMANAS_DESPUES = 2;
 
 export class ErrorAsistencia extends Error {
-  constructor(public clave: "horario" | "sesion" | "marcas" | "noEncontrado" | "consentimiento" | "rostro") {
+  constructor(public clave: "horario" | "sesion" | "marcas" | "noEncontrado" | "consentimiento" | "rostro" | "desactivada") {
     super(clave);
   }
 }
@@ -294,4 +301,60 @@ export function quitarAlumnoDeAsistencia(
 ) {
   for (const r of db.asistencias ?? []) if (r.grupoId === grupoId) r.marcas = r.marcas.filter((m) => m.matricula !== matricula);
   if (db.rostros) db.rostros = db.rostros.filter((r) => !(r.grupoId === grupoId && r.matricula === matricula));
+}
+
+// ---------- Asistencia con QR ----------
+
+/** Minutos después del inicio en que el QR todavía marca asistencia; después marca retardo. */
+export const TOLERANCIA_QR = 10;
+export const TOLERANCIAS_QR = [0, 5, 10, 15, 20, 30] as const;
+
+/** Tolerancia válida que pide el profesor (o la de siempre). */
+export function leerTolerancia(v: unknown): number {
+  const n = Number(v);
+  return (TOLERANCIAS_QR as readonly number[]).includes(n) ? n : TOLERANCIA_QR;
+}
+
+/** Asistencia si escanea antes de que pase la tolerancia; retardo después. */
+export function estadoPorQr(inicio: number, minutosAhora: number, tolerancia: number = TOLERANCIA_QR): EstadoAsistencia {
+  return minutosAhora <= inicio + tolerancia ? "asistencia" : "retardo";
+}
+
+/**
+ * El alumno escaneó el QR de la sesión: crea la lista si aún no existe y le pone asistencia (o
+ * retardo, pasada la tolerancia). Si ya tenía marca se respeta, salvo una falta, que cambia porque
+ * el alumno sí llegó. Devuelve la marca que queda y si ya se había registrado antes con el QR.
+ */
+export function registrarPorQr(
+  lista: RegistroAsistencia[],
+  d: { grupo: Pick<Grupo, "id" | "alumnos">; fecha: string; inicio: number; fin: number; matricula: string; minutos: number; tolerancia: number; ahora?: Date },
+): { estado: EstadoAsistencia; ya: boolean } {
+  if (!d.grupo.alumnos.some((a) => a.matricula === d.matricula)) throw new ErrorAsistencia("noEncontrado");
+  const hora = (d.ahora ?? new Date()).toISOString();
+  let registro = registroDe(lista, d.grupo.id, d.fecha, d.inicio);
+  if (!registro) {
+    registro = { grupoId: d.grupo.id, fecha: d.fecha, inicio: d.inicio, fin: d.fin, marcas: [], metodo: "qr", qr: [], actualizadoEn: hora };
+    lista.push(registro);
+  }
+  const qr = (registro.qr ??= []);
+  const marca = registro.marcas.find((m) => m.matricula === d.matricula);
+  const ya = qr.some((x) => x.matricula === d.matricula);
+  if (ya && marca) return { estado: marca.estado, ya: true };
+  if (!ya) qr.push({ matricula: d.matricula, hora });
+  const estado = estadoPorQr(d.inicio, d.minutos, d.tolerancia);
+  if (!marca) registro.marcas.push({ matricula: d.matricula, estado });
+  else if (marca.estado === "falta") marca.estado = estado;
+  registro.actualizadoEn = hora;
+  return { estado: marca?.estado ?? estado, ya };
+}
+
+/**
+ * Al guardar la lista, conserva las marcas de los alumnos que escanearon el QR mientras el profesor
+ * la tenía abierta y que su pantalla todavía no conocía (las que sí conocía las decide él).
+ */
+export function conservarMarcasQr(enviadas: MarcaAsistencia[], previo: RegistroAsistencia | undefined, conocidos: Iterable<string>): MarcaAsistencia[] {
+  const vistos = new Set(conocidos);
+  const ya = new Set(enviadas.map((m) => m.matricula));
+  const extra = (previo?.marcas ?? []).filter((m) => !ya.has(m.matricula) && !vistos.has(m.matricula) && previo?.qr?.some((q) => q.matricula === m.matricula));
+  return [...enviadas, ...extra];
 }

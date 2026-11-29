@@ -16,10 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.asistencia.sesion.meta };
 }
 
-/** Lista de asistencia de una sesión: a mano o con la foto del grupo. */
+/** Lista de asistencia de una sesión: a mano o con el QR que escanean los alumnos. */
 export default async function SesionAsistencia({ params, searchParams }: PageProps<"/profesor/grupos/[id]/asistencia/[sesion]">) {
   const { id, sesion } = await params;
-  const { fin: finPedido } = await searchParams;
+  const { fin: finPedido, modo } = await searchParams;
   const s = leerIdSesion(sesion);
   const { db } = await datosProfesor();
   const grupo = grupoDe(db, id);
@@ -70,6 +70,9 @@ export default async function SesionAsistencia({ params, searchParams }: PagePro
         consentidos={rostros.filter((r) => r.consentimiento).map((r) => r.matricula)}
         rutaRostros={`${base}/rostros`}
         rutaVolver={base}
+        qrHoy={s.fecha === hoy}
+        titulo={`${grupo.materia} · ${grupo.nombre} · ${dia} ${fechaCorta(s.fecha, locale)}`}
+        modoInicial={modo === "qr" && s.fecha === hoy ? "qr" : "manual"}
       />
     </>
   );

@@ -6,6 +6,7 @@ import { BorrarTodosLosRostros, ConsentimientosRostro } from "@/components/conse
 import { Encabezado, Tarjeta } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
 import { fechaCorta } from "@/lib/asesorias-vista";
+import { ASISTENCIA_CON_FOTO } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { datosProfesor } from "@/lib/sesion";
@@ -54,6 +55,7 @@ export default async function RostrosCurso({ params }: PageProps<"/profesor/grup
         titulo={`🙂 ${tr.meta}`}
         subtitulo={tr.subtitulo}
       />
+      {!ASISTENCIA_CON_FOTO && <p className="mb-3 max-w-3xl rounded-xl bg-aviso-suave px-4 py-3 text-sm font-medium text-aviso">⏸️ {tr.desactivada}</p>}
       <p className="mb-5 max-w-3xl rounded-xl bg-tinta-50 px-4 py-3 text-sm text-tinta-900">🔒 {tr.queGuarda}</p>
 
       <section className="mb-8">
@@ -72,7 +74,9 @@ export default async function RostrosCurso({ params }: PageProps<"/profesor/grup
         <h2 className="text-lg font-semibold text-slate-900">{tr.paso2}</h2>
         <p className="mt-1 mb-3 max-w-3xl text-sm text-slate-600">{tr.paso2Texto}</p>
         <Tarjeta className="!p-4">
-          {consentidos.length ? (
+          {!ASISTENCIA_CON_FOTO ? (
+            <p className="text-sm text-slate-500">{tr.desactivada}</p>
+          ) : consentidos.length ? (
             <RegistroRostros grupoId={grupo.id} alumnos={alumnos.map((a) => ({ matricula: a.matricula, nombre: a.nombre }))} consentidos={consentidos} />
           ) : (
             <p className="text-sm text-slate-500">{tr.primeroConsentimiento}</p>

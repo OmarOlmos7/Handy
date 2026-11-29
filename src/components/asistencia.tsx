@@ -1,14 +1,17 @@
 "use client";
 
 // Lista de asistencia de una sesión: a mano (punto verde, amarillo o rojo por alumno, o a todos a
-// la vez) o con la foto del grupo, que marca a los alumnos reconocidos para que el profesor revise.
+// la vez) o con el QR en pantalla que escanean los alumnos. La foto del grupo con reconocimiento
+// facial se conserva, pero está desactivada por ahora (ASISTENCIA_CON_FOTO).
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { borrarAsistencia, guardarAsistencia } from "@/app/acciones-asistencia";
-import { ESTADOS_ASISTENCIA, horaCampo, idSesion, marcarTodos } from "@/lib/asistencia";
+import type { AlumnoQr } from "@/app/acciones-asistencia";
+import { ASISTENCIA_CON_FOTO, ESTADOS_ASISTENCIA, horaCampo, idSesion, marcarTodos } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
-import type { EstadoAsistencia } from "@/lib/tipos";
+import type { EstadoAsistencia, MetodoAsistencia } from "@/lib/tipos";
 import { FotoAsistencia } from "./asistencia-foto";
+import { QrAsistencia } from "./asistencia-qr";
 import { useTextos } from "./proveedor-textos";
 import { Boton, campo } from "./ui";
 
@@ -84,6 +87,9 @@ export function TomarAsistencia({
   consentidos,
   rutaRostros,
   rutaVolver,
+  qrHoy,
+  titulo,
+  modoInicial = "manual",
 }: {
   grupoId: string;
   sesion: string;
@@ -94,27 +100,40 @@ export function TomarAsistencia({
   alumnos: AlumnoLista[];
   marcas: Record<string, EstadoAsistencia>;
   /** Fecha ya formateada y método de la última vez que se guardó, si ya hay lista. */
-  guardado?: { fecha: string; metodo: "manual" | "foto" };
+  guardado?: { fecha: string; metodo: MetodoAsistencia };
   /** ¿Hay alumnos con rostro registrado? (sin ellos la foto no reconoce a nadie). */
   hayRostros: boolean;
   /** Alumnos con consentimiento, para guardar también los rostros de la foto. */
   consentidos: string[];
   rutaRostros: string;
   rutaVolver: string;
+  /** ¿Es una sesión de hoy? Solo entonces se puede mostrar el QR. */
+  qrHoy: boolean;
+  /** Curso y fecha, para la pantalla completa del QR. */
+  titulo: string;
+  /** Pestaña con que abre (el panel del curso puede abrir directo el QR). */
+  modoInicial?: "manual" | "qr";
 }) {
   const router = useRouter();
   const { t } = useTextos();
   const ta = t.asistencia;
   const ts = ta.sesion;
   const [marcas, setMarcas] = useState<Record<string, EstadoAsistencia | undefined>>(iniciales);
-  const [modo, setModo] = useState<"manual" | "foto">("manual");
-  const [metodo, setMetodo] = useState<"manual" | "foto">(guardado?.metodo ?? "manual");
+  type Modo = "manual" | "foto" | "qr";
+  const [modo, setModo] = useState<Modo>(modoInicial);
+  const [metodo, setMetodo] = useState<MetodoAsistencia>(guardado?.metodo ?? "manual");
+  // Alumnos que ya se registraron con el QR y que esta pantalla ya conoce.
+  const [conocidosQr, setConocidosQr] = useState<string[]>([]);
   const [fin, setFin] = useState(horaCampo(finInicial));
   const [sucio, setSucio] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [pendiente, iniciar] = useTransition();
   const matriculas = alumnos.map((a) => a.matricula);
+  const finMinutos = (() => {
+    const [h, m] = fin.split(":").map(Number);
+    return h * 60 + m;
+  })();
 
   useEffect(() => {
     if (!sucio) return;
@@ -148,6 +167,7 @@ export function TomarAsistencia({
         marcas: matriculas.filter((x) => marcas[x]).map((x) => ({ matricula: x, estado: marcas[x] })),
         fin: h * 60 + m,
         metodo,
+        conocidosQr,
       });
       if ("error" in r) setError(r.error);
       else {
@@ -182,7 +202,23 @@ export function TomarAsistencia({
     setMensaje(formato(ta.foto.aplicado, { n: reconocidos.length }));
   }
 
-  const pestana = (m: "manual" | "foto", texto: string) => (
+  /**
+   * Alumnos que escanearon el QR: se suman a la lista los que esta pantalla aún no conocía (ya
+   * están guardados en el servidor, así que no cuentan como cambio sin guardar).
+   */
+  function aplicarQr(registrados: AlumnoQr[]) {
+    const nuevos = registrados.filter((r) => !conocidosQr.includes(r.matricula));
+    if (!nuevos.length) return;
+    setConocidosQr((ya) => [...ya, ...nuevos.map((r) => r.matricula)]);
+    setMarcas((ya) => {
+      const n = { ...ya };
+      for (const r of nuevos) if (!n[r.matricula] || n[r.matricula] === "falta") n[r.matricula] = r.estado;
+      return n;
+    });
+    setMetodo("qr");
+  }
+
+  const pestana = (m: Modo, texto: string) => (
     <button
       type="button"
       role="tab"
@@ -207,10 +243,18 @@ export function TomarAsistencia({
       )}
       <div role="tablist" className="flex gap-1 rounded-xl bg-slate-100 p-1 sm:inline-flex">
         {pestana("manual", `✍️ ${ts.manual}`)}
-        {pestana("foto", `📷 ${ts.foto}`)}
+        {pestana("qr", `📱 ${ts.qr}`)}
+        {/* La toma con foto está desactivada por ahora (ver ASISTENCIA_CON_FOTO). */}
+        {ASISTENCIA_CON_FOTO && pestana("foto", `📷 ${ts.foto}`)}
       </div>
 
-      {modo === "foto" ? (
+      {modo === "qr" ? (
+        qrHoy ? (
+          <QrAsistencia grupoId={grupoId} sesion={sesion} fin={finMinutos} titulo={titulo} alumnos={alumnos} onRegistrados={aplicarQr} />
+        ) : (
+          <p className="rounded-xl bg-tinta-50 px-4 py-4 text-sm text-tinta-800 ring-1 ring-tinta-100">{t.asistencia.qr.soloHoy}</p>
+        )
+      ) : modo === "foto" && ASISTENCIA_CON_FOTO ? (
         <FotoAsistencia
           grupoId={grupoId}
           alumnos={alumnos}
@@ -311,7 +355,7 @@ export function TomarAsistencia({
         </span>
       </div>
       {guardado && (
-        <p className="text-xs text-slate-500">{formato(ts.tomadaCon, { fecha: guardado.fecha, metodo: guardado.metodo === "foto" ? ts.metodoFoto : ts.metodoManual })}</p>
+        <p className="text-xs text-slate-500">{formato(ts.tomadaCon, { fecha: guardado.fecha, metodo: guardado.metodo === "foto" ? ts.metodoFoto : guardado.metodo === "qr" ? ts.metodoQr : ts.metodoManual })}</p>
       )}
     </div>
   );
