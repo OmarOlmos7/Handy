@@ -443,3 +443,25 @@ export function unidadesAlumno(
     };
   });
 }
+
+/**
+ * Actividades que el alumno puede entregar ya y aún no entrega: primero la que vence antes y al
+ * final las que no tienen fecha de cierre (por fecha de aplicación). Sin las de entregas suspendidas.
+ */
+export function pendientesPorEntregar(items: ActividadDelAlumno[], ahora: Date = new Date()): ActividadDelAlumno[] {
+  return items
+    .filter((i) => !enviada(i.entrega) && !i.actividad.entregasSuspendidas && estadoEnvio(i.actividad, ahora) === "abierto")
+    .sort((x, y) => {
+      const a = x.actividad.envioHasta;
+      const b = y.actividad.envioHasta;
+      if (a && b) return Date.parse(a) - Date.parse(b) || x.actividad.titulo.localeCompare(y.actividad.titulo);
+      if (a || b) return a ? -1 : 1;
+      return x.actividad.fechaAplicacion.localeCompare(y.actividad.fechaAplicacion) || x.actividad.titulo.localeCompare(y.actividad.titulo);
+    });
+}
+
+/** Días de calendario (hora del centro de México, UTC−6) que faltan para el cierre: 0 si vence hoy. */
+export function diasParaCierre(envioHasta: string, ahora: Date = new Date()): number {
+  const dia = (ms: number) => Math.floor((ms - 6 * 3_600_000) / 86_400_000);
+  return dia(Date.parse(envioHasta)) - dia(ahora.getTime());
+}

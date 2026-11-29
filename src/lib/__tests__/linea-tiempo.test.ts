@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorUnidad, avanceDelPeriodo, iconoUnidad, lineaTiempoCurso, unidadDeActividad } from "../linea-tiempo";
+import { agruparPorUnidad, columnasParejas, avanceDelPeriodo, iconoUnidad, lineaTiempoCurso, unidadDeActividad } from "../linea-tiempo";
 
 describe("lineaTiempoCurso", () => {
   it("reparte las unidades en tramos iguales dentro del curso", () => {
@@ -81,5 +81,16 @@ describe("agruparPorUnidad", () => {
   it("unidadDeActividad ignora unidades que ya no existen", () => {
     expect(unidadDeActividad(asignatura, act("a", "U9"))).toBeNull();
     expect(unidadDeActividad(asignatura, act("a", "U2"))).toBe(1);
+  });
+});
+
+describe("columnasParejas", () => {
+  it("reparte las tarjetas en renglones parejos", () => {
+    expect(columnasParejas(7, 5)).toBe(4);
+    expect(columnasParejas(7, 3)).toBe(3);
+    expect(columnasParejas(10, 5)).toBe(5);
+    expect(columnasParejas(6, 4)).toBe(3);
+    expect(columnasParejas(3, 5)).toBe(3);
+    expect(columnasParejas(0, 5)).toBe(1);
   });
 });

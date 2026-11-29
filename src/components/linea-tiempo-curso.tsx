@@ -5,7 +5,7 @@ import type { ClaseHorario } from "@/lib/tipos";
 import Link from "next/link";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { formato } from "@/lib/i18n/idiomas";
-import type { IconoUnidad, UnidadEnTiempo } from "@/lib/linea-tiempo";
+import { columnasParejas, type IconoUnidad, type UnidadEnTiempo } from "@/lib/linea-tiempo";
 import { colorProgreso, colorUnidad } from "@/lib/mapa-temario";
 import { AjustesCurso } from "./asesorias";
 import { BotonUnidad } from "./unidades-curso";
@@ -156,6 +156,27 @@ function SinBoton({ children }: { indice: number; nombre: string; children: Reac
   return <>{children}</>;
 }
 
+/** Variables con las tarjetas por renglón para cada ancho (2, 3, 4 o 5 como máximo). */
+function estiloColumnas(n: number): React.CSSProperties {
+  return Object.fromEntries([2, 3, 4, 5].map((max) => [`--c${max}`, columnasParejas(n, max)])) as React.CSSProperties;
+}
+
+// Clases literales para que Tailwind las genere: la flecha se ve si la tarjeta no cierra su renglón.
+const FLECHA: Record<number, [string, string]> = {
+  2: ["@md:block", "@md:hidden"],
+  3: ["@3xl:block", "@3xl:hidden"],
+  4: ["@5xl:block", "@5xl:hidden"],
+  5: ["@7xl:block", "@7xl:hidden"],
+};
+
+function clasesFlecha(i: number, n: number) {
+  return [2, 3, 4, 5]
+    .map((max) => {
+      return FLECHA[max][(i + 1) % columnasParejas(n, max) === 0 ? 1 : 0];
+    })
+    .join(" ");
+}
+
 export interface UnidadLinea extends UnidadEnTiempo {
   icono: IconoUnidad;
   /** Avance del grupo en la unidad (0 a 100); null si no tiene actividades ligadas. */
@@ -266,15 +287,20 @@ export function LineaTiempoCurso({
             </div>
           </div>
 
-          {/* Tarjetas de las unidades, en orden, unidas por flechas. */}
-          <ol className="grid overflow-x-clip p-1 gap-x-9 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr))]">
+          {/* Tarjetas de las unidades, en orden, unidas por flechas. Ocupan todo el ancho y se
+              reparten en renglones parejos según el espacio (7 unidades: 4 + 3), centrados. */}
+          <div className="@container">
+          <ol
+            className="flex flex-wrap justify-center gap-x-9 gap-y-4 overflow-x-clip p-1 [--cols:1] @md:[--cols:var(--c2)] @3xl:[--cols:var(--c3)] @5xl:[--cols:var(--c4)] @7xl:[--cols:var(--c5)]"
+            style={estiloColumnas(unidades.length)}
+          >
             {unidades.map((u, i) => {
               const c = colorUnidad(u.indice);
               const bloque = u.estado === "pendiente" ? c.fondo : u.estado === "en_curso" ? c.borde : c.nodo;
               const textoBloque = u.estado === "pendiente" ? c.nodo : "#ffffff";
               const estado = u.estado === "cubierta" ? tl.cubierta : u.estado === "en_curso" ? tl.enCurso : tl.pendiente;
               return (
-                <li key={u.indice} className="relative">
+                <li key={u.indice} className="relative w-[calc((100%_-_(var(--cols)_-_1)_*_2.25rem)_/_var(--cols))]">
                   <Envoltura indice={u.indice} nombre={u.nombre}>
                   <div
                     className={`flex h-full min-h-[6.5rem] overflow-hidden rounded-2xl shadow-sm ring-1 ${u.estado === "en_curso" ? "ring-2 ring-slate-900" : "ring-slate-200"}`}
@@ -318,7 +344,7 @@ export function LineaTiempoCurso({
                   </div>
                   </Envoltura>
                   {i < unidades.length - 1 && (
-                    <svg viewBox="0 0 24 12" className="absolute top-1/2 -right-8 hidden h-3 w-7 -translate-y-1/2 text-slate-400 sm:block" aria-hidden>
+                    <svg viewBox="0 0 24 12" className={`absolute top-1/2 -right-8 hidden h-3 w-7 -translate-y-1/2 text-slate-400 ${clasesFlecha(i, unidades.length)}`} aria-hidden>
                       <path d="M1 6h20M16 1.5 21 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   )}
@@ -326,6 +352,7 @@ export function LineaTiempoCurso({
               );
             })}
           </ol>
+          </div>
         </>
       )}
     </section>
