@@ -58,6 +58,7 @@ const autoestudio: typeof es = {
     mover: "ドラッグして移動",
     minimizar: "最小化",
     mostrar: "表示",
+    acomodar: "元の位置に戻す",
     nombre: "勉強仲間",
     animos: { feliz: "うれしい", serio: "まじめ", triste: "かなしい", enojado: "おこっている", llorando: "ないている" },
     mensajes: {
@@ -124,6 +125,7 @@ const autoestudio: typeof es = {
     resumen: "完了{n}個・平均{p}・学習時間{t}",
     seccion: "自分で出した課題",
     seccionNota: "勉強仲間がきみのためにつくったもの",
+    resumenTipo: "完了 {t} · 未完了 {h} · 平均 {p}",
   },
   hacer: {
     enviar: "終わって結果を見る",

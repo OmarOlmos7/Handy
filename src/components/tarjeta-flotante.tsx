@@ -2,7 +2,7 @@
 
 // Tarjeta flotante que se arrastra por su barra a cualquier lugar de la pantalla (mouse o dedo).
 // Empieza en el extremo derecho (arriba en la computadora, abajo en el teléfono); se puede minimizar a su barra. Posición y estado se recuerdan
-// en este navegador.
+// en este navegador. Anclada: empieza en su lugar de la página (p. ej. una columna) y flota al arrastrarla.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 interface Estado {
@@ -35,13 +35,16 @@ export function TarjetaFlotante({
   titulo,
   icono,
   textos,
+  anclada = false,
   children,
 }: {
   /** Nombre con el que se recuerda la posición. */
   clave: string;
   titulo: string;
   icono?: ReactNode;
-  textos: { mover: string; minimizar: string; mostrar: string };
+  textos: { mover: string; minimizar: string; mostrar: string; acomodar?: string };
+  /** Empieza dentro de la página (en su columna) y solo flota cuando el alumno la arrastra. */
+  anclada?: boolean;
   children: ReactNode;
 }) {
   const caja = useRef<HTMLDivElement>(null);
@@ -64,7 +67,7 @@ export function TarjetaFlotante({
     // Lo guardado se lee ya montada (en el servidor no hay ventana ni almacenamiento).
     const cuadro = requestAnimationFrame(() => {
       const e = leerEstado(clave);
-      // En el teléfono empieza minimizada para no tapar el contenido.
+      // En el teléfono empieza minimizada para no tapar ni empujar el contenido.
       setMinimizada(e?.minimizada ?? window.innerWidth < 640);
       if (e?.x !== undefined && e.y !== undefined) setPos(acotar(e.x, e.y));
     });
@@ -99,6 +102,11 @@ export function TarjetaFlotante({
     setMinimizada(nueva);
     guardarEstado(clave, { ...(pos ?? {}), minimizada: nueva });
   }
+  /** Anclada: deja de flotar y vuelve a su lugar en la página. */
+  function regresar() {
+    setPos(null);
+    guardarEstado(clave, { minimizada });
+  }
   // Con el teclado: flechas para moverla 24 px.
   function teclado(ev: React.KeyboardEvent<HTMLDivElement>) {
     const paso = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[ev.key];
@@ -115,7 +123,11 @@ export function TarjetaFlotante({
       ref={caja}
       role="complementary"
       aria-label={titulo}
-      className={`fixed z-40 flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_8px_30px_rgba(15,23,42,0.18)] ring-1 ring-slate-200 ${minimizada ? "w-auto" : "w-[22rem] max-w-[calc(100vw-1rem)]"} ${pos ? "" : "right-4 bottom-4 sm:top-[88px] sm:bottom-auto"}`}
+      className={`flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 ${
+        anclada && !pos
+          ? "relative w-full shadow-sm"
+          : `fixed z-40 shadow-[0_8px_30px_rgba(15,23,42,0.18)] ${minimizada ? "w-auto" : "w-[22rem] max-w-[calc(100vw-1rem)]"} ${pos ? "" : "right-4 bottom-4 sm:top-[88px] sm:bottom-auto"}`
+      }`}
       style={pos ? { left: pos.x, top: pos.y } : undefined}
     >
       <div
@@ -132,6 +144,17 @@ export function TarjetaFlotante({
         <span aria-hidden className="text-amber-800">⠿</span>
         {icono}
         <span className="min-w-0 flex-1 truncate">{titulo}</span>
+        {anclada && pos && (
+          <button
+            type="button"
+            onClick={regresar}
+            title={textos.acomodar}
+            aria-label={textos.acomodar}
+            className="flex h-6 w-6 items-center justify-center rounded-md text-sm leading-none hover:bg-amber-300"
+          >
+            ⤓
+          </button>
+        )}
         <button
           type="button"
           onClick={alternar}
@@ -143,7 +166,7 @@ export function TarjetaFlotante({
           {minimizada ? "▢" : "–"}
         </button>
       </div>
-      <div hidden={minimizada} className="max-h-[calc(100dvh-9rem)] overflow-y-auto p-3">
+      <div hidden={minimizada} className={anclada && !pos ? "p-3" : "max-h-[calc(100dvh-9rem)] overflow-y-auto p-3"}>
         {children}
       </div>
     </div>

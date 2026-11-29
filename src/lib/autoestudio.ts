@@ -435,3 +435,27 @@ export function duracion(segundos: number | undefined): string {
   if (min < 60) return `${min} min`;
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
 }
+
+/** Una sección de "Mis actividades autoasignadas": las de un tipo, con su resumen. */
+export interface GrupoAutoTipo {
+  tipo: TipoAutoactividad;
+  lista: Autoactividad[];
+  terminadas: number;
+  porHacer: number;
+  promedio: number | null;
+}
+
+/** Autoasignadas agrupadas por tipo (en el orden de TIPOS_AUTOACTIVIDAD); los tipos sin actividades no salen. */
+export function autoactividadesPorTipo(lista: Autoactividad[]): GrupoAutoTipo[] {
+  return TIPOS_AUTOACTIVIDAD.map((tipo) => {
+    const suyas = lista.filter((a) => a.tipo === tipo);
+    const hechas = suyas.filter((a) => a.estado === "completada" && a.calificacion !== undefined);
+    return {
+      tipo,
+      lista: suyas,
+      terminadas: suyas.filter((a) => a.estado === "completada").length,
+      porHacer: suyas.filter((a) => a.estado !== "completada").length,
+      promedio: hechas.length ? r1(hechas.reduce((s, a) => s + a.calificacion!, 0) / hechas.length) : null,
+    };
+  }).filter((g) => g.lista.length > 0);
+}

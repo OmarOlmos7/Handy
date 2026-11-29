@@ -58,6 +58,7 @@ const autoestudio: typeof es = {
     mover: "Zum Verschieben ziehen",
     minimizar: "Minimieren",
     mostrar: "Anzeigen",
+    acomodar: "Zurück an seinen Platz",
     nombre: "Dein Lernbuddy",
     animos: { feliz: "Fröhlich", serio: "Ernst", triste: "Traurig", enojado: "Verärgert", llorando: "Weinend" },
     mensajes: {
@@ -124,6 +125,7 @@ const autoestudio: typeof es = {
     resumen: "{n} erledigt · Schnitt {p} · {t} gelernt",
     seccion: "Von dir selbst zugewiesen",
     seccionNota: "von deinem Lernbuddy für dich gestaltet",
+    resumenTipo: "{t} erledigt · {h} offen · Durchschnitt {p}",
   },
   hacer: {
     enviar: "Beenden und Ergebnis ansehen",

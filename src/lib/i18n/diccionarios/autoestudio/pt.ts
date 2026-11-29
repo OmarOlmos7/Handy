@@ -58,6 +58,7 @@ const autoestudio: typeof es = {
     mover: "Arraste para mover",
     minimizar: "Minimizar",
     mostrar: "Mostrar",
+    acomodar: "Voltar ao lugar",
     nombre: "Seu parceiro de estudo",
     animos: { feliz: "Feliz", serio: "Sério", triste: "Triste", enojado: "Bravo", llorando: "Chorando" },
     mensajes: {
@@ -124,6 +125,7 @@ const autoestudio: typeof es = {
     resumen: "{n} concluídas · média {p} · {t} estudando",
     seccion: "Autoatribuídas por você",
     seccionNota: "as que seu parceiro de estudo montou para você",
+    resumenTipo: "{t} concluídas · {h} a fazer · média {p}",
   },
   hacer: {
     enviar: "Terminar e ver meu resultado",

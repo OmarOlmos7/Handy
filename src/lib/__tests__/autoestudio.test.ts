@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  autoactividadesPorTipo,
   logroConDesarrollo,
   logroNumerico,
   animoCompanero,
@@ -209,5 +210,22 @@ describe("nota final con autoestudio", () => {
     expect(grupo.porTipo.practica).toEqual({ promedio: 71.3, hechas: 3 });
     expect(grupo.porTipo.manuscrita).toEqual({ promedio: null, hechas: 0 });
     expect(grupo.global).toEqual({ promedio: 65.9, hechas: 4 });
+  });
+});
+
+describe("autoasignadas por tipo", () => {
+  it("agrupa en el orden de los tipos, con terminadas, por hacer y promedio", () => {
+    const lista = [
+      { id: "1", tipo: "videos", estado: "completada", calificacion: 80 },
+      { id: "2", tipo: "practica", estado: "pendiente" },
+      { id: "3", tipo: "practica", estado: "completada", calificacion: 90 },
+      { id: "4", tipo: "practica", estado: "completada", calificacion: 75 },
+      { id: "5", tipo: "videos", estado: "evaluando" },
+    ] as Autoactividad[];
+    const g = autoactividadesPorTipo(lista);
+    expect(g.map((x) => x.tipo)).toEqual(["practica", "videos"]);
+    expect(g[0]).toMatchObject({ terminadas: 2, porHacer: 1, promedio: 82.5 });
+    expect(g[1]).toMatchObject({ terminadas: 1, porHacer: 1, promedio: 80 });
+    expect(autoactividadesPorTipo([])).toEqual([]);
   });
 });
