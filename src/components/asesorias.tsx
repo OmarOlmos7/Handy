@@ -432,7 +432,7 @@ export function BitacoraAsesorias({ asesorias, abrir }: { asesorias: AsesoriaVis
 }
 
 /** Lista de asesorías del alumno en el curso, con cancelar las que no han empezado. */
-export function MisAsesorias({ asesorias }: { asesorias: AsesoriaVista[] }) {
+export function MisAsesorias({ asesorias, mostrarCurso = false }: { asesorias: AsesoriaVista[]; /** Con asesorías de varios cursos, pone el curso en cada una. */ mostrarCurso?: boolean }) {
   const router = useRouter();
   const ta = useTextos().t.asesorias;
   const tal = ta.alumno;
@@ -460,7 +460,7 @@ export function MisAsesorias({ asesorias }: { asesorias: AsesoriaVista[] }) {
         <ul className="space-y-3">
           {lista.map((a) => (
             <li key={a.id} id={`asesoria-${a.id}`} className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${pendiente ? "opacity-60" : ""}`}>
-              <Encabezado a={{ ...a, estadoVista: a.estadoVista === "porRegistrar" ? "agendada" : a.estadoVista }} />
+              <Encabezado a={{ ...a, estadoVista: a.estadoVista === "porRegistrar" ? "agendada" : a.estadoVista }} mostrarCurso={mostrarCurso} />
               {a.canceladaPor && <p className="mt-1 text-xs text-slate-500">{a.canceladaPor === "alumno" ? ta.ficha.canceladaAlumno : ta.ficha.canceladaProfesor}</p>}
               <Detalle a={a} />
               {a.puedeCancelar && (
