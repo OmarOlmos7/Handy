@@ -406,6 +406,36 @@ const perfil: typeof es = {
     sinUnidad: "Sans unité",
     sinDatos: "Aucune tentative enregistrée pour l'instant.",
   },
+  reporte: {
+    subtitulo: "Ta performance dans ce cours selon la taxonomie SOLO et le modèle CREAR.",
+    sinConsentimiento: "Pour voir ton rapport de performance, donne d’abord ton consentement dans le diagnostic initial (ci-dessous).",
+    sinDatos: "Aucune activité notée dans ton profil pour l’instant. Ton rapport apparaîtra quand ton professeur évaluera ta première activité.",
+    solo: { titulo: "Performance SOLO" },
+    crear: { titulo: "Attributs CREAR du cours", subtitulo: "Ta réussite moyenne à chaque étape du modèle CREAR, avec la dernière tentative de chaque activité." },
+    actividades: {
+      titulo: "Rapport des activités",
+      subtitulo: "Chaque activité notée : ta note, le niveau SOLO exigé et celui atteint, et ta réussite à chaque étape CREAR.",
+      vacio: "Tu n’as pas encore d’activités notées.",
+      unIntento: "1 tentative",
+      intentos: "{n} tentatives",
+      seguimiento: "Cas équivalents et historique",
+    },
+    unidades: {
+      titulo: "Résumé par unité",
+      subtitulo: "Ton niveau SOLO et ta réussite à chaque étape CREAR, unité par unité.",
+      sinActividades: "Pas encore d’activités",
+      unaActividad: "1 activité",
+      actividades: "{n} activités",
+    },
+    columnas: { calificacion: "Note", solo: "Niveau SOLO", logro: "Réussite" },
+    cortos: { comprender: "Comp.", representar: "Repr.", estrategia: "Strat.", aplicar: "Appl.", resultado: "Rés.", transferencia: "Transf." },
+    diagnostico: {
+      titulo: "Diagnostic initial",
+      subtitulo: "Consentement, autodiagnostic et test de lecture des couleurs. Ouvre-le pour les voir ou les modifier.",
+      listos: "{n} sur {t} faits",
+    },
+    mas: { titulo: "Plus sur mon profil", texto: "Recommandations, évolution des notes, quand tu travailles et parcours d’amélioration par IA." },
+  },
 };
 
 export default perfil;

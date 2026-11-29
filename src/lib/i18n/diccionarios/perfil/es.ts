@@ -408,6 +408,36 @@ const perfil = {
     sinUnidad: "Sin unidad",
     sinDatos: "Aún no hay intentos registrados.",
   },
+  reporte: {
+    subtitulo: "Tu desempeño en este curso con la taxonomía SOLO y el Modelo CREAR.",
+    sinConsentimiento: "Para ver tu reporte de desempeño, primero da tu consentimiento en el diagnóstico inicial (abajo).",
+    sinDatos: "Aún no hay actividades calificadas en tu perfil. Tu reporte aparecerá cuando tu profesor evalúe tu primera actividad.",
+    solo: { titulo: "Desempeño SOLO" },
+    crear: { titulo: "Atributos CREAR del curso", subtitulo: "Tu logro promedio en cada etapa del Modelo CREAR, con el último intento de cada actividad." },
+    actividades: {
+      titulo: "Reporte de actividades",
+      subtitulo: "Cada actividad calificada: tu calificación, el nivel SOLO que exige y el que alcanzaste, y tu logro en cada etapa CREAR.",
+      vacio: "Aún no tienes actividades calificadas.",
+      unIntento: "1 intento",
+      intentos: "{n} intentos",
+      seguimiento: "Casos equivalentes e historial",
+    },
+    unidades: {
+      titulo: "Resumen por unidad",
+      subtitulo: "Tu nivel SOLO y tu logro en cada etapa CREAR, unidad por unidad del temario.",
+      sinActividades: "Sin actividades aún",
+      unaActividad: "1 actividad",
+      actividades: "{n} actividades",
+    },
+    columnas: { calificacion: "Calificación", solo: "Nivel SOLO", logro: "Logro" },
+    cortos: { comprender: "Comp.", representar: "Repr.", estrategia: "Estr.", aplicar: "Apl.", resultado: "Res.", transferencia: "Transf." },
+    diagnostico: {
+      titulo: "Diagnóstico inicial",
+      subtitulo: "Consentimiento, autodiagnóstico y prueba de lectura de colores. Ábrelo para verlos o cambiarlos.",
+      listos: "{n} de {t} listos",
+    },
+    mas: { titulo: "Más de mi perfil", texto: "Recomendaciones, evolución de calificaciones, cuándo trabajas y ruta de mejora con IA." },
+  },
 };
 
 export default perfil;

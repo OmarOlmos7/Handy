@@ -406,6 +406,36 @@ const perfil: typeof es = {
     sinUnidad: "No unit",
     sinDatos: "No attempts recorded yet.",
   },
+  reporte: {
+    subtitulo: "Your performance in this course with the SOLO taxonomy and the CREAR Model.",
+    sinConsentimiento: "To see your performance report, first give your consent in the initial diagnosis (below).",
+    sinDatos: "There are no graded activities in your profile yet. Your report will appear when your teacher grades your first activity.",
+    solo: { titulo: "SOLO performance" },
+    crear: { titulo: "Course CREAR attributes", subtitulo: "Your average achievement in each CREAR Model stage, using the latest attempt of each activity." },
+    actividades: {
+      titulo: "Activity report",
+      subtitulo: "Each graded activity: your grade, the SOLO level it requires and the one you reached, and your achievement in each CREAR stage.",
+      vacio: "You have no graded activities yet.",
+      unIntento: "1 attempt",
+      intentos: "{n} attempts",
+      seguimiento: "Equivalent cases and history",
+    },
+    unidades: {
+      titulo: "Summary by unit",
+      subtitulo: "Your SOLO level and your achievement in each CREAR stage, unit by unit.",
+      sinActividades: "No activities yet",
+      unaActividad: "1 activity",
+      actividades: "{n} activities",
+    },
+    columnas: { calificacion: "Grade", solo: "SOLO level", logro: "Achievement" },
+    cortos: { comprender: "Und.", representar: "Repr.", estrategia: "Strat.", aplicar: "Appl.", resultado: "Res.", transferencia: "Transf." },
+    diagnostico: {
+      titulo: "Initial diagnosis",
+      subtitulo: "Consent, self-assessment and color-reading test. Open it to view or change them.",
+      listos: "{n} of {t} done",
+    },
+    mas: { titulo: "More of my profile", texto: "Recommendations, grade evolution, when you work and AI improvement path." },
+  },
 };
 
 export default perfil;

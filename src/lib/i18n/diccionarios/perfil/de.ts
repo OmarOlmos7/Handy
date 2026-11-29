@@ -406,6 +406,36 @@ const perfil: typeof es = {
     sinUnidad: "Ohne Einheit",
     sinDatos: "Noch keine Versuche erfasst.",
   },
+  reporte: {
+    subtitulo: "Deine Leistung in diesem Kurs nach SOLO-Taxonomie und CREAR-Modell.",
+    sinConsentimiento: "Um deinen Leistungsbericht zu sehen, gib zuerst deine Einwilligung in der Eingangsdiagnose (unten).",
+    sinDatos: "Noch keine bewerteten Aufgaben in deinem Profil. Dein Bericht erscheint, sobald deine Lehrkraft deine erste Aufgabe bewertet.",
+    solo: { titulo: "SOLO-Leistung" },
+    crear: { titulo: "CREAR-Merkmale des Kurses", subtitulo: "Deine durchschnittliche Leistung in jeder Stufe des CREAR-Modells, mit dem letzten Versuch jeder Aufgabe." },
+    actividades: {
+      titulo: "Aufgabenbericht",
+      subtitulo: "Jede bewertete Aufgabe: deine Note, die geforderte und die erreichte SOLO-Stufe und deine Leistung in jeder CREAR-Stufe.",
+      vacio: "Du hast noch keine bewerteten Aufgaben.",
+      unIntento: "1 Versuch",
+      intentos: "{n} Versuche",
+      seguimiento: "Gleichwertige Fälle und Verlauf",
+    },
+    unidades: {
+      titulo: "Zusammenfassung nach Einheit",
+      subtitulo: "Deine SOLO-Stufe und deine Leistung in jeder CREAR-Stufe, Einheit für Einheit.",
+      sinActividades: "Noch keine Aufgaben",
+      unaActividad: "1 Aufgabe",
+      actividades: "{n} Aufgaben",
+    },
+    columnas: { calificacion: "Note", solo: "SOLO-Stufe", logro: "Leistung" },
+    cortos: { comprender: "Verst.", representar: "Darst.", estrategia: "Strat.", aplicar: "Anw.", resultado: "Erg.", transferencia: "Transf." },
+    diagnostico: {
+      titulo: "Eingangsdiagnose",
+      subtitulo: "Einwilligung, Selbsteinschätzung und Farbleseprobe. Öffnen, um sie anzusehen oder zu ändern.",
+      listos: "{n} von {t} erledigt",
+    },
+    mas: { titulo: "Mehr zu meinem Profil", texto: "Empfehlungen, Notenverlauf, wann du arbeitest und KI-Verbesserungsweg." },
+  },
 };
 
 export default perfil;
