@@ -8,7 +8,7 @@ import { TarjetaFlotante } from "./tarjeta-flotante";
 import { ChatPascal, type ActividadChat } from "./chat-pascal";
 import { ColumnaDerecha } from "./franja-lateral";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CANTIDAD_MAX, CANTIDAD_MIN, CANTIDAD_PREDETERMINADA, LARGO_PETICION, TIPOS_AUTOACTIVIDAD, TIPOS_EJERCICIO_MANUSCRITA, TIPOS_EJERCICIO_PRACTICA, type Animo, type Sugerencia } from "@/lib/autoestudio";
 import { formato } from "@/lib/i18n/idiomas";
 import { gestoPascal } from "@/lib/pascal";
@@ -105,6 +105,13 @@ export function CompaneroEstudio({
   const [ladrando, setLadrando] = useState(0);
   const [senalando, setSenalando] = useState(false);
   const [pensandoChat, setPensandoChat] = useState(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  // En la columna derecha, si llega con un tema elegido, se baja al formulario ya listo.
+  useEffect(() => {
+    if (!enColumna || !temaInicial) return;
+    const t = setTimeout(() => formulario.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 400);
+    return () => clearTimeout(t);
+  }, [enColumna, temaInicial]);
   const conChat = flotante && conCreditos && !!grupoFijo && !!actividadesChat;
 
   // Pascal saluda al llegar y luego se pone según lo que dice.
@@ -250,7 +257,7 @@ export function CompaneroEstudio({
       )}
 
       {abierto && (
-        <form onSubmit={crear} className={`mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${flotante ? "" : "sm:p-5"}`}>
+        <form ref={formulario} onSubmit={crear} className={`mt-4 scroll-mt-14 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${flotante ? "" : "sm:p-5"}`}>
           <h2 className="text-base font-semibold text-slate-900">{ta.alta.titulo}</h2>
           {restantes <= 0 ? (
             <p className="mt-2 text-sm text-slate-600">{ta.alta.sinRestantes}</p>
@@ -360,6 +367,7 @@ export function CompaneroEstudio({
         titulo={conCreditos ? ta.companero.flotantePascal : ta.companero.flotanteOjitos}
         icono={<span aria-hidden>{conCreditos ? "🐶" : "👀"}</span>}
         textos={{ abrir: ta.companero.abrirColumna, ocultar: ta.companero.ocultarColumna }}
+        abrirAlMontar={Boolean(temaInicial)}
         riel={
           conCreditos ? (
             // eslint-disable-next-line @next/next/no-img-element

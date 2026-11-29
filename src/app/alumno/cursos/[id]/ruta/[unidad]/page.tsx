@@ -239,7 +239,8 @@ export default async function UnidadRutaAlumno({ params, searchParams }: PagePro
             );
           })}
         </div>
-        <CompaneroDelAlumno key={`${temaInicial ?? ""}|${tipoInicial ?? ""}`} db={db} alumno={alumno} grupoId={grupo.id} temaInicial={temaInicial} tipoInicial={tipoInicial} />
+        {/* Pascal en la columna derecha fija: al elegir un tema se abre con el formulario listo. */}
+        <CompaneroDelAlumno key={`${temaInicial ?? ""}|${tipoInicial ?? ""}`} db={db} alumno={alumno} grupoId={grupo.id} temaInicial={temaInicial} tipoInicial={tipoInicial} enColumna />
       </section>
     </>
   );
