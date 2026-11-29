@@ -471,6 +471,14 @@ export interface RecomendacionesEstudio {
   generadoEn: string;
 }
 
+/** Una consulta al chat de Pascal: quién, cuándo y cuánto costó. No guarda la pregunta ni la respuesta. */
+export interface ConsultaPascal {
+  alumnoId: string;
+  grupoId: string;
+  fecha: string;
+  creditos: number;
+}
+
 export interface Movimiento {
   profesorId?: string;
   fecha: string;
@@ -584,7 +592,8 @@ export type TipoConsumoIA =
   | "instrucciones"
   | "proyecto_rubrica"
   | "proyecto_evaluar"
-  | "perfil_ruta";
+  | "perfil_ruta"
+  | "pascal_chat";
 
 /** Tokens que gastó una llamada a la IA. No guarda textos ni datos del alumno. */
 export interface ConsumoIA {
@@ -696,6 +705,8 @@ export interface BaseDeDatos {
   tiempos?: TiempoActividad[];
   /** Actividades que cada alumno se asignó a sí mismo (generadas con IA). */
   autoactividades?: Autoactividad[];
+  /** Consultas al chat de Pascal (solo para el límite diario y el cobro: sin el texto). */
+  consultasPascal?: ConsultaPascal[];
   /** Licencias de alumno por curso (ver lib/licencias). */
   licencias?: Licencia[];
   /** Proyectos (retos) por etapas con evaluación de varios profesores (ver lib/proyectos). */
