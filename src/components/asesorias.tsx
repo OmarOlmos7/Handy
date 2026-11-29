@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   agendarAsesoria,
   cancelarAsesoriaAlumno,
@@ -433,7 +434,17 @@ export function BitacoraAsesorias({ asesorias, abrir }: { asesorias: AsesoriaVis
 }
 
 /** Lista de asesorías del alumno en el curso, con cancelar las que no han empezado. */
-export function MisAsesorias({ asesorias, mostrarCurso = false }: { asesorias: AsesoriaVista[]; /** Con asesorías de varios cursos, pone el curso en cada una. */ mostrarCurso?: boolean }) {
+export function MisAsesorias({
+  asesorias,
+  mostrarCurso = false,
+  ranura,
+}: {
+  asesorias: AsesoriaVista[];
+  /** Con asesorías de varios cursos, pone el curso en cada una. */
+  mostrarCurso?: boolean;
+  /** Lo que va debajo de las próximas (por ejemplo, el lugar del formulario para pedir una). */
+  ranura?: ReactNode;
+}) {
   const router = useRouter();
   const ta = useTextos().t.asesorias;
   const tal = ta.alumno;
@@ -451,7 +462,13 @@ export function MisAsesorias({ asesorias, mostrarCurso = false }: { asesorias: A
     });
   }
 
-  if (!asesorias.length) return <p className="rounded-xl bg-white px-5 py-4 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{tal.ninguna}</p>;
+  if (!asesorias.length)
+    return (
+      <div className="space-y-5">
+        <p className="rounded-xl bg-white px-5 py-4 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{tal.ninguna}</p>
+        {ranura}
+      </div>
+    );
   const bloque = (titulo: string, lista: AsesoriaVista[]) =>
     lista.length > 0 && (
       <section>
@@ -486,6 +503,7 @@ export function MisAsesorias({ asesorias, mostrarCurso = false }: { asesorias: A
     <div className="space-y-5">
       {error && <p className="text-sm text-error">{error}</p>}
       {bloque(tal.proximas, proximas)}
+      {ranura}
       {bloque(tal.anteriores, anteriores)}
     </div>
   );
@@ -518,7 +536,10 @@ export function AgendaAlumno({
   asuetos = {},
   entregas = [],
   cambio,
+  destinoSolicitud,
 }: {
+  /** Id del elemento donde se muestra el formulario de la solicitud (si no, va debajo de la agenda). */
+  destinoSolicitud?: string;
   /** Cambio de horario de una asesoría ya agendada: la franja elegida la mueve (conserva su tema). */
   cambio?: { id: string; tema: string; duracion: number; alTerminar: string };
   /** Asuetos oficiales de la semana (fecha → nombre). */
@@ -546,6 +567,10 @@ export function AgendaAlumno({
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
   const [diaMovil, setDiaMovil] = useState(() => Math.max(0, fechas.indexOf(hoy)));
   const [pendiente, iniciar] = useTransition();
+  // Solo hay formulario tras tocar una franja (ya en el navegador), así que se busca el destino entonces.
+  const destino = elegida && destinoSolicitud ? document.getElementById(destinoSolicitud) : null;
+  // El formulario va en el lugar indicado (columna derecha) o, si no hay, debajo de la agenda.
+  const enDestino = (nodo: ReactNode) => (destino ? createPortal(nodo, destino) : nodo);
   const fechaCorta = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
   const hayLibres = Object.values(franjas).some((l) => l.includes("libre"));
   const entregasEn = new Map<string, EntregaCalendario[]>();
@@ -710,7 +735,7 @@ export function AgendaAlumno({
         )}
       </ul>
 
-      {elegida && (
+      {elegida && enDestino(
         <form id="solicitud-asesoria" onSubmit={enviar} className="space-y-3 rounded-xl bg-white p-5 shadow-sm ring-2 ring-tinta-300">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -778,7 +803,7 @@ export function AgendaAlumno({
           <Boton type="submit" disabled={pendiente}>
             {cambio ? (pendiente ? tal.cambiando : tal.confirmarCambio) : pendiente ? tal.enviando : tal.enviar}
           </Boton>
-        </form>
+        </form>,
       )}
     </div>
   );

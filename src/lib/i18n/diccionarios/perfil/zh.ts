@@ -296,6 +296,7 @@ const perfil: typeof es = {
     intento: "{actividad} · 第 {n} 次 · {fecha}：{c}",
     horario: "你的学习时间",
     horarioNota: "按星期和时段统计的作答次数（墨西哥中部时间）。",
+    horarioBarrasNota: "每根柱子代表一天：上方是尝试总数，颜色表示各时段所占的百分比（墨西哥中部时间）。",
     masFrecuente: "最常见的时间：{dia}，{franja}。",
     celda: "{dia}，{franja}：{n} 次",
     franjas: { madrugada: "凌晨", manana: "上午", tarde: "下午", noche: "晚上" },

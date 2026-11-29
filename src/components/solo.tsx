@@ -10,6 +10,25 @@ export function colorSolo(n: NivelSolo): { fondo: string; texto: string } {
   return { fondo: `color-mix(in srgb, #172a6b ${Math.round(6 + i * 13)}%, #dbe6fe)`, texto: i >= 4 ? "#ffffff" : "#172a6b" };
 }
 
+/**
+ * Tonos pastel de cada nivel en la escalera: un color propio por nivel, claro mientras no se alcanza y
+ * fuerte en los niveles ya logrados, para distinguir de un vistazo hasta dónde llega el alumno.
+ */
+const PASTELES: [claro: string, fuerte: string, texto: string][] = [
+  ["#f1f5f9", "#cbd5e1", "#334155"], // P
+  ["#fde2e4", "#f9a8b4", "#881337"], // U
+  ["#ffe8d6", "#fdba8c", "#7c2d12"], // M1
+  ["#fff4c2", "#fcd667", "#713f12"], // M2
+  ["#e6f7d4", "#a8e07a", "#365314"], // R1
+  ["#d5f5e3", "#7fd9a8", "#14532d"], // R2
+  ["#d4f1f4", "#7dd3e0", "#134e4a"], // R3
+  ["#e5e0fb", "#b4a5f2", "#3b0764"], // AE
+];
+export function pastelSolo(n: NivelSolo, logrado: boolean): { fondo: string; texto: string } {
+  const [claro, fuerte, texto] = PASTELES[Math.max(0, indiceSolo(n))] ?? PASTELES[0];
+  return { fondo: logrado ? fuerte : claro, texto: logrado ? texto : "#64748b" };
+}
+
 /** Etiqueta del nivel con su abreviatura y nombre. */
 export function ChipSolo({ nivel, abreviatura, nombre, soloAbreviatura = false, titulo }: { nivel?: NivelSolo; abreviatura?: string; nombre?: string; soloAbreviatura?: boolean; titulo?: string }) {
   if (!nivel) return <span className="text-slate-400">—</span>;
@@ -91,14 +110,14 @@ export function EscaleraSolo({
     <div>
       <div className="flex h-28 items-end gap-1" role="img" aria-label={nivel ? nombres[nivel] : undefined}>
         {NIVELES_SOLO.map((n, i) => {
-          const c = colorSolo(n);
           const alcanzado = i <= actual;
+          const c = pastelSolo(n, alcanzado);
           return (
             <div
               key={n}
               title={`${nombres[n]}: ${descripciones[n]}`}
               className={`flex flex-1 items-start justify-center rounded-t-md pt-1 text-[11px] font-bold ${i === actual ? "ring-2 ring-slate-900 ring-offset-2" : ""}`}
-              style={{ height: `${22 + i * 11}%`, backgroundColor: alcanzado ? c.fondo : "#f1f5f9", color: alcanzado ? c.texto : "#94a3b8" }}
+              style={{ height: `${22 + i * 11}%`, backgroundColor: c.fondo, color: c.texto }}
             >
               {abreviaturas[n]}
             </div>

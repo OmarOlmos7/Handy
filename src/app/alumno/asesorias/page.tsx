@@ -197,12 +197,13 @@ export default async function AsesoriasGenerales({ searchParams }: PageProps<"/a
             sinAgenda={sinAgenda}
             asuetos={asuetos}
             entregas={entregas}
+            destinoSolicitud="zona-solicitud"
           />
           <p className="mt-3 text-xs text-slate-500">{formato(ta.alumno.limite, { n: MAX_PENDIENTES_ALUMNO })}</p>
         </section>
         <section>
           <h2 className="mb-3 text-lg font-semibold">{tt.todas}</h2>
-          <MisAsesorias asesorias={mias} mostrarCurso />
+          <MisAsesorias asesorias={mias} mostrarCurso ranura={<div id="zona-solicitud" className="empty:hidden" />} />
         </section>
       </div>
       </>

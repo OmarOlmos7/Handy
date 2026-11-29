@@ -296,6 +296,7 @@ const perfil: typeof es = {
     intento: "{actividad} · {n}回目 · {fecha}：{c}",
     horario: "学習する時間帯",
     horarioNota: "曜日と時間帯ごとの取り組み数（メキシコ中部時間）。",
+    horarioBarrasNota: "各棒は 1 日を表します。上は試行の合計、色は時間帯ごとの割合です（メキシコ中部時間）。",
     masFrecuente: "最も多い時間帯：{dia}・{franja}。",
     celda: "{dia}・{franja}：{n} 回",
     franjas: { madrugada: "深夜", manana: "午前", tarde: "午後", noche: "夜" },

@@ -8,7 +8,7 @@ import { fechaLarga } from "@/components/ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import type { NivelSolo } from "@/lib/perfil/crear";
-import { FRANJAS, type ReporteAlumno, type UnidadTablero, comparaAutodiagnostico, ESPERADO_AUTODIAGNOSTICO, etapasARecomendar } from "@/lib/perfil/tablero";
+import { FRANJAS, barrasHorario, type ReporteAlumno, type UnidadTablero, comparaAutodiagnostico, ESPERADO_AUTODIAGNOSTICO, etapasARecomendar } from "@/lib/perfil/tablero";
 import { textoTiempo } from "@/lib/tiempo";
 import type { AplicacionStroop, EtapaCrear, RutaMejora } from "@/lib/tipos";
 
@@ -104,6 +104,69 @@ export function MapaHorario({
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Color de cada franja del día en las barras apiladas. */
+const COLOR_FRANJA: Record<(typeof FRANJAS)[number], string> = { madrugada: "#c7d2fe", manana: "#fde68a", tarde: "#fdba74", noche: "#93c5fd" };
+
+/** Barras apiladas por día: altura según el total de intentos, tramos con el % en cada franja. */
+export function BarrasHorario({
+  celdas,
+  dias,
+  franjas,
+  texto,
+}: {
+  celdas: number[][];
+  dias: string[];
+  franjas: Record<(typeof FRANJAS)[number], string>;
+  texto: (dia: string, franja: string, n: number) => string;
+}) {
+  const barras = barrasHorario(celdas);
+  const maximo = Math.max(1, ...barras.map((b) => b.total));
+  return (
+    <div>
+      <div className="flex h-56 items-end gap-2 border-b border-slate-200 sm:gap-4">
+        {ORDEN_DIAS.map((d) => {
+          const { total, porcentajes } = barras[d];
+          return (
+            <div key={d} className="flex h-full flex-1 flex-col items-center justify-end">
+              <span className="mb-1 text-sm font-semibold tabular-nums text-slate-800">{total}</span>
+              {total > 0 && (
+                <div className="flex w-full max-w-16 flex-col-reverse overflow-hidden rounded-t-md" style={{ height: `${(total / maximo) * 85}%` }}>
+                  {FRANJAS.map((f, j) =>
+                    porcentajes[j] > 0 ? (
+                      <div
+                        key={f}
+                        title={`${texto(dias[d], franjas[f], celdas[d][j])} · ${porcentajes[j]} %`}
+                        className="flex min-h-[1.1rem] items-center justify-center border-t border-white/70 text-[10px] font-semibold text-slate-900"
+                        style={{ flexGrow: porcentajes[j], flexBasis: 0, backgroundColor: COLOR_FRANJA[f] }}
+                      >
+                        {porcentajes[j]}%
+                      </div>
+                    ) : null,
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-1.5 flex gap-2 sm:gap-4">
+        {ORDEN_DIAS.map((d) => (
+          <span key={d} className="flex-1 text-center text-xs font-medium text-slate-600">
+            {dias[d]}
+          </span>
+        ))}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+        {FRANJAS.map((f) => (
+          <li key={f} className="flex items-center gap-1.5 capitalize">
+            <span className="h-3 w-3 rounded" style={{ backgroundColor: COLOR_FRANJA[f] }} aria-hidden /> {franjas[f]}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -228,10 +291,9 @@ export async function TableroAlumno({
 
       <section className={tarjetaTablero}>
         <h2 className="text-base font-semibold text-slate-900">{tt.horario}</h2>
-        <p className="mb-3 text-xs text-slate-500">{tt.horarioNota}</p>
-        <MapaHorario
+        <p className="mb-3 text-xs text-slate-500">{tt.horarioBarrasNota}</p>
+        <BarrasHorario
           celdas={reporte.horario.celdas}
-          maximo={reporte.horario.maximo}
           dias={tt.diasCortos}
           franjas={tt.franjas}
           texto={(dia, franja, n) => formato(tt.celda, { dia, franja, n })}

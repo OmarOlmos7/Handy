@@ -68,6 +68,27 @@ export function horarioTrabajo(intentos: Pick<IntentoActividad, "dia" | "hora">[
   return { celdas, maximo, masFrecuente };
 }
 
+/**
+ * Barras apiladas del horario: por día (0 domingo), el total de intentos y el porcentaje de ellos en
+ * cada franja del día. Los porcentajes de un día suman 100 (resto mayor); un día sin intentos, ceros.
+ */
+export function barrasHorario(celdas: number[][]): { total: number; porcentajes: number[] }[] {
+  return celdas.map((fila) => {
+    const total = fila.reduce((a, b) => a + b, 0);
+    if (!total) return { total, porcentajes: fila.map(() => 0) };
+    const exactos = fila.map((n) => (n * 100) / total);
+    const porcentajes = exactos.map(Math.floor);
+    let falta = 100 - porcentajes.reduce((a, b) => a + b, 0);
+    const orden = exactos.map((x, i) => [x - Math.floor(x), i] as const).sort((a, b) => b[0] - a[0]);
+    for (const [, i] of orden) {
+      if (falta <= 0) break;
+      porcentajes[i]++;
+      falta--;
+    }
+    return { total, porcentajes };
+  });
+}
+
 /** Último intento de cada actividad. */
 function ultimos(intentos: IntentoActividad[]): IntentoActividad[] {
   const m = new Map<string, IntentoActividad>();
