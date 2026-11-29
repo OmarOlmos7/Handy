@@ -183,9 +183,8 @@ export default async function RutaCursoAlumno({ params, searchParams }: PageProp
         </div>
       </section>
 
-      <div id="estudiar" className="mt-6 scroll-mt-20">
-        <CompaneroDelAlumno key={`${temaInicial ?? ""}|${tipoInicial ?? ""}`} db={db} alumno={alumno} grupoId={grupo.id} temaInicial={temaInicial} tipoInicial={tipoInicial} />
-      </div>
+      {/* Pascal en la columna derecha fija; si llega un tema desde la ruta, se abre con el formulario listo. */}
+      <CompaneroDelAlumno key={`${temaInicial ?? ""}|${tipoInicial ?? ""}`} db={db} alumno={alumno} grupoId={grupo.id} temaInicial={temaInicial} tipoInicial={tipoInicial} enColumna />
 
       <section aria-labelledby="detalle-ruta" className="mt-2">
         <h2 id="detalle-ruta" className="mb-3 text-base font-semibold text-slate-800">

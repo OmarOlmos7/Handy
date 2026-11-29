@@ -5,7 +5,7 @@
 // o en el cajón del menú del teléfono.
 // Columna derecha: una vista pone ahí un panel con <ColumnaDerecha> (por ejemplo, Pascal). Se abre
 // y se oculta con su botón; abierta oculta la franja izquierda y al ocultarla la franja regresa.
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 export const DestinoLateral = createContext<HTMLElement | null>(null);
@@ -34,6 +34,7 @@ export function ColumnaDerecha({
   icono,
   riel,
   textos,
+  abrirAlMontar = false,
   children,
 }: {
   titulo: string;
@@ -41,11 +42,21 @@ export function ColumnaDerecha({
   /** Lo que se ve en la columna angosta cuando está oculta (p. ej. la cara de Pascal). */
   riel: React.ReactNode;
   textos: { abrir: string; ocultar: string };
+  /** Se abre sola al llegar (p. ej. con un tema elegido desde la ruta de aprendizaje). */
+  abrirAlMontar?: boolean;
   children: React.ReactNode;
 }) {
   const marco = useContext(DestinoDerecho);
   const registrar = marco?.registrar;
+  const abrir = marco?.abrir;
   useEffect(() => registrar?.(), [registrar]);
+  // Solo al montar: después el alumno la abre o la oculta a su gusto.
+  const pedirApertura = useRef(abrirAlMontar);
+  useEffect(() => {
+    if (!pedirApertura.current || !abrir) return;
+    pedirApertura.current = false;
+    abrir();
+  }, [abrir]);
   if (!marco) return null;
   return (
     <>
