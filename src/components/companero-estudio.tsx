@@ -5,6 +5,7 @@
 // estudia por su cuenta; invita a estudiar, avisa lo que está por vencer y propone temas. Debajo,
 // el formulario para pedirle una actividad diseñada con IA.
 import { TarjetaFlotante } from "./tarjeta-flotante";
+import { ChatPascal, type ActividadChat } from "./chat-pascal";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CANTIDAD_MAX, CANTIDAD_MIN, CANTIDAD_PREDETERMINADA, LARGO_PETICION, TIPOS_AUTOACTIVIDAD, TIPOS_EJERCICIO_MANUSCRITA, TIPOS_EJERCICIO_PRACTICA, type Animo, type Sugerencia } from "@/lib/autoestudio";
@@ -58,6 +59,7 @@ export function CompaneroEstudio({
   temaInicial,
   tipoInicial,
   flotante = false,
+  actividadesChat,
 }: {
   animo: Animo;
   ideas: IdeaCompanero[];
@@ -72,6 +74,8 @@ export function CompaneroEstudio({
   tipoInicial?: TipoAutoactividad;
   /** En una tarjeta flotante que se arrastra (vista del curso): todo apilado y más compacto. */
   flotante?: boolean;
+  /** Actividades del curso para preguntarle a Pascal (solo en la tarjeta flotante con créditos). */
+  actividadesChat?: ActividadChat[];
 }) {
   const { t } = useTextos();
   const ta = t.autoestudio;
@@ -93,6 +97,8 @@ export function CompaneroEstudio({
   const [saludando, setSaludando] = useState(conCreditos);
   const [ladrando, setLadrando] = useState(0);
   const [senalando, setSenalando] = useState(false);
+  const [pensandoChat, setPensandoChat] = useState(false);
+  const conChat = flotante && conCreditos && !!grupoFijo && !!actividadesChat;
 
   // Pascal saluda al llegar y luego se pone según lo que dice.
   useEffect(() => {
@@ -115,7 +121,7 @@ export function CompaneroEstudio({
   const gesto = gestoPascal({
     animo: animoAhora,
     clave: idea?.clave,
-    creando: estado === "creando",
+    creando: estado === "creando" || pensandoChat,
     ladrando: ladrando > 0,
     apoyo: !!aviso,
     saludando,
@@ -219,6 +225,22 @@ export function CompaneroEstudio({
           )}
         </div>
       </div>
+
+      {conChat && (
+        <ChatPascal
+          grupoId={grupoFijo!}
+          actividades={actividadesChat!}
+          onPensando={setPensandoChat}
+          onApoyo={() => {
+            setAviso(ta.apoyo);
+            setAnimoAhora("serio");
+          }}
+          onPracticar={(x) => {
+            setTema(x);
+            setAbierto(true);
+          }}
+        />
+      )}
 
       {abierto && (
         <form onSubmit={crear} className={`mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${flotante ? "" : "sm:p-5"}`}>
