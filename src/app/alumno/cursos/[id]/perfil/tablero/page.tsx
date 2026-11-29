@@ -11,6 +11,7 @@ import { textos } from "@/lib/i18n/servidor";
 import { tieneConsentimiento } from "@/lib/perfil/consentimiento";
 import { ETAPAS_CREAR, modeloDelCurso } from "@/lib/perfil/crear";
 import { diagnosticoInicial, finesDeCursos } from "@/lib/perfil/diagnostico-inicial";
+import { tableroSolo } from "@/lib/perfil/solo";
 import { porUnidad, reporteAlumno } from "@/lib/perfil/tablero";
 import { alumnoActual } from "@/lib/sesion";
 import type { EtapaCrear } from "@/lib/tipos";
@@ -88,6 +89,7 @@ export default async function TableroDelAlumno({ params }: PageProps<"/alumno/cu
             titulos={new Map(actividades.map((a) => [a.id, a.titulo]))}
             ruta={ruta}
             costoRuta={creditosPorPagina(PRECISION_PREDETERMINADA)}
+            solo={tableroSolo(db.intentosPerfil ?? [], [alumno.id], grupo.id, actividades, conTemario?.unidades.map((u) => u.nombre) ?? [])}
           />
         )}
       </div>

@@ -1,6 +1,8 @@
 // Tablero del perfil CREAR (etapa 3): lo comparten la vista del alumno y la del profesor. Todos los
 // números vienen calculados de src/lib/perfil/tablero.ts; aquí solo se dibujan.
 import { BotonRutaMejora } from "@/components/boton-ruta-mejora";
+import { ChipSolo, EscaleraSolo, ProgresionSolo } from "@/components/solo";
+import { esNivelSolo, indiceSolo, type TableroSolo } from "@/lib/perfil/solo";
 import { EtapasLogro } from "@/components/etapas-logro";
 import { fechaLarga } from "@/components/ui";
 import { formato } from "@/lib/i18n/idiomas";
@@ -130,6 +132,7 @@ export async function TableroAlumno({
   titulos,
   ruta,
   costoRuta,
+  solo,
 }: {
   vista: "alumno" | "profesor";
   grupoId: string;
@@ -144,6 +147,8 @@ export async function TableroAlumno({
   titulos: Map<string, string>;
   ruta?: RutaMejora;
   costoRuta: number;
+  /** Tablero SOLO de este alumno (calculado con un solo alumno). */
+  solo: TableroSolo;
 }) {
   const { t, locale } = await textos();
   const tp = t.perfil;
@@ -207,6 +212,8 @@ export async function TableroAlumno({
           </div>
         </div>
       </section>
+
+      <SeccionSolo vista={vista} solo={solo} titulos={titulos} progresion={reporte.evolucion} fecha={fecha} />
 
       <section className={tarjetaTablero}>
         <h2 className="mb-2 text-base font-semibold text-slate-900">{tt.recomendaciones}</h2>
@@ -386,5 +393,96 @@ export async function TableroAlumno({
         )}
       </section>
     </div>
+  );
+}
+
+/** Nivel SOLO del alumno: escalera del curso, por unidad, por actividad (contra lo que exige) y progresión. */
+async function SeccionSolo({
+  vista,
+  solo,
+  titulos,
+  progresion,
+  fecha,
+}: {
+  vista: "alumno" | "profesor";
+  solo: TableroSolo;
+  titulos: Map<string, string>;
+  progresion: ReporteAlumno["evolucion"];
+  fecha: (iso: string) => string;
+}) {
+  const { t } = await textos();
+  const ts = t.perfil.solo;
+  const nombres = t.perfil.crear.solo;
+  const ab = ts.abreviaturas;
+  const yo = solo.estudiantes[0];
+  if (!yo) return null;
+  const chip = (n?: NivelSolo, corto = false) => <ChipSolo nivel={n} abreviatura={n && ab[n]} nombre={n && nombres[n]} soloAbreviatura={corto} />;
+  const puntos = progresion.filter((p) => esNivelSolo(p.nivel));
+  return (
+    <section className={tarjetaTablero}>
+      <h2 className="text-base font-semibold text-slate-900">{ts.tituloAlumno}</h2>
+      <p className="mb-4 text-sm text-slate-600">{ts.subtituloAlumno}</p>
+      <p className="mb-2 text-xs font-medium text-slate-600">{vista === "alumno" ? ts.tuNivel : ts.nivelAlumno}</p>
+      <EscaleraSolo nivel={yo.curso} abreviaturas={ab} nombres={nombres} descripciones={ts.descripciones} />
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        {solo.unidades.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-sm font-semibold text-slate-900">{ts.unidades}</h3>
+            <ul className="divide-y divide-slate-100 text-sm">
+              {solo.unidades.map((u, i) => (
+                <li key={u.unidad} className="flex items-center justify-between gap-3 py-1.5">
+                  <span className="text-slate-700">{u.unidad}</span>
+                  {chip(yo.unidades[i])}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-slate-900">{ts.actividades}</h3>
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-slate-500">
+              <tr>
+                <th className="py-1 pr-2 font-medium">{ts.columnas.actividad}</th>
+                <th className="py-1 pr-2 font-medium">{ts.columnas.exige}</th>
+                <th className="py-1 font-medium">{ts.columnas.alcanzado}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {solo.actividades.map((a) => {
+                const mio = yo.actividades[a.actividadId];
+                const ok = a.exige && mio ? indiceSolo(mio) >= indiceSolo(a.exige) : null;
+                return (
+                  <tr key={a.actividadId}>
+                    <td className="py-1.5 pr-2 text-slate-700">{titulos.get(a.actividadId)}</td>
+                    <td className="py-1.5 pr-2">{chip(a.exige, true)}</td>
+                    <td className="py-1.5">
+                      {chip(mio, true)}
+                      {ok !== null && <p className={`mt-0.5 text-xs ${ok ? "text-emerald-700" : "text-amber-700"}`}>{ok ? `✓ ${ts.alcanzo}` : `▲ ${ts.noAlcanzo}`}</p>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-slate-500">{ts.exigeNota}</p>
+        </div>
+      </div>
+
+      {puntos.length > 1 && (
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold text-slate-900">{ts.progresion}</h3>
+          <p className="mb-2 text-xs text-slate-500">{ts.progresionNota}</p>
+          <ProgresionSolo
+            abreviaturas={ab}
+            puntos={puntos.map((p) => ({
+              nivel: p.nivel as NivelSolo,
+              titulo: `${titulos.get(p.actividadId) ?? ""} · ${fecha(p.fecha)}: ${nombres[p.nivel as NivelSolo]}`,
+            }))}
+          />
+        </div>
+      )}
+    </section>
   );
 }
