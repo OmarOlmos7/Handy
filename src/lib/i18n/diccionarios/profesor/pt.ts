@@ -642,6 +642,10 @@ const profesor: Diccionario["profesor"] = {
     sinProcedimiento: "A solução não traz desenvolvimento; confira a resposta final.",
   },
   hojaAlumno: {
+    pantallaCompleta: "Ver página inteira",
+    ajustarAncho: "Ajustar à largura",
+    ajustarPagina: "Ver a página toda",
+    cerrar: "Fechar",
     qrPagina: "Código QR da página",
     faltaPaso: "falta este passo",
     respuesta: "Resposta:",

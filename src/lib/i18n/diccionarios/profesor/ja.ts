@@ -642,6 +642,10 @@ const profesor: Diccionario["profesor"] = {
     sinProcedimiento: "解答に途中式がありません。最終的な答えを確認してください。",
   },
   hojaAlumno: {
+    pantallaCompleta: "ページ全体を表示",
+    ajustarAncho: "幅に合わせる",
+    ajustarPagina: "ページ全体に合わせる",
+    cerrar: "閉じる",
     qrPagina: "ページのQRコード",
     faltaPaso: "この手順がありません",
     respuesta: "答え：",

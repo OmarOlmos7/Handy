@@ -386,10 +386,12 @@ export interface UbicacionInciso extends UbicacionElemento {
 
 export interface UbicacionElemento {
   pagina: number;
-  /** De 0 arriba a 1 abajo. */
+  /** De 0 arriba a 1 abajo. En los elementos de la rúbrica con `x0`, la línea base del renglón. */
   y: number;
-  /** De 0 izquierda a 1 derecha. */
+  /** De 0 izquierda a 1 derecha. En los elementos de la rúbrica, el final de la expresión. */
   x: number;
+  /** Inicio de la expresión que evidencia el elemento (para subrayarla si tiene error). */
+  x0?: number;
 }
 
 export type EstadoEntrega = "sin_entregar" | "entregada" | "evaluada" | "aprobada";

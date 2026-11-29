@@ -634,6 +634,10 @@ const profesor: Diccionario["profesor"] = {
     sinProcedimiento: "答案没有过程；请检查最终答案。",
   },
   hojaAlumno: {
+    pantallaCompleta: "查看整页",
+    ajustarAncho: "适应宽度",
+    ajustarPagina: "显示整页",
+    cerrar: "关闭",
     qrPagina: "本页二维码",
     faltaPaso: "缺少此步骤",
     respuesta: "答案：",
