@@ -16,6 +16,7 @@ import { actividadesVisibles, resumenCursoAlumno } from "@/lib/portal-alumno";
 import { FormIngresoAlumno, FormRegistroAlumno } from "@/components/formularios-alumno";
 import { SelectorPerfil } from "@/components/selector-perfil";
 import { leer } from "@/lib/almacen";
+import { perfilActivo } from "@/lib/banderas";
 import { textosInstalar } from "@/lib/i18n/cuenta";
 import { textos } from "@/lib/i18n/servidor";
 import { alumnoActual } from "@/lib/sesion";
@@ -106,10 +107,16 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
           </ul>
         </section>
       )}
-      <p className="mb-6 text-sm">
+      <p className="mb-6 flex flex-wrap gap-2 text-sm">
         <BotonLink href="/alumno/licencias" variante="secundario">
           {tl.unirme}
         </BotonLink>
+        {/* Resultado general del perfil de aprendizaje de cada curso. */}
+        {perfilActivo() && tarjetas.length > 0 && (
+          <BotonLink href="/alumno/perfil" variante="secundario">
+            🧭 {t.tableroAlumno.perfil.boton}
+          </BotonLink>
+        )}
       </p>
       {tarjetas.length === 0 && tarjetasArchivadas.length === 0 ? (
         <p className="rounded-xl bg-white px-5 py-4 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{tp.sinActividades}</p>

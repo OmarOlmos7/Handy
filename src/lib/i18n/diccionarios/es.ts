@@ -17,6 +17,7 @@ import asesorias from "./asesorias/es";
 import perfil from "./perfil/es";
 import marco from "./marco/es";
 import asistencia from "./asistencia/es";
+import tableroAlumno from "./tablero-alumno/es";
 
 const es = {
   comun: {
@@ -479,6 +480,7 @@ const es = {
   perfil,
   marco,
   asistencia,
+  tableroAlumno,
 };
 
 export default es;

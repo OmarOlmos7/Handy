@@ -23,7 +23,9 @@ export type IconoMenu =
   | "creditos"
   | "admin"
   | "actividades"
-  | "profesor";
+  | "profesor"
+  | "asesorias"
+  | "calificaciones";
 
 export interface EnlaceMenu {
   href: string;
@@ -114,6 +116,20 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
         <svg {...trazo}>
           <path d="M9 6h11M9 12h11M9 18h11" />
           <path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" />
+        </svg>
+      );
+    case "asesorias":
+      return (
+        <svg {...trazo}>
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5" />
+          <path d="M14 4.5h6.5v5H17l-2 1.8V9.5h-1Z" />
+        </svg>
+      );
+    case "calificaciones":
+      return (
+        <svg {...trazo}>
+          <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
         </svg>
       );
     case "profesor":

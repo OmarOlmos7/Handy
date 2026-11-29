@@ -27,6 +27,8 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
           ...(alumno
             ? [
                 { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const, aviso: invitaciones, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: invitaciones }) },
+                { href: "/alumno/asesorias", texto: t.tableroAlumno.menu.asesorias, icono: "asesorias" as const },
+                { href: "/alumno/calificaciones", texto: t.tableroAlumno.menu.calificaciones, icono: "calificaciones" as const },
                 { href: "/alumno/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos" as const },
               ]
             : []),
