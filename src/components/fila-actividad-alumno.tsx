@@ -7,12 +7,14 @@ import { conPuntaje } from "@/lib/modalidad";
 import { aperturaEnvio, estadoEnvio } from "@/lib/periodo";
 import { fechaHoraLarga, resultadosDisponibles } from "@/lib/resultados";
 import { colorDe } from "@/lib/colores";
+import { IconoDescargar } from "@/components/iconos";
 import type { Actividad, Entrega } from "@/lib/tipos";
 
 /** Renglón de una actividad en el portal del alumno: periodo de recepción, estado y calificación. */
 export async function FilaActividadAlumno({ actividad: a, entrega: e, ahora }: { actividad: Actividad; entrega?: Entrega; ahora: Date }) {
   const { t, locale } = await textos();
   const tp = t.alumno.panel;
+  const tc = t.alumno.cursos;
   const f = (iso: string) => fechaHoraLarga(iso, locale);
   const enviada = Boolean(e && e.estado !== "sin_entregar");
   const publicada = e?.estado === "aprobada" && resultadosDisponibles(a, ahora);
@@ -81,19 +83,29 @@ export async function FilaActividadAlumno({ actividad: a, entrega: e, ahora }: {
   );
   const clase = `relative flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-4 ${franja ? "pl-6" : ""}`;
   const borde = franja && <span className={`absolute inset-y-0 left-0 w-1.5 ${franja.franja}`} aria-hidden />;
+  // A la derecha de cada renglón, el ícono para descargar la actividad en PDF (imprimirla o
+  // trabajarla en digital); va fuera del enlace del renglón para no anidar enlaces.
   return (
-    <li>
+    <li className="flex items-stretch">
       {publicada ? (
-        <Link href={`/alumno/reporte/${a.id}`} className={`${clase} hover:bg-slate-50`}>
+        <Link href={`/alumno/reporte/${a.id}`} className={`${clase} min-w-0 flex-1 hover:bg-slate-50`}>
           {borde}
           {contenido}
         </Link>
       ) : (
-        <div className={clase}>
+        <div className={`${clase} min-w-0 flex-1`}>
           {borde}
           {contenido}
         </div>
       )}
+      <a
+        href={`/api/actividades/${a.id}/pdf`}
+        title={tc.descargarPdf}
+        aria-label={`${tc.descargarPdf}: ${a.titulo}`}
+        className="flex w-12 shrink-0 items-center justify-center border-l border-slate-100 text-slate-500 transition hover:bg-tinta-50 hover:text-tinta-700"
+      >
+        <IconoDescargar />
+      </a>
     </li>
   );
 }

@@ -22,6 +22,7 @@ import { alumnoActual, matriculaEnCurso, profesorActual } from "@/lib/sesion";
 import { CronometroActividad } from "@/components/cronometro-actividad";
 import { MaterialContenido } from "@/components/material-contenido";
 import { ReactivosWeb } from "@/components/hoja-actividad";
+import { IconoDescargar } from "@/components/iconos";
 import { esEvidenciaDigital } from "@/lib/contenido";
 
 // Página pública del QR. El alumno entra con su correo y clave de acceso (o crea su cuenta
@@ -98,7 +99,20 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
       {/* Con el logo propio del profesor en la ficha, el de iEureka-Grader queda arriba y pequeño. */}
       {logo !== LOGO_ORIGINAL && <Logo />}
-      <div className={logo !== LOGO_ORIGINAL ? "mt-4" : ""}>
+      {/* Al inicio, la descarga de la actividad en PDF para imprimirla o trabajarla en digital
+          (para el alumno del curso y el profesor; sin sesión no hay a quién dársela). */}
+      {(comoProfesor || matricula) && (
+        <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 ${logo !== LOGO_ORIGINAL ? "mt-4" : ""}`}>
+          <p className="text-sm text-slate-600">{t.alumno.entregar.descargarNota}</p>
+          <a
+            href={`/api/actividades/${id}/pdf${comoProfesor && versionAlumno ? `?v=${versionAlumno}` : ""}`}
+            className="inline-flex items-center gap-2 rounded-lg bg-tinta-600 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700"
+          >
+            <IconoDescargar /> {t.alumno.entregar.descargar}
+          </a>
+        </div>
+      )}
+      <div className={logo !== LOGO_ORIGINAL && !(comoProfesor || matricula) ? "mt-4" : ""}>
         <FichaInstrucciones
           actividad={actividad}
           curso={`${grupo.materia} · ${grupo.nombre}`}

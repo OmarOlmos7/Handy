@@ -145,3 +145,9 @@ export function agruparPorUnidad<A extends { temario?: { asignaturaId: string; u
   if (sinUnidad.length) grupos.push({ indice: null, items: sinUnidad });
   return grupos;
 }
+
+/** Tarjetas por renglón con a lo más `max`, repartidas parejo: 7 con máximo 5 → 4 (4 + 3). */
+export function columnasParejas(n: number, max: number): number {
+  if (n <= 0) return 1;
+  return Math.max(1, Math.min(n, Math.ceil(n / Math.ceil(n / max))));
+}

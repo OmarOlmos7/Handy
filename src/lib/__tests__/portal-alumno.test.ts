@@ -6,6 +6,8 @@ import {
   avanceActividad,
   categoriasAlumno,
   cuadernoAlumno,
+  diasParaCierre,
+  pendientesPorEntregar,
   resumenCursoAlumno,
   seccionesAlumno,
   unidadesAlumno,
@@ -193,5 +195,28 @@ describe("actividades del alumno por unidad", () => {
     expect(u[2].avance).toBeNull();
     expect(u[2].resumen.total).toBe(0);
     expect(u[3].categorias[0].items[0].actividad.id).toBe("suelta");
+  });
+});
+
+describe("pendientesPorEntregar", () => {
+  const sinEntregar = (id: string): Entrega => ({ actividadId: id, matricula: "m", estado: "sin_entregar", paginasRecibidas: 0, resultados: [] }) as unknown as Entrega;
+  it("deja solo las abiertas sin entregar, de la que vence antes a la más lejana y al final las sin cierre", () => {
+    const items = [
+      { actividad: actividad("lejana", { envioHasta: "2026-12-10T23:59:00Z" }) },
+      { actividad: actividad("sin-cierre", { fechaAplicacion: "2026-11-01" }) },
+      { actividad: actividad("proxima", { envioHasta: "2026-11-21T05:00:00Z" }), entrega: sinEntregar("proxima") },
+      { actividad: actividad("entregada", { envioHasta: "2026-11-22T23:59:00Z" }), entrega: entrega("entregada", "m", 5, 5) },
+      { actividad: actividad("cerrada", { envioHasta: "2026-11-19T23:59:00Z" }) },
+      { actividad: actividad("futura", { envioDesde: "2026-11-25T00:00:00Z", envioHasta: "2026-11-30T23:59:00Z" }) },
+      { actividad: actividad("suspendida", { envioHasta: "2026-11-23T23:59:00Z", entregasSuspendidas: true }) },
+    ];
+    expect(pendientesPorEntregar(items, ahora).map((x) => x.actividad.id)).toEqual(["proxima", "lejana", "sin-cierre"]);
+  });
+
+  it("cuenta los días de calendario en la hora del centro de México", () => {
+    // ahora: 20 nov 06:00 en México.
+    expect(diasParaCierre("2026-11-21T05:00:00Z", ahora)).toBe(0); // 20 nov 23:00 en México
+    expect(diasParaCierre("2026-11-21T07:00:00Z", ahora)).toBe(1);
+    expect(diasParaCierre("2026-11-25T18:00:00Z", ahora)).toBe(5);
   });
 });

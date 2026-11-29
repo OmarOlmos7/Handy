@@ -10,6 +10,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import katex from "katex";
 import { opcionesKatex } from "@/lib/latex";
+import { chromium, marcarFallaChromium } from "./chromium";
 import { guardarArchivo, leerArchivo, rutaAbsoluta } from "./almacen";
 import alumnoEs from "./i18n/diccionarios/alumno/es";
 import { formato } from "./i18n/idiomas";
@@ -19,17 +20,6 @@ import { enlaceVideo } from "./videos";
 import { respuestaMat } from "./notacion";
 
 const ejecutar = promisify(execFile);
-
-// Primero la versión "headless shell" (más ligera y estable para imprimir), luego Chromium completo.
-const RUTAS_CHROMIUM = [process.env.CHROMIUM_PATH, "/usr/bin/chromium-headless-shell", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
-
-/** Si Chromium falló o se colgó, no se vuelve a intentar en una hora (el PDF sale en texto). */
-let fallaChromium = 0;
-
-function chromium(): string | undefined {
-  if (Date.now() - fallaChromium < 3_600_000) return undefined;
-  return RUTAS_CHROMIUM.find((r): r is string => Boolean(r && fs.existsSync(r)));
-}
 
 function carpetaKatex(): string | undefined {
   const r = path.join(/*turbopackIgnore: true*/ process.cwd(), "node_modules", "katex", "dist");
@@ -134,7 +124,7 @@ export async function pdfEstudio(actividad: Actividad, entrega: Entrega, tx: typ
     guardarArchivo(ruta, pdf);
     return new Uint8Array(pdf);
   } catch (e) {
-    fallaChromium = Date.now();
+    marcarFallaChromium();
     console.error("No se pudo imprimir la página de recomendaciones con Chromium", e);
     return undefined;
   } finally {

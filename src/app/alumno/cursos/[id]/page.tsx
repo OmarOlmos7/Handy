@@ -4,6 +4,7 @@ import { CompaneroDelAlumno } from "@/components/companero-servidor";
 import { LineaTiempoCurso } from "@/components/linea-tiempo-curso";
 import { BarraUnidades, SeccionUnidad, SeleccionUnidades } from "@/components/unidades-curso";
 import { FilaActividadAlumno } from "@/components/fila-actividad-alumno";
+import { PendientesAlumno } from "@/components/pendientes-alumno";
 import { TablaAutoestudio } from "@/components/tabla-autoestudio";
 import { IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "@/components/iconos";
 import { ResumenCategoria } from "@/components/resumen-categoria";
@@ -17,7 +18,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { iconoTipoActividad } from "@/lib/iconos-tipo";
 import { estadoEnvio } from "@/lib/periodo";
-import { actividadesVisibles, categoriasAlumno, resumenAvance, seccionesAlumno, unidadesAlumno, type CategoriaAlumno } from "@/lib/portal-alumno";
+import { actividadesVisibles, categoriasAlumno, pendientesPorEntregar, resumenAvance, seccionesAlumno, unidadesAlumno, type CategoriaAlumno } from "@/lib/portal-alumno";
 import { alumnoActual } from "@/lib/sesion";
 import { perfilActivo } from "@/lib/banderas";
 import { alumnoEnGrupo } from "@/lib/cuentas";
@@ -129,6 +130,8 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
         </div>
       )}
       <CompaneroDelAlumno db={db} alumno={alumno} grupoId={grupo.id} />
+      {/* Vista rápida: lo que puede entregar ya, de lo que vence antes a lo más lejano. */}
+      <PendientesAlumno pendientes={pendientesPorEntregar(items, ahora)} ahora={ahora} t={t} locale={locale} />
       {conTemario && (
         <LineaTiempoCurso
           grupoId={grupo.id}
