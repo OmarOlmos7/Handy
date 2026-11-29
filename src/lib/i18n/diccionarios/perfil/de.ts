@@ -296,6 +296,7 @@ const perfil: typeof es = {
     intento: "{actividad} · Versuch {n} · {fecha}: {c}",
     horario: "Wann du arbeitest",
     horarioNota: "Versuche nach Wochentag und Tageszeit (Zeit in Zentralmexiko).",
+    horarioBarrasNota: "Jeder Balken ist ein Tag: oben die Gesamtzahl der Versuche; die Farben zeigen den Anteil je Tageszeit (Zeit in Zentralmexiko).",
     masFrecuente: "Häufigste Zeit: {dia}, {franja}.",
     celda: "{dia}, {franja}: {n} Versuche",
     franjas: { madrugada: "frühmorgens", manana: "vormittags", tarde: "nachmittags", noche: "abends" },

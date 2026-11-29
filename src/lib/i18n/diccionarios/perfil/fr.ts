@@ -296,6 +296,7 @@ const perfil: typeof es = {
     intento: "{actividad} · tentative {n} · {fecha} : {c}",
     horario: "Quand tu travailles",
     horarioNota: "Tentatives par jour de la semaine et moment de la journée (heure du centre du Mexique).",
+    horarioBarrasNota: "Chaque barre est un jour : en haut, le total des essais ; les couleurs, le % dans chaque moment de la journée (heure du centre du Mexique).",
     masFrecuente: "Moment le plus fréquent : {dia}, {franja}.",
     celda: "{dia}, {franja} : {n} tentatives",
     franjas: { madrugada: "nuit tardive", manana: "matin", tarde: "après-midi", noche: "soir" },

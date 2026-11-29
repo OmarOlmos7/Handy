@@ -298,6 +298,7 @@ const perfil = {
     intento: "{actividad} · intento {n} · {fecha}: {c}",
     horario: "Cuándo trabajas",
     horarioNota: "Intentos por día de la semana y franja del día (hora del centro de México).",
+    horarioBarrasNota: "Cada barra es un día: arriba, el total de intentos; los colores, el % de ellos en cada franja del día (hora del centro de México).",
     masFrecuente: "Momento más frecuente: {dia}, {franja}.",
     celda: "{dia}, {franja}: {n} intentos",
     franjas: { madrugada: "madrugada", manana: "mañana", tarde: "tarde", noche: "noche" },
