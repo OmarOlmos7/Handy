@@ -120,6 +120,22 @@ Todo lo calcula `src/lib/perfil/tablero.ts` con los intentos registrados en la e
   promedio, horario, efecto Stroop) y el modelo CREAR del curso: nunca nombre, matrícula ni correo.
   Se guarda una por alumno y curso en `rutasMejora`, con la versión del prompt.
 
+### Tableros con la taxonomía SOLO
+
+`src/lib/perfil/solo.ts` caracteriza con SOLO (8 niveles: P, U, M1, M2, R1, R2, R3, AE) la actividad,
+la unidad, el curso y al estudiante, con el último intento de cada actividad:
+
+- **Estudiante:** el nivel del logro promedio por etapa (`nivelAlcanzado`) en el curso, en cada unidad
+  y en cada actividad.
+- **Actividad, unidad y curso (grupo):** la distribución de los estudiantes por nivel y el nivel
+  mediano, que caracteriza al conjunto.
+- **Lo que exige una actividad:** el nivel de su etapa CREAR más avanzada (reactivos, pasos y
+  criterios), para comparar con lo alcanzado.
+
+Vistas: `/profesor/grupos/[id]/perfil/solo` (tablero del grupo, con botón en el reporte del grupo) y la
+sección "Nivel en la taxonomía SOLO" en el tablero individual (alumno y profesor), con escalera,
+unidades, actividades contra lo que exigen y la progresión del nivel por intento.
+
 ### Prompts versionados
 
 Los prompts viven en `src/lib/perfil/prompts/`. Hoy solo existe `ruta_mejora_v1`; cada ruta guarda

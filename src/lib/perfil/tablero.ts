@@ -37,13 +37,15 @@ export interface PuntoEvolucion {
   origen: IntentoActividad["origen"];
   actividadId: string;
   numero: number;
+  /** Nivel SOLO del intento. */
+  nivel: string;
 }
 
 /** Todos los intentos del alumno en el curso, en orden de fecha. */
 export function evolucion(intentos: IntentoActividad[]): PuntoEvolucion[] {
   return [...intentos]
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
-    .map((x) => ({ fecha: x.fecha, calificacion: x.calificacion, origen: x.origen, actividadId: x.actividadId, numero: x.numero }));
+    .map((x) => ({ fecha: x.fecha, calificacion: x.calificacion, origen: x.origen, actividadId: x.actividadId, numero: x.numero, nivel: x.nivel }));
 }
 
 /**

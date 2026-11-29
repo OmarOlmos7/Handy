@@ -169,9 +169,12 @@ export default async function PerfilGrupo({ params }: PageProps<"/profesor/grupo
             <h2 className="text-base font-semibold text-slate-900">{tt.grupo.titulo}</h2>
             <p className="mt-1 text-sm text-slate-600">{tt.grupo.subtitulo}</p>
           </div>
-          <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/perfil/reflexiones`}>
-            {tt.reflexiones.boton}
-          </BotonLink>
+          <div className="flex flex-wrap gap-2">
+            <BotonLink href={`/profesor/grupos/${grupo.id}/perfil/solo`}>{t.perfil.solo.boton}</BotonLink>
+            <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/perfil/reflexiones`}>
+              {tt.reflexiones.boton}
+            </BotonLink>
+          </div>
         </div>
         {grupoR.alumnos === 0 ? (
           <p className="mt-3 text-sm text-slate-500">{tsg.sinDatos}</p>

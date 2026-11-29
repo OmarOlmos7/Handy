@@ -9,6 +9,7 @@ import { PRECISION_PREDETERMINADA, creditosPorPagina } from "@/lib/configuracion
 import { textos } from "@/lib/i18n/servidor";
 import { ETAPAS_CREAR, modeloDelCurso } from "@/lib/perfil/crear";
 import { datosPerfilGrupo, filasDiagnostico } from "@/lib/perfil/diagnostico-inicial";
+import { tableroSolo } from "@/lib/perfil/solo";
 import { porUnidad, reporteAlumno } from "@/lib/perfil/tablero";
 import { datosProfesor } from "@/lib/sesion";
 import type { EtapaCrear } from "@/lib/tipos";
@@ -73,6 +74,7 @@ export default async function TableroAlumnoProfesor({ params }: PageProps<"/prof
             titulos={new Map(actividades.map((a) => [a.id, a.titulo]))}
             ruta={ruta}
             costoRuta={creditosPorPagina(PRECISION_PREDETERMINADA)}
+            solo={tableroSolo(intentos, [fila.alumnoId!], grupo.id, actividades, conTemario?.unidades.map((u) => u.nombre) ?? [])}
           />
         )}
       </div>
