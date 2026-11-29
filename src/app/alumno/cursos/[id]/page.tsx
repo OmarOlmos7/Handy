@@ -129,8 +129,8 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
           <BotonLink href={`/alumno/cursos/${grupo.id}/valoracion`}>{t.ruta.valoracion.avisoBoton} →</BotonLink>
         </div>
       )}
-      {/* Pascal va en una tarjeta flotante (a la derecha; el alumno la arrastra a donde quiera). */}
-      <CompaneroDelAlumno db={db} alumno={alumno} grupoId={grupo.id} flotante />
+      {/* Pascal va en la columna derecha fija, que se abre y se oculta (abierta, oculta la franja izquierda). */}
+      <CompaneroDelAlumno db={db} alumno={alumno} grupoId={grupo.id} enColumna />
       {conTemario && (
         <LineaTiempoCurso
           grupoId={grupo.id}

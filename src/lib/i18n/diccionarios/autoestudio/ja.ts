@@ -59,6 +59,8 @@ const autoestudio: typeof es = {
     minimizar: "最小化",
     mostrar: "表示",
     acomodar: "元の位置に戻す",
+    abrirColumna: "パスカルを開く",
+    ocultarColumna: "パスカルを隠す",
     nombre: "勉強仲間",
     animos: { feliz: "うれしい", serio: "まじめ", triste: "かなしい", enojado: "おこっている", llorando: "ないている" },
     mensajes: {

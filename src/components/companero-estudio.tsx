@@ -6,6 +6,7 @@
 // el formulario para pedirle una actividad diseñada con IA.
 import { TarjetaFlotante } from "./tarjeta-flotante";
 import { ChatPascal, type ActividadChat } from "./chat-pascal";
+import { ColumnaDerecha } from "./franja-lateral";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CANTIDAD_MAX, CANTIDAD_MIN, CANTIDAD_PREDETERMINADA, LARGO_PETICION, TIPOS_AUTOACTIVIDAD, TIPOS_EJERCICIO_MANUSCRITA, TIPOS_EJERCICIO_PRACTICA, type Animo, type Sugerencia } from "@/lib/autoestudio";
@@ -61,6 +62,7 @@ export function CompaneroEstudio({
   flotante = false,
   actividadesChat,
   anclada,
+  enColumna = false,
 }: {
   animo: Animo;
   ideas: IdeaCompanero[];
@@ -79,6 +81,8 @@ export function CompaneroEstudio({
   actividadesChat?: ActividadChat[];
   /** Tarjeta que empieza en su columna de la página y flota al arrastrarla; el texto es la clave con que se recuerda. */
   anclada?: string;
+  /** En la columna derecha fija del marco, que se abre y se oculta (vista del curso). */
+  enColumna?: boolean;
 }) {
   const { t } = useTextos();
   const ta = t.autoestudio;
@@ -350,6 +354,24 @@ export function CompaneroEstudio({
       )}
     </section>
   );
+  if (enColumna)
+    return (
+      <ColumnaDerecha
+        titulo={conCreditos ? ta.companero.flotantePascal : ta.companero.flotanteOjitos}
+        icono={<span aria-hidden>{conCreditos ? "🐶" : "👀"}</span>}
+        textos={{ abrir: ta.companero.abrirColumna, ocultar: ta.companero.ocultarColumna }}
+        riel={
+          conCreditos ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/pascal/saluda.webp" alt="" className="h-12 w-12 object-contain" />
+          ) : (
+            <span aria-hidden className="text-3xl">👀</span>
+          )
+        }
+      >
+        {seccion}
+      </ColumnaDerecha>
+    );
   if (!flotante && !anclada) return seccion;
   return (
     <TarjetaFlotante
