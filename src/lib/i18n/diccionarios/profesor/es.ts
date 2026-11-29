@@ -640,6 +640,10 @@ const profesor = {
     sinProcedimiento: "La solución no trae procedimiento; revisa la respuesta final.",
   },
   hojaAlumno: {
+    pantallaCompleta: "Ver página completa",
+    ajustarAncho: "Ajustar al ancho",
+    ajustarPagina: "Ver la página entera",
+    cerrar: "Cerrar",
     qrPagina: "Código QR de la página",
     faltaPaso: "falta este paso",
     respuesta: "Respuesta:",

@@ -10,6 +10,24 @@ import type { Actividad, Entrega } from "@/lib/tipos";
 import { anotacionesNumeradas, fraccionEjercicio, mitadSeccion, puntosTexto } from "@/lib/elementos";
 import { esCerrado, incisosCerrado } from "@/lib/calificar";
 import { conPuntaje } from "@/lib/modalidad";
+import { coloresPorRenglon, xEtiqueta } from "@/lib/marcas-hoja";
+
+/** Rojo para el primer error del renglón; los siguientes del mismo renglón, en otros colores. */
+const COLORES_ERROR = ["var(--color-error)", "#ea580c", "#7c3aed", "#db2777", "#0369a1", "#0f766e"];
+
+interface MarcaEnHoja {
+  numeral: string;
+  nombre: string;
+  ok: boolean;
+  pagina: number;
+  y: number;
+  /** Inicio de la expresión (solo si se conoce): se subraya si es un error. */
+  x0?: number;
+  /** Final de la expresión: la etiqueta va a su derecha. */
+  x1: number;
+  /** y es la línea base del renglón (la etiqueta sube un poco para quedar a media altura). */
+  base: boolean;
+}
 
 export function HojaFoto({
   actividad,
@@ -34,6 +52,27 @@ export function HojaFoto({
         (m) => (m.res.ubicacion?.pagina ?? 1) === pagina,
       )
     : [];
+
+  // Numerales de la rúbrica (y fragmentos subrayados) de todas las páginas, con su color: los
+  // errores que comparten renglón llevan colores distintos, en la hoja y en el margen.
+  const sobreHoja: MarcaEnHoja[] = anotada
+    ? entrega.resultados.flatMap((res) => {
+        const r = actividad.reactivos.find((x) => x.numero === res.numero);
+        if (!r) return [];
+        return anotacionesNumeradas(actividad, r, res).flatMap((el): MarcaEnHoja[] => {
+          const s = el.subrayado;
+          if (s) return [{ numeral: el.numeral, nombre: el.nombre, ok: false, pagina: s.pagina, y: s.y, x0: s.x0, x1: s.x1, base: true }];
+          const u = el.ubicacion;
+          if (!u) return [];
+          return [{ numeral: el.numeral, nombre: el.nombre, ok: el.ok, pagina: u.pagina, y: u.y, x0: u.x0, x1: u.x, base: u.x0 !== undefined }];
+        });
+      })
+    : [];
+  const indiceColor = coloresPorRenglon(
+    sobreHoja.filter((m) => !m.ok && m.x0 !== undefined).map((m) => ({ clave: m.numeral, pagina: m.pagina, y: m.y, x: m.x0! })),
+  );
+  const colorMarca = (m: { numeral: string; ok: boolean }) =>
+    m.ok ? "var(--color-acierto)" : COLORES_ERROR[(indiceColor.get(m.numeral) ?? 0) % COLORES_ERROR.length];
 
   // Los comentarios empiezan en la parte superior del margen y bajan uno tras otro (como en el PDF).
   useLayoutEffect(() => {
@@ -63,7 +102,7 @@ export function HojaFoto({
   return (
     <div className="flex overflow-hidden rounded-md bg-white shadow-md ring-1 ring-slate-200">
       <div
-        className={`relative self-start ${marcas.length ? "w-[72%]" : "w-full"}`}
+        className={`@container relative self-start ${marcas.length ? "w-[72%]" : "w-full"}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -130,44 +169,34 @@ export function HojaFoto({
               ];
             });
           })}
-        {/* Sobre la hoja solo van los numerales; la descripción queda en el margen. */}
-        {anotada &&
-          entrega.resultados.flatMap((res) => {
-            const r = actividad.reactivos.find((x) => x.numero === res.numero);
-            if (!r) return [];
-            return anotacionesNumeradas(actividad, r, res).flatMap((el) => {
-              const s = el.subrayado;
-              if (s) {
-                // Estilo "subrayado": línea roja bajo el error y su numeral a la izquierda.
-                if (s.pagina !== pagina) return [];
-                return [
-                  <span
-                    key={`s${el.numeral}`}
-                    title={el.nombre}
-                    className="pointer-events-none absolute"
-                    style={{ left: `${s.x0 * 100}%`, width: `${Math.max(0.02, s.x1 - s.x0) * 100}%`, top: `${s.y * 100}%` }}
-                  >
-                    <span className="block h-0 border-b-2 border-error/80" />
-                    <span className="absolute bottom-0 right-full mr-0.5 rounded-full ring-2 ring-white">
-                      <Etiqueta texto={el.numeral} ok={false} grande />
-                    </span>
-                  </span>,
-                ];
-              }
-              const u = el.ubicacion;
-              if (!u || u.pagina !== pagina) return [];
-              const ok = el.ok;
-              return [
+        {/* Sobre la hoja solo van los numerales, a la derecha de la expresión que señalan; los
+            errores van subrayados (con otro color si comparten renglón). La descripción, en el margen. */}
+        {sobreHoja
+          .filter((m) => m.pagina === pagina)
+          .flatMap((m, _, lista) => {
+            // Si otra etiqueta ya cae en el mismo lugar, esta se recorre a su derecha.
+            const antes = lista.slice(0, lista.indexOf(m)).filter((o) => Math.abs(o.y - m.y) < 0.012 && Math.abs(o.x1 - m.x1) < 0.02).length;
+            const color = colorMarca(m);
+            const subrayar = !m.ok && m.x0 !== undefined && m.x1 - m.x0 > 0.004;
+            const y = Math.min(0.98, Math.max(0.02, m.base ? m.y - 0.012 : m.y));
+            return [
+              subrayar && (
                 <span
-                  key={`e${el.numeral}`}
-                  title={el.nombre}
-                  className={`absolute -translate-y-1/2 ring-2 ring-white rounded-full ${ok ? "text-acierto" : "text-error"}`}
-                  style={{ left: `${Math.min(0.94, Math.max(0, u.x)) * 100}%`, top: `${Math.min(0.98, Math.max(0.02, u.y)) * 100}%` }}
-                >
-                  <Etiqueta texto={el.numeral} ok={ok} grande />
-                </span>,
-              ];
-            });
+                  key={`s${m.numeral}`}
+                  aria-hidden
+                  className="pointer-events-none absolute h-0 translate-y-0.5 border-b-2"
+                  style={{ left: `${m.x0! * 100}%`, width: `${(m.x1 - m.x0!) * 100}%`, top: `${m.y * 100}%`, borderColor: color }}
+                />
+              ),
+              <span
+                key={`e${m.numeral}`}
+                title={m.nombre}
+                className="absolute flex -translate-y-1/2 leading-none"
+                style={{ left: `calc(${xEtiqueta(m.x1) * 100}% + ${antes * 2.8}cqw)`, top: `${y * 100}%` }}
+              >
+                <Etiqueta texto={m.numeral} color={color} grande />
+              </span>,
+            ];
           })}
       </div>
       {marcas.length > 0 && (
@@ -216,7 +245,7 @@ export function HojaFoto({
                       return (
                         <li key={el.numeral} className={`flex items-start gap-1 ${ok ? "text-acierto" : "text-error"}`}>
                           <span className="w-2.5 shrink-0 text-center font-bold">{ok ? "✓" : "✗"}</span>
-                          <Etiqueta texto={el.numeral} ok={ok} />
+                          <Etiqueta texto={el.numeral} color={colorMarca({ numeral: el.numeral, ok })} />
                           <span>
                             {el.nombre}
                             {puntaje && el.puntos && ` ${puntosTexto(el.puntos.obtenidos)}/${puntosTexto(el.puntos.total)}`}
@@ -268,12 +297,19 @@ function unicaIncorrecta(r: Actividad["reactivos"][number], leida: string) {
   return lista.length === 1 && !lista[0].correcto ? lista[0].correcta : "";
 }
 
-/** Numeral del elemento (1.1, 1.2…) en un círculo verde o rojo. */
-function Etiqueta({ texto, ok, grande = false }: { texto: string; ok: boolean; grande?: boolean }) {
-  const tam = grande ? "h-4 min-w-4 text-[9px] sm:h-5 sm:min-w-5 sm:text-[11px]" : "h-3.5 min-w-3.5 text-[8px] sm:h-4 sm:min-w-4 sm:text-[9px]";
+/**
+ * Numeral del elemento (1.1, 1.2…) en un círculo de color. Sobre la hoja ("grande") su tamaño va
+ * en proporción al ancho de la foto (60 % del tamaño anterior), así crece en la vista completa.
+ */
+function Etiqueta({ texto, color, grande = false }: { texto: string; color: string; grande?: boolean }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full px-1 font-bold leading-none text-white ${tam} ${ok ? "bg-acierto" : "bg-error"}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold leading-none text-white ${grande ? "" : "h-3.5 min-w-3.5 px-1 text-[8px] sm:h-4 sm:min-w-4 sm:text-[9px]"}`}
+      style={
+        grande
+          ? { background: color, boxShadow: "0 0 0 1px white", height: "max(9px, 2.2cqw)", minWidth: "max(9px, 2.2cqw)", fontSize: "max(5.5px, 1.2cqw)", padding: "0 max(2px, 0.4cqw)" }
+          : { background: color }
+      }
     >
       {texto}
     </span>

@@ -642,6 +642,10 @@ const profesor: Diccionario["profesor"] = {
     sinProcedimiento: "The solution has no procedure; check the final answer.",
   },
   hojaAlumno: {
+    pantallaCompleta: "View full page",
+    ajustarAncho: "Fit to width",
+    ajustarPagina: "Fit whole page",
+    cerrar: "Close",
     qrPagina: "Page QR code",
     faltaPaso: "this step is missing",
     respuesta: "Answer:",

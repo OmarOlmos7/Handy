@@ -828,7 +828,7 @@ const EsquemaEvaluacion = z.object({
       pasos: z.array(z.number()),
       criterios: z.array(z.number()),
       subrayados: z.array(z.object({ pagina: z.number().int(), y: z.number(), x0: z.number(), x1: z.number(), comentario: z.string() })),
-      elementos: z.array(z.object({ pagina: z.number().int(), y: z.number(), x: z.number() })),
+      elementos: z.array(z.object({ pagina: z.number().int(), y: z.number(), x0: z.number(), x1: z.number() })),
       incisos: z.array(z.object({ pagina: z.number().int(), y: z.number(), x: z.number(), yCorrecta: z.number(), xCorrecta: z.number() })),
       pagina: z.number().int(),
       y: z.number(),
@@ -849,7 +849,7 @@ Para cada reactivo de la rúbrica:
 - pasos: solo para desarrollo, un valor por cada paso de la rúbrica en el mismo orden: 1 si el paso está completo y correcto, 0.5 si está parcial o con un error menor, 0 si falta o es incorrecto. Acepta procedimientos distintos al del profesor si son correctos, salvo que sus indicaciones digan lo contrario. Para los demás tipos, lista vacía.
 - criterios: solo para reactivos abiertos que traen "criterios" en la rúbrica: un valor por cada uno de esos criterios, en ese orden: 1 si lo cumple, 0.5 si lo cumple a medias, 0 si no. Evalúa cada reactivo solo con sus propios criterios: nunca le descuentes por criterios de otro ejercicio. Para los demás, lista vacía.
 - subrayados: solo si el estilo de corrección es "subrayado" (se indica abajo); si no, lista vacía. Los fragmentos concretos del texto del alumno que hay que corregir (una palabra, frase o renglón con error de contenido, coherencia, ortografía, gramática o cálculo), máximo 6 por reactivo, cada uno con pagina, y (la línea base del renglón, de 0 arriba a 1 abajo), x0 y x1 (inicio y fin del fragmento, de 0 izquierda a 1 derecha) y comentario (qué corregir, máximo 8 palabras, sin LaTeX).
-- elementos: si el reactivo trae "pasos" o "criterios" en la rúbrica, una ubicación por cada uno, en el mismo orden: pagina, y (0 arriba a 1 abajo) y x (0 izquierda a 1 derecha) del punto exacto de la hoja del alumno donde se ve ese paso o criterio (por ejemplo, el renglón con el ciclo for para "Uso de ciclos", o el renglón con el error). Si falta, señala dónde debería estar. Ahí se dibuja su marca. Para los demás, lista vacía.
+- elementos: si el reactivo trae "pasos" o "criterios" en la rúbrica, una ubicación por cada uno, en el mismo orden, de la expresión de la hoja del alumno donde se ve ese paso o criterio (por ejemplo, el renglón con el ciclo for para "Uso de ciclos", o la expresión con el error): pagina, y (la línea base de esa expresión, de 0 arriba a 1 abajo), x0 y x1 (inicio y fin horizontal de la expresión, de 0 izquierda a 1 derecha; si el error es solo una parte del renglón, solo esa parte). Si falta, señala dónde debería estar, con x0 = x1. Su marca se dibuja a la derecha de x1 y, si tiene error, se subraya de x0 a x1. Para los demás, lista vacía.
 - incisos: solo para relación de columnas, paréntesis y reactivos de elegir la palabra correcta de un conjunto en cada renglón numerado (encerrar o subrayar): una ubicación por renglón, en orden (1, 2, 3…), con pagina, y (0 arriba a 1 abajo) y x (0 izquierda a 1 derecha). Si el alumno escribió una letra: justo a la derecha de esa letra. Si eligió una palabra: el centro de la palabra que eligió. xCorrecta, yCorrecta: el centro de la opción correcta de ese renglón según la respuesta de la rúbrica (si no hay opciones impresas, igual que x, y). Ahí se marca si acertó. Para los demás, lista vacía. En respuestaLeida de esos reactivos de elegir palabra, escribe cada renglón como "1) palabra, 2) palabra", con la palabra completa tal como la eligió.
 - puntosSugeridos: puntos que asignarías según la rúbrica (entre 0 y el valor del reactivo).
 - comentario: retroalimentación breve para el alumno, en segunda persona, máximo 15 palabras. En reactivos cerrados con varios renglones no repitas las respuestas ni las opciones: ya se marcan sobre la hoja. Si es correcto, una frase de reconocimiento corta. Sin LaTeX ni signos de dólar: se imprime en el PDF tal cual.
@@ -983,10 +983,13 @@ export async function evaluarEntrega(act: Actividad, imagenes: ImagenParaIA[], u
       nElementos && ia.elementos.length
         ? Array.from({ length: nElementos }, (_, j) => {
             const u = ia.elementos[j] ?? ia.elementos[ia.elementos.length - 1];
+            const x0 = Math.max(0, Math.min(1, Math.min(u.x0, u.x1)));
+            const x1 = Math.max(0, Math.min(1, Math.max(u.x0, u.x1)));
             return {
               pagina: Math.max(1, Math.min(imagenes.length, u.pagina || ia.pagina || r.pagina)),
               y: Math.max(0, Math.min(1, u.y)),
-              x: Math.max(0, Math.min(1, u.x)),
+              x: x1,
+              x0,
             };
           })
         : [];
