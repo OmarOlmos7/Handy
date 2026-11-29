@@ -32,6 +32,11 @@ const autoestudio: typeof es = {
     numerica_desarrollo: "数値（途中式あり）",
   },
   companero: {
+    flotantePascal: "アシスタントのパスカル",
+    flotanteOjitos: "学習パートナー",
+    mover: "ドラッグして移動",
+    minimizar: "最小化",
+    mostrar: "表示",
     nombre: "勉強仲間",
     animos: { feliz: "うれしい", serio: "まじめ", triste: "かなしい", enojado: "おこっている", llorando: "ないている" },
     mensajes: {

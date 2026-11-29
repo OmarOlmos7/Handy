@@ -32,6 +32,11 @@ const autoestudio: typeof es = {
     numerica_desarrollo: "数值题（含解题过程）",
   },
   companero: {
+    flotantePascal: "你的助手 Pascal",
+    flotanteOjitos: "你的学习伙伴",
+    mover: "拖动以移动",
+    minimizar: "最小化",
+    mostrar: "显示",
     nombre: "你的学习伙伴",
     animos: { feliz: "开心", serio: "严肃", triste: "难过", enojado: "生气", llorando: "哭泣" },
     mensajes: {

@@ -1,4 +1,4 @@
-// Vista rápida del alumno, debajo de Pascal: las actividades que puede entregar ya y aún no
+// Vista rápida del alumno, debajo de la línea de tiempo: las actividades que puede entregar ya y aún no
 // entrega, de la que vence antes a la más lejana. Plegable; abierta mientras haya pendientes.
 import Link from "next/link";
 import { IconoDescargar } from "@/components/iconos";
@@ -19,7 +19,7 @@ function tono(dias: number | undefined) {
 export function PendientesAlumno({ pendientes, ahora, t, locale }: { pendientes: ActividadDelAlumno[]; ahora: Date; t: Diccionario; locale: string }) {
   const tc = t.alumno.cursos;
   return (
-    <details open={pendientes.length > 0} className="group mx-auto mb-6 max-w-3xl overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <details open={pendientes.length > 0} className="group mb-6 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="text-slate-400 transition group-open:rotate-90">
           ▸

@@ -32,6 +32,11 @@ const autoestudio: typeof es = {
     numerica_desarrollo: "Numérica com resolução",
   },
   companero: {
+    flotantePascal: "Pascal, seu assistente",
+    flotanteOjitos: "Seu companheiro de estudo",
+    mover: "Arraste para mover",
+    minimizar: "Minimizar",
+    mostrar: "Mostrar",
     nombre: "Seu parceiro de estudo",
     animos: { feliz: "Feliz", serio: "Sério", triste: "Triste", enojado: "Bravo", llorando: "Chorando" },
     mensajes: {

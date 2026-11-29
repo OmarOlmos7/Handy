@@ -4,6 +4,7 @@
 // profesor tiene créditos, o unos ojitos si no. Cambia de pose o de ánimo según lo que el alumno
 // estudia por su cuenta; invita a estudiar, avisa lo que está por vencer y propone temas. Debajo,
 // el formulario para pedirle una actividad diseñada con IA.
+import { TarjetaFlotante } from "./tarjeta-flotante";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CANTIDAD_MAX, CANTIDAD_MIN, CANTIDAD_PREDETERMINADA, LARGO_PETICION, TIPOS_AUTOACTIVIDAD, TIPOS_EJERCICIO_MANUSCRITA, TIPOS_EJERCICIO_PRACTICA, type Animo, type Sugerencia } from "@/lib/autoestudio";
@@ -56,6 +57,7 @@ export function CompaneroEstudio({
   conCreditos = false,
   temaInicial,
   tipoInicial,
+  flotante = false,
 }: {
   animo: Animo;
   ideas: IdeaCompanero[];
@@ -68,6 +70,8 @@ export function CompaneroEstudio({
   /** Tema y tipo ya elegidos (desde la ruta de aprendizaje): el formulario abre listo. */
   temaInicial?: string;
   tipoInicial?: TipoAutoactividad;
+  /** En una tarjeta flotante que se arrastra (vista del curso): todo apilado y más compacto. */
+  flotante?: boolean;
 }) {
   const { t } = useTextos();
   const ta = t.autoestudio;
@@ -158,21 +162,21 @@ export function CompaneroEstudio({
     }
   }
 
-  return (
-    <section aria-label={ta.companero.nombre} className="mx-auto mb-8 max-w-3xl">
-      <div className={conCreditos ? "flex flex-col" : "flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-5"}>
+  const seccion = (
+    <section aria-label={ta.companero.nombre} className={flotante ? "" : "mx-auto mb-8 max-w-3xl"}>
+      <div className={conCreditos ? "flex flex-col" : flotante ? "flex flex-col items-center gap-3" : "flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-5"}>
         {conCreditos ? (
           // Pascal se asoma por encima de la línea: sus patitas quedan sobre la orilla del recuadro.
-          <div className="relative z-10 -mb-[22px] flex justify-center sm:justify-start sm:pl-6">
-            <Pascal gesto={gesto} guau={ta.companero.pascal.guau} etiqueta={ta.companero.pascal.etiqueta} onLadrar={() => setLadrando((n) => n + 1)} className="h-32 w-40 sm:h-36 sm:w-44" />
+          <div className={`relative z-10 -mb-[22px] flex justify-center ${flotante ? "" : "sm:justify-start sm:pl-6"}`}>
+            <Pascal gesto={gesto} guau={ta.companero.pascal.guau} etiqueta={ta.companero.pascal.etiqueta} onLadrar={() => setLadrando((n) => n + 1)} className={flotante ? "h-28 w-36" : "h-32 w-40 sm:h-36 sm:w-44"} />
           </div>
         ) : (
-          <Ojitos animo={animoAhora} pensando={estado === "creando"} etiqueta={`${ta.companero.nombre}: ${ta.companero.animos[animoAhora]}`} className="h-24 w-40 shrink-0 sm:h-28 sm:w-48" />
+          <Ojitos animo={animoAhora} pensando={estado === "creando"} etiqueta={`${ta.companero.nombre}: ${ta.companero.animos[animoAhora]}`} className={flotante ? "h-20 w-32 shrink-0" : "h-24 w-40 shrink-0 sm:h-28 sm:w-48"} />
         )}
         <div className={`relative w-full flex-1 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-slate-200 ${conCreditos ? "border-t-4 border-amber-400 pt-6 pb-3" : "py-3"}`}>
           {!conCreditos && (
             // Piquito del globo de diálogo hacia los ojitos.
-            <span aria-hidden className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 bg-white ring-1 ring-slate-200 [clip-path:polygon(0_0,100%_0,0_100%)] sm:top-1/2 sm:-left-2 sm:-translate-y-1/2 sm:translate-x-0 sm:[clip-path:polygon(0_100%,0_0,100%_100%)]" />
+            <span aria-hidden className={`absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 bg-white ring-1 ring-slate-200 [clip-path:polygon(0_0,100%_0,0_100%)] ${flotante ? "" : "sm:top-1/2 sm:-left-2 sm:-translate-y-1/2 sm:translate-x-0 sm:[clip-path:polygon(0_100%,0_0,100%_100%)]"}`} />
           )}
           {conCreditos && (
             <p className="mb-1 text-[15px] leading-snug">
@@ -217,7 +221,7 @@ export function CompaneroEstudio({
       </div>
 
       {abierto && (
-        <form onSubmit={crear} className="mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
+        <form onSubmit={crear} className={`mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${flotante ? "" : "sm:p-5"}`}>
           <h2 className="text-base font-semibold text-slate-900">{ta.alta.titulo}</h2>
           {restantes <= 0 ? (
             <p className="mt-2 text-sm text-slate-600">{ta.alta.sinRestantes}</p>
@@ -238,7 +242,7 @@ export function CompaneroEstudio({
               )}
               <fieldset className="mt-3">
                 <legend className="text-sm font-medium text-slate-700">{ta.alta.tipo}</legend>
-                <div className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className={`mt-1 grid gap-2 ${flotante ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                   {TIPOS_AUTOACTIVIDAD.map((x) => (
                     <button
                       key={x}
@@ -320,5 +324,16 @@ export function CompaneroEstudio({
         </form>
       )}
     </section>
+  );
+  if (!flotante) return seccion;
+  return (
+    <TarjetaFlotante
+      clave="companero-flotante"
+      titulo={conCreditos ? ta.companero.flotantePascal : ta.companero.flotanteOjitos}
+      icono={<span aria-hidden>{conCreditos ? "🐶" : "👀"}</span>}
+      textos={{ mover: ta.companero.mover, minimizar: ta.companero.minimizar, mostrar: ta.companero.mostrar }}
+    >
+      {seccion}
+    </TarjetaFlotante>
   );
 }
