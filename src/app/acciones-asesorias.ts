@@ -230,6 +230,8 @@ export async function agendarAsesoria(datos: {
         estado: "agendada",
         creadaEn: new Date().toISOString(),
         idioma,
+        // Aviso en el ícono de Calendario del profesor hasta que la vea.
+        vistaProfesor: false,
       };
       asesorias.push(nueva);
     });

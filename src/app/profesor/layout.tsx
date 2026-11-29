@@ -9,6 +9,8 @@ import { mantenimiento } from "@/lib/archivo";
 import { srcLogo } from "@/lib/logo";
 import { saldo } from "@/lib/almacen";
 import { LECTOR_PROFESOR, sinLeerPara } from "@/lib/avisos";
+import { ahoraEnMexico } from "@/lib/asesorias";
+import { asesoriasNuevas, invitacionesNuevas } from "@/lib/eventos-calendario";
 import { formato } from "@/lib/i18n/idiomas";
 import { idiomaPublico, textos } from "@/lib/i18n/servidor";
 import { datosProfesor } from "@/lib/sesion";
@@ -18,6 +20,9 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
   const { idioma, t, locale } = await textos();
   // Mensajes de alumnos sin leer en todos sus cursos (van junto a la pestaña Avisos).
   const sinLeer = (db.avisos ?? []).filter((a) => sinLeerPara(a, LECTOR_PROFESOR)).length;
+  // Aviso rojo en Calendario: invitaciones a eventos y asesorías que pidieron sus alumnos, sin ver.
+  const hoy = ahoraEnMexico().fecha;
+  const nuevosCalendario = invitacionesNuevas(db.eventosCalendario ?? [], { tipo: "profesor", id: profesor.id }, hoy) + asesoriasNuevas(db.asesorias ?? [], profesor.id, hoy);
   // Archiva fotos y borra lo vencido sin frenar la página (como máximo cada 10 minutos).
   after(() => mantenimiento().catch((e) => console.error("Mantenimiento", e)));
   return (
@@ -26,7 +31,7 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
       <BarraApp
         enlaces={[
           { href: "/profesor", texto: t.barra.panel, exacto: true, icono: "panel" },
-          { href: "/profesor/agenda", texto: t.asesorias.calendario.titulo, icono: "calendario" },
+          { href: "/profesor/agenda", texto: t.asesorias.calendario.titulo, icono: "calendario", aviso: nuevosCalendario, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: nuevosCalendario }) },
           { href: "/profesor/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos" },
           { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, icono: "nueva" },
           { href: "/profesor/grupos/nuevo", texto: t.barra.nuevoCurso, icono: "curso" },

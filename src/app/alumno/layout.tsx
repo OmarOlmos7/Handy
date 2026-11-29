@@ -2,6 +2,9 @@ import { salirAlumno } from "@/app/acciones-cuenta";
 import { BarraApp } from "@/components/barra-app";
 import { leer } from "@/lib/almacen";
 import { sinLeerAlumno } from "@/lib/avisos";
+import { ahoraEnMexico } from "@/lib/asesorias";
+import { invitacionesNuevas } from "@/lib/eventos-calendario";
+import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { alumnoActual } from "@/lib/sesion";
 
@@ -9,8 +12,13 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
   const alumno = await alumnoActual();
   const { idioma, t } = await textos();
   // Avisos sin leer en todos sus cursos (van junto a la pestaña Avisos).
-  const avisos = alumno ? ((await leer()).avisos ?? []) : [];
+  const db = alumno ? await leer() : undefined;
+  const avisos = db?.avisos ?? [];
   const sinLeer = alumno ? alumno.cursos.reduce((s, c) => s + sinLeerAlumno(avisos, c.grupo.id, c.alumno.matricula), 0) : 0;
+  // Invitaciones a eventos que aún no ve: aviso rojo en el ícono de Calendario.
+  const invitaciones = alumno
+    ? invitacionesNuevas(db?.eventosCalendario ?? [], { tipo: "alumno", id: alumno.id, cursos: alumno.cursos.map((c) => ({ grupoId: c.grupo.id, matricula: c.alumno.matricula })) }, ahoraEnMexico().fecha)
+    : 0;
   return (
     <>
       <BarraApp
@@ -18,7 +26,7 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
           { href: "/alumno", texto: t.barra.misActividades, exacto: true, icono: "actividades" },
           ...(alumno
             ? [
-                { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const },
+                { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const, aviso: invitaciones, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: invitaciones }) },
                 { href: "/alumno/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos" as const },
               ]
             : []),
