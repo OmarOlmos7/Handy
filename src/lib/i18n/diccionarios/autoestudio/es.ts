@@ -60,6 +60,7 @@ const autoestudio = {
     mover: "Arrastra para mover",
     minimizar: "Minimizar",
     mostrar: "Mostrar",
+    acomodar: "Regresar a su lugar",
     nombre: "Tu compañero de estudio",
     animos: { feliz: "Feliz", serio: "Serio", triste: "Triste", enojado: "Enojado", llorando: "Llorando" },
     mensajes: {
@@ -126,6 +127,7 @@ const autoestudio = {
     resumen: "{n} terminadas · promedio {p} · {t} estudiando",
     seccion: "Autoasignadas por ti",
     seccionNota: "las que te diseñó tu compañero de estudio",
+    resumenTipo: "Terminadas: {t} · Por hacer: {h} · Promedio: {p}",
   },
   hacer: {
     enviar: "Terminar y ver mi resultado",

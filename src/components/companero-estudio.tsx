@@ -60,6 +60,7 @@ export function CompaneroEstudio({
   tipoInicial,
   flotante = false,
   actividadesChat,
+  anclada,
 }: {
   animo: Animo;
   ideas: IdeaCompanero[];
@@ -76,6 +77,8 @@ export function CompaneroEstudio({
   flotante?: boolean;
   /** Actividades del curso para preguntarle a Pascal (solo en la tarjeta flotante con créditos). */
   actividadesChat?: ActividadChat[];
+  /** Tarjeta que empieza en su columna de la página y flota al arrastrarla; el texto es la clave con que se recuerda. */
+  anclada?: string;
 }) {
   const { t } = useTextos();
   const ta = t.autoestudio;
@@ -347,13 +350,14 @@ export function CompaneroEstudio({
       )}
     </section>
   );
-  if (!flotante) return seccion;
+  if (!flotante && !anclada) return seccion;
   return (
     <TarjetaFlotante
-      clave="companero-flotante"
+      clave={anclada ? `companero-${anclada}` : "companero-flotante"}
+      anclada={!!anclada}
       titulo={conCreditos ? ta.companero.flotantePascal : ta.companero.flotanteOjitos}
       icono={<span aria-hidden>{conCreditos ? "🐶" : "👀"}</span>}
-      textos={{ mover: ta.companero.mover, minimizar: ta.companero.minimizar, mostrar: ta.companero.mostrar }}
+      textos={{ mover: ta.companero.mover, minimizar: ta.companero.minimizar, mostrar: ta.companero.mostrar, acomodar: ta.companero.acomodar }}
     >
       {seccion}
     </TarjetaFlotante>

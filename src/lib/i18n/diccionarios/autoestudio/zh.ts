@@ -58,6 +58,7 @@ const autoestudio: typeof es = {
     mover: "拖动以移动",
     minimizar: "最小化",
     mostrar: "显示",
+    acomodar: "放回原处",
     nombre: "你的学习伙伴",
     animos: { feliz: "开心", serio: "严肃", triste: "难过", enojado: "生气", llorando: "哭泣" },
     mensajes: {
@@ -124,6 +125,7 @@ const autoestudio: typeof es = {
     resumen: "已完成 {n} 个 · 平均 {p} · 学习 {t}",
     seccion: "你的自选活动",
     seccionNota: "学习伙伴为你设计的活动",
+    resumenTipo: "已完成 {t} · 待完成 {h} · 平均 {p}",
   },
   hacer: {
     enviar: "完成并查看结果",

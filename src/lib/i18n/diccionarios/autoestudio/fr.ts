@@ -58,6 +58,7 @@ const autoestudio: typeof es = {
     mover: "Fais glisser pour déplacer",
     minimizar: "Réduire",
     mostrar: "Afficher",
+    acomodar: "Remettre à sa place",
     nombre: "Ton compagnon d'étude",
     animos: { feliz: "Content", serio: "Sérieux", triste: "Triste", enojado: "Fâché", llorando: "En larmes" },
     mensajes: {
@@ -124,6 +125,7 @@ const autoestudio: typeof es = {
     resumen: "{n} terminées · moyenne {p} · {t} d'étude",
     seccion: "Auto-assignées par toi",
     seccionNota: "conçues par ton compagnon d'étude",
+    resumenTipo: "{t} terminées · {h} à faire · moyenne {p}",
   },
   hacer: {
     enviar: "Terminer et voir mon résultat",

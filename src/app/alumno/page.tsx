@@ -82,13 +82,13 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
         titulo={tp.titulo}
         subtitulo={`${alumno.nombre} · ${alumno.correo}. ${tp.subtituloSesion}`}
       />
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
-      {/* A la derecha (arriba en el teléfono), lo que toca hoy. */}
-      <aside className="mb-6 xl:sticky xl:top-4 xl:col-start-2 xl:row-start-1 xl:mb-0">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
+      {/* A la derecha (arriba en el teléfono), lo que toca hoy y, debajo, la tarjeta de Pascal. */}
+      <aside className="mb-6 space-y-4 xl:col-start-2 xl:row-start-1 xl:mb-0">
         <ActividadesHoy items={hoy} t={t} fecha={diaLargoLocal(ahoraEnMexico(ahora).fecha, locale)} agendaHref="/alumno/calendario" />
+        <CompaneroDelAlumno db={db} alumno={alumno} anclada="inicio" />
       </aside>
       <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-      <CompaneroDelAlumno db={db} alumno={alumno} />
       {alumno.porActivar.length > 0 && (
         <section className="mb-6 rounded-xl border border-aviso/30 bg-aviso-suave p-5" aria-labelledby="por-activar">
           <h2 id="por-activar" className="font-semibold text-slate-900">

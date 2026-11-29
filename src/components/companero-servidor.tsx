@@ -24,7 +24,8 @@ export async function CompaneroDelAlumno({
   grupoId,
   temaInicial,
   tipoInicial,
-  flotante,
+  flotante: flotanteFijo,
+  anclada,
 }: {
   db: BaseDeDatos;
   alumno: AlumnoConSesion;
@@ -34,7 +35,10 @@ export async function CompaneroDelAlumno({
   /** En una tarjeta flotante que se arrastra (vista del curso). */
   flotante?: boolean;
   tipoInicial?: TipoAutoactividad;
+  /** Tarjeta en una columna de la página que flota al arrastrarla; el texto es la clave con que se recuerda su lugar. */
+  anclada?: string;
 }) {
+  const flotante = flotanteFijo || !!anclada;
   const { t } = await textos();
   const cursos = grupoId ? alumno.cursos.filter((c) => c.grupo.id === grupoId) : alumno.cursos;
   if (cursos.length === 0) return null;
@@ -55,6 +59,7 @@ export async function CompaneroDelAlumno({
       tipoInicial={tipoInicial}
       flotante={flotante}
       actividadesChat={actividadesChat}
+      anclada={anclada}
     />
   );
 }
