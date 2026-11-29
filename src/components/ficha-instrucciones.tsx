@@ -127,6 +127,8 @@ export function FichaInstrucciones({
   qrSrc,
   qrEnCelular = true,
   version,
+  sinCriterios = false,
+  problemas,
   children,
 }: {
   actividad: Actividad;
@@ -142,6 +144,10 @@ export function FichaInstrucciones({
   qrEnCelular?: boolean;
   /** Letra de la versión (A, B…) cuando la actividad tiene varias. */
   version?: string;
+  /** Sin las etiquetas de criterios (la página de entrega muestra la rúbrica completa aparte). */
+  sinCriterios?: boolean;
+  /** Los problemas de la actividad, después de las instrucciones (página de entrega). */
+  problemas?: ReactNode;
   /** Algo más al pie de la ficha (por ejemplo, el enlace para compartir). */
   children?: ReactNode;
 }) {
@@ -199,7 +205,7 @@ export function FichaInstrucciones({
         </ol>
       )}
 
-      {criterios.length > 0 && (
+      {criterios.length > 0 && !sinCriterios && (
         <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="mr-1 font-bold text-slate-900">{n > 1 && !actividad.contenido ? th.evaluacionPorProblema : tf.evaluacion}</span>
           {criterios.map((c) => (
@@ -216,6 +222,8 @@ export function FichaInstrucciones({
           {modalidad.icono} {modalidad.texto}
         </span>
       </p>
+
+      {problemas && <div className="mt-6 border-t-[3px] border-slate-800 pt-5">{problemas}</div>}
 
       {children && <div className="mt-4 border-t border-slate-200 pt-4">{children}</div>}
     </article>

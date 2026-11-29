@@ -21,6 +21,7 @@ import { esPlataforma, reactivosParaAlumno, versionDeAlumno } from "@/lib/plataf
 import { alumnoActual, matriculaEnCurso, profesorActual } from "@/lib/sesion";
 import { CronometroActividad } from "@/components/cronometro-actividad";
 import { MaterialContenido } from "@/components/material-contenido";
+import { ReactivosWeb } from "@/components/hoja-actividad";
 import { esEvidenciaDigital } from "@/lib/contenido";
 
 // Página pública del QR. El alumno entra con su correo y clave de acceso (o crea su cuenta
@@ -47,6 +48,12 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
   const { t: tf, locale: localeFicha } = await textosDeActividad(actividad);
   const duenio = grupo.profesorId ? db.profesores.find((p) => p.id === grupo.profesorId) : undefined;
   const logo = srcLogoDeActividad(id, duenio?.config);
+  // 1. La actividad completa: en una hoja impresa o manuscrita el alumno ve aquí los problemas
+  // (de su versión) antes de entregar; en plataforma los responde en la sección de entrega.
+  const versionAlumno = actividad.versiones?.length
+    ? (versionValida(actividad, v) ?? entrega?.version ?? (alumno ? versionDeAlumno(actividad, grupo, matricula ?? alumno.matricula) : undefined) ?? "A")
+    : undefined;
+  const conProblemas = !esPlataforma(actividad) && !actividad.contenido && actividad.reactivos.length > 0;
   const vistaEntrega = actividad.entregasSuspendidas && !comoProfesor ? (
         <p className="rounded-xl bg-error-suave px-4 py-4 text-sm font-medium text-error">{t.alumno.entregar.suspendidas}</p>
       ) : recepcion === "proximo" && !comoProfesor ? (
@@ -100,6 +107,9 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           logo={logo}
           qrSrc={await qrDataUrl(`${await urlBase()}/entregar/${id}`)}
           qrEnCelular={false}
+          version={conProblemas ? versionAlumno : undefined}
+          sinCriterios
+          problemas={conProblemas ? <ReactivosWeb actividad={actividadDeVersion(actividad, versionAlumno)} /> : undefined}
         />
       </div>
       {/* 2. Apoyos: el material de la actividad (PDF, Word, PowerPoint, video…) en su hoja. */}

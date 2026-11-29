@@ -341,3 +341,49 @@ export async function HojaActividad({
     </article>
   );
 }
+
+/**
+ * Problemas de la actividad para leerlos en la web (página de entrega del alumno): número, puntos,
+ * enunciado, dibujo y opciones, sin cuadros para escribir ni respuestas. El alumno resuelve en su
+ * hoja y entrega las fotos.
+ */
+export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
+  const { t } = await textos();
+  const th = t.profesor.hojaImpresa;
+  return (
+    <ol className="space-y-6">
+      {actividad.reactivos.map((r) => (
+        <li key={r.numero} className="border-t border-slate-200 pt-5 first:border-t-0 first:pt-0">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-tinta-600 text-[15px] font-bold text-white">{r.numero}</span>
+                {conPuntaje(actividad) && (
+                  <span className="rounded-full border border-slate-300 px-3 py-0.5 text-[13px] font-bold text-slate-800">
+                    {r.puntos} {r.puntos === 1 ? th.pt : th.pts}
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 [overflow-wrap:anywhere]">
+                <Enunciado texto={r.enunciado} />
+              </div>
+            </div>
+            {r.ilustracion && r.ubicacionIlustracion !== "abajo" && (
+              // Dibujo de la IA ya revisado por svgSeguro; como <img> no puede ejecutar nada.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={svgUrl(r.ilustracion)} alt="" className="mx-auto h-[150px] w-[220px] shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-1.5 sm:mx-0" />
+            )}
+          </div>
+          {r.ilustracion && r.ubicacionIlustracion === "abajo" && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={svgUrl(r.ilustracion)} alt="" className="mx-auto mt-3 block h-auto w-full max-w-[320px] rounded-lg border border-slate-200 bg-white p-1.5" />
+          )}
+          {/* Opciones, verdadero/falso y columnas; en abiertos y desarrollos el alumno escribe en su hoja. */}
+          {((r.tipo === "opcion_multiple" && r.opciones?.length) ||
+            r.tipo === "verdadero_falso" ||
+            ((r.tipo === "relacion_columnas" || r.tipo === "parentesis") && (r.columnaA?.length || r.columnaB?.length))) && <CuerpoReactivo r={r} solucion={false} th={th} />}
+        </li>
+      ))}
+    </ol>
+  );
+}
