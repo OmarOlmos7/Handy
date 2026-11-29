@@ -41,9 +41,12 @@ export function CalendarioGeneral({
   curso,
   maxPorDia = 4,
   pestanas,
+  acciones,
 }: {
   /** Sustituye el cambio Semana/Mes (el profesor agrega "Editar agenda"). */
   pestanas?: React.ReactNode;
+  /** Botones a la derecha de las pestañas (p. ej. "Nuevo evento"). */
+  acciones?: React.ReactNode;
   t: Diccionario;
   locale: string;
   vista: VistaCalendario;
@@ -61,7 +64,7 @@ export function CalendarioGeneral({
   const ta = t.asesorias;
   const tc = ta.calendario;
   const nombreTipo = (it: ItemHoy) => (it.tipo === "cita" ? ta.hoy.cita : it.tipo === "entrega" ? ta.hoy.entrega : ta.tipos[it.tipo]);
-  const emoji = ({ tipo, comun }: ItemHoy) => (comun ? "📣" : tipo === "cita" ? "🙋" : tipo === "entrega" ? "📥" : EMOJI_BLOQUE[tipo]);
+  const emoji = ({ tipo, comun, invitado }: ItemHoy) => (comun ? "📣" : invitado ? "📨" : tipo === "cita" ? "🙋" : tipo === "entrega" ? "📥" : EMOJI_BLOQUE[tipo]);
   const color = ({ tipo }: ItemHoy) => (tipo === "cita" || tipo === "entrega" ? COLOR_ITEM[tipo]! : tipo === "personal" ? COLOR_BLOQUE.otro : COLOR_BLOQUE[tipo]);
   const chip = (activo: boolean) =>
     `rounded-full px-3 py-1 text-sm font-medium ring-1 transition ${activo ? "bg-tinta-600 text-white ring-tinta-600" : "bg-white text-slate-600 ring-slate-300 hover:ring-tinta-400"}`;
@@ -77,6 +80,7 @@ export function CalendarioGeneral({
       it.texto && it.tipo !== "clase" ? nombreTipo(it) : undefined,
       it.detalle,
       it.comun ? tc.comun : undefined,
+      it.invitado ? tc.invitado : undefined,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -92,11 +96,12 @@ export function CalendarioGeneral({
         </span>
         <span className="block font-medium">
           {emoji(it)} {nombre}
+          {it.nuevo && <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 align-middle text-[10px] font-bold text-white">{tc.nuevo}</span>}
         </span>
         {(it.detalle || it.comun) && <span className="block truncate text-[11px] opacity-80">{[it.comun ? tc.comun : undefined, it.detalle].filter(Boolean).join(" · ")}</span>}
       </>
     );
-    const clase = `block rounded-md leading-snug ${grande ? "px-3 py-2 text-sm" : "px-1.5 py-1 text-xs"} ${color(it)} ${it.comun ? "ring-2 ring-fuchsia-400" : ""}`;
+    const clase = `block rounded-md leading-snug ${grande ? "px-3 py-2 text-sm" : "px-1.5 py-1 text-xs"} ${color(it)} ${it.comun ? "ring-2 ring-fuchsia-400" : ""} ${it.nuevo ? "ring-2 ring-red-500" : it.evento ? "ring-1 ring-black/10" : ""}`;
     return (
       <li key={i} title={etiqueta}>
         {it.href ? (
@@ -125,6 +130,7 @@ export function CalendarioGeneral({
           </Link>
           <h2 className="ml-1 text-base font-semibold text-slate-800 first-letter:uppercase">{titulo}</h2>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
         {pestanas ?? (
         <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm" role="tablist">
           {(["dia", "semana", "mes"] as const).map((v) => (
@@ -140,6 +146,8 @@ export function CalendarioGeneral({
           ))}
         </div>
         )}
+        {acciones}
+        </div>
       </div>
       {cursos.length > 1 && (
         <nav aria-label={tc.filtro} className="flex flex-wrap items-center gap-2">

@@ -32,6 +32,10 @@ export interface EnlaceMenu {
   /** Lo pinta como botón azul. */
   destacado?: boolean;
   icono?: IconoMenu;
+  /** Número del aviso rojo sobre el ícono (p. ej. invitaciones nuevas en el calendario). */
+  aviso?: number;
+  /** Texto del aviso para lectores de pantalla. */
+  avisoTexto?: string;
 }
 
 const trazo = {
@@ -193,7 +197,17 @@ function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; 
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             }`}
           >
-            {e.icono && <Icono nombre={e.icono} />}
+            {e.icono && (
+              <span className="relative flex">
+                <Icono nombre={e.icono} />
+                {!!e.aviso && (
+                  <span aria-hidden className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-bold text-white ring-2 ring-white">
+                    {e.aviso > 9 ? "9+" : e.aviso}
+                  </span>
+                )}
+              </span>
+            )}
+            {!!e.aviso && e.avisoTexto && <span className="sr-only">{e.avisoTexto}</span>}
             <span className="min-w-0 flex-1 truncate">{e.texto}</span>
           </Link>
         );

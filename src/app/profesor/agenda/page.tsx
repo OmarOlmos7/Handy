@@ -4,6 +4,9 @@ import Link from "next/link";
 import { AgendaSemanal, type CitaAgenda } from "@/components/agenda-semanal";
 import { CalendarioGeneral } from "@/components/calendario-general";
 import { FichaAsesoriaProfesor } from "@/components/asesorias";
+import { MarcarCalendarioVisto, PanelEvento } from "@/components/panel-evento";
+import { leer } from "@/lib/almacen";
+import { asesoriasNuevas, cursosInvitables, invitacionesNuevas, itemsDeEventos, vistaEvento, type PersonaCalendario } from "@/lib/eventos-calendario";
 import { Encabezado, Tarjeta } from "@/components/ui";
 import { activa, ahoraEnMexico, celdasDeBloques, duracionTexto, fechaValida, fechasSemana, lunesDe, minutosDisponibles, sumarDias, yaPaso } from "@/lib/asesorias";
 import { diaHabil, entregasEnFechas, hoyProfesor, mesVecino, semanasDelMes } from "@/lib/agenda-hoy";
@@ -12,7 +15,7 @@ import { vistaAsesoria } from "@/lib/asesorias-vista";
 import { paisDeIp } from "@/lib/clima-servidor";
 import { formato } from "@/lib/i18n/idiomas";
 import { ipDeCabeceras, textos } from "@/lib/i18n/servidor";
-import { datosProfesor } from "@/lib/sesion";
+import { datosProfesor, requerirProfesor } from "@/lib/sesion";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
@@ -26,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function AgendaProfesor({ searchParams }: PageProps<"/profesor/agenda">) {
   const { db } = await datosProfesor();
+  const profesor = await requerirProfesor();
   const { t, locale } = await textos();
   const ta = t.asesorias;
   const tp = ta.profesor;
@@ -69,7 +73,7 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
   // Por omisión, las actividades del día; ?semana= sin vista (enlaces de antes) abre el editor.
   const vista = q.vista === "mes" || q.vista === "semana" || q.vista === "editar" ? q.vista : q.semana ? "editar" : "dia";
   const fechaVista = fechaValida(q.fecha) ?? fechaValida(q.semana) ?? hoy;
-  const ruta = (c: { vista?: string; fecha?: string; curso?: string | null }) => {
+  const ruta = (c: { vista?: string; fecha?: string; curso?: string | null; evento?: string; nuevo?: boolean }) => {
     const p = new URLSearchParams();
     const v = c.vista ?? vista;
     if (v !== "dia") p.set("vista", v);
@@ -78,8 +82,14 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
     else p.set("fecha", f);
     const cu = c.curso === null ? undefined : (c.curso ?? curso?.id);
     if (cu) p.set("curso", cu);
+    if (c.evento) p.set("evento", c.evento);
+    if (c.nuevo) p.set("nuevo", "1");
     return `/profesor/agenda?${p}`;
   };
+  // Eventos que el profesor dio de alta o a los que lo invitaron; aviso de invitaciones y asesorías nuevas.
+  const persona: PersonaCalendario = { tipo: "profesor", id: profesor.id };
+  const eventos = db.eventosCalendario ?? [];
+  const pendientes = invitacionesNuevas(eventos, persona, hoy) + asesoriasNuevas(db.asesorias ?? [], profesor.id, hoy) > 0;
   const pestana = (v: string, texto: string) => (
     <Link
       key={v}
@@ -104,6 +114,10 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
   );
 
   if (vista !== "editar") {
+    const abierto = typeof q.evento === "string" ? eventos.find((e) => e.id === q.evento) : undefined;
+    const nuevo = q.nuevo === "1";
+    const todo = abierto || nuevo ? await leer() : undefined;
+    const profesores = (todo?.profesores ?? []).map((p) => ({ id: p.id, nombre: p.nombre }));
     // Calendario general (solo lectura) de todos los cursos o de uno.
     const mes = fechaVista.slice(0, 7);
     const lunes = lunesDe(fechaVista);
@@ -118,6 +132,18 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
           titulo={`🗓️ ${tc.titulo}`}
           subtitulo={tc.subtituloProfesor}
         />
+        <MarcarCalendarioVisto rol="profesor" pendientes={pendientes} />
+        {todo && (
+          <PanelEvento
+            key={abierto?.id ?? "nuevo"}
+            rol="profesor"
+            evento={abierto && vistaEvento(abierto, persona, { grupos: todo.grupos, profesores, alumnos: todo.cuentasAlumno.map((c) => ({ id: c.id, nombre: c.nombre })) })}
+            fechaInicial={fechaVista < hoy ? hoy : diaHabil(fechaVista)}
+            cursos={cursosInvitables(persona, activos, profesores)}
+            cursoInicial={curso?.id}
+            cerrarHref={ruta({})}
+          />
+        )}
         <CalendarioGeneral
           t={t}
           locale={locale}
@@ -125,7 +151,17 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
           dias={dias.map((f) => ({
             fecha: f,
             delMes: vista !== "mes" || f.startsWith(mes),
-            items: hoyProfesor({ agenda: agendaVista, asesorias: db.asesorias ?? [], actividades: db.actividades, grupos: activos, fecha: f, grupoId: curso?.id }),
+            items: [
+              ...hoyProfesor({ agenda: agendaVista, asesorias: db.asesorias ?? [], actividades: db.actividades, grupos: activos, fecha: f, grupoId: curso?.id }),
+              ...itemsDeEventos(eventos, persona, f, {
+                grupoId: curso?.id,
+                href: (e) => ruta({ evento: e.id }),
+                curso: (id) => {
+                  const g = db.grupos.find((x) => x.id === id);
+                  return g ? `${g.materia} · ${g.nombre}` : undefined;
+                },
+              }),
+            ].sort((a, b) => a.inicio - b.inicio || (a.fin ?? a.inicio) - (b.fin ?? b.inicio)),
           }))}
           hoy={hoy}
           titulo={
@@ -142,6 +178,11 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
           cursos={activos.map((g) => ({ id: g.id, nombre: `${g.materia} · ${g.nombre}` }))}
           curso={curso?.id}
           pestanas={pestanas}
+          acciones={
+            <Link href={ruta({ nuevo: true })} className="rounded-lg bg-tinta-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-tinta-700">
+              {tc.eventos.nuevo}
+            </Link>
+          }
         />
       </>
     );

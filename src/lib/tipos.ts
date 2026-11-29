@@ -721,6 +721,8 @@ export interface BaseDeDatos {
   agendas?: AgendaProfesor[];
   /** Asesorías que los alumnos agendan con su profesor (ver lib/asesorias). */
   asesorias?: Asesoria[];
+  /** Eventos que profesores y alumnos dan de alta en su calendario, con invitados. */
+  eventosCalendario?: EventoCalendario[];
   /** Consentimientos informados para construir el perfil de aprendizaje (ver lib/perfil). */
   consentimientosPerfil?: ConsentimientoPerfil[];
   /** Aplicaciones de la prueba de Stroop: al inicio y al final de cada semestre (ver lib/perfil/stroop). */
@@ -853,6 +855,42 @@ export interface AgendaProfesor {
   actualizadaEn: string;
 }
 
+/** Quién participa en un evento del calendario: un profesor (por su cuenta) o un alumno de un curso. */
+export type ParticipanteEvento =
+  | { tipo: "profesor"; id: string }
+  | { tipo: "alumno"; grupoId: string; matricula: string };
+
+/** Invitado a un evento: si ya vio la invitación y si dijo que no va. */
+export type InvitadoEvento = ParticipanteEvento & {
+  /** Ya vio la invitación (o el último cambio); hasta entonces cuenta en el aviso del Calendario. */
+  visto?: boolean;
+  /** Quitó el evento de su calendario. */
+  rechazado?: boolean;
+};
+
+/**
+ * Evento que un profesor o un alumno da de alta en su calendario (una sesión, reunión, estudio en
+ * equipo…). Aparece en el calendario de quien lo crea y en el de sus invitados.
+ */
+export interface EventoCalendario {
+  id: string;
+  /** Quien lo creó; un alumno se guarda con su cuenta (puede no ser de ningún curso). */
+  creador: { tipo: "profesor"; id: string } | { tipo: "alumno"; id: string };
+  titulo: string;
+  tipo: "reunion" | "clase" | "proyecto" | "evento" | "otro";
+  /** Fecha AAAA-MM-DD y horas (minutos desde las 0:00, hora del centro de México). */
+  fecha: string;
+  inicio: number;
+  fin: number;
+  /** Curso al que pertenece (de ahí salen los invitados). */
+  grupoId?: string;
+  nota?: string;
+  lugar?: string;
+  invitados: InvitadoEvento[];
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
 export type EstadoAsesoria = "agendada" | "realizada" | "no_asistio" | "cancelada";
 
 /** Asesoría que un alumno pide en una franja libre de su profesor. */
@@ -886,6 +924,8 @@ export interface Asesoria {
   idioma?: string;
   /** Cuándo salió el recordatorio de la mañana (ISO). */
   recordatorio?: string;
+  /** false mientras el profesor no la ve en su calendario (aviso en el ícono de Calendario). */
+  vistaProfesor?: boolean;
 }
 
 // ---------- Avisos (mensajes) por curso ----------

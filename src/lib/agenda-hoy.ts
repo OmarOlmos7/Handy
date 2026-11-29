@@ -49,6 +49,12 @@ export interface ItemHoy {
   comun?: boolean;
   /** Curso al que pertenece (para filtrar). */
   grupoId?: string;
+  /** Evento del calendario (con invitados) que dio de alta un profesor o un alumno. */
+  evento?: string;
+  /** Lo invitaron (no lo creó él). */
+  invitado?: boolean;
+  /** Invitación que aún no ve: se resalta. */
+  nuevo?: boolean;
 }
 
 type AgendaConEtiquetas = AgendaConAsuetos & { etiquetas?: { id: string; nombre: string }[] };
@@ -118,6 +124,8 @@ export function hoyProfesor(datos: {
       detalle: g?.alumnos.find((x) => x.matricula === a.matricula)?.nombre,
       href: `/profesor/grupos/${a.grupoId}/asesorias?abrir=${a.id}#asesoria-${a.id}`,
       grupoId: a.grupoId,
+      // Asesoría que pidió un alumno y el profesor aún no ve.
+      ...(a.vistaProfesor === false ? { nuevo: true } : {}),
     });
   }
   const grupos = datos.grupos.filter((g) => !datos.grupoId || g.id === datos.grupoId);
