@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const alumno: Diccionario["alumno"] = {
   panel: {
-    titulo: "Mes activités",
+    titulo: "Mes cours",
     subtituloEntrar: "Connecte-toi avec ton e-mail et ta clé d’accès pour voir tes résultats.",
     subtituloCrear: "Crée ton compte avec ton e-mail et une clé d’accès. Toi seul pourras voir tes résultats.",
     subtituloSesion: "Tes résultats apparaissent ici dès qu’ils sont corrigés, ou à partir de la date de publication fixée par ton professeur.",
@@ -31,6 +31,12 @@ const alumno: Diccionario["alumno"] = {
     solucionRetro: "Solution et commentaires",
   },
   cursos: {
+    proximasTitulo: "Activités à venir",
+    proximasNota: "Semaine du {i} au {f} : ce qui ouvre, a lieu ou arrive à échéance.",
+    proximasNinguna: "Rien n’est prévu la semaine prochaine.",
+    proximaAbre: "Ouvre le {f}",
+    proximaVence: "À rendre le {f}",
+    proximaAplica: "A lieu le {f}",
     categoriaSinTipo: "Sans type",
     resumenCategoria: "{n} activités",
     resumenCategoria1: "1 activité",
@@ -180,7 +186,7 @@ const alumno: Diccionario["alumno"] = {
     iaRevisa: "L'IA examine tes réponses écrites et tes photos ; ton retour sera prêt dans quelques minutes.",
     profesorRevisara: "Ton professeur examinera tes réponses.",
     verRetro: "Voir mon retour",
-    misActividades: "Mes activités",
+    misActividades: "Mes cours",
     yaRespondiste: "Tu as déjà répondu à cette activité.",
     puedesCambiar: "Elle n'est pas encore notée : pour modifier quelque chose, réponds à nouveau et ton nouvel envoi remplacera le précédent.",
     volverResponder: "Répondre à nouveau",
@@ -218,7 +224,7 @@ const alumno: Diccionario["alumno"] = {
     profesorRevisara: "Ton professeur va relire ton activité.",
     consultaAntes: "Consulte ton retour dans",
     consultaDespues: "avec ton e-mail et ta clé d’accès.",
-    misActividades: "Mes activités",
+    misActividades: "Mes cours",
     entregarOtra: "Rendre une autre feuille",
     incompletas: "Tu as envoyé des photos incomplètes ou le mauvais fichier ?",
     puedesReenviar: "Tu peux renvoyer jusqu’à {hora}",

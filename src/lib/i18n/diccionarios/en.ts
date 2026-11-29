@@ -44,7 +44,7 @@ const en: Diccionario = {
     nuevoCurso: "New course",
     creditos: "Credits",
     administracion: "Administration",
-    misActividades: "My assignments",
+    misActividades: "My courses",
     avisos: "Messages",
     alumno: "Student",
     sinSesion: "Not signed in",

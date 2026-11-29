@@ -3,7 +3,7 @@
 
 const alumno = {
   panel: {
-    titulo: "Mis actividades",
+    titulo: "Mis cursos",
     subtituloEntrar: "Entra con tu correo y tu clave de acceso para ver tus resultados.",
     subtituloCrear: "Crea tu cuenta con tu correo y una clave de acceso. Solo tú podrás ver tus resultados.",
     subtituloSesion: "Aquí aparecen tus resultados en cuanto se evalúan, o desde la fecha de visualización que fije tu profesor.",
@@ -31,6 +31,12 @@ const alumno = {
     solucionRetro: "Solución y Retro",
   },
   cursos: {
+    proximasTitulo: "Próximas actividades",
+    proximasNota: "Semana del {i} al {f}: lo que abre, se aplica o vence.",
+    proximasNinguna: "No hay actividades programadas para la próxima semana.",
+    proximaAbre: "Abre el {f}",
+    proximaVence: "Vence el {f}",
+    proximaAplica: "Se aplica el {f}",
     categoriaSinTipo: "Sin tipo",
     resumenCategoria: "{n} actividades",
     resumenCategoria1: "1 actividad",
@@ -180,7 +186,7 @@ const alumno = {
     iaRevisa: "La IA está revisando tus respuestas escritas y tus fotos; tu retroalimentación estará lista en unos minutos.",
     profesorRevisara: "Tu profesor revisará tus respuestas.",
     verRetro: "Ver mi retroalimentación",
-    misActividades: "Mis actividades",
+    misActividades: "Mis cursos",
     yaRespondiste: "Ya respondiste esta actividad.",
     puedesCambiar: "Aún no se califica: si quieres cambiar algo, vuelve a responder y tu nuevo envío reemplazará al anterior.",
     volverResponder: "Volver a responder",
@@ -218,7 +224,7 @@ const alumno = {
     profesorRevisara: "Tu profesor revisará tu actividad.",
     consultaAntes: "Consulta tu retroalimentación en",
     consultaDespues: "con tu correo y tu clave de acceso.",
-    misActividades: "Mis actividades",
+    misActividades: "Mis cursos",
     entregarOtra: "Entregar otra hoja",
     incompletas: "¿Enviaste fotos incompletas o el archivo equivocado?",
     puedesReenviar: "Puedes hacer un nuevo envío hasta las {hora}",

@@ -17,6 +17,7 @@ import {
   limpiarSolicitud,
   lunesDe,
   minutosDisponibles,
+  moverAsesoria,
   pendientesDeRecordatorio,
   quitarAlumnoDeAsesorias,
   renombrarMatriculaAsesorias,
@@ -266,5 +267,29 @@ describe("recordatorio de la mañana", () => {
     expect(pendientesDeRecordatorio(lista, mx(LUNES, 6, 30)).map((a) => a.id)).toEqual(["hoy", "tarde"]);
     expect(pendientesDeRecordatorio(lista, mx(LUNES, 10)).map((a) => a.id)).toEqual(["tarde"]);
     expect(pendientesDeRecordatorio([{ ...lista[0], estado: "cancelada" }], mx(LUNES, 7))).toEqual([]);
+  });
+});
+
+describe("cambiar de horario", () => {
+  const antes = mx("2026-11-27", 10);
+  it("mueve la asesoría a otra franja libre, aunque se encime con su hora anterior, y conserva el tema", () => {
+    const a = asesoria({ inicio: 540, duracion: 30, recordatorio: "x" });
+    moverAsesoria({ agenda, asesorias: [a], grupo, matricula: "A1" }, a, LUNES, 540, 60, antes);
+    expect([a.fecha, a.inicio, a.duracion, a.tema, a.recordatorio, a.vistaProfesor]).toEqual([LUNES, 540, 60, "MRUA", undefined, false]);
+  });
+
+  it("no mueve una cancelada, una que ya empezó ni a una franja ocupada", () => {
+    const motivo = (f: () => void) => {
+      try {
+        f();
+      } catch (e) {
+        return (e as ErrorAsesoriaCurso).clave;
+      }
+    };
+    const otra = asesoria({ id: "s2", matricula: "A2", inicio: 570 });
+    const a = asesoria();
+    expect(motivo(() => moverAsesoria({ agenda, asesorias: [a, otra], grupo, matricula: "A1" }, a, LUNES, 540, 60, antes))).toBe("ocupada");
+    expect(motivo(() => moverAsesoria({ agenda, asesorias: [a], grupo, matricula: "A1" }, asesoria({ estado: "cancelada" }), LUNES, 570, 30, antes))).toBe("cerrada");
+    expect(motivo(() => moverAsesoria({ agenda, asesorias: [a], grupo, matricula: "A1" }, a, LUNES, 570, 30, mx(LUNES, 9, 5)))).toBe("empezada");
   });
 });

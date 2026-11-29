@@ -239,6 +239,12 @@ const asesorias: typeof es = {
     noSeGuardo: "Impossible d’enregistrer.",
   },
   alumno: {
+    cambiarHorario: "Changer l’horaire",
+    cambiarAqui: "Déplacer ma séance ici",
+    conservaTema: "Le sujet « {t} », le motif et tes commentaires sont conservés.",
+    confirmarCambio: "Confirmer le changement",
+    cambiando: "Changement…",
+    cambiada: "C’est fait ! Ta séance a changé d’horaire. Ton professeur verra l’avis dans son calendrier.",
     tusAsesorias: "Tes permanences dans ce cours",
     elegir: "Touche un créneau vert pour demander ta permanence.",
     sinAgenda: "Ton professeur n’a pas encore publié d’horaires de permanence.",

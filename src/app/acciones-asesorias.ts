@@ -13,6 +13,7 @@ import {
   fechasSemana,
   leerFechasCurso,
   limpiarSolicitud,
+  moverAsesoria,
   lunesDe,
   podarAgenda,
   revisarFranja,
@@ -254,6 +255,25 @@ export async function cancelarAsesoriaAlumno(id: string): Promise<Resultado> {
       a.estado = "cancelada";
       a.canceladaPor = "alumno";
       a.cerradaEn = new Date().toISOString();
+    });
+    revalidar();
+    return { ok: true };
+  } catch (e) {
+    return errorDe(e);
+  }
+}
+
+/** El alumno cambia su asesoría a otra franja libre (conserva tema, motivo y comentarios). */
+export async function reprogramarAsesoriaAlumno(id: string, fecha: string, inicio: number, duracion: number): Promise<Resultado> {
+  const alumno = await alumnoActual();
+  try {
+    modificar((db) => {
+      const a = (db.asesorias ?? []).find((x) => x.id === id);
+      if (!a || !alumno || matriculaEnCurso(alumno, a.grupoId) !== a.matricula) throw new ErrorAsesoriaCurso("noEncontrada");
+      const grupo = db.grupos.find((g) => g.id === a.grupoId);
+      if (!grupo?.profesorId) throw new ErrorAsesoriaCurso("noEncontrada");
+      const agenda = (db.agendas ?? []).find((x) => x.profesorId === grupo.profesorId);
+      moverAsesoria({ agenda, asesorias: db.asesorias ?? [], grupo, matricula: a.matricula }, a, fecha, Number(inicio), Number(duracion));
     });
     revalidar();
     return { ok: true };

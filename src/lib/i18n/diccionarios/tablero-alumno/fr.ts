@@ -6,6 +6,17 @@ const tableroAlumno: typeof es = {
     calificaciones: "Notes",
   },
   asesorias: {
+    menu: {
+      titulo: "Options de tutorat",
+      alta: "Réserver",
+      baja: "Annuler",
+      cambio: "Changer l’horaire",
+      bajaNota: "Voici tes séances à venir. Annule celle dont tu n’as plus besoin avant qu’elle commence.",
+      cambioNota: "Choisis la séance à déplacer. Elle garde son sujet et tes notes ; seuls le jour ou l’heure changent.",
+      sinProximas: "Tu n’as aucune séance à venir.",
+      cambiando: "Tu déplaces ta séance du {dia}, {hora} ({tema}). Touche un créneau vert pour la déplacer.",
+      noCambiar: "Ne pas changer",
+    },
     titulo: "Mon tutorat",
     subtitulo: "Choisis un cours pour voir les créneaux libres de son professeur et demander une séance. Plus bas, celles que tu as déjà dans tous tes cours.",
     proximas: "À venir",

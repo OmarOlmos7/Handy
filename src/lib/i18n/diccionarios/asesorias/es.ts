@@ -237,6 +237,12 @@ const asesorias = {
     noSeGuardo: "No se pudo guardar.",
   },
   alumno: {
+    cambiarHorario: "Cambiar horario",
+    cambiarAqui: "Mover mi asesoría aquí",
+    conservaTema: "Se conserva el tema «{t}», el motivo y tus comentarios.",
+    confirmarCambio: "Confirmar cambio",
+    cambiando: "Cambiando…",
+    cambiada: "¡Listo! Tu asesoría cambió de horario. Tu profesor verá el aviso en su calendario.",
     tusAsesorias: "Tus asesorías en este curso",
     elegir: "Toca una franja verde para pedir tu asesoría.",
     sinAgenda: "Tu profesor aún no publica horarios de asesoría.",

@@ -9,6 +9,7 @@ import {
   cancelarAsesoriaProfesor,
   fechasCurso,
   registrarAsesoria,
+  reprogramarAsesoriaAlumno,
 } from "@/app/acciones-asesorias";
 import { DURACIONES, FRANJAS, MAX_COMENTARIOS, MAX_NOTAS, MAX_TEMA, MINUTOS_FRANJA, MOTIVOS, duracionTexto, hora, type FranjaAlumno } from "@/lib/asesorias";
 import type { AsesoriaVista, EstadoVista } from "@/lib/asesorias-vista";
@@ -464,9 +465,17 @@ export function MisAsesorias({ asesorias, mostrarCurso = false }: { asesorias: A
               {a.canceladaPor && <p className="mt-1 text-xs text-slate-500">{a.canceladaPor === "alumno" ? ta.ficha.canceladaAlumno : ta.ficha.canceladaProfesor}</p>}
               <Detalle a={a} />
               {a.puedeCancelar && (
-                <Boton type="button" variante="fantasma" className="mt-2 !px-3 !py-1.5 !text-error" onClick={() => cancelar(a.id)} disabled={pendiente}>
-                  {tal.cancelar}
-                </Boton>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/alumno/asesorias?modo=cambio&curso=${a.grupoId}&cambiar=${a.id}&semana=${a.fecha}`}
+                    className="rounded-lg px-3 py-1.5 text-sm font-medium text-tinta-700 ring-1 ring-tinta-200 hover:bg-tinta-50"
+                  >
+                    🔁 {tal.cambiarHorario}
+                  </Link>
+                  <Boton type="button" variante="fantasma" className="!px-3 !py-1.5 !text-error" onClick={() => cancelar(a.id)} disabled={pendiente}>
+                    {tal.cancelar}
+                  </Boton>
+                </div>
               )}
             </li>
           ))}
@@ -508,7 +517,10 @@ export function AgendaAlumno({
   sinAgenda,
   asuetos = {},
   entregas = [],
+  cambio,
 }: {
+  /** Cambio de horario de una asesoría ya agendada: la franja elegida la mueve (conserva su tema). */
+  cambio?: { id: string; tema: string; duracion: number; alTerminar: string };
   /** Asuetos oficiales de la semana (fecha → nombre). */
   asuetos?: Record<string, string>;
   /** Cierres de entrega del curso en la semana. */
@@ -529,7 +541,7 @@ export function AgendaAlumno({
   const ta = t.asesorias;
   const tal = ta.alumno;
   const [elegida, setElegida] = useState<{ fecha: string; inicio: number; dia: number } | null>(null);
-  const [duracion, setDuracion] = useState<number>(30);
+  const [duracion, setDuracion] = useState<number>(cambio?.duracion ?? 30);
   const [motivo, setMotivo] = useState("");
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
   const [diaMovil, setDiaMovil] = useState(() => Math.max(0, fechas.indexOf(hoy)));
@@ -565,6 +577,14 @@ export function AgendaAlumno({
     e.preventDefault();
     if (!elegida) return;
     const d = new FormData(e.currentTarget);
+    if (cambio) {
+      iniciar(async () => {
+        const r = await reprogramarAsesoriaAlumno(cambio.id, elegida.fecha, elegida.inicio, duracion);
+        if ("error" in r) setMensaje({ ok: false, texto: r.error });
+        else router.push(cambio.alTerminar);
+      });
+      return;
+    }
     iniciar(async () => {
       const r = await agendarAsesoria({
         grupoId,
@@ -694,7 +714,7 @@ export function AgendaAlumno({
         <form id="solicitud-asesoria" onSubmit={enviar} className="space-y-3 rounded-xl bg-white p-5 shadow-sm ring-2 ring-tinta-300">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="font-semibold text-slate-900">🙋 {tal.solicitar}</h3>
+              <h3 className="font-semibold text-slate-900">{cambio ? `🔁 ${tal.cambiarAqui}` : `🙋 ${tal.solicitar}`}</h3>
               <p className="text-sm text-slate-600 first-letter:uppercase">
                 {formato(tal.franjaElegida, {
                   dia: new Date(`${elegida.fecha}T12:00:00Z`).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
@@ -725,6 +745,10 @@ export function AgendaAlumno({
               })}
             </div>
           </fieldset>
+          {cambio ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">{formato(tal.conservaTema, { t: cambio.tema })}</p>
+          ) : (
+          <>
           <label className="block text-xs font-medium text-slate-500">
             {tal.tema} *
             <input name="tema" required maxLength={MAX_TEMA} placeholder={tal.temaAyuda} className={campo} autoFocus />
@@ -749,8 +773,10 @@ export function AgendaAlumno({
             {tal.comentarios}
             <textarea name="comentarios" rows={3} maxLength={MAX_COMENTARIOS} placeholder={tal.comentariosAyuda} className={campo} />
           </label>
+          </>
+          )}
           <Boton type="submit" disabled={pendiente}>
-            {pendiente ? tal.enviando : tal.enviar}
+            {cambio ? (pendiente ? tal.cambiando : tal.confirmarCambio) : pendiente ? tal.enviando : tal.enviar}
           </Boton>
         </form>
       )}

@@ -6,6 +6,17 @@ const tableroAlumno: typeof es = {
     calificaciones: "成绩",
   },
   asesorias: {
+    menu: {
+      titulo: "答疑选项",
+      alta: "预约",
+      baja: "取消",
+      cambio: "更改时间",
+      bajaNota: "这是你即将进行的答疑。不再需要的请在开始前取消。",
+      cambioNota: "选择要调整的答疑。主题和备注保持不变，只改日期或时间。",
+      sinProximas: "你没有即将进行的答疑。",
+      cambiando: "你正在更改 {dia} {hora}（{tema}）的答疑。点一个绿色时段即可移过去。",
+      noCambiar: "不更改",
+    },
     titulo: "我的辅导",
     subtitulo: "选择一门课程，查看老师的空闲时间并预约辅导。下方是你在所有课程中的辅导。",
     proximas: "即将进行",

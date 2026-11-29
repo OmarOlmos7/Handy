@@ -239,6 +239,12 @@ const asesorias: typeof es = {
     noSeGuardo: "Konnte nicht gespeichert werden.",
   },
   alumno: {
+    cambiarHorario: "Termin ändern",
+    cambiarAqui: "Sprechstunde hierher verschieben",
+    conservaTema: "Das Thema „{t}“, der Anlass und deine Kommentare bleiben erhalten.",
+    confirmarCambio: "Änderung bestätigen",
+    cambiando: "Wird geändert…",
+    cambiada: "Erledigt! Deine Sprechstunde wurde verschoben. Deine Lehrkraft sieht den Hinweis im Kalender.",
     tusAsesorias: "Deine Sprechstunden in diesem Kurs",
     elegir: "Tippe auf ein grünes Feld, um deine Sprechstunde zu buchen.",
     sinAgenda: "Deine Lehrkraft hat noch keine Sprechstunden veröffentlicht.",

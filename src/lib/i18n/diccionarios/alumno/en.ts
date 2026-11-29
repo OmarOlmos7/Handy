@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const alumno: Diccionario["alumno"] = {
   panel: {
-    titulo: "My activities",
+    titulo: "My courses",
     subtituloEntrar: "Sign in with your email and access key to see your results.",
     subtituloCrear: "Create your account with your email and an access key. Only you will be able to see your results.",
     subtituloSesion: "Your results show up here as soon as they are graded, or from the release date your teacher sets.",
@@ -31,6 +31,12 @@ const alumno: Diccionario["alumno"] = {
     solucionRetro: "Solution and feedback",
   },
   cursos: {
+    proximasTitulo: "Upcoming activities",
+    proximasNota: "Week of {i} to {f}: what opens, takes place or is due.",
+    proximasNinguna: "Nothing is scheduled for next week.",
+    proximaAbre: "Opens {f}",
+    proximaVence: "Due {f}",
+    proximaAplica: "Takes place {f}",
     categoriaSinTipo: "No type",
     resumenCategoria: "{n} assignments",
     resumenCategoria1: "1 assignment",
@@ -180,7 +186,7 @@ const alumno: Diccionario["alumno"] = {
     iaRevisa: "The AI is reviewing your written answers and photos; your feedback will be ready in a few minutes.",
     profesorRevisara: "Your teacher will review your answers.",
     verRetro: "See my feedback",
-    misActividades: "My activities",
+    misActividades: "My courses",
     yaRespondiste: "You already answered this activity.",
     puedesCambiar: "It is not graded yet: if you want to change something, answer again and your new submission will replace the previous one.",
     volverResponder: "Answer again",
@@ -218,7 +224,7 @@ const alumno: Diccionario["alumno"] = {
     profesorRevisara: "Your teacher will review your activity.",
     consultaAntes: "Check your feedback in",
     consultaDespues: "with your email and access key.",
-    misActividades: "My activities",
+    misActividades: "My courses",
     entregarOtra: "Hand in another sheet",
     incompletas: "Did you send incomplete photos or the wrong file?",
     puedesReenviar: "You can send again until {hora}",

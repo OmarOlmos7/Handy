@@ -6,6 +6,17 @@ const tableroAlumno: typeof es = {
     calificaciones: "Notas",
   },
   asesorias: {
+    menu: {
+      titulo: "Opções de atendimento",
+      alta: "Agendar",
+      baja: "Cancelar",
+      cambio: "Mudar horário",
+      bajaNota: "Estes são seus atendimentos futuros. Cancele o que não precisar mais antes de começar.",
+      cambioNota: "Escolha o atendimento que quer mover. Mantém o tema e suas notas; só muda o dia ou a hora.",
+      sinProximas: "Você não tem atendimentos futuros.",
+      cambiando: "Você está mudando seu atendimento de {dia}, {hora} ({tema}). Toque em um horário verde para movê-lo.",
+      noCambiar: "Não mudar",
+    },
     titulo: "Minhas monitorias",
     subtitulo: "Escolha um curso para ver os horários livres do professor e pedir uma monitoria. Abaixo estão as que você já tem em todos os seus cursos.",
     proximas: "Próximas",

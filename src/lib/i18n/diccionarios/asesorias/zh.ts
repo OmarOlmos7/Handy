@@ -238,6 +238,12 @@ const asesorias: typeof es = {
     noSeGuardo: "无法保存。",
   },
   alumno: {
+    cambiarHorario: "更改时间",
+    cambiarAqui: "把答疑移到这里",
+    conservaTema: "主题“{t}”、原因和你的备注都会保留。",
+    confirmarCambio: "确认更改",
+    cambiando: "正在更改…",
+    cambiada: "完成！你的答疑时间已更改，老师会在日历中看到提醒。",
     tusAsesorias: "你在本课程的答疑",
     elegir: "点按绿色时段即可预约答疑。",
     sinAgenda: "老师还没有公布答疑时间。",
