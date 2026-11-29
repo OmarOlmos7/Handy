@@ -85,7 +85,7 @@ export async function ingresarAlumno(form: FormData) {
 
 export async function registrarAlumno(form: FormData) {
   const regreso = volverSeguro(form.get("volver"));
-  const alCrear = regreso ? `${regreso}?crear=1` : "/alumno?crear=1";
+  const alCrear = regreso ? `${regreso}${regreso.includes("?") ? "&" : "?"}crear=1` : "/alumno?crear=1";
   const clave = String(form.get("clave") ?? "");
   if (clave !== String(form.get("clave2") ?? "")) volver(alCrear, "clavesDistintas");
   const r = crearCuentaAlumno({
@@ -111,7 +111,9 @@ const LARGO_MINIMO = { profesor: 8, alumno: LARGO_MINIMO_CLAVE } as const;
 /** Solo se vuelve a la página de entrega de una actividad (nunca a otro sitio). */
 function volverSeguro(v: FormDataEntryValue | null): string {
   const ruta = String(v ?? "");
-  return /^\/entregar\/[\w-]+$/.test(ruta) ? ruta : "";
+  // La entrega de una actividad o el QR de asistencia del salón (con sus parámetros firmados).
+  if (/^\/entregar\/[\w-]+$/.test(ruta)) return ruta;
+  return /^\/asistencia\/[\w-]+\/\d{4}-\d{2}-\d{2}-\d{4}\?[\w=&-]+$/.test(ruta) ? ruta : "";
 }
 
 /**

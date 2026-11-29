@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   ErrorAsistencia,
+  conservarMarcasQr,
+  estadoPorQr,
+  leerTolerancia,
+  registrarPorQr,
   conteoLista,
   idSesion,
   leerHorario,
@@ -176,5 +180,55 @@ describe("listas", () => {
     quitarAlumnoDeAsistencia(db, "g1", "B1");
     expect(db.asistencias[0].marcas).toEqual([]);
     expect(db.rostros).toEqual([]);
+  });
+});
+
+describe("asistencia con QR", () => {
+  const datos = (matricula: string, minutos: number) => ({ grupo: grupo(), fecha: "2026-11-30", inicio: 480, fin: 540, matricula, minutos, tolerancia: 10, ahora: new Date("2026-11-30T14:05:00Z") });
+
+  it("marca asistencia dentro de la tolerancia y retardo después", () => {
+    expect(estadoPorQr(480, 470, 10)).toBe("asistencia");
+    expect(estadoPorQr(480, 490, 10)).toBe("asistencia");
+    expect(estadoPorQr(480, 491, 10)).toBe("retardo");
+    expect(leerTolerancia("15")).toBe(15);
+    expect(leerTolerancia("7")).toBe(10);
+  });
+
+  it("crea la lista de la sesión con el primer alumno que escanea", () => {
+    const lista: RegistroAsistencia[] = [];
+    expect(registrarPorQr(lista, datos("A1", 485))).toEqual({ estado: "asistencia", ya: false });
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({ grupoId: "g1", fecha: "2026-11-30", inicio: 480, fin: 540, metodo: "qr", marcas: [{ matricula: "A1", estado: "asistencia" }] });
+    expect(lista[0].qr).toEqual([{ matricula: "A1", hora: "2026-11-30T14:05:00.000Z" }]);
+    expect(registrarPorQr(lista, datos("A2", 500))).toEqual({ estado: "retardo", ya: false });
+    expect(lista[0].marcas).toHaveLength(2);
+  });
+
+  it("no duplica al alumno que escanea dos veces", () => {
+    const lista: RegistroAsistencia[] = [];
+    registrarPorQr(lista, datos("A1", 485));
+    expect(registrarPorQr(lista, datos("A1", 520))).toEqual({ estado: "asistencia", ya: true });
+    expect(lista[0].qr).toHaveLength(1);
+    expect(lista[0].marcas).toHaveLength(1);
+  });
+
+  it("respeta la marca del profesor, salvo una falta", () => {
+    const lista = [registro("2026-11-30", [{ matricula: "A1", estado: "retardo" }, { matricula: "A2", estado: "falta" }])];
+    expect(registrarPorQr(lista, datos("A1", 470)).estado).toBe("retardo");
+    expect(registrarPorQr(lista, datos("A2", 470)).estado).toBe("asistencia");
+    expect(lista[0].metodo).toBe("manual");
+  });
+
+  it("rechaza a quien no está en la lista del curso", () => {
+    expect(() => registrarPorQr([], datos("X9", 470))).toThrow(ErrorAsistencia);
+  });
+
+  it("al guardar conserva a los que escanearon y la pantalla aún no conocía", () => {
+    const previo: RegistroAsistencia = { ...registro("2026-11-30", [{ matricula: "A1", estado: "asistencia" }, { matricula: "A2", estado: "asistencia" }, { matricula: "A3", estado: "falta" }]), qr: [{ matricula: "A1", hora: "" }, { matricula: "A2", hora: "" }] };
+    // A1 ya la veía el profesor y la quitó; A2 escaneó después; A3 no es del QR.
+    expect(conservarMarcasQr([{ matricula: "A3", estado: "retardo" }], previo, ["A1"])).toEqual([
+      { matricula: "A3", estado: "retardo" },
+      { matricula: "A2", estado: "asistencia" },
+    ]);
   });
 });

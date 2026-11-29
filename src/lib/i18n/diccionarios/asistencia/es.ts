@@ -1,5 +1,6 @@
-// Herramienta "Asistencia" del curso: horario de clase, listas por sesión (a mano o con la foto
-// del grupo) y registro de rostros con consentimiento. Los demás idiomas tienen la misma forma.
+// Herramienta "Asistencia" del curso: horario de clase, listas por sesión (a mano, con el QR que
+// escanean los alumnos o con la foto del grupo, desactivada por ahora) y registro de rostros con
+// consentimiento. Los demás idiomas tienen la misma forma.
 
 const asistencia = {
   meta: "Asistencia",
@@ -33,6 +34,7 @@ const asistencia = {
     sinHorario: "Aún no hay horario de clase. Ponlo con el engrane (días, horas y frecuencia) y aquí saldrán las sesiones del curso.",
     sinFechas: "Sin fechas del curso: se muestran las semanas cercanas a hoy. Pon el inicio y el término con el engrane.",
     tomarHoy: "Tomar asistencia de hoy",
+    qrHoy: "QR de asistencia de hoy",
     tomarOtra: "Tomar lista fuera de horario",
     rostros: "Rostros para la foto",
     listas: "Listas tomadas",
@@ -52,6 +54,7 @@ const asistencia = {
     abrir: "Abrir lista",
     tomar: "Tomar lista",
     conFoto: "con foto",
+    conQr: "con QR",
     verTodas: "Ver todas las sesiones",
     verRecientes: "Ver solo las recientes",
     leyenda: "% de asistencia: asistencias y retardos entre las sesiones con marca.",
@@ -62,6 +65,7 @@ const asistencia = {
     horas: "{inicio} a {fin}",
     manual: "Tomar a mano",
     foto: "Tomar con foto",
+    qr: "Con código QR",
     todos: "A todos:",
     sinMarcaA: "A los que faltan:",
     resumen: "{a} asistencias · {r} retardos · {f} faltas · {s} sin marca",
@@ -75,6 +79,7 @@ const asistencia = {
     tomadaCon: "Última vez guardada el {fecha} ({metodo}).",
     metodoManual: "a mano",
     metodoFoto: "con foto",
+    metodoQr: "con QR",
     fueraHorario: "Esta fecha no tiene clase en el horario: la lista se guarda como sesión extra.",
     inicio: "Empieza",
     fin: "Termina",
@@ -133,6 +138,7 @@ const asistencia = {
     confirmarBorrarTodos: "¿Borrar los rostros de todos los alumnos del curso? Los consentimientos se conservan.",
     archivar: "Al archivar o borrar el curso, o al dar de baja a un alumno, sus rostros se borran.",
     queGuarda: "Qué se guarda: solo una huella numérica de cada rostro (128 números que calcula este dispositivo). Las fotos no se suben ni se guardan, y nunca se envían a la IA.",
+    desactivada: "La toma de asistencia con foto está desactivada por ahora. Aquí puedes retirar consentimientos o borrar los rostros que ya estaban guardados.",
   },
   formato: {
     meta: "Formato de consentimiento",
@@ -153,6 +159,49 @@ const asistencia = {
     fecha: "Fecha",
     nota: "Conserva el original firmado. En la plataforma solo se registra la fecha en que lo recibiste.",
   },
+  qr: {
+    titulo: "QR de asistencia",
+    ayuda: "Muéstralo en la pantalla del salón. Cada alumno lo escanea con su teléfono, entra con su cuenta y queda registrado.",
+    alt: "Código QR de asistencia",
+    cargando: "Generando el QR…",
+    cambia: "El QR cambia cada 30 segundos para que no sirva una foto enviada por mensaje.",
+    pantalla: "Mostrar en pantalla completa",
+    tolerancia: "Retardo después de",
+    minutos: "{n} min",
+    lista: "Registrados con el QR",
+    registrados: "{n} de {total} alumnos",
+    nadie: "Aún nadie ha escaneado el QR.",
+    nota: "Los registrados se suman solos a la lista de la pestaña “Tomar a mano”. Revisa a los que faltan y guarda la lista.",
+    escanea: "Escanea el código con la cámara de tu teléfono para registrar tu asistencia",
+    cerrar: "Cerrar",
+    soloHoy: "El QR de asistencia solo se puede mostrar el día de la clase.",
+    sinConexion: "Sin conexión con el servidor. Reintentando…",
+  },
+  alumnoQr: {
+    meta: "Registrar asistencia",
+    titulo: "Asistencia con QR",
+    invalido: "Este código QR no es válido. Escanea otra vez el que muestra tu profesor.",
+    vencido: "Este código QR ya venció. Escanea otra vez el que está en la pantalla del salón.",
+    otroDia: "Este QR es de otra fecha: solo sirve el día de la clase.",
+    esProfesor: "Tienes abierta la sesión de profesor. Para registrar asistencia entra con la cuenta del alumno.",
+    entra: "Entra con tu cuenta de alumno para registrar tu asistencia.",
+    noInscrito: "Tu cuenta no está en la lista de este curso. Pide a tu profesor que te agregue.",
+    irPanel: "Ir a mis cursos",
+    hola: "Hola, {nombre}. Toca el botón para registrar tu asistencia de hoy.",
+    registrar: "Registrar mi asistencia",
+    registrando: "Registrando…",
+    listo: "¡Listo! Tu asistencia quedó registrada.",
+    listoRetardo: "Quedó registrada, pero como retardo: llegaste después de la tolerancia.",
+    yaRegistrada: "Ya habías registrado tu asistencia en esta clase.",
+    errores: {
+      vencido: "El QR ya venció. Escanea otra vez el de la pantalla.",
+      invalido: "El código QR no es válido.",
+      sesion: "La sesión no es válida.",
+      otroDia: "Este QR solo sirve el día de la clase.",
+      noInscrito: "No estás en la lista de este curso.",
+      noSeGuardo: "No se pudo registrar. Intenta de nuevo.",
+    },
+  },
   errores: {
     horario: "Revisa el horario de clase.",
     sesion: "Esa sesión no es válida.",
@@ -160,6 +209,7 @@ const asistencia = {
     noEncontrado: "No encontramos el curso o el alumno.",
     consentimiento: "Falta el consentimiento firmado de uno de los alumnos.",
     rostro: "No se pudieron leer los rostros. Toma la foto otra vez.",
+    desactivada: "La toma de asistencia con foto está desactivada por ahora.",
     noSeGuardo: "No se pudo guardar. Intenta de nuevo.",
   },
 };

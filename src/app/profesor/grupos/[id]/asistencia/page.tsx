@@ -8,6 +8,7 @@ import { grupoDe } from "@/lib/almacen";
 import { ahoraEnMexico, asuetoDeAgenda, duracionTexto } from "@/lib/asesorias";
 import { fechaCorta } from "@/lib/asesorias-vista";
 import {
+  ASISTENCIA_CON_FOTO,
   conteoLista,
   horaTexto,
   minutosPorSemana,
@@ -56,7 +57,11 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
   const visibles = verTodas ? sesiones : sesiones.filter((s) => s.fecha >= desdeRecientes && s.fecha <= hastaRecientes);
   // Las más recientes arriba.
   const lista = [...visibles].reverse();
-  const conRostro = (db.rostros ?? []).filter((r) => r.grupoId === grupo.id && r.descriptores.length).length;
+  const rostrosCurso = (db.rostros ?? []).filter((r) => r.grupoId === grupo.id);
+  const conRostro = rostrosCurso.filter((r) => r.descriptores.length).length;
+  // Con la foto desactivada, el registro de rostros solo se ve si el curso ya tiene datos guardados
+  // (para poder retirar consentimientos y borrar rostros).
+  const verRostros = ASISTENCIA_CON_FOTO || rostrosCurso.length > 0;
   const horario = grupo.horario ?? [];
   const periodo = periodoAsistencia(grupo, hoy);
 
@@ -72,11 +77,18 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
         subtitulo={tc.subtitulo}
         acciones={
           <>
-            {deHoy && <BotonLink href={`${base}/${deHoy.id}`}>✅ {tc.tomarHoy}</BotonLink>}
-            <BotonLink variante="secundario" href={`${base}/rostros`}>
-              🙂 {tc.rostros}
-              {conRostro > 0 && <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{conRostro}</span>}
-            </BotonLink>
+            {deHoy && <BotonLink href={`${base}/${deHoy.id}?modo=qr`}>📱 {tc.qrHoy}</BotonLink>}
+            {deHoy && (
+              <BotonLink variante="secundario" href={`${base}/${deHoy.id}`}>
+                ✅ {tc.tomarHoy}
+              </BotonLink>
+            )}
+            {verRostros && (
+              <BotonLink variante="secundario" href={`${base}/rostros`}>
+                🙂 {tc.rostros}
+                {conRostro > 0 && <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{conRostro}</span>}
+              </BotonLink>
+            )}
           </>
         }
       />
@@ -244,6 +256,7 @@ function FilaSesion({
               <PuntoEstado estado="falta" /> {c.falta}
             </span>
             {registro?.metodo === "foto" && <span title={tc.conFoto}>📷</span>}
+            {registro?.qr?.length ? <span title={tc.conQr}>📱</span> : null}
           </span>
         ) : (
           <span className={`text-xs font-medium ${s.asueto ? "text-slate-400" : futura ? "text-slate-400" : "text-aviso"}`}>
