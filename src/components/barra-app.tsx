@@ -6,10 +6,10 @@
 // En el teléfono la franja se abre como cajón con el botón de menú.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import { FechaClima } from "./fecha-clima";
-import { DestinoLateral } from "./franja-lateral";
+import { DestinoDerecho, DestinoLateral, type MarcoDerecho } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
 import { SelectorIdioma } from "./selector-idioma";
 
@@ -145,6 +145,36 @@ function guardarPlegada(valor: boolean) {
   avisosPlegada.forEach((a) => a());
 }
 
+// Columna derecha abierta o no en la computadora; se recuerda en este navegador.
+const CLAVE_DERECHA = "marco-derecha-abierta";
+const avisosDerecha = new Set<() => void>();
+function suscribirDerecha(aviso: () => void) {
+  avisosDerecha.add(aviso);
+  return () => avisosDerecha.delete(aviso);
+}
+function leerDerecha() {
+  try {
+    return localStorage.getItem(CLAVE_DERECHA) === "1";
+  } catch {
+    return false;
+  }
+}
+function guardarDerecha(valor: boolean) {
+  try {
+    localStorage.setItem(CLAVE_DERECHA, valor ? "1" : "0");
+  } catch {
+    // Sin almacenamiento: solo dura mientras la página siga abierta.
+  }
+  avisosDerecha.forEach((a) => a());
+}
+const COMPUTADORA = "(min-width: 1024px)";
+function suscribirAncho(aviso: () => void) {
+  const m = window.matchMedia(COMPUTADORA);
+  m.addEventListener("change", aviso);
+  return () => m.removeEventListener("change", aviso);
+}
+const esComputadora = () => window.matchMedia(COMPUTADORA).matches;
+
 function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; titulo: string }) {
   return (
     <nav aria-label={titulo} className="space-y-0.5">
@@ -202,7 +232,34 @@ export function BarraApp({
   // El cajón del teléfono se cierra solo al cambiar de página: guarda en qué ruta se abrió.
   const [cajonEn, setCajonEn] = useState<string | null>(null);
   const cajon = cajonEn === ruta;
-  const plegada = useSyncExternalStore(suscribirPlegada, leerPlegada, () => false);
+  const plegadaGuardada = useSyncExternalStore(suscribirPlegada, leerPlegada, () => false);
+  // Columna derecha (p. ej. Pascal): solo existe si la vista puso una. Abierta en la computadora
+  // se recuerda; en el teléfono es un cajón que se abre y se cierra en el momento.
+  const computadora = useSyncExternalStore(suscribirAncho, esComputadora, () => true);
+  const derechaGuardada = useSyncExternalStore(suscribirDerecha, leerDerecha, () => false);
+  const [derechaMovil, setDerechaMovil] = useState(false);
+  const [vistasDerecha, setVistasDerecha] = useState(0);
+  const [nodoPanel, setNodoPanel] = useState<HTMLElement | null>(null);
+  const [nodoRiel, setNodoRiel] = useState<HTMLElement | null>(null);
+  const hayDerecha = vistasDerecha > 0;
+  const derechaAbierta = hayDerecha && (computadora ? derechaGuardada : derechaMovil);
+  // Con la columna derecha abierta, la franja izquierda se oculta (y regresa al cerrarla).
+  const plegada = plegadaGuardada || (computadora && derechaAbierta);
+  const registrar = useCallback(() => {
+    setVistasDerecha((n) => n + 1);
+    return () => setVistasDerecha((n) => n - 1);
+  }, []);
+  const marcoDerecho = useMemo<MarcoDerecho>(
+    () => ({
+      panel: nodoPanel,
+      riel: nodoRiel,
+      abierta: derechaAbierta,
+      abrir: () => (esComputadora() ? guardarDerecha(true) : setDerechaMovil(true)),
+      cerrar: () => (esComputadora() ? guardarDerecha(false) : setDerechaMovil(false)),
+      registrar,
+    }),
+    [nodoPanel, nodoRiel, derechaAbierta, registrar],
+  );
   // Donde las páginas ponen sus herramientas (<Lateral>): el cajón si está abierto, si no la franja.
   const [nodoFranja, setNodoFranja] = useState<HTMLElement | null>(null);
   const [nodoCajon, setNodoCajon] = useState<HTMLElement | null>(null);
@@ -219,8 +276,13 @@ export function BarraApp({
 
   function alternar() {
     // En la computadora pliega o despliega la franja; en el teléfono abre o cierra el cajón.
-    if (window.matchMedia("(min-width: 1024px)").matches) guardarPlegada(!plegada);
-    else setCajonEn(cajon ? null : ruta);
+    if (esComputadora()) {
+      // Al mostrar la franja izquierda se oculta la columna derecha.
+      if (plegada) {
+        guardarDerecha(false);
+        guardarPlegada(false);
+      } else guardarPlegada(true);
+    } else setCajonEn(cajon ? null : ruta);
   }
 
   const iniciales = usuario.nombre
@@ -232,6 +294,7 @@ export function BarraApp({
 
   return (
     <DestinoLateral.Provider value={destino}>
+    <DestinoDerecho.Provider value={marcoDerecho}>
     <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
       {/* Encabezado fijo: logo al extremo izquierdo; fecha, clima y cuenta a la derecha. */}
       <header className="no-imprimir z-30 flex flex-none items-center gap-3 border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
@@ -301,6 +364,22 @@ export function BarraApp({
         <main ref={centro} id="contenido" className="min-w-0 flex-1 overflow-y-auto print:overflow-visible">
           <div className="px-4 py-6 sm:px-6 lg:px-8">{children}</div>
         </main>
+
+        {/* Columna derecha fija (la pone la vista): abierta, su panel; oculta, una columna angosta
+            con el botón para abrirla. En el teléfono: botón redondo abajo y cajón por la derecha. */}
+        {hayDerecha && derechaAbierta && !computadora && (
+          <button type="button" aria-hidden tabIndex={-1} className="no-imprimir fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={marcoDerecho.cerrar} />
+        )}
+        <aside
+          ref={setNodoPanel}
+          hidden={!derechaAbierta}
+          className="no-imprimir flex-none overflow-y-auto bg-white max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-lg:w-[min(23rem,92vw)] max-lg:shadow-xl lg:w-[23rem] lg:border-l lg:border-slate-200"
+        />
+        <div
+          ref={setNodoRiel}
+          hidden={!hayDerecha || derechaAbierta}
+          className="no-imprimir flex-none max-lg:fixed max-lg:right-4 max-lg:bottom-4 max-lg:z-40 lg:flex lg:w-16 lg:flex-col lg:items-center lg:border-l lg:border-slate-200 lg:bg-white lg:py-3"
+        />
       </div>
 
       {/* Cajón del teléfono y la tableta. */}
@@ -326,6 +405,7 @@ export function BarraApp({
         </div>
       )}
     </div>
+    </DestinoDerecho.Provider>
     </DestinoLateral.Provider>
   );
 }

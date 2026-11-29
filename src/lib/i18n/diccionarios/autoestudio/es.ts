@@ -61,6 +61,8 @@ const autoestudio = {
     minimizar: "Minimizar",
     mostrar: "Mostrar",
     acomodar: "Regresar a su lugar",
+    abrirColumna: "Abrir a Pascal",
+    ocultarColumna: "Ocultar a Pascal",
     nombre: "Tu compañero de estudio",
     animos: { feliz: "Feliz", serio: "Serio", triste: "Triste", enojado: "Enojado", llorando: "Llorando" },
     mensajes: {

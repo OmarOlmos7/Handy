@@ -59,6 +59,8 @@ const autoestudio: typeof es = {
     minimizar: "最小化",
     mostrar: "显示",
     acomodar: "放回原处",
+    abrirColumna: "打开 Pascal",
+    ocultarColumna: "隐藏 Pascal",
     nombre: "你的学习伙伴",
     animos: { feliz: "开心", serio: "严肃", triste: "难过", enojado: "生气", llorando: "哭泣" },
     mensajes: {

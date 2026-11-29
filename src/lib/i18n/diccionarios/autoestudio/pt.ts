@@ -59,6 +59,8 @@ const autoestudio: typeof es = {
     minimizar: "Minimizar",
     mostrar: "Mostrar",
     acomodar: "Voltar ao lugar",
+    abrirColumna: "Abrir o Pascal",
+    ocultarColumna: "Ocultar o Pascal",
     nombre: "Seu parceiro de estudo",
     animos: { feliz: "Feliz", serio: "Sério", triste: "Triste", enojado: "Bravo", llorando: "Chorando" },
     mensajes: {
