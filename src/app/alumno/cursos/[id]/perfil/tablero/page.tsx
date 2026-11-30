@@ -18,13 +18,13 @@ import type { EtapaCrear } from "@/lib/tipos";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
-  return { title: t.perfil.tablero.titulo };
+  return { title: t.perfil.tablero.mas.titulo };
 }
 
 /**
- * Tablero del alumno (perfil CREAR, etapa 3): resumen, fortalezas, áreas y recomendaciones,
- * evolución, horario de trabajo, avance por unidad, Stroop y la ruta de mejora redactada por IA.
- * El alumno solo ve sus propios datos.
+ * "Más de mi perfil": complemento de la página del perfil, sin repetir SOLO, CREAR ni Stroop. Orden:
+ * métricas, frecuencia de trabajo (histogramas), calificaciones, autodiagnóstico contra lo real y al
+ * final las recomendaciones de mejora (código + ruta con IA). El alumno solo ve sus propios datos.
  */
 export default async function TableroDelAlumno({ params }: PageProps<"/alumno/cursos/[id]/perfil/tablero">) {
   const { id } = await params;
@@ -60,8 +60,8 @@ export default async function TableroDelAlumno({ params }: PageProps<"/alumno/cu
           { texto: tp.titulo, href: `${base}/perfil` },
         ]}
         rutaEtiqueta={t.profesor.comun.ruta}
-        titulo={tt.titulo}
-        subtitulo={tt.subtitulo}
+        titulo={tt.mas.titulo}
+        subtitulo={tt.mas.subtitulo}
       />
       <div className="mx-auto max-w-3xl">
         {!consentimiento ? (
@@ -81,6 +81,7 @@ export default async function TableroDelAlumno({ params }: PageProps<"/alumno/cu
         ) : (
           <TableroAlumno
             vista="alumno"
+            complemento
             grupoId={grupo.id}
             reporte={reporte}
             unidades={conTemario ? porUnidad((db.intentosPerfil ?? []).filter((x) => x.alumnoId === alumno.id && x.grupoId === grupo.id), actividades, conTemario.unidades.map((u) => u.nombre), valoracion) : null}

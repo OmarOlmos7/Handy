@@ -156,6 +156,10 @@ export interface ReporteAlumno {
   segundos: number;
   /** Diferencia entre el primer intento y el último de las actividades con más de uno (puntos). */
   mejoraCasos: number | null;
+  /** Frecuencia y constancia del trabajo. */
+  frecuencia: FrecuenciaTrabajo;
+  /** Intentos por rango de calificación (ver RANGOS_CALIFICACION). */
+  histograma: number[];
 }
 
 /** Reporte del alumno en el curso con sus intentos (ya filtrados por alumno y curso). */
@@ -180,6 +184,8 @@ export function reporteAlumno(intentos: IntentoActividad[], alumnoId: string, gr
     casos: propios.filter((x) => x.origen === "caso").length,
     segundos: propios.reduce((s, x) => s + (x.segundos ?? 0), 0),
     mejoraCasos: promedio(mejoras),
+    frecuencia: frecuenciaTrabajo(propios),
+    histograma: histogramaCalificaciones(propios),
   };
 }
 
@@ -300,4 +306,73 @@ export function porUnidadGrupo(
     }
     return { unidad, calificacion: promedio(filas.map((u) => u.calificacion!)), porEtapa, alumnos: filas.length };
   });
+}
+
+/** Rangos del histograma de calificaciones (límite inferior de cada barra). */
+export const RANGOS_CALIFICACION = [0, 60, 70, 80, 90] as const;
+
+/** Cuántos intentos caen en cada rango de calificación: <60, 60-69, 70-79, 80-89, 90-100. */
+export function histogramaCalificaciones(intentos: Pick<IntentoActividad, "calificacion">[]): number[] {
+  const conteo = RANGOS_CALIFICACION.map(() => 0);
+  for (const x of intentos) {
+    let i = RANGOS_CALIFICACION.length - 1;
+    while (i > 0 && x.calificacion < RANGOS_CALIFICACION[i]) i--;
+    conteo[i]++;
+  }
+  return conteo;
+}
+
+/** Fecha (AAAA-MM-DD) del centro de México (UTC−6) de un instante ISO. */
+const fechaMexico = (iso: string) => new Date(Date.parse(iso) - 6 * 3_600_000).toISOString().slice(0, 10);
+
+/** Lunes (AAAA-MM-DD) de la semana de una fecha AAAA-MM-DD. */
+function lunesDe(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+export interface FrecuenciaTrabajo {
+  /** Intentos en cada hora del día (0-23, centro de México). */
+  porHora: number[];
+  /** Intentos por semana, de la primera a la última con trabajo (incluye las semanas en cero). */
+  porSemana: { lunes: string; intentos: number }[];
+  /** Días distintos en que hubo al menos un intento. */
+  diasActivos: number;
+  /** Semanas con al menos un intento. */
+  semanasActivas: number;
+  /** Intentos por semana (sobre las semanas del periodo), con un decimal. */
+  promedioSemanal: number | null;
+  /** Minutos promedio por intento con tiempo medido. */
+  minutosPorIntento: number | null;
+  /** % de actividades cuyo último intento llega a 70. */
+  aprobadas: number | null;
+}
+
+/** Frecuencia y constancia del trabajo del alumno (sus intentos ya filtrados por alumno y curso). */
+export function frecuenciaTrabajo(intentos: IntentoActividad[]): FrecuenciaTrabajo {
+  const porHora = new Array(24).fill(0);
+  for (const x of intentos) if (x.hora >= 0 && x.hora < 24) porHora[x.hora]++;
+  const fechas = intentos.map((x) => fechaMexico(x.fecha)).sort();
+  const semanas = new Map<string, number>();
+  for (const f of fechas) semanas.set(lunesDe(f), (semanas.get(lunesDe(f)) ?? 0) + 1);
+  const porSemana: FrecuenciaTrabajo["porSemana"] = [];
+  if (fechas.length) {
+    const fin = lunesDe(fechas[fechas.length - 1]);
+    const d = new Date(`${lunesDe(fechas[0])}T00:00:00Z`);
+    for (let lunes = d.toISOString().slice(0, 10); lunes <= fin; d.setUTCDate(d.getUTCDate() + 7), lunes = d.toISOString().slice(0, 10)) {
+      porSemana.push({ lunes, intentos: semanas.get(lunes) ?? 0 });
+    }
+  }
+  const medidos = intentos.filter((x) => (x.segundos ?? 0) > 0);
+  const finales = ultimos(intentos);
+  return {
+    porHora,
+    porSemana,
+    diasActivos: new Set(fechas).size,
+    semanasActivas: semanas.size,
+    promedioSemanal: porSemana.length ? Math.round((intentos.length / porSemana.length) * 10) / 10 : null,
+    minutosPorIntento: medidos.length ? Math.round(medidos.reduce((s, x) => s + (x.segundos ?? 0), 0) / medidos.length / 60) : null,
+    aprobadas: finales.length ? Math.round((finales.filter((x) => x.calificacion >= 70).length / finales.length) * 100) : null,
+  };
 }

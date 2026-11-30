@@ -8,7 +8,17 @@ import { fechaLarga } from "@/components/ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import type { NivelSolo } from "@/lib/perfil/crear";
-import { FRANJAS, barrasHorario, type ReporteAlumno, type UnidadTablero, comparaAutodiagnostico, ESPERADO_AUTODIAGNOSTICO, etapasARecomendar } from "@/lib/perfil/tablero";
+import {
+  FRANJAS,
+  RANGOS_CALIFICACION,
+  barrasHorario,
+  franjaDe,
+  type ReporteAlumno,
+  type UnidadTablero,
+  comparaAutodiagnostico,
+  ESPERADO_AUTODIAGNOSTICO,
+  etapasARecomendar,
+} from "@/lib/perfil/tablero";
 import { textoTiempo } from "@/lib/tiempo";
 import type { AplicacionStroop, EtapaCrear, RutaMejora } from "@/lib/tipos";
 
@@ -18,13 +28,7 @@ export const tarjetaTablero = "rounded-2xl border border-slate-200 bg-white p-5 
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
 /** Línea de la calificación (0-100) de cada intento, con la línea de 70. Una sola serie. */
-export function GraficaEvolucion({
-  puntos,
-  aprobatoria = 70,
-}: {
-  puntos: { calificacion: number; caso: boolean; titulo: string }[];
-  aprobatoria?: number;
-}) {
+export function GraficaEvolucion({ puntos, aprobatoria = 70 }: { puntos: { calificacion: number; caso: boolean; titulo: string }[]; aprobatoria?: number }) {
   const ancho = 640;
   const alto = 200;
   const m = { izq: 34, der: 12, arr: 12, aba: 22 };
@@ -95,7 +99,13 @@ export function MapaHorario({
                   key={f}
                   title={texto(dias[d], franjas[f], n)}
                   className={`flex h-8 items-center justify-center rounded tabular-nums ${n === 0 ? "bg-slate-50 text-slate-300" : fuerza > 0.55 ? "font-semibold text-white" : "font-semibold text-tinta-900"}`}
-                  style={n ? { backgroundColor: `color-mix(in srgb, #2554e8 ${Math.round(18 + fuerza * 82)}%, #eef4ff)` } : undefined}
+                  style={
+                    n
+                      ? {
+                          backgroundColor: `color-mix(in srgb, #2554e8 ${Math.round(18 + fuerza * 82)}%, #eef4ff)`,
+                        }
+                      : undefined
+                  }
                 >
                   {n || "·"}
                 </span>
@@ -109,7 +119,12 @@ export function MapaHorario({
 }
 
 /** Color de cada franja del día en las barras apiladas. */
-const COLOR_FRANJA: Record<(typeof FRANJAS)[number], string> = { madrugada: "#c7d2fe", manana: "#fde68a", tarde: "#fdba74", noche: "#93c5fd" };
+const COLOR_FRANJA: Record<(typeof FRANJAS)[number], string> = {
+  madrugada: "#c7d2fe",
+  manana: "#fde68a",
+  tarde: "#fdba74",
+  noche: "#93c5fd",
+};
 
 /** Barras apiladas por día: altura según el total de intentos, tramos con el % en cada franja. */
 export function BarrasHorario({
@@ -141,7 +156,11 @@ export function BarrasHorario({
                         key={f}
                         title={`${texto(dias[d], franjas[f], celdas[d][j])} · ${porcentajes[j]} %`}
                         className="flex min-h-[1.1rem] items-center justify-center border-t border-white/70 text-[10px] font-semibold text-slate-900"
-                        style={{ flexGrow: porcentajes[j], flexBasis: 0, backgroundColor: COLOR_FRANJA[f] }}
+                        style={{
+                          flexGrow: porcentajes[j],
+                          flexBasis: 0,
+                          backgroundColor: COLOR_FRANJA[f],
+                        }}
                       >
                         {porcentajes[j]}%
                       </div>
@@ -171,6 +190,51 @@ export function BarrasHorario({
   );
 }
 
+/** Histograma de barras verticales: una barra por valor, con su número arriba y etiqueta abajo. */
+export function Histograma({
+  valores,
+  etiquetas,
+  titulo,
+  color,
+  alto = "h-40",
+}: {
+  valores: number[];
+  /** Etiqueta bajo cada barra ("" para dejarla vacía). */
+  etiquetas: string[];
+  /** Texto al pasar el cursor por cada barra. */
+  titulo: (i: number) => string;
+  color: (i: number) => string;
+  alto?: string;
+}) {
+  const maximo = Math.max(1, ...valores);
+  const angosto = valores.length > 12;
+  return (
+    <div>
+      <div className={`flex ${alto} items-end border-b border-slate-200 ${angosto ? "gap-0.5" : "gap-2 sm:gap-3"}`}>
+        {valores.map((v, i) => (
+          <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end" title={titulo(i)}>
+            {v > 0 && <span className={`mb-0.5 font-semibold tabular-nums text-slate-700 ${angosto ? "text-[9px]" : "text-xs"}`}>{v}</span>}
+            <div
+              className="w-full rounded-t"
+              style={{
+                height: v ? `${(v / maximo) * 82}%` : "2px",
+                backgroundColor: v ? color(i) : "#e2e8f0",
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className={`mt-1 flex ${angosto ? "gap-0.5" : "gap-2 sm:gap-3"}`}>
+        {etiquetas.map((e, i) => (
+          <span key={i} className={`min-w-0 flex-1 text-center text-slate-500 ${angosto ? "text-[9px]" : "text-xs"}`}>
+            {e}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
@@ -196,6 +260,7 @@ export async function TableroAlumno({
   ruta,
   costoRuta,
   solo,
+  complemento = false,
 }: {
   vista: "alumno" | "profesor";
   grupoId: string;
@@ -212,6 +277,11 @@ export async function TableroAlumno({
   costoRuta: number;
   /** Tablero SOLO de este alumno (calculado con un solo alumno). */
   solo: TableroSolo;
+  /**
+   * Vista del alumno en "Más de mi perfil": quita lo que ya muestra la página del perfil (SOLO, CREAR,
+   * Stroop) y ordena métricas → frecuencia → calificaciones → unidades → recomendaciones.
+   */
+  complemento?: boolean;
 }) {
   const { t, locale } = await textos();
   const tp = t.perfil;
@@ -223,6 +293,299 @@ export async function TableroAlumno({
   const efecto = (a?: AplicacionStroop) => (a && !a.omitida && a.resumen ? a.resumen.efectoMs : null);
   const eIni = efecto(stroop.inicio);
   const eFin = efecto(stroop.fin);
+
+  const seccionRecomendaciones = (
+    <section className={tarjetaTablero}>
+      <h2 className="mb-2 text-base font-semibold text-slate-900">{tt.recomendaciones}</h2>
+      {recomendar.length ? (
+        <ol className="space-y-3">
+          {recomendar.map((e, i) => (
+            <li key={e} className="flex gap-3">
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-tinta-50 text-xs font-bold text-tinta-700">{i + 1}</span>
+              <div className="text-sm">
+                <p className="font-semibold text-slate-900">{nombreEtapa(e)}</p>
+                <p className="text-slate-700">{tt.recomendacion[e]}</p>
+                {evidencias[e] && <p className="mt-0.5 text-xs text-slate-500">{formato(tt.evidencias, { texto: evidencias[e] })}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-slate-700">{tt.sinRecomendaciones}</p>
+      )}
+    </section>
+  );
+  const graficaEvolucion = (
+    <>
+      <GraficaEvolucion
+        puntos={reporte.evolucion.map((p) => ({
+          calificacion: p.calificacion,
+          caso: p.origen === "caso",
+          titulo: formato(tt.intento, {
+            actividad: titulos.get(p.actividadId) ?? "",
+            n: p.numero,
+            fecha: fecha(p.fecha),
+            c: p.calificacion,
+          }),
+        }))}
+      />
+      <div className="mt-1 flex flex-wrap gap-4 text-xs text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-full bg-tinta-600" />
+          {tt.puntoEntrega}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-full border-2 border-tinta-600 bg-white" />
+          {tt.puntoCaso}
+        </span>
+      </div>
+    </>
+  );
+  const seccionEvolucion = reporte.evolucion.length > 0 && (
+    <section className={tarjetaTablero}>
+      <h2 className="text-base font-semibold text-slate-900">{tt.evolucion}</h2>
+      <p className="mb-2 text-xs text-slate-500">{tt.evolucionNota}</p>
+      {graficaEvolucion}
+    </section>
+  );
+  const seccionHorario = (
+    <section className={tarjetaTablero}>
+      <h2 className="text-base font-semibold text-slate-900">{tt.horario}</h2>
+      <p className="mb-3 text-xs text-slate-500">{tt.horarioBarrasNota}</p>
+      <BarrasHorario celdas={reporte.horario.celdas} dias={tt.diasCortos} franjas={tt.franjas} texto={(dia, franja, n) => formato(tt.celda, { dia, franja, n })} />
+      {reporte.horario.masFrecuente && (
+        <p className="mt-3 text-sm text-slate-700">
+          {formato(tt.masFrecuente, {
+            dia: tp.seguimiento.dias[reporte.horario.masFrecuente.dia],
+            franja: tt.franjas[reporte.horario.masFrecuente.franja],
+          })}
+        </p>
+      )}
+    </section>
+  );
+  const seccionUnidades = (
+    <section className={tarjetaTablero}>
+      <h2 className={`${complemento ? "" : "mb-3 "}text-base font-semibold text-slate-900`}>{tt.unidades}</h2>
+      {complemento && <p className="mb-3 text-xs text-slate-500">{tt.mas.unidadesNota}</p>}
+      {!unidades ? (
+        <p className="text-sm text-slate-500">{tt.sinTemario}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[32rem] text-left text-sm">
+            <thead className="text-xs text-slate-500">
+              <tr className="border-b border-slate-200">
+                <th className="py-1.5 pr-3 font-medium">{tt.columnas.unidad}</th>
+                <th className="py-1.5 pr-3 font-medium">{tt.columnas.autodiagnostico}</th>
+                <th className="py-1.5 pr-3 text-right font-medium">{tt.columnas.esperado}</th>
+                <th className="py-1.5 pr-3 text-right font-medium">{tt.columnas.real}</th>
+                <th className="py-1.5 text-right font-medium">{tt.columnas.actividades}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {unidades.map((u) => {
+                const c = comparaAutodiagnostico(u);
+                return (
+                  <tr key={u.unidad}>
+                    <td className="py-2 pr-3 font-medium text-slate-900">{u.unidad}</td>
+                    <td className="py-2 pr-3 text-slate-700">{u.autodiagnostico ? t.ruta.valoracion.niveles[u.autodiagnostico] : "—"}</td>
+                    <td className="py-2 pr-3 text-right text-slate-600 tabular-nums">{u.autodiagnostico ? ESPERADO_AUTODIAGNOSTICO[u.autodiagnostico] : "—"}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">
+                      <span className={u.calificacion === null ? "text-slate-400" : u.calificacion >= 70 ? "font-semibold text-emerald-700" : "font-semibold text-red-700"}>
+                        {u.calificacion ?? "—"}
+                      </span>
+                      {c && (
+                        <span className="ml-2 text-xs font-normal text-slate-500">
+                          {c === "arriba" ? "▲" : c === "abajo" ? "▼" : "="} {tt.comparacion[c]}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2 text-right tabular-nums">{u.actividades}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+  const seccionRuta = (
+    <section className={tarjetaTablero}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold text-slate-900">{tt.ruta.titulo}</h2>
+          <p className="mt-1 text-sm text-slate-600">{tt.ruta.texto}</p>
+        </div>
+        <div className="text-right">
+          <BotonRutaMejora
+            grupoId={grupoId}
+            matricula={vista === "profesor" ? matricula : undefined}
+            texto={ruta ? tt.ruta.regenerar : tt.ruta.boton}
+            generando={tt.ruta.generando}
+            errorGeneral={tt.errores.general}
+            secundario={Boolean(ruta)}
+          />
+          <p className="mt-1 text-xs text-slate-500">{formato(vista === "alumno" ? tt.ruta.costo : tt.ruta.costoProfesor, { n: costoRuta })}</p>
+        </div>
+      </div>
+      {ruta && (
+        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
+          <p className="text-xs text-slate-500">
+            {formato(tt.ruta.generada, { f: fecha(ruta.generadaEn) })} · {ruta.pedidaPor === "profesor" ? tt.ruta.porProfesor : tt.ruta.porAlumno}
+          </p>
+          <p className="text-slate-800">{ruta.resumen}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <h3 className="font-semibold text-emerald-900">{tt.fortalezas}</h3>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
+                {ruta.fortalezas.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold text-amber-900">{tt.areas}</h3>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
+                {ruta.areas.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div>
+            <h3 className="font-semibold text-slate-900">{tt.recomendaciones}</h3>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 text-slate-700">
+              {ruta.recomendaciones.map((x, i) => (
+                <li key={i}>{x}</li>
+              ))}
+            </ol>
+          </div>
+          <p className="text-xs text-slate-500">{tt.ruta.nota}</p>
+        </div>
+      )}
+    </section>
+  );
+  const fr = reporte.frecuencia;
+  const tm = tt.mas;
+  const fechaCorta = (lunes: string) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }).format(new Date(`${lunes}T00:00:00Z`));
+  const etiquetaRango = (i: number) =>
+    i === 0 ? `<${RANGOS_CALIFICACION[1]}` : i === RANGOS_CALIFICACION.length - 1 ? `${RANGOS_CALIFICACION[i]}-100` : `${RANGOS_CALIFICACION[i]}-${RANGOS_CALIFICACION[i + 1] - 1}`;
+  const momento = reporte.horario.masFrecuente ? `${tp.seguimiento.dias[reporte.horario.masFrecuente.dia]} (${tt.franjas[reporte.horario.masFrecuente.franja]})` : null;
+
+  if (complemento) {
+    return (
+      <div className="space-y-4">
+        <section className={tarjetaTablero}>
+          <h2 className="mb-3 text-base font-semibold text-slate-900">{tm.metricas}</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <Dato etiqueta={tt.resumen.calificacion} valor={reporte.calificacion === null ? "—" : String(reporte.calificacion)} />
+            <Dato etiqueta={tm.aprobadas} valor={fr.aprobadas === null ? "—" : `${fr.aprobadas} %`} />
+            <Dato etiqueta={tt.resumen.actividades} valor={String(reporte.actividades)} />
+            <Dato etiqueta={tt.resumen.intentos} valor={String(reporte.intentos)} />
+            <Dato etiqueta={tt.resumen.casos} valor={String(reporte.casos)} />
+            <Dato
+              etiqueta={tt.resumen.mejora}
+              valor={
+                reporte.mejoraCasos === null
+                  ? "—"
+                  : formato(tt.resumen.puntos, {
+                      n: `${reporte.mejoraCasos > 0 ? "+" : ""}${reporte.mejoraCasos}`,
+                    })
+              }
+            />
+            <Dato etiqueta={tt.resumen.tiempo} valor={reporte.segundos ? textoTiempo(reporte.segundos) : "—"} />
+            <Dato etiqueta={tm.minutos} valor={fr.minutosPorIntento === null ? "—" : String(fr.minutosPorIntento)} />
+            <Dato etiqueta={tm.dias} valor={String(fr.diasActivos)} />
+            <Dato etiqueta={tm.semanal} valor={fr.promedioSemanal === null ? "—" : String(fr.promedioSemanal)} />
+          </div>
+          {momento && (
+            <p className="mt-3 text-sm text-slate-700">
+              {formato(tm.perfil, {
+                momento,
+                a: fr.semanasActivas,
+                b: fr.porSemana.length,
+                d: fr.diasActivos,
+              })}
+            </p>
+          )}
+        </section>
+
+        <section className={tarjetaTablero}>
+          <h2 className="text-base font-semibold text-slate-900">{tm.frecuencia}</h2>
+          <p className="mb-4 text-xs text-slate-500">{tm.frecuenciaNota}</p>
+          <h3 className="text-sm font-semibold text-slate-800">{tm.porDia}</h3>
+          <p className="mb-2 text-xs text-slate-500">{tt.horarioBarrasNota}</p>
+          <BarrasHorario celdas={reporte.horario.celdas} dias={tt.diasCortos} franjas={tt.franjas} texto={(dia, franja, n) => formato(tt.celda, { dia, franja, n })} />
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-800">{tm.porHora}</h3>
+              <Histograma
+                valores={fr.porHora}
+                etiquetas={fr.porHora.map((_, h) => (h % 3 === 0 ? String(h) : ""))}
+                titulo={(h) => formato(tm.hora, { h, n: fr.porHora[h] })}
+                color={(h) => COLOR_FRANJA[franjaDe(h)]}
+              />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-800">{tm.porSemana}</h3>
+              <p className="mb-2 text-xs text-slate-500">{tm.porSemanaNota}</p>
+              <Histograma
+                valores={fr.porSemana.map((x) => x.intentos)}
+                etiquetas={fr.porSemana.map((x, i) => (fr.porSemana.length <= 8 || i % 2 === 0 ? fechaCorta(x.lunes) : ""))}
+                titulo={(i) =>
+                  formato(tm.semana, {
+                    f: fechaCorta(fr.porSemana[i].lunes),
+                    n: fr.porSemana[i].intentos,
+                  })
+                }
+                color={() => "#a5b4fc"}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className={tarjetaTablero}>
+          <h2 className="text-base font-semibold text-slate-900">{tm.calificaciones}</h2>
+          <p className="mb-3 text-xs text-slate-500">{tm.histogramaNota}</p>
+          <div className="sm:max-w-md">
+            <Histograma
+              valores={reporte.histograma}
+              etiquetas={reporte.histograma.map((_, i) => etiquetaRango(i))}
+              titulo={(i) =>
+                formato(tm.rango, {
+                  r: etiquetaRango(i),
+                  n: reporte.histograma[i],
+                })
+              }
+              color={(i) => (RANGOS_CALIFICACION[i] < 70 ? "#fca5a5" : "#86efac")}
+              alto="h-36"
+            />
+          </div>
+          {reporte.evolucion.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold text-slate-800">{tt.evolucion}</h3>
+              <p className="mb-2 text-xs text-slate-500">{tt.evolucionNota}</p>
+              {graficaEvolucion}
+            </div>
+          )}
+        </section>
+
+        {seccionUnidades}
+
+        <div className="pt-2">
+          <h2 className="text-lg font-semibold text-slate-900">{tm.mejora}</h2>
+          <p className="text-sm text-slate-600">{tm.mejoraNota}</p>
+        </div>
+        {seccionRecomendaciones}
+        {seccionRuta}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -236,7 +599,13 @@ export async function TableroAlumno({
           <Dato etiqueta={tt.resumen.tiempo} valor={reporte.segundos ? textoTiempo(reporte.segundos) : "—"} />
           <Dato
             etiqueta={tt.resumen.mejora}
-            valor={reporte.mejoraCasos === null ? "—" : formato(tt.resumen.puntos, { n: `${reporte.mejoraCasos > 0 ? "+" : ""}${reporte.mejoraCasos}` })}
+            valor={
+              reporte.mejoraCasos === null
+                ? "—"
+                : formato(tt.resumen.puntos, {
+                    n: `${reporte.mejoraCasos > 0 ? "+" : ""}${reporte.mejoraCasos}`,
+                  })
+            }
           />
         </div>
       </section>
@@ -245,105 +614,13 @@ export async function TableroAlumno({
 
       <SeccionSolo vista={vista} solo={solo} titulos={titulos} progresion={reporte.evolucion} fecha={fecha} />
 
-      <section className={tarjetaTablero}>
-        <h2 className="mb-2 text-base font-semibold text-slate-900">{tt.recomendaciones}</h2>
-        {recomendar.length ? (
-          <ol className="space-y-3">
-            {recomendar.map((e, i) => (
-              <li key={e} className="flex gap-3">
-                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-tinta-50 text-xs font-bold text-tinta-700">{i + 1}</span>
-                <div className="text-sm">
-                  <p className="font-semibold text-slate-900">{nombreEtapa(e)}</p>
-                  <p className="text-slate-700">{tt.recomendacion[e]}</p>
-                  {evidencias[e] && <p className="mt-0.5 text-xs text-slate-500">{formato(tt.evidencias, { texto: evidencias[e] })}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="text-sm text-slate-700">{tt.sinRecomendaciones}</p>
-        )}
-      </section>
+      {seccionRecomendaciones}
 
-      {reporte.evolucion.length > 0 && (
-        <section className={tarjetaTablero}>
-          <h2 className="text-base font-semibold text-slate-900">{tt.evolucion}</h2>
-          <p className="mb-2 text-xs text-slate-500">{tt.evolucionNota}</p>
-          <GraficaEvolucion
-            puntos={reporte.evolucion.map((p) => ({
-              calificacion: p.calificacion,
-              caso: p.origen === "caso",
-              titulo: formato(tt.intento, { actividad: titulos.get(p.actividadId) ?? "", n: p.numero, fecha: fecha(p.fecha), c: p.calificacion }),
-            }))}
-          />
-          <div className="mt-1 flex flex-wrap gap-4 text-xs text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-full bg-tinta-600" />
-              {tt.puntoEntrega}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-full border-2 border-tinta-600 bg-white" />
-              {tt.puntoCaso}
-            </span>
-          </div>
-        </section>
-      )}
+      {seccionEvolucion}
 
-      <section className={tarjetaTablero}>
-        <h2 className="text-base font-semibold text-slate-900">{tt.horario}</h2>
-        <p className="mb-3 text-xs text-slate-500">{tt.horarioBarrasNota}</p>
-        <BarrasHorario
-          celdas={reporte.horario.celdas}
-          dias={tt.diasCortos}
-          franjas={tt.franjas}
-          texto={(dia, franja, n) => formato(tt.celda, { dia, franja, n })}
-        />
-        {reporte.horario.masFrecuente && (
-          <p className="mt-3 text-sm text-slate-700">
-            {formato(tt.masFrecuente, { dia: tp.seguimiento.dias[reporte.horario.masFrecuente.dia], franja: tt.franjas[reporte.horario.masFrecuente.franja] })}
-          </p>
-        )}
-      </section>
+      {seccionHorario}
 
-      <section className={tarjetaTablero}>
-        <h2 className="mb-3 text-base font-semibold text-slate-900">{tt.unidades}</h2>
-        {!unidades ? (
-          <p className="text-sm text-slate-500">{tt.sinTemario}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-left text-sm">
-              <thead className="text-xs text-slate-500">
-                <tr className="border-b border-slate-200">
-                  <th className="py-1.5 pr-3 font-medium">{tt.columnas.unidad}</th>
-                  <th className="py-1.5 pr-3 font-medium">{tt.columnas.autodiagnostico}</th>
-                  <th className="py-1.5 pr-3 text-right font-medium">{tt.columnas.esperado}</th>
-                  <th className="py-1.5 pr-3 text-right font-medium">{tt.columnas.real}</th>
-                  <th className="py-1.5 text-right font-medium">{tt.columnas.actividades}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {unidades.map((u) => {
-                  const c = comparaAutodiagnostico(u);
-                  return (
-                    <tr key={u.unidad}>
-                      <td className="py-2 pr-3 font-medium text-slate-900">{u.unidad}</td>
-                      <td className="py-2 pr-3 text-slate-700">{u.autodiagnostico ? t.ruta.valoracion.niveles[u.autodiagnostico] : "—"}</td>
-                      <td className="py-2 pr-3 text-right text-slate-600 tabular-nums">{u.autodiagnostico ? ESPERADO_AUTODIAGNOSTICO[u.autodiagnostico] : "—"}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">
-                        <span className={u.calificacion === null ? "text-slate-400" : u.calificacion >= 70 ? "font-semibold text-emerald-700" : "font-semibold text-red-700"}>
-                          {u.calificacion ?? "—"}
-                        </span>
-                        {c && <span className="ml-2 text-xs font-normal text-slate-500">{c === "arriba" ? "▲" : c === "abajo" ? "▼" : "="} {tt.comparacion[c]}</span>}
-                      </td>
-                      <td className="py-2 text-right tabular-nums">{u.actividades}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      {seccionUnidades}
 
       {(stroop.inicio || stroop.fin) && (
         <section className={tarjetaTablero}>
@@ -367,60 +644,7 @@ export async function TableroAlumno({
         </section>
       )}
 
-      <section className={tarjetaTablero}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-slate-900">{tt.ruta.titulo}</h2>
-            <p className="mt-1 text-sm text-slate-600">{tt.ruta.texto}</p>
-          </div>
-          <div className="text-right">
-            <BotonRutaMejora
-              grupoId={grupoId}
-              matricula={vista === "profesor" ? matricula : undefined}
-              texto={ruta ? tt.ruta.regenerar : tt.ruta.boton}
-              generando={tt.ruta.generando}
-              errorGeneral={tt.errores.general}
-              secundario={Boolean(ruta)}
-            />
-            <p className="mt-1 text-xs text-slate-500">{formato(vista === "alumno" ? tt.ruta.costo : tt.ruta.costoProfesor, { n: costoRuta })}</p>
-          </div>
-        </div>
-        {ruta && (
-          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
-            <p className="text-xs text-slate-500">
-              {formato(tt.ruta.generada, { f: fecha(ruta.generadaEn) })} · {ruta.pedidaPor === "profesor" ? tt.ruta.porProfesor : tt.ruta.porAlumno}
-            </p>
-            <p className="text-slate-800">{ruta.resumen}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <h3 className="font-semibold text-emerald-900">{tt.fortalezas}</h3>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
-                  {ruta.fortalezas.map((x, i) => (
-                    <li key={i}>{x}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h3 className="font-semibold text-amber-900">{tt.areas}</h3>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
-                  {ruta.areas.map((x, i) => (
-                    <li key={i}>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <div>
-              <h3 className="font-semibold text-slate-900">{tt.recomendaciones}</h3>
-              <ol className="mt-1 list-decimal space-y-1 pl-5 text-slate-700">
-                {ruta.recomendaciones.map((x, i) => (
-                  <li key={i}>{x}</li>
-                ))}
-              </ol>
-            </div>
-            <p className="text-xs text-slate-500">{tt.ruta.nota}</p>
-          </div>
-        )}
-      </section>
+      {seccionRuta}
     </div>
   );
 }
