@@ -8,6 +8,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Nueva({ searchParams }: PageProps<"/profesor/actividades/nueva">) {
-  const { grupo, tipo } = await searchParams;
-  return <PaginaAltaActividad grupo={typeof grupo === "string" ? grupo : undefined} proyecto={tipo === "proyecto"} />;
+  const { grupo, tipo, unidad } = await searchParams;
+  // ?unidad=N (desde la línea de tiempo del curso): unidad N del temario ya elegida.
+  const n = typeof unidad === "string" ? Number(unidad) : NaN;
+  return (
+    <PaginaAltaActividad
+      grupo={typeof grupo === "string" ? grupo : undefined}
+      proyecto={tipo === "proyecto"}
+      unidad={Number.isInteger(n) && n >= 1 ? n - 1 : undefined}
+    />
+  );
 }
