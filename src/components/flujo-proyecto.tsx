@@ -1,5 +1,5 @@
 // Columna con la ruta de creación de un proyecto, equivalente a la del alta de actividad:
-// A. Información general · B. Rúbrica · C. Evaluación. Cada paso es su propia vista.
+// A. Información general · B. Rúbrica · C. Equipos · D. Evaluación. Cada paso es su propia vista.
 // Círculo gris claro = pendiente; azul = en curso; azul con ✓ = terminado. Solo informa el avance.
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -7,13 +7,19 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { pasosAltaProyecto } from "@/lib/proyectos";
 import type { Proyecto } from "@/lib/tipos";
 
-export type PasoProyecto = "informacion" | "rubrica" | "evaluacion";
+export type PasoProyecto = "informacion" | "rubrica" | "equipos" | "evaluacion";
 
-export const PASOS_PROYECTO: PasoProyecto[] = ["informacion", "rubrica", "evaluacion"];
-const LETRAS: Record<PasoProyecto, string> = { informacion: "A", rubrica: "B", evaluacion: "C" };
+export const PASOS_PROYECTO: PasoProyecto[] = ["informacion", "rubrica", "equipos", "evaluacion"];
+export const LETRAS_PASO: Record<PasoProyecto, string> = { informacion: "A", rubrica: "B", equipos: "C", evaluacion: "D" };
+const LETRAS = LETRAS_PASO;
 
 export function enlacePasoProyecto(proyectoId: string, paso: PasoProyecto): string {
-  return { informacion: `/profesor/proyectos/${proyectoId}/modelo`, rubrica: `/profesor/proyectos/${proyectoId}/rubrica`, evaluacion: `/profesor/proyectos/${proyectoId}` }[paso];
+  return {
+    informacion: `/profesor/proyectos/${proyectoId}/modelo`,
+    rubrica: `/profesor/proyectos/${proyectoId}/rubrica`,
+    equipos: `/profesor/proyectos/${proyectoId}/equipos`,
+    evaluacion: `/profesor/proyectos/${proyectoId}`,
+  }[paso];
 }
 
 /** Pasos terminados y el que sigue (sin proyecto, todavía nada). */
@@ -23,6 +29,7 @@ export function avanceProyecto(proyecto: Proyecto | undefined) {
     const p = pasosAltaProyecto(proyecto);
     if (p.informacion) hechos.add("informacion");
     if (p.rubrica) hechos.add("rubrica");
+    if (p.equipos) hechos.add("equipos");
     if (p.evaluacion) hechos.add("evaluacion");
   }
   const enCurso = PASOS_PROYECTO.find((n) => !hechos.has(n)) ?? "evaluacion";
@@ -41,7 +48,7 @@ function Circulo({ letra, hecho, enCurso }: { letra: string; hecho: boolean; enC
   );
 }
 
-/** Ruta compacta (A → B → C) para la tarjeta de cada proyecto en "Proyectos del grupo". */
+/** Ruta compacta (A → B → C → D) para la tarjeta de cada proyecto en "Proyectos del grupo". */
 export function PasosProyectoMini({ proyecto, t }: { proyecto: Proyecto; t: Diccionario }) {
   const tf = t.altaProyecto.flujo;
   const { hechos, enCurso } = avanceProyecto(proyecto);

@@ -5,6 +5,7 @@ import { ErrorIA } from "@/lib/ia";
 import { sugerirEvaluacionEtapa } from "@/lib/ia-proyecto";
 import { esIdioma } from "@/lib/i18n/idiomas";
 import { hayQueLeer, materialParaIA } from "@/lib/material-ia";
+import { puedeEvaluarEtapa } from "@/lib/proyectos";
 import { accesoProyecto } from "@/lib/proyectos-servidor";
 import { profesorActual } from "@/lib/sesion";
 
@@ -26,6 +27,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/proyectos/[id]/
   if (!acceso) return Response.json({ error: "No autorizado" }, { status: 403 });
   const { etapaId, sujeto } = (await req.json().catch(() => ({}))) as { etapaId?: string; sujeto?: string };
   const etapa = acceso.proyecto.etapas.find((e) => e.id === etapaId);
+  if (etapa && !puedeEvaluarEtapa(acceso.proyecto, etapa, profesor.id)) return Response.json({ error: "No autorizado" }, { status: 403 });
   if (!etapa || !etapa.criterios.length) return Response.json({ error: "La etapa no tiene rúbrica" }, { status: 400 });
   const entrega = (db.entregasProyecto ?? []).find((e) => e.proyectoId === id && e.etapaId === etapaId && e.sujeto === sujeto);
   if (!entrega?.archivos.length) return Response.json({ error: "No hay evidencia" }, { status: 400 });

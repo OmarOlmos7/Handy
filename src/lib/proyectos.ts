@@ -150,12 +150,15 @@ export interface PasosAltaProyecto {
   informacion: boolean;
   /** B. Cada etapa con su rúbrica completa (elementos que suman 100 y niveles válidos). */
   rubrica: boolean;
-  /** C. Todas las etapas cerradas (evaluadas y publicadas). */
+  /** C. Equipos con nombre e integrantes (o ninguna etapa por equipo). */
+  equipos: boolean;
+  /** D. Todas las etapas cerradas (evaluadas y publicadas). */
   evaluacion: boolean;
 }
 
 /** Qué pasos de la ruta de alta del proyecto ya están completos. */
-export function pasosAltaProyecto(p: Pick<Proyecto, "titulo" | "objetivo" | "etapas">): PasosAltaProyecto {
+export function pasosAltaProyecto(p: Pick<Proyecto, "titulo" | "objetivo" | "etapas"> & Partial<Pick<Proyecto, "equipos">>): PasosAltaProyecto {
+  const equipos = p.equipos ?? [];
   const informacion =
     Boolean(p.titulo.trim()) &&
     Boolean(p.objetivo?.trim()) &&
@@ -165,6 +168,7 @@ export function pasosAltaProyecto(p: Pick<Proyecto, "titulo" | "objetivo" | "eta
   return {
     informacion,
     rubrica: p.etapas.length > 0 && p.etapas.every((e) => revisarRubricaEtapa(e) === undefined),
+    equipos: equipos.length > 0 ? equipos.every((q) => q.nombre.trim() && q.matriculas.length > 0) : p.etapas.length > 0 && !p.etapas.some((e) => e.porEquipo),
     evaluacion: p.etapas.length > 0 && p.etapas.every((e) => e.cerradaEn),
   };
 }
@@ -236,6 +240,54 @@ export function sumaPesos(etapas: Pick<EtapaProyecto, "peso">[]): number {
 /** Evaluadores del proyecto: el dueño primero y luego los invitados (sin repetir). */
 export function evaluadoresDe(p: Pick<Proyecto, "profesorId" | "evaluadores">): string[] {
   return [...new Set([p.profesorId, ...p.evaluadores])];
+}
+
+/**
+ * Evaluadores asignados a una etapa (en el orden del proyecto): los de su lista o, sin lista (o si
+ * ninguno de la lista sigue en el proyecto), todos los del proyecto.
+ */
+export function evaluadoresEtapa(p: Pick<Proyecto, "profesorId" | "evaluadores">, etapa: Pick<EtapaProyecto, "evaluadores">): string[] {
+  const todos = evaluadoresDe(p);
+  if (!etapa.evaluadores?.length) return todos;
+  const asignados = todos.filter((x) => etapa.evaluadores!.includes(x));
+  return asignados.length ? asignados : todos;
+}
+
+export function puedeEvaluarEtapa(p: Pick<Proyecto, "profesorId" | "evaluadores">, etapa: Pick<EtapaProyecto, "evaluadores">, profesorId: string): boolean {
+  return evaluadoresEtapa(p, etapa).includes(profesorId);
+}
+
+/** Limpia la lista de evaluadores de una etapa: solo evaluadores del proyecto; vacía o con todos, sin lista. */
+export function limpiarEvaluadoresEtapa(p: Pick<Proyecto, "profesorId" | "evaluadores">, xs: unknown): string[] | undefined {
+  if (!Array.isArray(xs)) return undefined;
+  const todos = evaluadoresDe(p);
+  const lista = todos.filter((x) => xs.map(String).includes(x));
+  return lista.length === 0 ? undefined : lista;
+}
+
+/** Tipo de evaluación con que empieza la etapa n (desde 0): reporte, presentación, entrevista, demostración y vuelve a empezar. */
+export function tipoEtapaPorOrden(i: number): TipoEtapaProyecto {
+  return TIPOS_ETAPA[((i % TIPOS_ETAPA.length) + TIPOS_ETAPA.length) % TIPOS_ETAPA.length];
+}
+
+/**
+ * Ajusta las etapas al número elegido (basculante 1-5 o "+"): conserva las primeras, agrega nuevas al
+ * final con `nueva(i)` y reparte los pesos por igual.
+ */
+export function ajustarNumeroEtapas(etapas: EtapaProyecto[], n: number, nueva: (i: number) => EtapaProyecto): EtapaProyecto[] {
+  const k = Math.max(1, Math.min(MAX_ETAPAS, Math.round(n) || 1));
+  const lista = etapas.slice(0, k);
+  for (let i = lista.length; i < k; i++) lista.push(nueva(i));
+  const pesos = repartirCien(lista.map(() => 1));
+  return lista.map((e, i) => ({ ...e, peso: pesos[i] }));
+}
+
+/** Ajusta los equipos al número elegido (basculante 2-6 o "+"): conserva los primeros y agrega tarjetas vacías. */
+export function ajustarNumeroEquipos(equipos: EquipoProyecto[], n: number, nombre: (i: number) => string, id: () => string = () => nuevoIdCorto("q")): EquipoProyecto[] {
+  const k = Math.max(0, Math.min(MAX_EQUIPOS, Math.round(n) || 0));
+  const lista = equipos.slice(0, k);
+  for (let i = lista.length; i < k; i++) lista.push({ id: id(), nombre: nombre(i), matriculas: [] });
+  return lista;
 }
 
 export function puedeEvaluar(p: Pick<Proyecto, "profesorId" | "evaluadores">, profesorId: string): boolean {
@@ -345,9 +397,11 @@ export interface ResultadoEtapa {
 
 /** Resultado de un alumno o equipo en una etapa: promedio de las evaluaciones terminadas. */
 export function resultadoEtapa(p: Proyecto, etapa: EtapaProyecto, evaluaciones: EvaluacionProyecto[], sujeto: string): ResultadoEtapa {
+  // Numeración de los evaluadores: la del proyecto; cuentan solo los asignados a la etapa.
   const orden = evaluadoresDe(p);
+  const asignados = evaluadoresEtapa(p, etapa);
   const propias = evaluaciones
-    .filter((e) => e.proyectoId === p.id && e.etapaId === etapa.id && e.sujeto === sujeto && e.terminada && orden.includes(e.evaluadorId))
+    .filter((e) => e.proyectoId === p.id && e.etapaId === etapa.id && e.sujeto === sujeto && e.terminada && asignados.includes(e.evaluadorId))
     .sort((a, b) => orden.indexOf(a.evaluadorId) - orden.indexOf(b.evaluadorId));
   const porEvaluador = propias
     .map((e) => ({ evaluadorId: e.evaluadorId, evaluador: orden.indexOf(e.evaluadorId) + 1, calificacion: calificacionEvaluacion(etapa, e) }))
@@ -376,7 +430,7 @@ export function resultadoEtapa(p: Proyecto, etapa: EtapaProyecto, evaluaciones: 
     if (e.comentario.trim()) comentarios.push({ evaluador, evaluadorId: e.evaluadorId, texto: e.comentario.trim() });
   }
   const mejoras = [...new Set(validas.flatMap((e) => e.mejoras.map((m) => m.trim()).filter(Boolean)))];
-  return { calificacion, porEvaluador, terminadas: porEvaluador.length, esperadas: orden.length, porCriterio, comentarios, mejoras };
+  return { calificacion, porEvaluador, terminadas: porEvaluador.length, esperadas: asignados.length, porCriterio, comentarios, mejoras };
 }
 
 export type EstadoEtapaAlumno = "pendiente" | "entregada" | "en_evaluacion" | "cerrada";

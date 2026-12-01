@@ -1,6 +1,5 @@
-// Página de alta (Nueva actividad o Nuevo proyecto): el mismo formulario; "Nuevo proyecto" llega
-// con el tipo Proyecto ya elegido. Si viene de un curso, el curso queda fijo y sus herramientas
-// siguen en la franja izquierda.
+// Página de alta de una actividad (Nueva actividad). Si viene de un curso, el curso queda fijo y sus
+// herramientas siguen en la franja izquierda. Los proyectos tienen su propia ruta (Nuevo proyecto).
 import { headers } from "next/headers";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
@@ -18,11 +17,9 @@ import { Encabezado } from "./ui";
 
 export async function PaginaAltaActividad({
   grupo,
-  proyecto = false,
   unidad,
 }: {
   grupo: string | undefined;
-  proyecto?: boolean;
   /** Unidad elegida en la línea de tiempo del curso (índice desde 0); manda sobre la de hoy. */
   unidad?: number;
 }) {
@@ -38,8 +35,8 @@ export async function PaginaAltaActividad({
     <>
       <LateralCurso grupoId={grupo} />
       <Encabezado
-        titulo={proyecto ? t.marco.menu.nuevoProyecto : tn.titulo}
-        subtitulo={proyecto ? t.proyecto.modoTexto : tn.subtitulo}
+        titulo={tn.titulo}
+        subtitulo={tn.subtitulo}
         migas={[{ texto: t.profesor.comun.panel, href: "/profesor" }]}
       />
       <ConFlujo vista={1}>
@@ -67,7 +64,6 @@ export async function PaginaAltaActividad({
           esfuerzos={conf.esfuerzos}
           idiomaInicial={await idiomaPublico()}
           paisInicial={pais}
-          tipoInicial={proyecto ? t.proyecto.chip : undefined}
           etiquetasCurso={etiquetasPorGrupo(db.grupos, db.actividades)}
           asignaturas={(db.asignaturas ?? []).map((a) => ({ id: a.id, nombre: a.nombre, unidades: a.unidades }))}
         />

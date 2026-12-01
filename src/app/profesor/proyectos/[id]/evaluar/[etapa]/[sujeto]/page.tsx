@@ -10,7 +10,7 @@ import { creditosPorPagina, precisionPara, sumarCreditos } from "@/lib/configura
 import { claseDeArchivo, laIALee } from "@/lib/contenido";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { ICONO_ETAPA, calificacionEvaluacion, evaluadoresDe, sujetosDeEtapa } from "@/lib/proyectos";
+import { ICONO_ETAPA, calificacionEvaluacion, evaluadoresEtapa, sujetosDeEtapa } from "@/lib/proyectos";
 import { accesoProyecto, evaluadoresConNombre } from "@/lib/proyectos-servidor";
 import { requerirProfesor } from "@/lib/sesion";
 
@@ -31,6 +31,10 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
   const etapa = proyecto.etapas.find((e) => e.id === etapaId);
   const quien = etapa && sujetosDeEtapa(proyecto, etapa, grupo.alumnos).find((s) => s.sujeto === sujeto);
   if (!etapa || !quien) notFound();
+  // Solo los evaluadores asignados a la etapa califican; el profesor del curso puede verla aunque no evalúe.
+  const orden = evaluadoresEtapa(proyecto, etapa);
+  const asignado = orden.includes(profesor.id);
+  if (!asignado && !esDueno) notFound();
   const { t } = await textos();
   const tp = t.proyecto;
   const tf = tp.formulario;
@@ -49,7 +53,6 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
   const volver = `/profesor/proyectos/${id}?etapa=${etapa.id}`;
   // El profesor del curso ve las evaluaciones terminadas de los demás; los invitados solo la suya.
   const nombres = evaluadoresConNombre(db, proyecto);
-  const orden = evaluadoresDe(proyecto);
   const otras = esDueno ? evaluaciones.filter((e) => e.evaluadorId !== profesor.id && e.terminada && orden.includes(e.evaluadorId)) : [];
   const nombreAlumno = (m: string) => grupo.alumnos.find((a) => a.matricula === m)?.nombre ?? m;
 
@@ -107,7 +110,7 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
               )}
             </section>
           )}
-          {esDueno && orden.length > 1 && (
+          {esDueno && (orden.length > 1 || !asignado) && (
             <Tarjeta>
               <h3 className="text-sm font-semibold text-slate-900">{tf.otros}</h3>
               <p className="text-xs text-slate-500">{tf.otrosNota}</p>
@@ -148,7 +151,7 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
               etapa={etapa}
               sujeto={sujeto}
               previa={mia}
-              cerrada={Boolean(etapa.cerradaEn)}
+              cerrada={Boolean(etapa.cerradaEn) || !asignado}
               sugerible={sugerible}
               costoSugerencia={costo}
               volver={volver}

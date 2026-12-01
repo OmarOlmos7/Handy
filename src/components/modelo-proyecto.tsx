@@ -1,53 +1,73 @@
 "use client";
 
-// Paso A de la ruta del proyecto (profesor del curso): información general (contexto, título,
-// objetivo, competencias), las etapas con sus fechas, instrucciones y entregables, la ponderación
-// de cada etapa, los profesores evaluadores y los equipos. La rúbrica de cada etapa va en el paso B.
-import { TextoAjustable } from "./texto-ajustable";
+// Paso A de la ruta del proyecto (profesor del curso), también en "Nuevo proyecto": información
+// general (curso, título, contexto, objetivo, competencias), el número de etapas y de equipos con
+// botones basculantes, la ponderación y las etapas plegables (datos, fechas, entregables, rúbrica
+// con prompt para la IA y evaluadores de cada etapa). Los equipos se arman en el paso C.
+// Sin proyecto todavía (Nuevo proyecto), se crea al guardar o al pedir algo que lo necesite.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { borrarProyecto, guardarModelo, invitarEvaluador, quitarEvaluador } from "@/app/acciones-proyecto";
+import { borrarProyecto, crearProyecto, guardarModelo, invitarEvaluador } from "@/app/acciones-proyecto";
 import { formato } from "@/lib/i18n/idiomas";
 import {
-  ICONO_ETAPA,
-  MAX_ENTREGABLES,
+  MAX_EQUIPOS,
   MAX_ETAPAS,
-  TIPOS_ETAPA,
+  ajustarNumeroEquipos,
+  ajustarNumeroEtapas,
   nuevoIdCorto,
   repartirCien,
   revisarModelo,
-  revisarRubricaEtapa,
   sumaPesos,
+  tipoEtapaPorOrden,
   valoresTipoEtapa,
 } from "@/lib/proyectos";
-import type { EntregableProyecto, EquipoProyecto, EtapaProyecto, TipoEtapaProyecto } from "@/lib/tipos";
+import type { CriterioProyecto, EquipoProyecto, EtapaProyecto, NivelProyecto } from "@/lib/tipos";
+import { CantidadBasculante } from "./cantidad-basculante";
+import { COLORES_ETAPA, EtapaPlegable, type Evaluador } from "./etapa-proyecto";
 import { useTextos } from "./proveedor-textos";
+import { TextoAjustable } from "./texto-ajustable";
 import { Boton, campo } from "./ui";
 
-const COLORES_ETAPA = ["bg-tinta-500", "bg-emerald-500", "bg-amber-500", "bg-fuchsia-500", "bg-sky-500", "bg-orange-500", "bg-violet-500", "bg-teal-500", "bg-rose-500", "bg-lime-500"];
-
-type Evaluador = { id: string; nombre: string; correo: string };
+export interface CursoParaProyecto {
+  id: string;
+  materia: string;
+  nombre: string;
+}
 
 export function ModeloProyecto({
-  proyectoId,
+  proyectoId: idInicial,
   inicial,
-  alumnos,
   evaluadoresIniciales,
   grupoId,
+  cursos = [],
+  cursoFijo = false,
+  idioma,
 }: {
-  proyectoId: string;
+  /** Sin id: alta de un proyecto nuevo. */
+  proyectoId?: string;
   inicial: { titulo: string; descripcion: string; objetivo?: string; competencias?: string[]; etapas: EtapaProyecto[]; equipos: EquipoProyecto[] };
-  alumnos: { matricula: string; nombre: string }[];
   /** El dueño primero. */
   evaluadoresIniciales: Evaluador[];
+  /** Curso del proyecto (o el que llega elegido en el alta). */
   grupoId: string;
+  /** Alta: cursos del profesor para elegir. */
+  cursos?: CursoParaProyecto[];
+  /** Alta desde un curso: el curso no se cambia. */
+  cursoFijo?: boolean;
+  /** Alta: idioma del proyecto (rúbricas y textos de la IA). */
+  idioma?: string;
 }) {
   const { t } = useTextos();
   const tp = t.proyecto;
   const tm = tp.modelo;
   const ti = t.altaProyecto.info;
+  const ta = t.altaProyecto.alta;
+  const te = t.altaProyecto.etapas;
+  const tq = t.altaProyecto.equipos;
   const router = useRouter();
+  const [proyectoId, setProyectoId] = useState(idInicial);
+  const [curso, setCurso] = useState(grupoId);
   const [titulo, setTitulo] = useState(inicial.titulo);
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
   const [objetivo, setObjetivo] = useState(inicial.objetivo ?? "");
@@ -55,21 +75,20 @@ export function ModeloProyecto({
   const [etapas, setEtapas] = useState<EtapaProyecto[]>(inicial.etapas);
   const [equipos, setEquipos] = useState<EquipoProyecto[]>(inicial.equipos);
   const [evaluadores, setEvaluadores] = useState<Evaluador[]>(evaluadoresIniciales);
-  const [correo, setCorreo] = useState("");
-  const [errorEvaluador, setErrorEvaluador] = useState("");
+  const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set(inicial.etapas.slice(0, 1).map((e) => e.id)));
   const [estado, setEstado] = useState<"listo" | "guardando" | "guardado" | "error">("listo");
   const [mensaje, setMensaje] = useState("");
-  const [tamanoEquipo, setTamanoEquipo] = useState(4);
   const [pendiente, iniciar] = useTransition();
+  const idsIniciales = new Set(inicial.etapas.map((e) => e.id));
 
   const cambiado = () => estado !== "listo" && setEstado("listo");
   const cambiarEtapa = (id: string, cambio: Partial<EtapaProyecto>) => {
     setEtapas((xs) => xs.map((e) => (e.id === id ? { ...e, ...cambio } : e)));
     cambiado();
   };
-  const cambiarEntregable = (etapaId: string, i: number, cambio: Partial<EntregableProyecto>) => {
-    setEtapas((xs) => xs.map((e) => (e.id === etapaId ? { ...e, entregables: (e.entregables ?? []).map((d, k) => (k === i ? { ...d, ...cambio } : d)) } : e)));
-    cambiado();
+  const nuevaEtapa = (i: number): EtapaProyecto => {
+    const tipo = tipoEtapaPorOrden(i);
+    return { id: nuevoIdCorto("e"), nombre: tp.tipos[tipo], tipo, instrucciones: "", peso: 0, ...valoresTipoEtapa(tipo), criterios: [] };
   };
   const mover = (i: number, d: -1 | 1) => {
     setEtapas((xs) => {
@@ -81,9 +100,20 @@ export function ModeloProyecto({
     });
     cambiado();
   };
-  const agregarEtapa = (tipo: TipoEtapaProyecto) => {
-    if (etapas.length >= MAX_ETAPAS) return;
-    setEtapas((xs) => [...xs, { id: nuevoIdCorto("e"), nombre: tp.tipos[tipo], tipo, instrucciones: "", peso: 0, ...valoresTipoEtapa(tipo), criterios: [] }]);
+  const numeroEtapas = (n: number) => {
+    if (n === etapas.length) return;
+    const quitadas = etapas.slice(n);
+    if (quitadas.some((e) => idsIniciales.has(e.id) || e.criterios.length > 0 || e.instrucciones.trim()) && !confirm(te.confirmarMenos)) return;
+    const nuevas = ajustarNumeroEtapas(etapas, n, nuevaEtapa);
+    setEtapas(nuevas);
+    // Las etapas nuevas se abren para capturarlas.
+    setAbiertas((s) => new Set([...s, ...nuevas.filter((e) => !etapas.some((x) => x.id === e.id)).map((e) => e.id)]));
+    cambiado();
+  };
+  const numeroEquipos = (n: number) => {
+    if (n === equipos.length) return;
+    if (equipos.slice(n).some((q) => q.matriculas.length > 0) && !confirm(tq.confirmarMenos)) return;
+    setEquipos(ajustarNumeroEquipos(equipos, n, (i) => formato(tm.equipoN, { n: i + 1 })));
     cambiado();
   };
   const repartirPesos = () => {
@@ -92,54 +122,83 @@ export function ModeloProyecto({
     cambiado();
   };
 
-  function guardar() {
+  const datos = (lista: EtapaProyecto[] = etapas) => ({ titulo, descripcion, objetivo, competencias: competencias.split("\n"), etapas: lista, equipos });
+
+  /** Guarda (o crea) el proyecto. Devuelve su id, o undefined si no se pudo. */
+  async function guardarAhora(lista: EtapaProyecto[] = etapas): Promise<string | undefined> {
     setEstado("guardando");
     setMensaje("");
+    const r = proyectoId
+      ? await guardarModelo(proyectoId, datos(lista)).catch(() => ({ error: "general" as const }))
+      : await crearProyecto({ ...datos(lista), grupoId: curso, idioma }).catch(() => ({ error: "general" as const }));
+    if (!("ok" in r)) {
+      setEstado("error");
+      setMensaje(tp.errores[r.error] ?? tp.errores.general);
+      return undefined;
+    }
+    const id = proyectoId ?? ("id" in r ? (r as { id: string }).id : undefined);
+    if (!proyectoId && id) {
+      // El alta se vuelve el paso A del proyecto sin perder lo que está en pantalla.
+      setProyectoId(id);
+      window.history.replaceState(null, "", `/profesor/proyectos/${id}/modelo`);
+    }
+    setEstado("guardado");
+    return id;
+  }
+
+  function guardar() {
     iniciar(async () => {
-      const r = await guardarModelo(proyectoId, { titulo, descripcion, objetivo, competencias: competencias.split("\n"), etapas, equipos }).catch(() => ({ error: "general" as const }));
-      if ("ok" in r) {
-        setEstado("guardado");
-        router.refresh();
-      } else {
-        setEstado("error");
-        setMensaje(tp.errores[r.error] ?? tp.errores.general);
-      }
+      const nuevo = !proyectoId;
+      const id = await guardarAhora();
+      if (!id) return;
+      if (nuevo) router.push(`/profesor/proyectos/${id}/modelo`);
+      else router.refresh();
     });
   }
 
-  async function invitar() {
-    setErrorEvaluador("");
-    const r = await invitarEvaluador(proyectoId, correo).catch(() => ({ error: "general" as const }));
-    if ("ok" in r) {
-      setEvaluadores((xs) => [...xs, r.evaluador]);
-      setCorreo("");
-    } else setErrorEvaluador(tp.errores[r.error] ?? tp.errores.general);
+  async function generarRubrica(e: EtapaProyecto, niveles: NivelProyecto[], indicaciones: string): Promise<CriterioProyecto[]> {
+    const id = proyectoId ?? (await guardarAhora());
+    if (!id) throw new Error(mensaje || ta.guardaPrimero);
+    const r = await fetch(`/api/proyectos/${id}/rubrica`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ titulo, descripcion, etapa: e, niveles, indicaciones, criterios: "", evidencias: (e.entregables ?? []).map((d) => d.nombre).filter(Boolean).join(", ") }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !Array.isArray(j.criterios)) throw new Error(j.error || tm.noSeGenero);
+    return j.criterios;
   }
 
-  const conEquipo = new Set(equipos.flatMap((q) => q.matriculas));
-  const sinEquipo = alumnos.filter((a) => !conEquipo.has(a.matricula));
-  const nombreDe = (m: string) => alumnos.find((a) => a.matricula === m)?.nombre ?? m;
-  const armarAlAzar = () => {
-    const lista = [...alumnos].sort(() => Math.random() - 0.5);
-    const n = Math.max(2, Math.min(10, tamanoEquipo));
-    const cuantos = Math.max(1, Math.round(lista.length / n));
-    const nuevos: EquipoProyecto[] = Array.from({ length: cuantos }, (_, i) => ({ id: nuevoIdCorto("q"), nombre: formato(tm.equipoN, { n: i + 1 }), matriculas: [] }));
-    lista.forEach((a, i) => nuevos[i % cuantos].matriculas.push(a.matricula));
-    setEquipos(nuevos);
-    cambiado();
-  };
+  async function aceptarRubrica(etapaId: string, criterios: CriterioProyecto[], niveles: NivelProyecto[]) {
+    const lista = etapas.map((e) => (e.id === etapaId ? { ...e, criterios, niveles } : e));
+    setEtapas(lista);
+    await guardarAhora(lista);
+  }
+
+  async function invitar(etapaId: string, correo: string): Promise<string | undefined> {
+    const id = proyectoId ?? (await guardarAhora());
+    if (!id) return ta.guardaPrimero;
+    const r = await invitarEvaluador(id, correo).catch(() => ({ error: "general" as const }));
+    if (!("ok" in r)) return tp.errores[r.error] ?? tp.errores.general;
+    const antes = evaluadores.map((x) => x.id);
+    setEvaluadores((xs) => [...xs, r.evaluador]);
+    // El invitado evalúa esta etapa; las demás conservan a quienes ya tenían.
+    const lista = etapas.map((e) => {
+      const actuales = e.evaluadores?.length ? e.evaluadores : antes;
+      return e.id === etapaId ? { ...e, evaluadores: [...actuales, r.evaluador.id] } : { ...e, evaluadores: actuales };
+    });
+    setEtapas(lista);
+    await guardarAhora(lista);
+    return undefined;
+  }
 
   const suma = sumaPesos(etapas);
   // La rúbrica se revisa en su propio paso (B); aquí, lo de la información general.
   const revision = revisarModelo({ titulo, etapas, equipos });
   const problema = revision === "sinCriterios" || revision === "porcentajes" ? undefined : revision;
-  const aviso = problema
-    ? tp.errores[problema]
-    : !objetivo.trim()
-      ? ti.faltaObjetivo
-      : etapas.some((e) => !e.fecha)
-        ? ti.faltanFechas
-        : undefined;
+  const aviso = problema ? tp.errores[problema] : !objetivo.trim() ? ti.faltaObjetivo : etapas.some((e) => !e.fecha) ? ti.faltanFechas : undefined;
+  const cursoActual = cursos.find((c) => c.id === curso);
+  const todasAbiertas = etapas.every((e) => abiertas.has(e.id));
 
   return (
     <div className="space-y-6 pb-24">
@@ -147,9 +206,28 @@ export function ModeloProyecto({
         <h2 className="text-base font-semibold text-slate-900">{tm.titulo}</h2>
         <p className="mt-1 text-sm text-slate-600">{tm.ayuda}</p>
         <div className="mt-4 grid gap-4">
+          {!proyectoId && cursos.length > 0 && (
+            <label className="block text-sm font-medium text-slate-700">
+              {ta.curso}
+              {cursoFijo ? (
+                <span className={`${campo.replace("bg-white", "bg-slate-50")} flex items-center gap-2 text-slate-800`} aria-readonly="true">
+                  <span aria-hidden>🔒</span>
+                  {cursoActual?.materia} · {cursoActual?.nombre}
+                </span>
+              ) : (
+                <select value={curso} onChange={(e) => setCurso(e.target.value)} className={campo}>
+                  {cursos.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.materia} · {c.nombre}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </label>
+          )}
           <label className="block text-sm font-medium text-slate-700">
             {tm.tituloProyecto}
-            <input value={titulo} onChange={(e) => (setTitulo(e.target.value), cambiado())} maxLength={140} className={campo} />
+            <input value={titulo} onChange={(e) => (setTitulo(e.target.value), cambiado())} maxLength={140} required className={campo} />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             {ti.contexto}
@@ -165,6 +243,61 @@ export function ModeloProyecto({
             <TextoAjustable minFilas={3} value={competencias} onChange={(e) => (setCompetencias(e.target.value), cambiado())} className={campo} placeholder={ti.ejemploCompetencias} />
             <span className="mt-1 block text-xs font-normal text-slate-500">{ti.competenciasAyuda}</span>
           </label>
+
+          {/* Proyecto con evaluación por etapas: cuántas etapas (1-5 o "+"). */}
+          <div className="flex flex-col gap-4 rounded-xl bg-tinta-50 p-4 ring-2 ring-tinta-500 sm:flex-row sm:items-start">
+            <span className="text-3xl" aria-hidden>
+              🛠️
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-slate-900">{tp.modoTitulo}</p>
+              <p className="mt-1 text-sm text-slate-600">{tp.modoTexto}</p>
+              <CantidadBasculante
+                className="mt-3"
+                etiqueta={te.cuantas}
+                opciones={[1, 2, 3, 4, 5]}
+                valor={etapas.length}
+                onCambio={numeroEtapas}
+                maximo={MAX_ETAPAS}
+                textoOtro={te.otra}
+                preguntaOtro={te.cuantasOtra}
+                textoMaximo={formato(te.maximo, { n: MAX_ETAPAS })}
+                ayuda={te.cuantasAyuda}
+              />
+            </div>
+          </div>
+
+          {/* Equipos: cuántas tarjetas (2-6 o "+"); nombres e integrantes en el paso C. */}
+          <div className="flex flex-col gap-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 sm:flex-row sm:items-start">
+            <span className="text-3xl" aria-hidden>
+              👥
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-slate-900">{tq.titulo}</p>
+              <CantidadBasculante
+                className="mt-2"
+                etiqueta={tq.cuantos}
+                opciones={[2, 3, 4, 5, 6]}
+                valor={equipos.length}
+                onCambio={numeroEquipos}
+                maximo={MAX_EQUIPOS}
+                textoOtro={tq.otro}
+                preguntaOtro={tq.cuantosOtro}
+                textoMaximo={formato(te.maximo, { n: MAX_EQUIPOS })}
+                ayuda={equipos.length ? tq.ayuda : tq.sinEquipos}
+              />
+              {equipos.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {equipos.map((q) => (
+                    <li key={q.id} className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
+                      👥 {q.nombre}
+                      {q.matriculas.length > 0 && <span className="text-slate-400"> · {q.matriculas.length}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -192,322 +325,69 @@ export function ModeloProyecto({
             ) : null,
           )}
         </div>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-          {etapas.map((e, i) => (
-            <li key={e.id} className="flex items-center gap-1.5">
-              <span className={`h-2.5 w-2.5 rounded-full ${COLORES_ETAPA[i % COLORES_ETAPA.length]}`} />
-              {i + 1}. {e.nombre} · {e.peso} %
-            </li>
-          ))}
-        </ul>
         <p className={`mt-2 text-sm font-medium ${Math.abs(suma - 100) < 0.05 ? "text-acierto" : "text-aviso"}`}>{formato(tm.ponderacionAyuda, { s: suma })}</p>
       </section>
 
-      <section aria-labelledby="etapas" className="space-y-4">
-        <div>
-          <h2 id="etapas" className="text-base font-semibold text-slate-900">
-            🧭 {tm.etapas}
-          </h2>
-          <p className="text-sm text-slate-600">{tm.etapasAyuda}</p>
-        </div>
-        {etapas.map((e, i) => {
-          const rubricaLista = revisarRubricaEtapa(e) === undefined;
-          return (
-            <article key={e.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-              <header className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
-                <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-bold text-white ${COLORES_ETAPA[i % COLORES_ETAPA.length]}`}>{i + 1}</span>
-                <span className="text-xl" aria-hidden>
-                  {ICONO_ETAPA[e.tipo]}
-                </span>
-                <span className="font-semibold text-slate-900">{formato(tm.etapa, { n: i + 1 })}</span>
-                {e.cerradaEn && <span className="rounded-full bg-acierto-suave px-2 py-0.5 text-xs font-medium text-acierto">✓ {tp.alumno.estados.cerrada}</span>}
-                <Link
-                  href={`/profesor/proyectos/${proyectoId}/rubrica?etapa=${e.id}`}
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${rubricaLista ? "bg-acierto-suave text-acierto" : "bg-aviso-suave text-aviso"}`}
-                >
-                  📋 {rubricaLista ? t.altaProyecto.rubrica.lista : `${t.altaProyecto.flujo.pasos.rubrica[0]}: ${t.altaProyecto.rubrica.pendiente}`}
-                </Link>
-                <span className="ml-auto flex gap-1">
-                  <Boton type="button" variante="fantasma" className="px-2 py-1" onClick={() => mover(i, -1)} disabled={i === 0} aria-label={tm.subir}>
-                    ↑
-                  </Boton>
-                  <Boton type="button" variante="fantasma" className="px-2 py-1" onClick={() => mover(i, 1)} disabled={i === etapas.length - 1} aria-label={tm.bajar}>
-                    ↓
-                  </Boton>
-                  <Boton
-                    type="button"
-                    variante="fantasma"
-                    className="px-2 py-1 text-error hover:bg-error-suave"
-                    onClick={() => {
-                      if (!confirm(tm.confirmarQuitar)) return;
-                      setEtapas((xs) => xs.filter((x) => x.id !== e.id));
-                      cambiado();
-                    }}
-                  >
-                    {tm.quitarEtapa}
-                  </Boton>
-                </span>
-              </header>
-              <div className="space-y-4 p-5">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    {tm.nombreEtapa}
-                    <input value={e.nombre} maxLength={120} onChange={(ev) => cambiarEtapa(e.id, { nombre: ev.target.value })} className={campo} />
-                  </label>
-                  <label className="block text-sm font-medium text-slate-700">
-                    {tm.tipo}
-                    <select
-                      value={e.tipo}
-                      onChange={(ev) => {
-                        const tipo = ev.target.value as TipoEtapaProyecto;
-                        cambiarEtapa(e.id, { tipo, ...valoresTipoEtapa(tipo) });
-                      }}
-                      className={campo}
-                    >
-                      {TIPOS_ETAPA.map((x) => (
-                        <option key={x} value={x}>
-                          {ICONO_ETAPA[x]} {tp.tipos[x]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="block text-sm font-medium text-slate-700">
-                      {ti.fechaInicio}
-                      <input type="date" value={e.fechaInicio ?? ""} max={e.fecha} onChange={(ev) => cambiarEtapa(e.id, { fechaInicio: ev.target.value || undefined })} className={campo} />
-                    </label>
-                    <label className="block text-sm font-medium text-slate-700">
-                      {ti.fechaFin}
-                      <input type="date" value={e.fecha ?? ""} min={e.fechaInicio} onChange={(ev) => cambiarEtapa(e.id, { fecha: ev.target.value || undefined })} className={campo} />
-                    </label>
-                  </div>
-                  <label className="block text-sm font-medium text-slate-700">
-                    {tm.peso}
-                    <input type="number" min={0} max={100} step={1} value={e.peso} onChange={(ev) => cambiarEtapa(e.id, { peso: Number(ev.target.value) })} className={campo} />
-                  </label>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {(
-                    [
-                      ["porEquipo", tm.porEquipo, tm.porEquipoAyuda],
-                      ["conEvidencia", tm.conEvidencia, tm.conEvidenciaAyuda],
-                    ] as const
-                  ).map(([clave, texto, ayuda]) => (
-                    <label key={clave} className="flex cursor-pointer items-start gap-2 rounded-lg bg-slate-50 p-3 text-sm ring-1 ring-slate-200">
-                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-tinta-600" checked={e[clave]} onChange={(ev) => cambiarEtapa(e.id, { [clave]: ev.target.checked })} />
-                      <span>
-                        <span className="block font-medium text-slate-800">{texto}</span>
-                        <span className="block text-xs text-slate-500">{ayuda}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                <label className="block text-sm font-medium text-slate-700">
-                  {tm.instrucciones}
-                  <TextoAjustable minFilas={3} value={e.instrucciones} onChange={(ev) => cambiarEtapa(e.id, { instrucciones: ev.target.value })} className={campo} placeholder={tm.ejemploInstrucciones} />
-                </label>
-
-                {/* Entregables: espacios donde el alumno sube su evidencia y la comenta. */}
-                {e.conEvidencia && (
-                  <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
-                    <h3 className="text-sm font-semibold text-slate-900">📎 {ti.entregables}</h3>
-                    <p className="text-xs text-slate-500">{ti.entregablesAyuda}</p>
-                    {(e.entregables ?? []).length === 0 && <p className="mt-2 text-xs text-slate-500 italic">{ti.sinEntregables}</p>}
-                    <ol className="mt-2 space-y-2">
-                      {(e.entregables ?? []).map((d, k) => (
-                        <li key={d.id} className="grid gap-2 rounded-lg bg-white p-3 ring-1 ring-slate-200 sm:grid-cols-[1fr_2fr_auto] sm:items-start">
-                          <label className="block text-xs font-medium text-slate-600">
-                            {formato(ti.entregable, { n: k + 1 })}
-                            <input
-                              value={d.nombre}
-                              maxLength={120}
-                              placeholder={ti.ejemploEntregable}
-                              onChange={(ev) => cambiarEntregable(e.id, k, { nombre: ev.target.value })}
-                              className={campo}
-                            />
-                          </label>
-                          <label className="block text-xs font-medium text-slate-600">
-                            {ti.descripcionEntregable}
-                            <TextoAjustable value={d.descripcion} onChange={(ev) => cambiarEntregable(e.id, k, { descripcion: ev.target.value })} className={campo} />
-                          </label>
-                          <Boton
-                            type="button"
-                            variante="fantasma"
-                            className="px-2 py-2 text-error hover:bg-error-suave sm:mt-5"
-                            aria-label={ti.quitarEntregable}
-                            onClick={() => cambiarEtapa(e.id, { entregables: (e.entregables ?? []).filter((_, x) => x !== k) })}
-                          >
-                            ✕
-                          </Boton>
-                        </li>
-                      ))}
-                    </ol>
-                    {(e.entregables ?? []).length < MAX_ENTREGABLES && (
-                      <Boton
-                        type="button"
-                        variante="secundario"
-                        className="mt-2 px-3 py-1.5"
-                        onClick={() => cambiarEtapa(e.id, { entregables: [...(e.entregables ?? []), { id: nuevoIdCorto("d"), nombre: "", descripcion: "" }] })}
-                      >
-                        + {ti.agregarEntregable}
-                      </Boton>
-                    )}
-                  </div>
-                )}
-              </div>
-            </article>
-          );
-        })}
-        {etapas.length < MAX_ETAPAS && (
-          <div className="rounded-xl border-2 border-dashed border-slate-300 p-4">
-            <p className="text-sm font-medium text-slate-700">+ {tm.agregarEtapa}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {TIPOS_ETAPA.map((tipo) => (
-                <Boton key={tipo} type="button" variante="secundario" className="px-3 py-1.5" onClick={() => agregarEtapa(tipo)}>
-                  {ICONO_ETAPA[tipo]} {tp.tipos[tipo]}
-                </Boton>
-              ))}
-            </div>
+      <section aria-labelledby="etapas" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="etapas" className="text-base font-semibold text-slate-900">
+              🧭 {tm.etapas}
+            </h2>
+            <p className="text-sm text-slate-600">{tm.etapasAyuda}</p>
           </div>
-        )}
-      </section>
-
-      <section className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200" aria-labelledby="evaluadores">
-        <h2 id="evaluadores" className="text-base font-semibold text-slate-900">
-          👩‍🏫 {tm.evaluadores}
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">{tm.evaluadoresAyuda}</p>
-        <ul className="mt-3 divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200">
-          {evaluadores.map((ev, i) => (
-            <li key={ev.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-tinta-50 text-xs font-bold text-tinta-700">{i + 1}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-slate-900">{ev.nombre}</span>
-                <span className="block truncate text-xs text-slate-500">{i === 0 ? tm.tu : ev.correo}</span>
-              </span>
-              {i > 0 && (
-                <Boton
-                  type="button"
-                  variante="fantasma"
-                  className="px-2 py-1 text-error hover:bg-error-suave"
-                  onClick={async () => {
-                    const r = await quitarEvaluador(proyectoId, ev.id);
-                    if ("ok" in r) setEvaluadores((xs) => xs.filter((x) => x.id !== ev.id));
-                  }}
-                >
-                  {tm.quitar}
-                </Boton>
-              )}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
-          <label className="block min-w-0 flex-1 text-sm font-medium text-slate-700">
-            {tm.correo}
-            <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} className={campo} placeholder="profesor@escuela.edu.mx" />
-          </label>
-          <Boton type="button" variante="secundario" onClick={invitar} disabled={!correo.includes("@")}>
-            + {tm.invitar}
+          <Boton type="button" variante="fantasma" className="px-3 py-1.5" onClick={() => setAbiertas(todasAbiertas ? new Set() : new Set(etapas.map((e) => e.id)))}>
+            {todasAbiertas ? te.colapsarTodas : te.expandirTodas}
           </Boton>
         </div>
-        {errorEvaluador && <p className="mt-2 rounded-lg bg-error-suave p-2 text-sm text-error">{errorEvaluador}</p>}
+        {etapas.map((e, i) => (
+          <EtapaPlegable
+            key={e.id}
+            etapa={e}
+            indice={i}
+            total={etapas.length}
+            abierta={abiertas.has(e.id)}
+            onAlternar={() =>
+              setAbiertas((s) => {
+                const n = new Set(s);
+                if (n.has(e.id)) n.delete(e.id);
+                else n.add(e.id);
+                return n;
+              })
+            }
+            onCambio={(c) => cambiarEtapa(e.id, c)}
+            onMover={(d) => mover(i, d)}
+            onQuitar={() => {
+              if (!confirm(tm.confirmarQuitar)) return;
+              setEtapas((xs) => xs.filter((x) => x.id !== e.id));
+              cambiado();
+            }}
+            evaluadores={evaluadores}
+            onEvaluadores={(ids) => cambiarEtapa(e.id, { evaluadores: ids.length === evaluadores.length ? undefined : ids })}
+            onInvitar={(correo) => invitar(e.id, correo)}
+            onAceptarRubrica={(c, n) => aceptarRubrica(e.id, c, n)}
+            generarRubrica={generarRubrica}
+            enlaceRubrica={proyectoId && idsIniciales.has(e.id) ? `/profesor/proyectos/${proyectoId}/rubrica?etapa=${e.id}` : undefined}
+          />
+        ))}
       </section>
 
-      <section className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200" aria-labelledby="equipos">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="equipos" className="text-base font-semibold text-slate-900">
-            👥 {tm.equipos}
-          </h2>
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            {tm.armarAzar}
-            <input type="number" min={2} max={10} value={tamanoEquipo} onChange={(e) => setTamanoEquipo(Number(e.target.value))} className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-sm" />
-            {tm.integrantes}
-            <Boton type="button" variante="secundario" className="px-3 py-1.5" onClick={armarAlAzar} disabled={!alumnos.length}>
-              {tm.armar}
-            </Boton>
-          </div>
+      {proyectoId && (
+        <div className="flex justify-start">
+          <Boton
+            type="button"
+            variante="fantasma"
+            className="text-error hover:bg-error-suave"
+            onClick={async () => {
+              if (!confirm(tm.confirmarBorrar)) return;
+              const r = await borrarProyecto(proyectoId);
+              if ("ok" in r) router.push(`/profesor/grupos/${curso}`);
+            }}
+          >
+            {tm.borrar}
+          </Boton>
         </div>
-        <p className="mt-1 text-sm text-slate-600">{tm.equiposAyuda}</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {equipos.map((q, i) => (
-            <div key={q.id} className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
-              <div className="flex items-center gap-2">
-                <input
-                  aria-label={tm.nombreEquipo}
-                  value={q.nombre}
-                  onChange={(e) => (setEquipos((xs) => xs.map((x, k) => (k === i ? { ...x, nombre: e.target.value } : x))), cambiado())}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-semibold"
-                />
-                <Boton type="button" variante="fantasma" className="px-2 py-1 text-error hover:bg-error-suave" aria-label={tm.quitar} onClick={() => (setEquipos((xs) => xs.filter((_, k) => k !== i)), cambiado())}>
-                  ✕
-                </Boton>
-              </div>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {q.matriculas.map((m) => (
-                  <li key={m} className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs text-slate-700 ring-1 ring-slate-200">
-                    {nombreDe(m)}
-                    <button
-                      type="button"
-                      className="text-slate-400 hover:text-error"
-                      aria-label={tm.quitar}
-                      onClick={() => (setEquipos((xs) => xs.map((x, k) => (k === i ? { ...x, matriculas: x.matriculas.filter((y) => y !== m) } : x))), cambiado())}
-                    >
-                      ✕
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {sinEquipo.length > 0 && (
-                <select
-                  className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600"
-                  value=""
-                  onChange={(e) => {
-                    const m = e.target.value;
-                    if (!m) return;
-                    setEquipos((xs) => xs.map((x, k) => (k === i ? { ...x, matriculas: [...x.matriculas, m] } : x)));
-                    cambiado();
-                  }}
-                >
-                  <option value="">+ {tm.integrantes}…</option>
-                  {sinEquipo.map((a) => (
-                    <option key={a.matricula} value={a.matricula}>
-                      {a.nombre}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          ))}
-        </div>
-        <Boton
-          type="button"
-          variante="secundario"
-          className="mt-3 px-3 py-1.5"
-          onClick={() => (setEquipos((xs) => [...xs, { id: nuevoIdCorto("q"), nombre: formato(tm.equipoN, { n: xs.length + 1 }), matriculas: [] }]), cambiado())}
-        >
-          + {tm.agregarEquipo}
-        </Boton>
-        {sinEquipo.length > 0 && equipos.length > 0 && (
-          <p className="mt-2 text-xs text-slate-500">
-            {tm.sinEquipo}: {sinEquipo.map((a) => a.nombre).join(", ")}
-          </p>
-        )}
-      </section>
-
-      <div className="flex justify-start">
-        <Boton
-          type="button"
-          variante="fantasma"
-          className="text-error hover:bg-error-suave"
-          onClick={async () => {
-            if (!confirm(tm.confirmarBorrar)) return;
-            const r = await borrarProyecto(proyectoId);
-            if ("ok" in r) router.push(`/profesor/grupos/${grupoId}`);
-          }}
-        >
-          {tm.borrar}
-        </Boton>
-      </div>
+      )}
 
       {/* Barra fija para guardar, con el aviso de lo que falta. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
@@ -521,10 +401,10 @@ export function ModeloProyecto({
               <span className="text-aviso">⚠ {aviso}</span>
             ) : null}
           </p>
-          <Boton type="button" onClick={guardar} disabled={pendiente || estado === "guardando"}>
-            {estado === "guardando" ? tm.guardando : tm.guardar}
+          <Boton type="button" onClick={guardar} disabled={pendiente || estado === "guardando" || !titulo.trim()}>
+            {estado === "guardando" ? (proyectoId ? tm.guardando : ta.creando) : proyectoId ? tm.guardar : ta.crear}
           </Boton>
-          {estado === "guardado" && (
+          {estado === "guardado" && proyectoId && (
             <Link href={`/profesor/proyectos/${proyectoId}/rubrica`} className="rounded-lg bg-tinta-50 px-3 py-2 text-sm font-semibold text-tinta-700 hover:bg-tinta-100">
               {formato(t.altaProyecto.flujo.siguiente, { paso: `B. ${t.altaProyecto.flujo.pasos.rubrica[0]}` })}
             </Link>

@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.proyecto.grupo.titulo };
 }
 
-/** Proyectos del grupo (uno o varios): cada uno con su ruta de creación (A, B, C), su ruta de avance y sus etapas para evaluar. */
+/** Proyectos del grupo (uno o varios): cada uno con su ruta de creación (A, B, C, D), su ruta de avance y sus etapas para evaluar. */
 export default async function ProyectosGrupo({ params }: PageProps<"/profesor/grupos/[id]/proyectos">) {
   const { id } = await params;
   const { db } = await datosProfesor();

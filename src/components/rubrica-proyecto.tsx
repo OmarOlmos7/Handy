@@ -267,6 +267,7 @@ export function RubricaProyecto({
                       <span className="block font-normal text-slate-500">{formato(tr.rango, { a: n.min, b: n.max })}</span>
                     </th>
                   ))}
+                  <th className="w-44 border-b border-l border-slate-200 bg-slate-50 px-3 py-2">💬 {t.altaProyecto.etapas.comentariosEvaluadores}</th>
                 </tr>
               </thead>
               <tbody>
@@ -311,6 +312,10 @@ export function RubricaProyecto({
                         />
                       </td>
                     ))}
+                    {/* Espacio para los comentarios de los evaluadores: cada uno lo llena al evaluar. */}
+                    <td className="border-b border-l border-slate-200 bg-slate-50 px-2 py-2">
+                      <span className="block h-full min-h-20 rounded border border-dashed border-slate-300 p-1 text-[11px] text-slate-400">{t.altaProyecto.etapas.comentariosEspacio}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -363,8 +368,8 @@ export function RubricaProyecto({
             {estado === "guardando" ? tp.modelo.guardando : tr.guardar}
           </Boton>
           {estado === "guardado" && (
-            <Link href={`/profesor/proyectos/${proyectoId}`} className="rounded-lg bg-tinta-50 px-3 py-2 text-sm font-semibold text-tinta-700 hover:bg-tinta-100">
-              {formato(t.altaProyecto.flujo.siguiente, { paso: `C. ${t.altaProyecto.flujo.pasos.evaluacion[0]}` })}
+            <Link href={`/profesor/proyectos/${proyectoId}/equipos`} className="rounded-lg bg-tinta-50 px-3 py-2 text-sm font-semibold text-tinta-700 hover:bg-tinta-100">
+              {formato(t.altaProyecto.flujo.siguiente, { paso: `C. ${t.altaProyecto.flujo.pasos.equipos[0]}` })}
             </Link>
           )}
         </div>

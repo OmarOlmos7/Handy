@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { borrarCarpeta, modificar } from "@/lib/almacen";
 import { normalizarCorreo } from "@/lib/cuentas";
-import { diccionarioDe } from "@/lib/i18n/diccionario";
 import { esIdioma } from "@/lib/i18n/idiomas";
 import {
   MAX_CRITERIOS,
@@ -15,16 +14,16 @@ import {
   limpiarCriterio,
   limpiarEntregables,
   limpiarEvaluacion,
+  limpiarEvaluadoresEtapa,
   limpiarNiveles,
   nuevoIdCorto,
   puedeEvaluar,
-  repartirCien,
+  puedeEvaluarEtapa,
   revisarModelo,
-  valoresTipoEtapa,
 } from "@/lib/proyectos";
 import { accesoProyecto } from "@/lib/proyectos-servidor";
 import { requerirProfesor } from "@/lib/sesion";
-import type { CriterioProyecto, EquipoProyecto, EtapaProyecto, EvaluacionProyecto, Proyecto, TipoEtapaProyecto } from "@/lib/tipos";
+import type { CriterioProyecto, EquipoProyecto, EtapaProyecto, EvaluacionProyecto, Grupo, Proyecto } from "@/lib/tipos";
 
 type ErrorProyecto =
   | "titulo"
@@ -71,30 +70,105 @@ async function conProyecto<T extends object>(proyectoId: string, soloDueno: bool
   }
 }
 
-function etapaNueva(tipo: TipoEtapaProyecto, nombre: string, peso: number): EtapaProyecto {
-  return { id: nuevoIdCorto("e"), nombre, tipo, instrucciones: "", peso, ...valoresTipoEtapa(tipo), criterios: [] };
-}
-
 const fechaValida = (f: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(f ?? "")) ? String(f) : undefined);
+const idValido = (x: unknown) => (/^[\w-]{3,40}$/.test(String(x ?? "")) ? String(x) : undefined);
 
-/** Alta del proyecto en un curso del profesor, con una etapa por cada tipo elegido. */
-export async function crearProyecto(datos: {
-  grupoId: string;
+export interface DatosModelo {
   titulo: string;
   descripcion: string;
   objetivo?: string;
-  competencias?: string[] | string;
-  tipos: string[];
-  idioma?: string;
-}): Promise<Respuesta<{ id: string }>> {
-  const profesor = await requerirProfesor();
+  competencias?: string[];
+  etapas: EtapaProyecto[];
+  equipos: EquipoProyecto[];
+}
+
+type Db = Parameters<Parameters<typeof modificar>[0]>[0];
+
+/** Equipos limpios: nombre, integrantes de la lista del curso y sin repetir id. */
+function limpiarEquipos(datos: unknown, grupo: Grupo): EquipoProyecto[] {
+  const enLista = new Set(grupo.alumnos.map((a) => a.matricula));
+  const vistos = new Set<string>();
+  return (Array.isArray(datos) ? (datos as Partial<EquipoProyecto>[]) : []).slice(0, MAX_EQUIPOS).map((q, i) => {
+    let id = idValido(q.id) ?? nuevoIdCorto("q");
+    if (vistos.has(id)) id = nuevoIdCorto("q");
+    vistos.add(id);
+    return {
+      id,
+      nombre: String(q.nombre ?? "").trim().slice(0, 80) || `#${i + 1}`,
+      matriculas: [...new Set((Array.isArray(q.matriculas) ? q.matriculas : []).map(String).filter((m) => enLista.has(m)))],
+    };
+  });
+}
+
+/**
+ * Aplica la información general (paso A) a un proyecto: contexto, título, objetivo, competencias,
+ * las etapas con fechas, pesos, entregables, prompt y rúbrica aceptada, evaluadores por etapa, y los
+ * equipos. Lanza FalloProyecto si falta lo indispensable (los pesos incompletos solo se avisan).
+ */
+function aplicarModelo(p: Proyecto, db: Db, datos: DatosModelo) {
+  const grupo = db.grupos.find((g) => g.id === p.grupoId)!;
+  const ids = new Set<string>();
+  const etapas: EtapaProyecto[] = (Array.isArray(datos.etapas) ? datos.etapas : []).slice(0, MAX_ETAPAS).map((e) => {
+    const previa = p.etapas.find((x) => x.id === e.id);
+    const tipo = (TIPOS_ETAPA as string[]).includes(e.tipo) ? e.tipo : "reporte";
+    // Las etapas nuevas conservan el id que les dio la pantalla (así su rúbrica y su estado siguen ligados).
+    let id = previa?.id ?? idValido(e.id) ?? nuevoIdCorto("e");
+    if (ids.has(id)) id = nuevoIdCorto("e");
+    ids.add(id);
+    const niveles = Array.isArray(e.niveles) ? limpiarNiveles(e.niveles) : previa?.niveles;
+    const criterios = Array.isArray(e.criterios)
+      ? e.criterios.slice(0, MAX_CRITERIOS).map((c, i) => limpiarCriterio(c, i, niveles?.length ?? 4))
+      : (previa?.criterios ?? []);
+    return {
+      id,
+      nombre: String(e.nombre ?? "").trim().slice(0, 120),
+      tipo,
+      instrucciones: String(e.instrucciones ?? "").trim().slice(0, 4000),
+      fechaInicio: fechaValida(e.fechaInicio),
+      fecha: fechaValida(e.fecha),
+      entregables: limpiarEntregables(e.entregables),
+      peso: Number.isFinite(Number(e.peso)) ? Math.max(0, Math.min(100, Math.round(Number(e.peso) * 10) / 10)) : 0,
+      porEquipo: Boolean(e.porEquipo),
+      conEvidencia: Boolean(e.conEvidencia),
+      niveles,
+      criterios,
+      promptRubrica: String(e.promptRubrica ?? "").trim().slice(0, 2000) || undefined,
+      evaluadores: limpiarEvaluadoresEtapa(p, e.evaluadores),
+      // El cierre solo cambia con su botón.
+      cerradaEn: previa?.cerradaEn,
+    };
+  });
+  const equipos = limpiarEquipos(datos.equipos, grupo);
   const titulo = String(datos.titulo ?? "").trim().slice(0, 140);
-  if (!titulo) return { error: "titulo" };
-  const tipos = (Array.isArray(datos.tipos) ? datos.tipos : []).filter((t): t is TipoEtapaProyecto => (TIPOS_ETAPA as string[]).includes(t)).slice(0, MAX_ETAPAS);
-  if (!tipos.length) return { error: "sinEtapas" };
+  const problema = revisarModelo({ titulo, etapas, equipos });
+  if (problema === "titulo" || problema === "nombreEtapa" || problema === "equipoRepetido" || problema === "sinEtapas") throw new FalloProyecto(problema);
+  const quitadas = p.etapas.filter((e) => !etapas.some((x) => x.id === e.id)).map((e) => e.id);
+  p.titulo = titulo;
+  p.descripcion = String(datos.descripcion ?? "").trim().slice(0, 3000);
+  p.objetivo = String(datos.objetivo ?? "").trim().slice(0, 1500) || undefined;
+  p.competencias = limpiarCompetencias(datos.competencias);
+  p.etapas = etapas;
+  p.equipos = equipos;
+  // Si todas las etapas tienen su lista de evaluadores, los invitados que no evalúan ninguna dejan el proyecto.
+  if (etapas.length && etapas.every((e) => e.evaluadores?.length)) {
+    const usados = new Set(etapas.flatMap((e) => e.evaluadores ?? []));
+    p.evaluadores = p.evaluadores.filter((x) => usados.has(x));
+  }
+  if (quitadas.length) {
+    db.evaluacionesProyecto = (db.evaluacionesProyecto ?? []).filter((e) => !(e.proyectoId === p.id && quitadas.includes(e.etapaId)));
+    db.entregasProyecto = (db.entregasProyecto ?? []).filter((e) => !(e.proyectoId === p.id && quitadas.includes(e.etapaId)));
+    for (const id of quitadas) borrarCarpeta(`proyectos/${p.id}/${id}`);
+  }
+}
+
+/**
+ * Alta del proyecto en un curso del profesor desde "Nuevo proyecto": se guarda con todo lo que lleva
+ * capturado el paso A (etapas, equipos, rúbricas aceptadas).
+ */
+export async function crearProyecto(datos: DatosModelo & { grupoId: string; idioma?: string }): Promise<Respuesta<{ id: string }>> {
+  const profesor = await requerirProfesor();
+  if (!String(datos.titulo ?? "").trim()) return { error: "titulo" };
   const idioma = esIdioma(datos.idioma) ? datos.idioma : undefined;
-  const nombres = diccionarioDe(idioma ?? "es").proyecto.tipos;
-  const pesos = repartirCien(tipos.map(() => 1));
   try {
     const id = modificar((db) => {
       const grupo = db.grupos.find((g) => g.id === datos.grupoId && g.profesorId === profesor.id);
@@ -103,16 +177,15 @@ export async function crearProyecto(datos: {
         id: nuevoIdCorto("proy"),
         grupoId: grupo.id,
         profesorId: profesor.id,
-        titulo,
-        descripcion: String(datos.descripcion ?? "").trim().slice(0, 3000),
-        objetivo: String(datos.objetivo ?? "").trim().slice(0, 1500) || undefined,
-        competencias: limpiarCompetencias(datos.competencias),
+        titulo: "",
+        descripcion: "",
         idioma,
         creadoEn: new Date().toISOString(),
-        etapas: tipos.map((t, i) => etapaNueva(t, nombres[t], pesos[i])),
+        etapas: [],
         evaluadores: [],
         equipos: [],
       };
+      aplicarModelo(p, db, datos);
       (db.proyectos ??= []).push(p);
       return p.id;
     });
@@ -125,66 +198,24 @@ export async function crearProyecto(datos: {
   }
 }
 
-export interface DatosModelo {
-  titulo: string;
-  descripcion: string;
-  objetivo?: string;
-  competencias?: string[];
-  etapas: EtapaProyecto[];
-  equipos: EquipoProyecto[];
-}
-
 /**
- * Paso A de la ruta del proyecto: guarda la información general (contexto, título, objetivo,
- * competencias), las etapas con sus fechas, pesos y entregables, y los equipos. La rúbrica de cada
- * etapa (paso B) se conserva tal como está. Solo el profesor del curso.
+ * Paso A de la ruta del proyecto: guarda la información general, las etapas (con su prompt, rúbrica
+ * aceptada y evaluadores) y los equipos. Solo el profesor del curso.
  */
 export async function guardarModelo(proyectoId: string, datos: DatosModelo): Promise<Respuesta> {
   return conProyecto(proyectoId, true, (p, db) => {
-    const grupo = db.grupos.find((g) => g.id === p.grupoId)!;
-    const enLista = new Set(grupo.alumnos.map((a) => a.matricula));
-    const etapas: EtapaProyecto[] = (Array.isArray(datos.etapas) ? datos.etapas : []).slice(0, MAX_ETAPAS).map((e) => {
-      const previa = p.etapas.find((x) => x.id === e.id);
-      const tipo = (TIPOS_ETAPA as string[]).includes(e.tipo) ? e.tipo : "reporte";
-      return {
-        id: previa ? previa.id : nuevoIdCorto("e"),
-        nombre: String(e.nombre ?? "").trim().slice(0, 120),
-        tipo,
-        instrucciones: String(e.instrucciones ?? "").trim().slice(0, 4000),
-        fechaInicio: fechaValida(e.fechaInicio),
-        fecha: fechaValida(e.fecha),
-        entregables: limpiarEntregables(e.entregables),
-        peso: Number.isFinite(Number(e.peso)) ? Math.max(0, Math.min(100, Math.round(Number(e.peso) * 10) / 10)) : 0,
-        porEquipo: Boolean(e.porEquipo),
-        conEvidencia: Boolean(e.conEvidencia),
-        // La rúbrica se edita en su propio paso.
-        niveles: previa?.niveles,
-        criterios: previa?.criterios ?? [],
-        // El cierre solo cambia con su botón.
-        cerradaEn: previa?.cerradaEn,
-      };
-    });
-    const equipos: EquipoProyecto[] = (Array.isArray(datos.equipos) ? datos.equipos : []).slice(0, MAX_EQUIPOS).map((q, i) => ({
-      id: String(q.id || nuevoIdCorto("q")).slice(0, 40),
-      nombre: String(q.nombre ?? "").trim().slice(0, 80) || `#${i + 1}`,
-      matriculas: [...new Set((Array.isArray(q.matriculas) ? q.matriculas : []).map(String).filter((m) => enLista.has(m)))],
-    }));
-    const titulo = String(datos.titulo ?? "").trim().slice(0, 140);
-    const problema = revisarModelo({ titulo, etapas, equipos });
-    // Pesos incompletos se avisan en pantalla pero no impiden guardar el borrador.
-    if (problema === "titulo" || problema === "nombreEtapa" || problema === "equipoRepetido" || problema === "sinEtapas") throw new FalloProyecto(problema);
-    const quitadas = p.etapas.filter((e) => !etapas.some((x) => x.id === e.id)).map((e) => e.id);
-    p.titulo = titulo;
-    p.descripcion = String(datos.descripcion ?? "").trim().slice(0, 3000);
-    p.objetivo = String(datos.objetivo ?? "").trim().slice(0, 1500) || undefined;
-    p.competencias = limpiarCompetencias(datos.competencias);
-    p.etapas = etapas;
+    aplicarModelo(p, db, datos);
+    return {};
+  });
+}
+
+/** Paso C de la ruta del proyecto: nombre e integrantes de cada equipo. Solo el profesor del curso. */
+export async function guardarEquipos(proyectoId: string, equiposDatos: EquipoProyecto[]): Promise<Respuesta> {
+  return conProyecto(proyectoId, true, (p, db) => {
+    const equipos = limpiarEquipos(equiposDatos, db.grupos.find((g) => g.id === p.grupoId)!);
+    const todas = equipos.flatMap((q) => q.matriculas);
+    if (new Set(todas).size !== todas.length) throw new FalloProyecto("equipoRepetido");
     p.equipos = equipos;
-    if (quitadas.length) {
-      db.evaluacionesProyecto = (db.evaluacionesProyecto ?? []).filter((e) => !(e.proyectoId === p.id && quitadas.includes(e.etapaId)));
-      db.entregasProyecto = (db.entregasProyecto ?? []).filter((e) => !(e.proyectoId === p.id && quitadas.includes(e.etapaId)));
-      for (const id of quitadas) borrarCarpeta(`proyectos/${p.id}/${id}`);
-    }
     return {};
   });
 }
@@ -248,7 +279,7 @@ export async function guardarEvaluacion(
 ): Promise<Respuesta<{ terminada: boolean }>> {
   return conProyecto(proyectoId, false, (p, db, profesorId) => {
     const etapa = p.etapas.find((e) => e.id === etapaId);
-    if (!etapa || etapa.cerradaEn) throw new FalloProyecto("noAutorizado");
+    if (!etapa || etapa.cerradaEn || !puedeEvaluarEtapa(p, etapa, profesorId)) throw new FalloProyecto("noAutorizado");
     const grupo = db.grupos.find((g) => g.id === p.grupoId)!;
     const valido = sujeto.startsWith("equipo:")
       ? etapa.porEquipo && p.equipos.some((q) => `equipo:${q.id}` === sujeto)

@@ -17,7 +17,6 @@ import { BarraTipos } from "./chips-tipo";
 import { SelectorIdiomaActividad } from "./selector-idioma-actividad";
 import { MAX_ANEXOS } from "@/lib/contenido";
 import { esEtiquetaContenido, esEtiquetaProyecto } from "@/lib/iconos-tipo";
-import { AltaProyecto } from "./alta-proyecto";
 
 type Modo = "ia" | "escaneada";
 type Formato = "manuscrita" | "plataforma";
@@ -45,7 +44,7 @@ export function NuevaActividad({
   idiomaInicial?: Idioma;
   /** País del profesor, para preseleccionar la variante del idioma (Español de México, de Argentina…). */
   paisInicial?: string;
-  /** Tipo con el que arranca (p. ej. "Proyecto" desde "Nuevo proyecto"). */
+  /** Tipo con el que arranca. */
   tipoInicial?: string;
   /** Tipos de actividad que ya usa cada curso, para sugerirlos. */
   etiquetasCurso?: Record<string, string[]>;
@@ -76,9 +75,6 @@ export function NuevaActividad({
   const [anexos, setAnexos] = useState<File[]>([]);
   const [entregaContenido, setEntregaContenido] = useState<"manuscrita" | "digital">("manuscrita");
   const [instruccionesAlumno, setInstruccionesAlumno] = useState("");
-  // Proyecto (tipo "Proyecto"): evaluación por etapas con varios profesores; se arma en su propia pestaña.
-  const tpr = t.proyecto;
-  const esProyecto = esEtiquetaProyecto(etiqueta) || etiqueta.trim().toLowerCase() === tpr.chip.toLowerCase();
   const errorArchivos = useErrorArchivos();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -93,14 +89,14 @@ export function NuevaActividad({
     );
   }
 
-  // Primero los tipos que ya usa el curso (y su plan de evaluación), luego los de siempre.
+  // Primero los tipos que ya usa el curso (y su plan de evaluación), luego los de siempre. Los
+  // proyectos no se dan de alta aquí: tienen su propia ruta en "Nuevo proyecto".
   const tiposSugeridos = [...(etiquetasCurso[grupoSel] ?? []), ...t.profesor.etiquetas.sugeridas].filter(
-    (e, i, xs) => xs.findIndex((x) => x.toLowerCase() === e.toLowerCase()) === i,
+    (e, i, xs) => !esEtiquetaProyecto(e) && xs.findIndex((x) => x.toLowerCase() === e.toLowerCase()) === i,
   );
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (esProyecto) return;
     const datos = new FormData(e.currentTarget);
     if (esContenido) {
       const problema = errorArchivos(anexos, MAX_ANEXOS) || (instruccionesAlumno.trim() ? "" : tc.errores.instrucciones);
@@ -175,7 +171,7 @@ export function NuevaActividad({
       </span>
     </button>
   );
-  // Explicación de un tipo especial (Proyecto o Contenido) debajo de la barra de tipos.
+  // Explicación de un tipo especial (Contenido) debajo de la barra de tipos.
   const modoEspecial = (icono: string, titulo: string, texto: string) => (
     <div className="flex items-start gap-3 rounded-xl bg-tinta-50 p-4 ring-2 ring-tinta-500">
       <span className="text-3xl" aria-hidden>
@@ -223,11 +219,11 @@ export function NuevaActividad({
           {tn.tituloActividad}
           <input name="titulo" required className={campo} placeholder={tn.ejemploTitulo} />
         </label>
-        {!esProyecto && <SelectorTemario key={grupoSel} asignaturas={asignaturas} materia={grupoActual?.materia} asignaturaCurso={grupoActual?.asignaturaId} unidadSugerida={grupoActual?.unidadHoy} />}
+        <SelectorTemario key={grupoSel} asignaturas={asignaturas} materia={grupoActual?.materia} asignaturaCurso={grupoActual?.asignaturaId} unidadSugerida={grupoActual?.unidadHoy} />
 
         {/* b) y c) Formato de la actividad (basculante) y, a su derecha, el idioma con bandera. */}
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
-          {!esProyecto && !esContenido && (
+          {!esContenido && (
             <Basculante
               etiqueta={tn.formato}
               valor={formatoAct}
@@ -241,7 +237,7 @@ export function NuevaActividad({
             />
           )}
           {/* Número de versiones (A, B, C…), entre el formato y el idioma; "Otro" para más de 4. */}
-          {!esProyecto && !esContenido && modo === "ia" && !sinSolucion && (
+          {!esContenido && modo === "ia" && !sinSolucion && (
             <div className="w-fit max-w-[17rem] min-w-0">
               <input type="hidden" name="versiones" value={versiones} />
               <Basculante
@@ -285,7 +281,6 @@ export function NuevaActividad({
           valor={etiqueta}
           onCambiar={setEtiqueta}
           contenido={tc.chip}
-          proyecto={tpr.chip}
           etiqueta={tn.tipoActividad}
           textoNueva={tn.tipoNueva}
           textoAgregar={tn.tipoAgregar}
@@ -294,18 +289,6 @@ export function NuevaActividad({
           ayuda={tn.tipoActividadTexto}
         />
 
-        {esProyecto ? (
-          <>
-            {modoEspecial("🛠️", tpr.modoTitulo, tpr.modoTexto)}
-            <AltaProyecto
-              datos={() => {
-                const d = formRef.current ? new FormData(formRef.current) : new FormData();
-                return { grupo: grupoSel, titulo: String(d.get("titulo") ?? ""), idioma: String(d.get("idioma") ?? "") };
-              }}
-            />
-          </>
-        ) : (
-        <>
         {esContenido ? (
           <>
             {modoEspecial("📎", tc.modoTitulo, tc.modoTexto)}
@@ -446,8 +429,6 @@ export function NuevaActividad({
                   : tn.cargar}
           </Boton>
         </div>
-        </>
-        )}
       </div>
     </form>
   );
