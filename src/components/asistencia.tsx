@@ -26,6 +26,29 @@ export function PuntoEstado({ estado, grande = false }: { estado: EstadoAsistenc
   return <span aria-hidden className={`inline-block shrink-0 rounded-full ring-1 ${COLOR[estado].lleno} ${grande ? "h-4 w-4" : "h-2.5 w-2.5"}`} />;
 }
 
+/** Punto de color con su nombre (Asistencia, Retardo, Falta) y, si se da, el número de alumnos. */
+export function ConteoEstado({ estado, n, nombre }: { estado: EstadoAsistencia; n?: number; nombre: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <PuntoEstado estado={estado} />
+      <span className="text-slate-600">{nombre}</span>
+      {n !== undefined && <span className="font-semibold tabular-nums text-slate-900">{n}</span>}
+    </span>
+  );
+}
+
+/** Nomenclatura de los colores de la lista: verde Asistencia, amarillo Retardo y rojo Falta. */
+export function LeyendaAsistencia({ estados, titulo, className = "" }: { estados: Record<EstadoAsistencia, string>; titulo?: string; className?: string }) {
+  return (
+    <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs ${className}`}>
+      {titulo && <span className="font-medium text-slate-500">{titulo}</span>}
+      {ESTADOS_ASISTENCIA.map((e) => (
+        <ConteoEstado key={e} estado={e} nombre={estados[e]} />
+      ))}
+    </p>
+  );
+}
+
 /** Tomar lista en una fecha u hora que no está en el horario (sesión extra o de reposición). */
 export function ListaFueraHorario({ base, hoy }: { base: string; hoy: string }) {
   const router = useRouter();
@@ -329,15 +352,9 @@ export function TomarAsistencia({
 
       <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 rounded-xl bg-white/95 px-3 py-3 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] ring-1 ring-slate-200 backdrop-blur">
         <span className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
-          <span className="inline-flex items-center gap-1">
-            <PuntoEstado estado="asistencia" /> {conteo.asistencia}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <PuntoEstado estado="retardo" /> {conteo.retardo}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <PuntoEstado estado="falta" /> {conteo.falta}
-          </span>
+          <ConteoEstado estado="asistencia" nombre={ta.estados.asistencia} n={conteo.asistencia} />
+          <ConteoEstado estado="retardo" nombre={ta.estados.retardo} n={conteo.retardo} />
+          <ConteoEstado estado="falta" nombre={ta.estados.falta} n={conteo.falta} />
           {conteo.sin > 0 && <span className="text-slate-400">{formato(ts.sinMarcaN, { n: conteo.sin })}</span>}
         </span>
         <span className="ml-auto flex flex-wrap items-center gap-2">

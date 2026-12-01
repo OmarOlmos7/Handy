@@ -7,6 +7,9 @@ const marco: typeof es = {
     secciones: "栏目",
     plegar: "隐藏左侧栏",
     desplegar: "显示左侧栏",
+    herramientas: "工具",
+    crear: "创建",
+    nuevaAsignatura: "新建科目",
   },
   curso: {
     titulo: "本课程",
@@ -14,6 +17,10 @@ const marco: typeof es = {
     crear: "创建",
     alumnos: "学生名单",
     volver: "进入课程",
+    administracion: "课程管理",
+    grupoAlumnos: "学生",
+    ruta: "学习路径",
+    perfil: "学习档案",
   },
   lineaTiempo: {
     titulo: "课程时间线",

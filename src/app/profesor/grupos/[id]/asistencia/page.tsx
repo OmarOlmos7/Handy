@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AjustesCurso } from "@/components/asesorias";
-import { ListaFueraHorario, PuntoEstado } from "@/components/asistencia";
+import { LeyendaAsistencia, ListaFueraHorario, PuntoEstado } from "@/components/asistencia";
 import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
 import { ahoraEnMexico, asuetoDeAgenda, duracionTexto } from "@/lib/asesorias";
@@ -141,7 +141,10 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <h2 className="text-lg font-semibold">{tc.sesiones}</h2>
+            <div>
+              <h2 className="text-lg font-semibold">{tc.sesiones}</h2>
+              <LeyendaAsistencia estados={ta.estados} className="mt-1" />
+            </div>
             <Link href={verTodas ? base : `${base}?todas=1`} className="text-sm text-tinta-700 hover:underline">
               {verTodas ? tc.verRecientes : tc.verTodas}
             </Link>
@@ -169,13 +172,22 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
                   <tr>
                     <th className="px-3 py-2 font-medium">{tc.alumno}</th>
                     <th className="px-2 py-2 text-center font-medium" title={ta.estados.asistencia}>
-                      <PuntoEstado estado="asistencia" />
+                      <span className="flex flex-col items-center gap-0.5">
+                        <PuntoEstado estado="asistencia" />
+                        <span className="text-[10px] font-normal">{ta.estados.asistencia}</span>
+                      </span>
                     </th>
                     <th className="px-2 py-2 text-center font-medium" title={ta.estados.retardo}>
-                      <PuntoEstado estado="retardo" />
+                      <span className="flex flex-col items-center gap-0.5">
+                        <PuntoEstado estado="retardo" />
+                        <span className="text-[10px] font-normal">{ta.estados.retardo}</span>
+                      </span>
                     </th>
                     <th className="px-2 py-2 text-center font-medium" title={ta.estados.falta}>
-                      <PuntoEstado estado="falta" />
+                      <span className="flex flex-col items-center gap-0.5">
+                        <PuntoEstado estado="falta" />
+                        <span className="text-[10px] font-normal">{ta.estados.falta}</span>
+                      </span>
                     </th>
                     <th className="px-3 py-2 text-right font-medium">%</th>
                   </tr>
@@ -246,13 +258,13 @@ function FilaSesion({
       <div className="flex items-center gap-3 text-sm">
         {c ? (
           <span className="flex items-center gap-2.5 text-slate-700" aria-label={formato(t.sesion.resumen, { a: c.asistencia, r: c.retardo, f: c.falta, s: c.sinMarca })}>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1" title={t.estados.asistencia}>
               <PuntoEstado estado="asistencia" /> {c.asistencia}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1" title={t.estados.retardo}>
               <PuntoEstado estado="retardo" /> {c.retardo}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1" title={t.estados.falta}>
               <PuntoEstado estado="falta" /> {c.falta}
             </span>
             {registro?.metodo === "foto" && <span title={tc.conFoto}>📷</span>}

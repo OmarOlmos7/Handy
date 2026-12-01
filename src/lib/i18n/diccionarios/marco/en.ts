@@ -7,6 +7,9 @@ const marco: typeof es = {
     secciones: "Sections",
     plegar: "Hide the left panel",
     desplegar: "Show the left panel",
+    herramientas: "Tools",
+    crear: "Create",
+    nuevaAsignatura: "New subject",
   },
   curso: {
     titulo: "This class",
@@ -14,6 +17,10 @@ const marco: typeof es = {
     crear: "Create",
     alumnos: "Student list",
     volver: "Go to class",
+    administracion: "Course administration",
+    grupoAlumnos: "Students",
+    ruta: "Learning path",
+    perfil: "Learning profile",
   },
   lineaTiempo: {
     titulo: "Class timeline",

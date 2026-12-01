@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ActividadesHoy } from "@/components/actividades-hoy";
 import { TarjetaCurso } from "@/components/tarjeta-curso";
 import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
-import { estadoActividad, leer, saldo } from "@/lib/almacen";
+import { estadoActividad, leer } from "@/lib/almacen";
 import { sinLeerProfesor } from "@/lib/avisos";
 import { resumenAsesorias } from "@/lib/asesorias";
 import { textoPeriodo } from "@/lib/asesorias-vista";
@@ -32,7 +32,6 @@ export default async function PanelProfesor() {
   const grupos = db.grupos.filter((g) => !g.archivado);
   const archivados = db.grupos.length - grupos.length;
   const ta = t.archivados;
-  const saldoCreditos = saldo(db);
   const actividadesDeGrupo = (id: string) => db.actividades.filter((a) => a.grupoId === id);
   const porRevisar = db.actividades.filter((a) => estadoActividad(db, a) === "en_revision");
   // Proyectos de otros profesores donde me invitaron a evaluar.
@@ -74,46 +73,6 @@ export default async function PanelProfesor() {
         <ActividadesHoy items={hoy} t={t} fecha={diaLargoLocal(ahoraEnMexico().fecha, locale)} agendaHref="/profesor/agenda" />
       </aside>
       <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
-        <Tarjeta>
-          <p className="text-sm text-slate-500">{tp.cursos}</p>
-          <p className="mt-1 text-3xl font-semibold">{grupos.length}</p>
-        </Tarjeta>
-        <Tarjeta>
-          <p className="text-sm text-slate-500">{t.profesor.comun.alumnos}</p>
-          <p className="mt-1 text-3xl font-semibold">{grupos.reduce((s, g) => s + g.alumnos.length, 0)}</p>
-        </Tarjeta>
-        <Tarjeta>
-          <p className="text-sm text-slate-500">{tp.creditosDisponibles}</p>
-          <p className="mt-1 text-3xl font-semibold">{saldoCreditos.toLocaleString(locale)}</p>
-          <Link href="/profesor/creditos" className="text-sm text-tinta-700 hover:underline">
-            {tp.comprarMas}
-          </Link>
-        </Tarjeta>
-      </div>
-
-      {comoEvaluador.length > 0 && (
-        <section className="mb-8" aria-labelledby="como-evaluador">
-          <h2 id="como-evaluador" className="text-lg font-semibold">
-            🛠️ {tpr.dondeEvaluas}
-          </h2>
-          <p className="mb-3 text-sm text-slate-500">{tpr.dondeEvaluasNota}</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {comoEvaluador.map(({ proyecto, grupo, dueno }) => (
-              <Link key={proyecto.id} href={`/profesor/proyectos/${proyecto.id}`} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:ring-tinta-300">
-                <span className="block font-semibold text-slate-900">{proyecto.titulo}</span>
-                <span className="mt-0.5 block text-sm text-slate-600">
-                  {grupo.materia} · {grupo.nombre}
-                </span>
-                <span className="mt-1 block text-xs text-slate-500">
-                  {formato(tpr.deProfesor, { nombre: dueno })} · {formato(tpr.cerradasDe, { c: proyecto.etapas.filter((e) => e.cerradaEn).length, n: proyecto.etapas.length })}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       {grupos.length === 0 && archivados === 0 && (
         <Tarjeta className="text-sm text-slate-600">
           {tp.sinCursos}{" "}
@@ -165,6 +124,28 @@ export default async function PanelProfesor() {
           </div>
         </>
       )}
+      {comoEvaluador.length > 0 && (
+        <section className="mt-8" aria-labelledby="como-evaluador">
+          <h2 id="como-evaluador" className="text-lg font-semibold">
+            🛠️ {tpr.dondeEvaluas}
+          </h2>
+          <p className="mb-3 text-sm text-slate-500">{tpr.dondeEvaluasNota}</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {comoEvaluador.map(({ proyecto, grupo, dueno }) => (
+              <Link key={proyecto.id} href={`/profesor/proyectos/${proyecto.id}`} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:ring-tinta-300">
+                <span className="block font-semibold text-slate-900">{proyecto.titulo}</span>
+                <span className="mt-0.5 block text-sm text-slate-600">
+                  {grupo.materia} · {grupo.nombre}
+                </span>
+                <span className="mt-1 block text-xs text-slate-500">
+                  {formato(tpr.deProfesor, { nombre: dueno })} · {formato(tpr.cerradasDe, { c: proyecto.etapas.filter((e) => e.cerradaEn).length, n: proyecto.etapas.length })}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {archivados > 0 && (
         <p className="mt-6 text-sm">
           <Link href="/profesor/configuracion?archivados=1#archivados" className="inline-flex items-center gap-1.5 text-slate-500 hover:text-tinta-700 hover:underline">

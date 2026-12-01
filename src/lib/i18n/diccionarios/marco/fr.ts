@@ -7,6 +7,9 @@ const marco: typeof es = {
     secciones: "Sections",
     plegar: "Masquer le panneau de gauche",
     desplegar: "Afficher le panneau de gauche",
+    herramientas: "Outils",
+    crear: "Créer",
+    nuevaAsignatura: "Nouvelle matière",
   },
   curso: {
     titulo: "Ce cours",
@@ -14,6 +17,10 @@ const marco: typeof es = {
     crear: "Créer",
     alumnos: "Liste des élèves",
     volver: "Aller au cours",
+    administracion: "Administration du cours",
+    grupoAlumnos: "Élèves",
+    ruta: "Parcours d’apprentissage",
+    perfil: "Profil d’apprentissage",
   },
   lineaTiempo: {
     titulo: "Chronologie du cours",

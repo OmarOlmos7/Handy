@@ -9,6 +9,9 @@ const marco = {
     secciones: "Secciones",
     plegar: "Ocultar la franja izquierda",
     desplegar: "Mostrar la franja izquierda",
+    herramientas: "Herramientas",
+    crear: "Crear",
+    nuevaAsignatura: "Nueva asignatura",
   },
   curso: {
     titulo: "Este curso",
@@ -16,6 +19,10 @@ const marco = {
     crear: "Crear",
     alumnos: "Lista de alumnos",
     volver: "Ir al curso",
+    administracion: "Administración del curso",
+    grupoAlumnos: "Alumnos",
+    ruta: "Ruta de aprendizaje",
+    perfil: "Perfil de aprendizaje",
   },
   lineaTiempo: {
     titulo: "Línea de tiempo del curso",

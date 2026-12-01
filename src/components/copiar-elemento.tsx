@@ -188,7 +188,18 @@ export function CopiarActividad({
  * "Copiar elemento" en la vista del curso: directorio de las actividades de todos los cursos del
  * profesor, por curso, para agregar copias a la lista de este curso.
  */
-export function DirectorioActividades({ grupoId, cursos, className = "" }: { grupoId: string; cursos: CursoDirectorio[]; className?: string }) {
+export function DirectorioActividades({
+  grupoId,
+  cursos,
+  className = "",
+  claseBoton,
+}: {
+  grupoId: string;
+  cursos: CursoDirectorio[];
+  className?: string;
+  /** Reemplaza todo el estilo del botón (p. ej. enlace de solo texto en la franja del curso). */
+  claseBoton?: string;
+}) {
   const router = useRouter();
   const tc = useTextos().t.copiar;
   const td = tc.directorio;
@@ -237,7 +248,7 @@ export function DirectorioActividades({ grupoId, cursos, className = "" }: { gru
 
   return (
     <>
-      <button type="button" onClick={() => setAbierto(true)} className={`${botonSecundario} justify-start ${className}`} title={td.titulo}>
+      <button type="button" onClick={() => setAbierto(true)} className={claseBoton ?? `${botonSecundario} justify-start ${className}`} title={td.titulo}>
         <IconoCopiar /> {td.boton}
       </button>
       {abierto && (

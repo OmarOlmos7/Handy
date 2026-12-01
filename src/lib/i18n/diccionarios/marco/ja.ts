@@ -7,6 +7,9 @@ const marco: typeof es = {
     secciones: "セクション",
     plegar: "左のパネルを隠す",
     desplegar: "左のパネルを表示",
+    herramientas: "ツール",
+    crear: "作成",
+    nuevaAsignatura: "新しい科目",
   },
   curso: {
     titulo: "このクラス",
@@ -14,6 +17,10 @@ const marco: typeof es = {
     crear: "作成",
     alumnos: "生徒名簿",
     volver: "クラスへ",
+    administracion: "コース管理",
+    grupoAlumnos: "生徒",
+    ruta: "学習ルート",
+    perfil: "学習プロファイル",
   },
   lineaTiempo: {
     titulo: "クラスのタイムライン",
