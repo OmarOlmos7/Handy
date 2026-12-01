@@ -135,6 +135,13 @@ const altaProyecto: typeof es = {
     evaluadores: "Évaluateurs de l’étape",
     evaluadoresAyuda: "Cochez qui évalue cette étape. Pour ajouter un autre enseignant inscrit, saisissez son courriel.",
     minimoEvaluador: "Chaque étape a besoin d’au moins un évaluateur.",
+    etapaInicial: "Étape initiale",
+    etapaN: "Étape {n}",
+    entregaFinal: "Rendu final",
+    pesoEtapa: "% de {nombre}",
+    entregasEquipos: "Rendus des équipes : {p} % ({e} sur {t})",
+    entregasAlumnos: "Rendus : {p} % ({e} sur {t})",
+    sinEntregas: "Rendus : 0 %",
   },
   equipos: {
     titulo: "Équipes du projet",

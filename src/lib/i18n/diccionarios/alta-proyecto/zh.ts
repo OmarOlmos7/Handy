@@ -135,6 +135,13 @@ const altaProyecto: typeof es = {
     evaluadores: "阶段评估者",
     evaluadoresAyuda: "勾选评估此阶段的人。要加入其他已注册的教师，请输入其邮箱。",
     minimoEvaluador: "每个阶段至少需要一位评估者。",
+    etapaInicial: "初始阶段",
+    etapaN: "阶段 {n}",
+    entregaFinal: "最终提交",
+    pesoEtapa: "{nombre} 的 %",
+    entregasEquipos: "小组提交：{p} %（{t} 组中 {e} 组）",
+    entregasAlumnos: "提交：{p} %（{t} 人中 {e} 人）",
+    sinEntregas: "提交：0 %",
   },
   equipos: {
     titulo: "项目小组",

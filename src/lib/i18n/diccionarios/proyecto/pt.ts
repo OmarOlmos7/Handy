@@ -75,7 +75,7 @@ const proyecto: typeof es = {
     generando: "Gerando rubrica…",
     noSeGenero: "Não foi possível gerar a rubrica.",
     confirmarReemplazo: "A nova rubrica substituirá a desta etapa. Continuar?",
-    ponderacion: "Ponderação para a nota final",
+    ponderacion: "Ponderação por etapa do projeto",
     ponderacionAyuda: "Soma dos pesos das etapas: {s}%. Deve dar 100%.",
     repartirIgual: "Dividir igualmente",
     evaluadores: "Professores avaliadores",

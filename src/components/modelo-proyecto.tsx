@@ -16,6 +16,7 @@ import {
   ajustarNumeroEquipos,
   ajustarNumeroEtapas,
   nuevoIdCorto,
+  renombrarPorOmision,
   repartirCien,
   revisarModelo,
   sumaPesos,
@@ -43,6 +44,7 @@ export function ModeloProyecto({
   cursos = [],
   cursoFijo = false,
   idioma,
+  entregas = {},
 }: {
   /** Sin id: alta de un proyecto nuevo. */
   proyectoId?: string;
@@ -57,6 +59,8 @@ export function ModeloProyecto({
   cursoFijo?: boolean;
   /** Alta: idioma del proyecto (rúbricas y textos de la IA). */
   idioma?: string;
+  /** Entregas por etapa (equipos o alumnos que ya subieron evidencia). */
+  entregas?: Record<string, { entregadas: number; total: number; porEquipo: boolean; porcentaje: number }>;
 }) {
   const { t } = useTextos();
   const tp = t.proyecto;
@@ -75,7 +79,8 @@ export function ModeloProyecto({
   const [etapas, setEtapas] = useState<EtapaProyecto[]>(inicial.etapas);
   const [equipos, setEquipos] = useState<EquipoProyecto[]>(inicial.equipos);
   const [evaluadores, setEvaluadores] = useState<Evaluador[]>(evaluadoresIniciales);
-  const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set(inicial.etapas.slice(0, 1).map((e) => e.id)));
+  // Las etapas empiezan compactas: se abren una por una o con "Expandir todas".
+  const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set());
   const [estado, setEstado] = useState<"listo" | "guardando" | "guardado" | "error">("listo");
   const [mensaje, setMensaje] = useState("");
   const [pendiente, iniciar] = useTransition();
@@ -88,7 +93,7 @@ export function ModeloProyecto({
   };
   const nuevaEtapa = (i: number): EtapaProyecto => {
     const tipo = tipoEtapaPorOrden(i);
-    return { id: nuevoIdCorto("e"), nombre: tp.tipos[tipo], tipo, instrucciones: "", peso: 0, ...valoresTipoEtapa(tipo), criterios: [] };
+    return { id: nuevoIdCorto("e"), nombre: "", tipo, instrucciones: "", peso: 0, ...valoresTipoEtapa(tipo), criterios: [] };
   };
   const mover = (i: number, d: -1 | 1) => {
     setEtapas((xs) => {
@@ -104,10 +109,8 @@ export function ModeloProyecto({
     if (n === etapas.length) return;
     const quitadas = etapas.slice(n);
     if (quitadas.some((e) => idsIniciales.has(e.id) || e.criterios.length > 0 || e.instrucciones.trim()) && !confirm(te.confirmarMenos)) return;
-    const nuevas = ajustarNumeroEtapas(etapas, n, nuevaEtapa);
-    setEtapas(nuevas);
-    // Las etapas nuevas se abren para capturarlas.
-    setAbiertas((s) => new Set([...s, ...nuevas.filter((e) => !etapas.some((x) => x.id === e.id)).map((e) => e.id)]));
+    // Etapa inicial, Etapa 1, Etapa 2… Entrega final (los nombres que escribió el profesor se conservan).
+    setEtapas(renombrarPorOmision(ajustarNumeroEtapas(etapas, n, nuevaEtapa), { inicial: te.etapaInicial, n: te.etapaN, final: te.entregaFinal }, Object.values(tp.tipos)));
     cambiado();
   };
   const numeroEquipos = (n: number) => {
@@ -244,7 +247,7 @@ export function ModeloProyecto({
             <span className="mt-1 block text-xs font-normal text-slate-500">{ti.competenciasAyuda}</span>
           </label>
 
-          {/* Proyecto con evaluación por etapas: cuántas etapas (1-5 o "+"). */}
+          {/* Proyecto con evaluación por etapas: cuántas etapas (1-5 o "+") y, a su derecha, cuántos equipos (2-6 o "+"). */}
           <div className="flex flex-col gap-4 rounded-xl bg-tinta-50 p-4 ring-2 ring-tinta-500 sm:flex-row sm:items-start">
             <span className="text-3xl" aria-hidden>
               🛠️
@@ -252,40 +255,30 @@ export function ModeloProyecto({
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-slate-900">{tp.modoTitulo}</p>
               <p className="mt-1 text-sm text-slate-600">{tp.modoTexto}</p>
-              <CantidadBasculante
-                className="mt-3"
-                etiqueta={te.cuantas}
-                opciones={[1, 2, 3, 4, 5]}
-                valor={etapas.length}
-                onCambio={numeroEtapas}
-                maximo={MAX_ETAPAS}
-                textoOtro={te.otra}
-                preguntaOtro={te.cuantasOtra}
-                textoMaximo={formato(te.maximo, { n: MAX_ETAPAS })}
-                ayuda={te.cuantasAyuda}
-              />
-            </div>
-          </div>
-
-          {/* Equipos: cuántas tarjetas (2-6 o "+"); nombres e integrantes en el paso C. */}
-          <div className="flex flex-col gap-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 sm:flex-row sm:items-start">
-            <span className="text-3xl" aria-hidden>
-              👥
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-slate-900">{tq.titulo}</p>
-              <CantidadBasculante
-                className="mt-2"
-                etiqueta={tq.cuantos}
-                opciones={[2, 3, 4, 5, 6]}
-                valor={equipos.length}
-                onCambio={numeroEquipos}
-                maximo={MAX_EQUIPOS}
-                textoOtro={tq.otro}
-                preguntaOtro={tq.cuantosOtro}
-                textoMaximo={formato(te.maximo, { n: MAX_EQUIPOS })}
-                ayuda={equipos.length ? tq.ayuda : tq.sinEquipos}
-              />
+              <div className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                <CantidadBasculante
+                  etiqueta={te.cuantas}
+                  opciones={[1, 2, 3, 4, 5]}
+                  valor={etapas.length}
+                  onCambio={numeroEtapas}
+                  maximo={MAX_ETAPAS}
+                  textoOtro={te.otra}
+                  preguntaOtro={te.cuantasOtra}
+                  textoMaximo={formato(te.maximo, { n: MAX_ETAPAS })}
+                  ayuda={te.cuantasAyuda}
+                />
+                <CantidadBasculante
+                  etiqueta={`👥 ${tq.cuantos}`}
+                  opciones={[2, 3, 4, 5, 6]}
+                  valor={equipos.length}
+                  onCambio={numeroEquipos}
+                  maximo={MAX_EQUIPOS}
+                  textoOtro={tq.otro}
+                  preguntaOtro={tq.cuantosOtro}
+                  textoMaximo={formato(te.maximo, { n: MAX_EQUIPOS })}
+                  ayuda={equipos.length ? tq.ayuda : tq.sinEquipos}
+                />
+              </div>
               {equipos.length > 0 && (
                 <ul className="mt-3 flex flex-wrap gap-1.5">
                   {equipos.map((q) => (
@@ -311,19 +304,40 @@ export function ModeloProyecto({
             {tm.repartirIgual}
           </Boton>
         </div>
-        <div className="mt-3 flex h-8 w-full overflow-hidden rounded-lg bg-slate-100" role="img" aria-label={formato(tm.ponderacionAyuda, { s: suma })}>
-          {etapas.map((e, i) =>
-            e.peso > 0 ? (
-              <div
-                key={e.id}
-                className={`${COLORES_ETAPA[i % COLORES_ETAPA.length]} flex items-center justify-center overflow-hidden text-xs font-semibold whitespace-nowrap text-white`}
-                style={{ width: `${Math.min(100, e.peso)}%` }}
-                title={`${e.nombre}: ${e.peso} %`}
-              >
-                {e.peso >= 8 ? `${i + 1} · ${e.peso}%` : ""}
-              </div>
-            ) : null,
-          )}
+        {/* Barras proporcionales a su %: 100 % es todo el ancho. Debajo de cada una, su nombre y su % editable. */}
+        <div className="mt-3 overflow-x-auto pb-1">
+          <div className="flex w-full min-w-max gap-0 sm:min-w-0">
+            {etapas.map((e, i) => {
+              const ancho = (Math.max(0, e.peso) / Math.max(100, suma)) * 100;
+              return (
+                <div key={e.id} className="min-w-[5.5rem] shrink-0 px-0.5" style={{ width: `${ancho}%` }}>
+                  <div
+                    className={`${COLORES_ETAPA[i % COLORES_ETAPA.length]} flex h-8 items-center justify-center overflow-hidden rounded-md text-xs font-semibold whitespace-nowrap text-white`}
+                    title={`${e.nombre}: ${e.peso} %`}
+                  >
+                    {i + 1}
+                  </div>
+                  <p className="mt-1 truncate text-center text-xs font-medium text-slate-700" title={e.nombre}>
+                    {e.nombre.trim() || formato(tm.etapa, { n: i + 1 })}
+                  </p>
+                  <label className="mt-1 flex items-center justify-center gap-1 text-xs text-slate-500">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={e.peso}
+                      aria-label={formato(te.pesoEtapa, { nombre: e.nombre })}
+                      onChange={(ev) => cambiarEtapa(e.id, { peso: Math.max(0, Math.min(100, Number(ev.target.value) || 0)) })}
+                      className="w-14 rounded-md border border-slate-300 px-1.5 py-0.5 text-center text-sm text-slate-900"
+                    />
+                    %
+                  </label>
+                </div>
+              );
+            })}
+            {suma < 100 && <div className="h-8 grow rounded-md border-2 border-dashed border-slate-200" style={{ width: `${100 - suma}%` }} aria-hidden />}
+          </div>
         </div>
         <p className={`mt-2 text-sm font-medium ${Math.abs(suma - 100) < 0.05 ? "text-acierto" : "text-aviso"}`}>{formato(tm.ponderacionAyuda, { s: suma })}</p>
       </section>
@@ -367,6 +381,7 @@ export function ModeloProyecto({
             onInvitar={(correo) => invitar(e.id, correo)}
             onAceptarRubrica={(c, n) => aceptarRubrica(e.id, c, n)}
             generarRubrica={generarRubrica}
+            entregas={entregas[e.id]}
             enlaceRubrica={proyectoId && idsIniciales.has(e.id) ? `/profesor/proyectos/${proyectoId}/rubrica?etapa=${e.id}` : undefined}
           />
         ))}

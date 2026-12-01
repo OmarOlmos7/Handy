@@ -75,7 +75,7 @@ const proyecto: typeof es = {
     generando: "ルーブリックを作成中…",
     noSeGenero: "ルーブリックを作成できませんでした。",
     confirmarReemplazo: "新しいルーブリックでこの段階のものを置き換えます。続けますか？",
-    ponderacion: "最終成績の配点",
+    ponderacion: "プロジェクトの段階別配点",
     ponderacionAyuda: "段階の配点の合計：{s}%。100% にしてください。",
     repartirIgual: "均等に配分",
     evaluadores: "評価教員",

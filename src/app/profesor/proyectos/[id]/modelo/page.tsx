@@ -5,6 +5,7 @@ import { ConFlujoProyecto } from "@/components/flujo-proyecto";
 import { ModeloProyecto } from "@/components/modelo-proyecto";
 import { leer } from "@/lib/almacen";
 import { textos } from "@/lib/i18n/servidor";
+import { entregasDeEtapa } from "@/lib/proyectos";
 import { accesoProyecto, evaluadoresConNombre } from "@/lib/proyectos-servidor";
 import { requerirProfesor } from "@/lib/sesion";
 
@@ -39,6 +40,7 @@ export default async function ModeloDelProyecto({ params }: PageProps<"/profesor
           equipos: proyecto.equipos,
         }}
         evaluadoresIniciales={evaluadoresConNombre(db, proyecto)}
+        entregas={Object.fromEntries(proyecto.etapas.map((e) => [e.id, entregasDeEtapa(proyecto, e, grupo.alumnos, db.entregasProyecto ?? [])]))}
       />
       </ConFlujoProyecto>
     </>

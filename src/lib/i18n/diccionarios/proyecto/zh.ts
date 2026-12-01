@@ -74,7 +74,7 @@ const proyecto: typeof es = {
     generando: "正在生成评分量规…",
     noSeGenero: "无法生成评分量规。",
     confirmarReemplazo: "新的评分量规将替换本阶段的量规。继续吗？",
-    ponderacion: "最终成绩权重",
+    ponderacion: "项目各阶段权重",
     ponderacionAyuda: "各阶段权重之和：{s}%。必须为 100%。",
     repartirIgual: "平均分配",
     evaluadores: "评价教师",
