@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.altaProyecto.flujo.pasos.informacion[0] };
 }
 
-/** Paso A de la ruta del proyecto: información general, etapas con fechas y entregables, ponderación, evaluadores y equipos. Solo el profesor del curso. */
+/** Paso A de la ruta del proyecto: información general, número de etapas y equipos, ponderación y etapas plegables (fechas, entregables, rúbrica con IA y evaluadores). Solo el profesor del curso. */
 export default async function ModeloDelProyecto({ params }: PageProps<"/profesor/proyectos/[id]/modelo">) {
   const { id } = await params;
   const profesor = await requerirProfesor();
@@ -38,7 +38,6 @@ export default async function ModeloDelProyecto({ params }: PageProps<"/profesor
           etapas: proyecto.etapas,
           equipos: proyecto.equipos,
         }}
-        alumnos={grupo.alumnos.filter((a, i) => grupo.alumnos.findIndex((x) => x.matricula === a.matricula) === i).map((a) => ({ matricula: a.matricula, nombre: a.nombre }))}
         evaluadoresIniciales={evaluadoresConNombre(db, proyecto)}
       />
       </ConFlujoProyecto>

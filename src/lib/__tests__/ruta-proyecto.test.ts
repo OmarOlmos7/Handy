@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  ajustarNumeroEquipos,
+  ajustarNumeroEtapas,
+  evaluadoresEtapa,
   indiceNivel,
+  limpiarEvaluadoresEtapa,
   limpiarCompetencias,
   limpiarCriterio,
   limpiarEntregables,
@@ -10,10 +14,12 @@ import {
   pasosAltaProyecto,
   puntajeDePuntos,
   puntosElemento,
+  puedeEvaluarEtapa,
   rangosParejos,
   resultadoEtapa,
   revisarNiveles,
   revisarRubricaEtapa,
+  tipoEtapaPorOrden,
 } from "../proyectos";
 import type { EtapaProyecto, Proyecto } from "../tipos";
 
@@ -105,7 +111,7 @@ describe("ruta de alta del proyecto", () => {
   const base: Proyecto = { id: "p", grupoId: "g", profesorId: "prof", titulo: "Agua limpia", objetivo: "Purificar agua", descripcion: "", creadoEn: "", etapas: [etapa()], evaluadores: [], equipos: [] };
 
   it("marca A con título, objetivo, fechas y pesos; B con rúbricas completas; C con todo cerrado", () => {
-    expect(pasosAltaProyecto(base)).toEqual({ informacion: true, rubrica: true, evaluacion: false });
+    expect(pasosAltaProyecto(base)).toEqual({ informacion: true, rubrica: true, equipos: true, evaluacion: false });
     expect(pasosAltaProyecto({ ...base, objetivo: "" }).informacion).toBe(false);
     expect(pasosAltaProyecto({ ...base, etapas: [etapa({ fecha: undefined })] }).informacion).toBe(false);
     expect(pasosAltaProyecto({ ...base, etapas: [etapa({ criterios: [] })] }).rubrica).toBe(false);
@@ -123,5 +129,64 @@ describe("ruta de alta del proyecto", () => {
     expect(d.map((x) => x.nombre)).toEqual(["Reporte", "Bitácora"]);
     expect(new Set(d.map((x) => x.id)).size).toBe(2);
     expect(limpiarCompetencias("- Trabajo en equipo\n\n2) Comunicación\nTrabajo en equipo")).toEqual(["Trabajo en equipo", "Comunicación"]);
+  });
+});
+
+describe("alta del proyecto por etapas y equipos", () => {
+  const base: Proyecto = { id: "p", grupoId: "g", profesorId: "prof", titulo: "Agua", objetivo: "x", descripcion: "", creadoEn: "", etapas: [etapa()], evaluadores: ["otro", "tercero"], equipos: [] };
+
+  it("C. Equipos: hecho sin etapas por equipo, o con equipos con nombre e integrantes", () => {
+    expect(pasosAltaProyecto({ ...base, etapas: [etapa({ porEquipo: true })] }).equipos).toBe(false);
+    expect(pasosAltaProyecto({ ...base, equipos: [{ id: "q1", nombre: "Equipo 1", matriculas: [] }] }).equipos).toBe(false);
+    expect(pasosAltaProyecto({ ...base, equipos: [{ id: "q1", nombre: "Equipo 1", matriculas: ["A1"] }] }).equipos).toBe(true);
+  });
+
+  it("ajusta el número de etapas conservando las primeras y repartiendo pesos", () => {
+    const nueva = (i: number) => etapa({ id: `n${i}`, nombre: `Etapa ${i + 1}`, tipo: tipoEtapaPorOrden(i) });
+    const tres = ajustarNumeroEtapas([etapa()], 3, nueva);
+    expect(tres.map((e) => e.id)).toEqual(["e1", "n1", "n2"]);
+    expect(tres.map((e) => e.peso)).toEqual([34, 33, 33]);
+    expect(tres[2].tipo).toBe("entrevista");
+    expect(ajustarNumeroEtapas(tres, 1, nueva).map((e) => [e.id, e.peso])).toEqual([["e1", 100]]);
+    expect(ajustarNumeroEtapas([], 99, nueva)).toHaveLength(10);
+    expect(tipoEtapaPorOrden(4)).toBe("reporte");
+  });
+
+  it("ajusta el número de equipos con tarjetas vacías", () => {
+    let k = 0;
+    const eq = ajustarNumeroEquipos([{ id: "q1", nombre: "Los Pumas", matriculas: ["A1"] }], 3, (i) => `Equipo ${i + 1}`, () => `id${k++}`);
+    expect(eq.map((q) => q.nombre)).toEqual(["Los Pumas", "Equipo 2", "Equipo 3"]);
+    expect(ajustarNumeroEquipos(eq, 2, String)).toHaveLength(2);
+  });
+
+  it("asigna evaluadores por etapa (sin lista, todos)", () => {
+    expect(evaluadoresEtapa(base, {})).toEqual(["prof", "otro", "tercero"]);
+    expect(evaluadoresEtapa(base, { evaluadores: ["tercero", "prof"] })).toEqual(["prof", "tercero"]);
+    expect(evaluadoresEtapa(base, { evaluadores: ["fuera"] })).toEqual(["prof", "otro", "tercero"]);
+    expect(puedeEvaluarEtapa(base, { evaluadores: ["otro"] }, "tercero")).toBe(false);
+    expect(limpiarEvaluadoresEtapa(base, ["otro", "fuera"])).toEqual(["otro"]);
+    expect(limpiarEvaluadoresEtapa(base, [])).toBeUndefined();
+  });
+
+  it("solo promedia a los evaluadores asignados a la etapa", () => {
+    const e = etapa({ evaluadores: ["prof", "otro"] });
+    const p = { ...base, etapas: [e] };
+    const ev = (evaluadorId: string, puntaje: number) => ({
+      proyectoId: "p",
+      etapaId: "e1",
+      sujeto: "A1",
+      evaluadorId,
+      criterios: [
+        { criterioId: "c1", puntaje, comentario: "" },
+        { criterioId: "c2", puntaje, comentario: "" },
+      ],
+      comentario: "",
+      mejoras: [],
+      terminada: true,
+      actualizadaEn: "",
+    });
+    const r = resultadoEtapa(p, e, [ev("prof", 80), ev("otro", 100), ev("tercero", 0)], "A1");
+    expect(r.calificacion).toBe(90);
+    expect(r.esperadas).toBe(2);
   });
 });

@@ -9,7 +9,7 @@ import { BotonLink, Insignia, Tarjeta, colorCalificacion, fechaLarga } from "@/c
 import { leer } from "@/lib/almacen";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { ICONO_ETAPA, avanceEtapa, avanceRuta, calificacionEvaluacion, rutaGrupo } from "@/lib/proyectos";
+import { ICONO_ETAPA, avanceEtapa, avanceRuta, calificacionEvaluacion, puedeEvaluarEtapa, rutaGrupo } from "@/lib/proyectos";
 import { accesoProyecto } from "@/lib/proyectos-servidor";
 import { requerirProfesor } from "@/lib/sesion";
 
@@ -35,6 +35,7 @@ export default async function EvaluacionProyecto({ params, searchParams }: PageP
   const entregas = (db.entregasProyecto ?? []).filter((e) => e.proyectoId === id);
   const filas = etapa ? avanceEtapa(proyecto, etapa, grupo.alumnos, evaluaciones, entregas, profesor.id) : [];
   const pasos = rutaGrupo(proyecto, grupo.alumnos, evaluaciones);
+  const asignado = etapa ? puedeEvaluarEtapa(proyecto, etapa, profesor.id) : false;
   const enlaceEvaluar = (sujeto: string) => `/profesor/proyectos/${id}/evaluar/${etapa!.id}/${encodeURIComponent(sujeto)}`;
 
   return (
@@ -144,9 +145,11 @@ export default async function EvaluacionProyecto({ params, searchParams }: PageP
                       </td>
                     )}
                     <td className="px-4 py-2.5 text-right">
-                      <BotonLink variante={f.mia?.terminada || etapa.cerradaEn ? "secundario" : "primario"} className="px-3 py-1.5" href={enlaceEvaluar(f.sujeto)}>
-                        {etapa.cerradaEn ? te.ver : te.evaluar}
-                      </BotonLink>
+                      {(asignado || esDueno) && (
+                        <BotonLink variante={f.mia?.terminada || etapa.cerradaEn || !asignado ? "secundario" : "primario"} className="px-3 py-1.5" href={enlaceEvaluar(f.sujeto)}>
+                          {etapa.cerradaEn || !asignado ? te.ver : te.evaluar}
+                        </BotonLink>
+                      )}
                     </td>
                   </tr>
                 );

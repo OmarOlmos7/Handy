@@ -1048,6 +1048,13 @@ export interface EtapaProyecto {
   /** true si el alumno o el equipo sube evidencia (documento, presentación, audio o video). */
   conEvidencia: boolean;
   criterios: CriterioProyecto[];
+  /** Prompt con que el profesor pidió a la IA la rúbrica de la etapa (se conserva para pedir cambios). */
+  promptRubrica?: string;
+  /**
+   * Profesores (ids) que evalúan esta etapa, de entre los evaluadores del proyecto; sin lista, todos.
+   * La calificación de la etapa es el promedio de los asignados que terminaron.
+   */
+  evaluadores?: string[];
   /** Cuándo se cerró la etapa: desde entonces el alumno ve su calificación y la retroalimentación. */
   cerradaEn?: string;
 }
