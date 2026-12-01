@@ -75,7 +75,7 @@ const proyecto: typeof es = {
     generando: "Raster wird erstellt…",
     noSeGenero: "Das Raster konnte nicht erstellt werden.",
     confirmarReemplazo: "Das neue Raster ersetzt das dieser Etappe. Fortfahren?",
-    ponderacion: "Gewichtung für die Endnote",
+    ponderacion: "Gewichtung je Projektphase",
     ponderacionAyuda: "Summe der Etappengewichte: {s} %. Sie muss 100 % ergeben.",
     repartirIgual: "Gleich verteilen",
     evaluadores: "Bewertende Lehrkräfte",

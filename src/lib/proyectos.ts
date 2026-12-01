@@ -282,6 +282,44 @@ export function ajustarNumeroEtapas(etapas: EtapaProyecto[], n: number, nueva: (
   return lista.map((e, i) => ({ ...e, peso: pesos[i] }));
 }
 
+/** Textos de los nombres por omisión de las etapas: "Etapa inicial", "Etapa {n}" y "Entrega final". */
+export interface NombresEtapa {
+  inicial: string;
+  n: string;
+  final: string;
+}
+
+/** Nombre por omisión de la etapa i (desde 0) de un total: Etapa inicial, Etapa 1, Etapa 2… Entrega final. */
+export function nombreEtapaPorOmision(i: number, total: number, nombres: NombresEtapa): string {
+  if (total <= 1 || i === total - 1) return nombres.final;
+  if (i === 0) return nombres.inicial;
+  return nombres.n.replace("{n}", String(i));
+}
+
+/**
+ * Vuelve a poner los nombres por omisión a las etapas que aún lo tienen (o que tienen otro nombre
+ * automático, como el de su tipo), para que al cambiar el número de etapas la última siga siendo la
+ * entrega final. Los nombres que escribió el profesor no se tocan.
+ */
+export function renombrarPorOmision(etapas: EtapaProyecto[], nombres: NombresEtapa, otrosAutomaticos: string[] = []): EtapaProyecto[] {
+  const automaticos = new Set([nombres.inicial, nombres.final, ...otrosAutomaticos, ...Array.from({ length: MAX_ETAPAS }, (_, k) => nombres.n.replace("{n}", String(k + 1)))].map((x) => x.trim().toLowerCase()));
+  return etapas.map((e, i) => (automaticos.has(e.nombre.trim().toLowerCase()) || !e.nombre.trim() ? { ...e, nombre: nombreEtapaPorOmision(i, etapas.length, nombres) } : e));
+}
+
+/** Entregas de una etapa: cuántos equipos (o alumnos, si es individual o no hay equipos) ya subieron evidencia. */
+export function entregasDeEtapa(
+  p: Pick<Proyecto, "id" | "equipos">,
+  etapa: Pick<EtapaProyecto, "id" | "porEquipo">,
+  alumnos: Alumno[],
+  entregas: Pick<EntregaProyecto, "proyectoId" | "etapaId" | "sujeto">[],
+): { entregadas: number; total: number; porEquipo: boolean; porcentaje: number } {
+  const sujetos = sujetosDeEtapa(p, etapa, alumnos);
+  const conEntrega = new Set(entregas.filter((x) => x.proyectoId === p.id && x.etapaId === etapa.id).map((x) => x.sujeto));
+  const entregadas = sujetos.filter((s) => conEntrega.has(s.sujeto)).length;
+  const total = sujetos.length;
+  return { entregadas, total, porEquipo: sujetos.some((s) => s.esEquipo), porcentaje: total ? Math.round((entregadas / total) * 100) : 0 };
+}
+
 /** Ajusta los equipos al número elegido (basculante 2-6 o "+"): conserva los primeros y agrega tarjetas vacías. */
 export function ajustarNumeroEquipos(equipos: EquipoProyecto[], n: number, nombre: (i: number) => string, id: () => string = () => nuevoIdCorto("q")): EquipoProyecto[] {
   const k = Math.max(0, Math.min(MAX_EQUIPOS, Math.round(n) || 0));

@@ -81,6 +81,7 @@ export function EtapaPlegable({
   onAceptarRubrica,
   generarRubrica,
   enlaceRubrica,
+  entregas,
 }: {
   etapa: EtapaProyecto;
   indice: number;
@@ -100,6 +101,8 @@ export function EtapaPlegable({
   generarRubrica: (etapa: EtapaProyecto, niveles: NivelProyecto[], indicaciones: string) => Promise<CriterioProyecto[]>;
   /** Vínculo al paso B con esta etapa (solo con el proyecto ya creado). */
   enlaceRubrica?: string;
+  /** Equipos (o alumnos) que ya entregaron evidencia en la etapa. */
+  entregas?: { entregadas: number; total: number; porEquipo: boolean; porcentaje: number };
 }) {
   const { t } = useTextos();
   const tp = t.proyecto;
@@ -151,9 +154,12 @@ export function EtapaPlegable({
     else setCorreo("");
   }
 
+  const fechas = e.fechaInicio || e.fecha ? `${fechaCorta(e.fechaInicio) ?? "…"} → ${fechaCorta(e.fecha) ?? te.sinFecha}` : ti.sinFechas;
+  const textoEntregas =
+    entregas && entregas.total > 0
+      ? formato(entregas.porEquipo ? te.entregasEquipos : te.entregasAlumnos, { p: entregas.porcentaje, e: entregas.entregadas, t: entregas.total })
+      : te.sinEntregas;
   const resumen = [
-    e.fechaInicio || e.fecha ? `${fechaCorta(e.fechaInicio) ?? "…"} → ${fechaCorta(e.fecha) ?? te.sinFecha}` : ti.sinFechas,
-    `${e.peso} %`,
     formato(efectivos.length === 1 ? te.evaluadores1 : te.evaluadoresN, { n: efectivos.length }),
     e.conEvidencia && entregables.length ? formato(entregables.length === 1 ? te.entregables1 : te.entregablesN, { n: entregables.length }) : undefined,
   ].filter(Boolean);
@@ -170,8 +176,14 @@ export function EtapaPlegable({
             {ICONO_ETAPA[e.tipo]}
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-semibold text-slate-900">{e.nombre.trim() || formato(tm.etapa, { n: i + 1 })}</span>
-            <span className="block truncate text-xs text-slate-500">{resumen.join(" · ")}</span>
+            {/* Compacta: nombre y, después, fechas, % de ponderación y % de entregas. */}
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold text-slate-900">{e.nombre.trim() || formato(tm.etapa, { n: i + 1 })}</span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">📅 {fechas}</span>
+              <span className="rounded-full bg-tinta-50 px-2 py-0.5 text-xs font-semibold text-tinta-700">⚖️ {e.peso} %</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${entregas?.porcentaje ? "bg-acierto-suave text-acierto" : "bg-slate-100 text-slate-600"}`}>📥 {textoEntregas}</span>
+            </span>
+            <span className="mt-0.5 block truncate text-xs text-slate-500">{resumen.join(" · ")}</span>
           </span>
         </button>
         {e.cerradaEn && <span className="rounded-full bg-acierto-suave px-2 py-0.5 text-xs font-medium text-acierto">✓ {tp.alumno.estados.cerrada}</span>}

@@ -75,7 +75,7 @@ const proyecto: typeof es = {
     generando: "Génération de la grille…",
     noSeGenero: "Impossible de générer la grille.",
     confirmarReemplazo: "La nouvelle grille remplacera celle de cette étape. Continuer ?",
-    ponderacion: "Pondération pour la note finale",
+    ponderacion: "Pondération par étape du projet",
     ponderacionAyuda: "Somme des poids des étapes : {s} %. Elle doit faire 100 %.",
     repartirIgual: "Répartir également",
     evaluadores: "Enseignants évaluateurs",

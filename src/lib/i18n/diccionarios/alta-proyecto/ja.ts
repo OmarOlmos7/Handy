@@ -135,6 +135,13 @@ const altaProyecto: typeof es = {
     evaluadores: "段階の評価者",
     evaluadoresAyuda: "この段階を評価する人にチェックを入れます。登録済みの別の教員を加えるにはメールを入力します。",
     minimoEvaluador: "各段階には評価者が 1 名以上必要です。",
+    etapaInicial: "初期段階",
+    etapaN: "段階 {n}",
+    entregaFinal: "最終提出",
+    pesoEtapa: "{nombre} の %",
+    entregasEquipos: "チームの提出：{p} %（{t} 中 {e}）",
+    entregasAlumnos: "提出：{p} %（{t} 中 {e}）",
+    sinEntregas: "提出：0 %",
   },
   equipos: {
     titulo: "プロジェクトのチーム",

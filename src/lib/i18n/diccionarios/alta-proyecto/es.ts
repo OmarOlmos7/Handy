@@ -136,6 +136,13 @@ const altaProyecto = {
     evaluadores: "Evaluadores de la etapa",
     evaluadoresAyuda: "Marca quién evalúa esta etapa. Para sumar a otro profesor registrado, escribe su correo.",
     minimoEvaluador: "Cada etapa necesita al menos un evaluador.",
+    etapaInicial: "Etapa inicial",
+    etapaN: "Etapa {n}",
+    entregaFinal: "Entrega final",
+    pesoEtapa: "% de {nombre}",
+    entregasEquipos: "Entregas de equipos: {p} % ({e} de {t})",
+    entregasAlumnos: "Entregas: {p} % ({e} de {t})",
+    sinEntregas: "Entregas: 0 %",
   },
   equipos: {
     titulo: "Equipos del proyecto",

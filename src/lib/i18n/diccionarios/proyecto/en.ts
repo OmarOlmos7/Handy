@@ -75,7 +75,7 @@ const proyecto: typeof es = {
     generando: "Generating rubric…",
     noSeGenero: "The rubric could not be generated.",
     confirmarReemplazo: "The new rubric will replace this stage's rubric. Continue?",
-    ponderacion: "Weighting for the final grade",
+    ponderacion: "Weighting by project stage",
     ponderacionAyuda: "Sum of stage weights: {s}%. It must be 100%.",
     repartirIgual: "Split evenly",
     evaluadores: "Teacher assessors",

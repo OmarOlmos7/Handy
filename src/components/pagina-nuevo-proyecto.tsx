@@ -1,8 +1,9 @@
 // Página de "Nuevo proyecto": su propia ruta (A. Información general · B. Rúbrica · C. Equipos ·
-// D. Evaluación), no la del alta de actividad. Empieza en el paso A con tres etapas; si viene de un
+// D. Evaluación), no la del alta de actividad. Empieza en el paso A con tres etapas (Etapa inicial,
+// Etapa 1 y Entrega final); si viene de un
 // curso, el curso queda fijo y sus herramientas siguen en la franja izquierda.
 import { idiomaPublico, textos } from "@/lib/i18n/servidor";
-import { nuevoIdCorto, repartirCien, tipoEtapaPorOrden, valoresTipoEtapa } from "@/lib/proyectos";
+import { nombreEtapaPorOmision, nuevoIdCorto, repartirCien, tipoEtapaPorOrden, valoresTipoEtapa } from "@/lib/proyectos";
 import { datosProfesor } from "@/lib/sesion";
 import type { EtapaProyecto } from "@/lib/tipos";
 import { ConFlujoProyecto } from "./flujo-proyecto";
@@ -21,7 +22,9 @@ export async function PaginaNuevoProyecto({ grupo, migas = [] }: { grupo?: strin
   const pesos = repartirCien(Array.from({ length: ETAPAS_INICIALES }, () => 1));
   const etapas: EtapaProyecto[] = pesos.map((peso, i) => {
     const tipo = tipoEtapaPorOrden(i);
-    return { id: nuevoIdCorto("e"), nombre: t.proyecto.tipos[tipo], tipo, instrucciones: "", peso, ...valoresTipoEtapa(tipo), criterios: [] };
+    const te = t.altaProyecto.etapas;
+    const nombre = nombreEtapaPorOmision(i, ETAPAS_INICIALES, { inicial: te.etapaInicial, n: te.etapaN, final: te.entregaFinal });
+    return { id: nuevoIdCorto("e"), nombre, tipo, instrucciones: "", peso, ...valoresTipoEtapa(tipo), criterios: [] };
   });
   return (
     <>

@@ -135,6 +135,13 @@ const altaProyecto: typeof es = {
     evaluadores: "Bewertende der Phase",
     evaluadoresAyuda: "Markiere, wer diese Phase bewertet. Um eine weitere registrierte Lehrkraft hinzuzufügen, gib ihre E-Mail ein.",
     minimoEvaluador: "Jede Phase braucht mindestens eine bewertende Person.",
+    etapaInicial: "Anfangsphase",
+    etapaN: "Phase {n}",
+    entregaFinal: "Endabgabe",
+    pesoEtapa: "% für {nombre}",
+    entregasEquipos: "Abgaben der Teams: {p} % ({e} von {t})",
+    entregasAlumnos: "Abgaben: {p} % ({e} von {t})",
+    sinEntregas: "Abgaben: 0 %",
   },
   equipos: {
     titulo: "Teams des Projekts",

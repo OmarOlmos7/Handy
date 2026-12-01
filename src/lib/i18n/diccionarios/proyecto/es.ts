@@ -79,7 +79,7 @@ const proyecto = {
     generando: "Generando rúbrica…",
     noSeGenero: "No se pudo generar la rúbrica.",
     confirmarReemplazo: "La rúbrica nueva reemplazará la de esta etapa. ¿Continuar?",
-    ponderacion: "Ponderación para la calificación final",
+    ponderacion: "Ponderación por etapa del proyecto",
     ponderacionAyuda: "Suma de pesos de las etapas: {s} %. Debe dar 100 %.",
     repartirIgual: "Repartir igual",
     evaluadores: "Profesores evaluadores",

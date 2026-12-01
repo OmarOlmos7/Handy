@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ajustarNumeroEquipos,
+  entregasDeEtapa,
+  nombreEtapaPorOmision,
+  renombrarPorOmision,
   ajustarNumeroEtapas,
   evaluadoresEtapa,
   indiceNivel,
@@ -188,5 +191,27 @@ describe("alta del proyecto por etapas y equipos", () => {
     const r = resultadoEtapa(p, e, [ev("prof", 80), ev("otro", 100), ev("tercero", 0)], "A1");
     expect(r.calificacion).toBe(90);
     expect(r.esperadas).toBe(2);
+  });
+});
+
+describe("nombres por omisión y entregas de la etapa", () => {
+  const nombres = { inicial: "Etapa inicial", n: "Etapa {n}", final: "Entrega final" };
+
+  it("nombra Etapa inicial, Etapa 1, Etapa 2… Entrega final", () => {
+    expect([0, 1, 2, 3].map((i) => nombreEtapaPorOmision(i, 4, nombres))).toEqual(["Etapa inicial", "Etapa 1", "Etapa 2", "Entrega final"]);
+    expect(nombreEtapaPorOmision(0, 1, nombres)).toBe("Entrega final");
+  });
+
+  it("al cambiar el número de etapas renombra solo las automáticas", () => {
+    const xs = [etapa({ id: "a", nombre: "Etapa inicial" }), etapa({ id: "b", nombre: "Prototipo" }), etapa({ id: "c", nombre: "Entrega final" }), etapa({ id: "d", nombre: "Avance de reporte" })];
+    expect(renombrarPorOmision(xs, nombres, ["Avance de reporte"]).map((e) => e.nombre)).toEqual(["Etapa inicial", "Prototipo", "Etapa 2", "Entrega final"]);
+  });
+
+  it("calcula el % de equipos que entregaron", () => {
+    const alumnos = ["A1", "A2", "A3"].map((matricula) => ({ matricula, nombre: matricula }) as never);
+    const p = { id: "p", equipos: [{ id: "q1", nombre: "Uno", matriculas: ["A1", "A2"] }, { id: "q2", nombre: "Dos", matriculas: ["A3"] }] };
+    const r = entregasDeEtapa(p, { id: "e1", porEquipo: true }, alumnos, [{ proyectoId: "p", etapaId: "e1", sujeto: "equipo:q1" }]);
+    expect(r).toEqual({ entregadas: 1, total: 2, porEquipo: true, porcentaje: 50 });
+    expect(entregasDeEtapa(p, { id: "e1", porEquipo: false }, alumnos, []).porcentaje).toBe(0);
   });
 });
