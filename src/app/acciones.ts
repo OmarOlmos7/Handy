@@ -446,3 +446,17 @@ export async function cambiarPuntaje(actividadId: string, sinPuntaje: boolean) {
   revalidatePath(`/profesor/actividades/${actividadId}`, "layout");
   revalidatePath("/profesor", "layout");
 }
+
+/** Confirma la rúbrica tal como está guardada (botón "Confirmar rúbrica" de la propuesta de evaluación). */
+export async function confirmarRubrica(actividadId: string) {
+  await enActividadPropia(actividadId, (db) => {
+    actividadDe(db, actividadId)!.rubricaConfirmada = true;
+  });
+  // Igual que al confirmar desde el editor: las entregas que ya llegaron se evalúan solas.
+  const pendientes = entregasPorEvaluar(actividadId);
+  if (pendientes.length) {
+    marcarEnFila(actividadId, pendientes);
+    after(() => evaluarVarias(actividadId, pendientes));
+  }
+  revalidatePath(`/profesor/actividades/${actividadId}`, "layout");
+}

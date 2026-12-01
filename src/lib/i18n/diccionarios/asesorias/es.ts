@@ -167,6 +167,8 @@ const asesorias = {
   hoy: {
     titulo: "Actividades de hoy",
     vacio: "Nada programado para hoy.",
+    proximas: "Actividades próximas",
+    vacioProximas: "Nada programado para mañana.",
     entrega: "Cierre de entrega",
     cita: "Asesoría",
     verAgenda: "Ver mi agenda",

@@ -169,6 +169,8 @@ const asesorias: typeof es = {
   hoy: {
     titulo: "Today",
     vacio: "Nothing scheduled for today.",
+    proximas: "Coming up",
+    vacioProximas: "Nothing scheduled for tomorrow.",
     entrega: "Submission closes",
     cita: "Office hours",
     verAgenda: "Open my schedule",

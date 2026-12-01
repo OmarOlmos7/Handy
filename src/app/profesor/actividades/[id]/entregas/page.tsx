@@ -61,7 +61,7 @@ export default async function Entregas({ params, searchParams }: PageProps<"/pro
                 {tc.descargarPdfGrupo}
               </a>
             )}
-            <BotonLink href={`/profesor/actividades/${id}`}>{te.siguiente}</BotonLink>
+            <BotonLink href={`/profesor/actividades/${id}`} variante="paso">{te.siguiente}</BotonLink>
           </>
         }
       />

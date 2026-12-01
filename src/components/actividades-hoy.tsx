@@ -20,23 +20,43 @@ const PUNTO: Partial<Record<ItemHoy["tipo"], string>> = {
  * "Actividades de hoy": lista corta (hora y nombre) de lo que toca hoy, para verla de un vistazo
  * a la derecha del panel (arriba en el teléfono).
  */
-export function ActividadesHoy({ items, t, fecha, agendaHref }: { items: ItemHoy[]; t: Diccionario; fecha: string; agendaHref?: string }) {
+export function ActividadesHoy({
+  items,
+  t,
+  fecha,
+  agendaHref,
+  proximas = false,
+  llenar = false,
+}: {
+  items: ItemHoy[];
+  t: Diccionario;
+  fecha: string;
+  agendaHref?: string;
+  /** "Actividades próximas" (las de mañana) en lugar de las de hoy. */
+  proximas?: boolean;
+  /** Ocupa toda la altura de su caja (alineada con una fila de tarjetas de curso). */
+  llenar?: boolean;
+}) {
   const ta = t.asesorias;
   const th = ta.hoy;
+  const idTitulo = proximas ? "actividades-proximas" : "actividades-hoy";
   const nombreTipo = (tipo: ItemHoy["tipo"]) => (tipo === "cita" ? th.cita : tipo === "entrega" ? th.entrega : ta.tipos[tipo]);
   const emoji = (tipo: ItemHoy["tipo"]) => (tipo === "cita" ? "🙋" : tipo === "entrega" ? "📥" : EMOJI_BLOQUE[tipo]);
   return (
-    <section aria-labelledby="actividades-hoy" className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <section
+      aria-labelledby={idTitulo}
+      className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${llenar ? "flex h-full flex-col overflow-hidden" : ""}`}
+    >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="actividades-hoy" className="font-semibold text-slate-900">
-          {th.titulo}
+        <h2 id={idTitulo} className="font-semibold text-slate-900">
+          {proximas ? th.proximas : th.titulo}
         </h2>
         <span className="text-xs text-slate-500 first-letter:uppercase">{fecha}</span>
       </div>
       {items.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">{th.vacio}</p>
+        <p className={`mt-2 text-sm text-slate-500 ${llenar ? "flex-1" : ""}`}>{proximas ? th.vacioProximas : th.vacio}</p>
       ) : (
-        <ol className="mt-2 divide-y divide-slate-100">
+        <ol className={`mt-2 divide-y divide-slate-100 ${llenar ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>
           {items.map((it, i) => {
             const nombre = it.texto || nombreTipo(it.tipo);
             const contenido = (

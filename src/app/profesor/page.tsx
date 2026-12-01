@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { ActividadesHoy } from "@/components/actividades-hoy";
 import { TarjetaCurso } from "@/components/tarjeta-curso";
-import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
+import { ColumnaAlineada } from "@/components/columna-alineada";
+import { Encabezado, Tarjeta } from "@/components/ui";
 import { estadoActividad, leer } from "@/lib/almacen";
 import { sinLeerProfesor } from "@/lib/avisos";
 import { resumenAsesorias } from "@/lib/asesorias";
@@ -18,6 +19,13 @@ import { diaLargoLocal } from "@/lib/asesorias-vista";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { paisDeIp } from "@/lib/clima-servidor";
 import { proyectosComoEvaluador } from "@/lib/proyectos-servidor";
+
+/** Fecha AAAA-MM-DD del día siguiente. */
+function diaSiguiente(fecha: string) {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
@@ -41,13 +49,17 @@ export default async function PanelProfesor() {
   // "Actividades de hoy": agenda, asesorías y cierres de entrega de los cursos activos.
   const agenda = (db.agendas ?? [])[0];
   const pais = agenda?.pais ?? (await paisDeIp(ipDeCabeceras(await headers())));
-  const hoy = hoyProfesor({
+  const datosAgenda = {
     agenda: agenda && { ...agenda, pais },
     asesorias: db.asesorias ?? [],
     actividades: db.actividades,
     grupos,
     etiquetas: new Map((agenda?.etiquetas ?? []).map((e) => [e.id, e.nombre])),
-  });
+  };
+  const hoy = hoyProfesor(datosAgenda);
+  // "Actividades próximas": lo del día siguiente.
+  const fechaManana = diaSiguiente(ahoraEnMexico().fecha);
+  const manana = hoyProfesor({ ...datosAgenda, fecha: fechaManana });
 
   return (
     <>
@@ -58,21 +70,19 @@ export default async function PanelProfesor() {
             ? formato(porRevisar.length === 1 ? tp.porRevisar1 : tp.porRevisarN, { n: porRevisar.length })
             : tp.sinPendientes
         }
-        acciones={
-          <>
-            <BotonLink href="/profesor/grupos/nuevo" variante="secundario">{tp.nuevoCurso}</BotonLink>
-            <BotonLink href="/profesor/actividades/nueva">{tp.nuevaActividad}</BotonLink>
-          </>
-        }
       />
 
       {/* Los cursos al centro; a la derecha (arriba en pantallas angostas), lo que toca hoy. */}
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
-      {/* A la derecha (arriba en el teléfono), lo que toca hoy. */}
-      <aside className="mb-6 xl:sticky xl:top-4 xl:col-start-2 xl:row-start-1 xl:mb-0">
-        <ActividadesHoy items={hoy} t={t} fecha={diaLargoLocal(ahoraEnMexico().fecha, locale)} agendaHref="/profesor/agenda" />
+      {/* A la derecha (arriba en el teléfono): lo de hoy y lo de mañana, cada tarjeta a la altura de
+          una fila de tarjetas de curso. */}
+      <aside className="mb-6 xl:col-start-2 xl:row-start-1 xl:mb-0">
+        <ColumnaAlineada objetivo="cursos-panel">
+          <ActividadesHoy items={hoy} t={t} fecha={diaLargoLocal(ahoraEnMexico().fecha, locale)} agendaHref="/profesor/agenda" llenar />
+          <ActividadesHoy items={manana} t={t} fecha={diaLargoLocal(fechaManana, locale)} agendaHref="/profesor/agenda" proximas llenar />
+        </ColumnaAlineada>
       </aside>
-      <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+      <div id="cursos-panel" className="min-w-0 xl:col-start-1 xl:row-start-1">
       {grupos.length === 0 && archivados === 0 && (
         <Tarjeta className="text-sm text-slate-600">
           {tp.sinCursos}{" "}

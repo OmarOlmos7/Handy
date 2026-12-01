@@ -48,7 +48,8 @@ export function NuevaActividad({
   const router = useRouter();
   const { t } = useTextos();
   const tn = t.profesor.nuevaActividad;
-  const [grupoSel, setGrupoSel] = useState(grupos.some((g) => g.id === grupoInicial) ? grupoInicial! : (grupos[0]?.id ?? ""));
+  const cursoFijo = grupos.some((g) => g.id === grupoInicial);
+  const [grupoSel, setGrupoSel] = useState(cursoFijo ? grupoInicial! : (grupos[0]?.id ?? ""));
   const [etiqueta, setEtiqueta] = useState("");
   const [formatoAct, setFormatoAct] = useState<Formato>("manuscrita");
   const [modoElegido, setModo] = useState<Modo>("ia");
@@ -221,13 +222,24 @@ export function NuevaActividad({
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700">
             {tn.curso}
-            <select name="grupo" className={campo} required value={grupoSel} onChange={(e) => setGrupoSel(e.target.value)}>
-              {grupos.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.materia} · {g.nombre}
-                </option>
-              ))}
-            </select>
+            {cursoFijo ? (
+              // Desde un curso: el curso queda fijo para no dar de alta la actividad en otro por error.
+              <>
+                <input type="hidden" name="grupo" value={grupoSel} />
+                <span className={`${campo.replace("bg-white", "bg-slate-50")} flex items-center gap-2 text-slate-800`} aria-readonly="true">
+                  <span aria-hidden>🔒</span>
+                  {grupos.find((g) => g.id === grupoSel)?.materia} · {grupos.find((g) => g.id === grupoSel)?.nombre}
+                </span>
+              </>
+            ) : (
+              <select name="grupo" className={campo} required value={grupoSel} onChange={(e) => setGrupoSel(e.target.value)}>
+                {grupos.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.materia} · {g.nombre}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
           <label className="block text-sm font-medium text-slate-700">
             {tn.fecha}

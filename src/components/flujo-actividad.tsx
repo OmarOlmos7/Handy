@@ -1,6 +1,6 @@
 // Columna con los pasos del proceso de una actividad. Solo informa el avance; no cambia el flujo.
 // Pasos: 1 Alta de actividad · 2 Solución · 3 Rúbrica · 4 Entregas · 5 Evaluación. Cada paso es su propia vista.
-// Círculo gris claro = pendiente; azul = en curso; azul con ✓ = terminado.
+// Círculo gris claro = pendiente; verde destellando = el paso que sigue; verde con ✓ = terminado.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { entregasDe, estadoActividad } from "@/lib/almacen";
@@ -37,7 +37,7 @@ function Circulo({ numero, hecho, enCurso }: { numero: number; hecho: boolean; e
   return (
     <span
       className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
-        hecho ? "bg-tinta-600 text-white" : enCurso ? "bg-tinta-600 text-white ring-4 ring-tinta-100" : "bg-slate-200 text-slate-500"
+        hecho ? "bg-emerald-600 text-white" : enCurso ? "paso-siguiente bg-emerald-600 text-white ring-4 ring-emerald-100" : "bg-slate-200 text-slate-500"
       }`}
     >
       {hecho ? "✓" : numero}
@@ -73,14 +73,14 @@ export async function ConFlujo({
             return (
               <li key={p.numero} className="relative flex flex-1 flex-col items-center text-center">
                 {i > 0 && (
-                  <span className={`absolute right-1/2 top-4 h-0.5 w-full ${hechos.has(PASOS[i - 1].numero) ? "bg-tinta-600" : "bg-slate-200"}`} />
+                  <span className={`absolute right-1/2 top-4 h-0.5 w-full ${hechos.has(PASOS[i - 1].numero) ? "bg-emerald-600" : "bg-slate-200"}`} />
                 )}
                 {(() => {
                   const href = enlace(actividad?.id, p.numero);
                   const cuerpo = (
                     <>
                       <Circulo numero={p.numero} {...e} />
-                      <span className={`mt-1 text-[11px] leading-tight ${p.numero === vista ? "font-semibold text-slate-900" : "text-slate-500"}`}>
+                      <span className={`mt-1 text-[11px] leading-tight ${e.hecho || e.enCurso ? "font-semibold text-emerald-700" : p.numero === vista ? "font-semibold text-slate-900" : "text-slate-500"}`}>
                         {p.titulo}
                       </span>
                     </>
@@ -105,7 +105,9 @@ export async function ConFlujo({
             const actual = p.numero === vista;
             const cuerpo = (
               <>
-                <span className={`block text-sm ${actual ? "font-semibold text-slate-900" : e.hecho || e.enCurso ? "font-medium text-slate-700" : "text-slate-500"}`}>
+                <span
+                  className={`block text-sm ${e.hecho || e.enCurso ? "font-semibold text-emerald-700" : actual ? "font-semibold text-slate-900" : "text-slate-500"}`}
+                >
                   {p.titulo}
                 </span>
                 <span className="mt-0.5 block text-xs leading-snug text-slate-500">{p.texto}</span>
@@ -115,7 +117,7 @@ export async function ConFlujo({
             return (
               <li key={p.numero} className="relative flex gap-3 pb-7 last:pb-0">
                 {i < PASOS.length - 1 && (
-                  <span className={`absolute left-4 top-8 -ml-px h-[calc(100%-2rem)] w-0.5 ${e.hecho ? "bg-tinta-600" : "bg-slate-200"}`} />
+                  <span className={`absolute left-4 top-8 -ml-px h-[calc(100%-2rem)] w-0.5 ${e.hecho ? "bg-emerald-600" : "bg-slate-200"}`} />
                 )}
                 <Circulo numero={p.numero} {...e} />
                 <div className="min-w-0 pt-1">

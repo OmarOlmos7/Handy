@@ -169,6 +169,8 @@ const asesorias: typeof es = {
   hoy: {
     titulo: "今日の予定",
     vacio: "今日の予定はありません。",
+    proximas: "明日の予定",
+    vacioProximas: "明日の予定はありません。",
     entrega: "提出締切",
     cita: "面談",
     verAgenda: "予定表を開く",

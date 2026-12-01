@@ -2,6 +2,7 @@
 // puntos, los criterios con su porcentaje y las recomendaciones del profesor.
 import { reactivosDelCriterio } from "@/lib/elementos";
 import type { Actividad } from "@/lib/tipos";
+import { BotonConfirmarRubrica } from "./confirmar-rubrica";
 import { Tarjeta } from "./ui";
 import { TextoMat } from "./texto-mat";
 import { textos } from "@/lib/i18n/servidor";
@@ -24,9 +25,13 @@ export async function PropuestaEvaluacion({ actividad }: { actividad: Actividad 
     <Tarjeta className="mb-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{tp.titulo}</h2>
-        <p className="text-sm text-slate-500">
-          {formato(puntaje ? tp.resumen : tp.resumenSinPuntos, { n: actividad.reactivos.length, p: total })}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-slate-500">
+            {formato(puntaje ? tp.resumen : tp.resumenSinPuntos, { n: actividad.reactivos.length, p: total })}
+          </p>
+          {/* Sin confirmar: el paso que sigue es confirmarla, también desde aquí. */}
+          {!actividad.rubricaConfirmada && actividad.reactivos.length > 0 && <BotonConfirmarRubrica actividadId={actividad.id} />}
+        </div>
       </div>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-2">

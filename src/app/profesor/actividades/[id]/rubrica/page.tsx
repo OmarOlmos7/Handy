@@ -39,7 +39,7 @@ export default async function Rubrica({ params }: PageProps<"/profesor/actividad
                 {tr.verSolucion}
               </BotonLink>
             )}
-            {actividad.rubricaConfirmada && <BotonLink href={`/profesor/actividades/${id}/entregas`}>{tr.siguiente}</BotonLink>}
+            {actividad.rubricaConfirmada && <BotonLink href={`/profesor/actividades/${id}/entregas`} variante="paso">{tr.siguiente}</BotonLink>}
           </>
         }
       />
@@ -59,6 +59,8 @@ export default async function Rubrica({ params }: PageProps<"/profesor/actividad
             <ElegirPuntaje actividadId={id} sinPuntajeInicial={!!actividad.sinPuntaje} />
             <PropuestaEvaluacion actividad={actividad} />
             <RubricaEditor
+              // Al confirmar desde la propuesta, el editor se vuelve a montar con el estado nuevo.
+              key={actividad.rubricaConfirmada ? "confirmada" : "pendiente"}
               actividadId={id}
               reactivosIniciales={actividad.reactivos}
               confirmadaInicial={!!actividad.rubricaConfirmada}

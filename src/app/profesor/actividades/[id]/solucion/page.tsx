@@ -27,6 +27,8 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
   const conSolucion = actividad.reactivos.some((r) => r.respuesta.trim());
   // La solución de la IA se muestra escrita sobre la misma hoja que se imprimió (actividades generadas con IA).
   const enHoja = Boolean(actividad.solucionIA && actividad.origen === "ia");
+  // Ancho de la hoja (carta) o de la solución en texto o fotos.
+  const ancho = enHoja ? "max-w-[8.5in]" : "max-w-3xl";
   const puedeGenerar = actividad.reactivos.length > 0 || Boolean(actividad.archivos?.length);
   const opciones = (reemplazar: boolean) => (
     <OpcionesSolucion
@@ -51,7 +53,7 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
             <BotonLink href={`/profesor/actividades/${id}/hoja`} variante="secundario">
               {ts.hojaQr}
             </BotonLink>
-            {conSolucion && <BotonLink href={`/profesor/actividades/${id}/rubrica`}>{ts.siguiente}</BotonLink>}
+            {conSolucion && <BotonLink href={`/profesor/actividades/${id}/rubrica`} variante="paso">{ts.siguiente}</BotonLink>}
           </>
         }
       />
@@ -63,7 +65,7 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
           <p className="mt-2 text-sm text-slate-600">{t.profesor.modalidad.sinSolucionTexto}</p>
           <p className="mt-2 text-sm text-slate-600">{t.profesor.modalidad.sinSolucionCambiar}</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <BotonLink href={`/profesor/actividades/${id}/rubrica`}>{ts.siguiente}</BotonLink>
+            <BotonLink href={`/profesor/actividades/${id}/rubrica`} variante="paso">{ts.siguiente}</BotonLink>
             <BotonLink href={`/profesor/actividades/${id}/editar`} variante="secundario">
               {t.profesor.hoja.modificar}
             </BotonLink>
@@ -81,7 +83,8 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
       ) : (
         <div className="space-y-6">
           {/* Cambios a la solución, arriba de todo. */}
-          <Tarjeta>
+          {/* Del mismo ancho que la hoja de la actividad, para que los cuadros se vean parejos. */}
+          <Tarjeta className={`mx-auto ${ancho}`}>
             <p className="mb-3 text-sm font-medium">{ts.rehacer}</p>
             {opciones(true)}
           </Tarjeta>
@@ -102,7 +105,7 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
 
           {/* La solución propuesta, sobre el formato de la hoja que se imprimió. */}
           <section>
-            <h2 className="mb-3 text-lg font-semibold">
+            <h2 className={`mx-auto mb-3 text-lg font-semibold ${ancho}`}>
               {actividad.solucionIA ? ts.propuestaIA : ts.tuSolucion}
               {actividad.versiones?.length ? ` · ${formato(t.comun.version, { v: "A" })}` : ""}
             </h2>
@@ -159,7 +162,7 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
             ))}
 
           <div className="flex justify-end">
-            <BotonLink href={`/profesor/actividades/${id}/rubrica`}>{ts.siguiente}</BotonLink>
+            <BotonLink href={`/profesor/actividades/${id}/rubrica`} variante="paso">{ts.siguiente}</BotonLink>
           </div>
         </div>
       )}
