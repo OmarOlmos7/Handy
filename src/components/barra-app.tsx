@@ -6,7 +6,7 @@
 // En el teléfono la franja se abre como cajón con el botón de menú.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import { FechaClima } from "./fecha-clima";
 import { DestinoDerecho, DestinoLateral, type MarcoDerecho } from "./franja-lateral";
@@ -38,6 +38,10 @@ export interface EnlaceMenu {
   aviso?: number;
   /** Texto del aviso para lectores de pantalla. */
   avisoTexto?: string;
+  /** Rótulo del grupo al que pertenece: al cambiar de grupo se dibuja una línea y el rótulo. */
+  seccion?: string;
+  /** Ruta que también lo marca como activo (p. ej. toda la sección de asignaturas). */
+  activoEn?: string;
 }
 
 const trazo = {
@@ -198,11 +202,18 @@ const esComputadora = () => window.matchMedia(COMPUTADORA).matches;
 function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; titulo: string }) {
   return (
     <nav aria-label={titulo} className="space-y-0.5">
-      {enlaces.map((e) => {
-        const activo = e.exacto ? ruta === e.href : ruta === e.href || ruta.startsWith(`${e.href}/`);
+      {enlaces.map((e, i) => {
+        const activo =
+          (e.exacto ? ruta === e.href : ruta === e.href || ruta.startsWith(`${e.href}/`)) ||
+          (!!e.activoEn && (ruta === e.activoEn || ruta.startsWith(`${e.activoEn}/`)));
+        // Grupos con línea de separación y rótulo (como "Este curso" del alumno).
+        const nuevaSeccion = !!e.seccion && e.seccion !== enlaces[i - 1]?.seccion;
         return (
+          <Fragment key={e.href}>
+          {nuevaSeccion && (
+            <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
+          )}
           <Link
-            key={e.href}
             href={e.href}
             aria-current={activo ? "page" : undefined}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
@@ -226,6 +237,7 @@ function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; 
             {!!e.aviso && e.avisoTexto && <span className="sr-only">{e.avisoTexto}</span>}
             <span className="min-w-0 flex-1 truncate">{e.texto}</span>
           </Link>
+          </Fragment>
         );
       })}
     </nav>
@@ -352,7 +364,7 @@ export function BarraApp({
         </div>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
           <div className="hidden md:block">
-            <FechaClima />
+            <FechaClima grande />
           </div>
           {idioma && <SelectorIdioma actual={idioma.actual} etiqueta={idioma.etiqueta} />}
           <div className="hidden items-center gap-2 sm:flex">{extra}</div>

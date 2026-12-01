@@ -24,7 +24,7 @@ function mayuscula(s: string) {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 
-export function FechaClima() {
+export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande (encabezado). */ grande?: boolean }) {
   const { t, locale } = useTextos();
   const tick = useSyncExternalStore(suscribirReloj, instante, instanteServidor);
   const [clima, setClima] = useState<Clima | null>(null);
@@ -55,22 +55,22 @@ export function FechaClima() {
   const nombreEstado = clima && textoEstado(clima.estado, clima.noche, t.barra.clima);
 
   return (
-    <div className="flex min-h-6 items-center justify-end gap-x-2 text-xs text-slate-600" aria-live="off">
+    <div className={`flex min-h-6 items-center justify-end gap-x-2 text-slate-600 ${grande ? "text-lg" : "text-xs"}`} aria-live="off">
       {ahora && (
         <time dateTime={ahora.toISOString()} className="flex items-center gap-x-2 whitespace-nowrap">
-          <span className="hidden lg:inline">{fechaLarga}</span>
-          <span className="lg:hidden">{fechaCorta}</span>
+          <span className={`hidden ${grande ? "xl:inline" : "lg:inline"}`}>{fechaLarga}</span>
+          <span className={grande ? "xl:hidden" : "lg:hidden"}>{fechaCorta}</span>
           <span className="font-semibold tabular-nums text-slate-800">{hora}</span>
         </time>
       )}
       {clima && (
         <span
-          className="flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-50 py-0.5 pl-1 pr-2 ring-1 ring-slate-200"
+          className={`flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-50 ring-1 ring-slate-200 ${grande ? "py-1 pl-1.5 pr-3" : "py-0.5 pl-1 pr-2"}`}
           title={`${nombreEstado} · ${t.barra.clima.fuente}`}
         >
-          <IconoClima estado={clima.estado} noche={clima.noche} etiqueta={nombreEstado!} />
+          <IconoClima estado={clima.estado} noche={clima.noche} etiqueta={nombreEstado!} grande={grande} />
           <span className="font-semibold tabular-nums text-slate-800">{clima.temperatura} °C</span>
-          <span className="max-w-[9rem] truncate text-slate-600 sm:max-w-[14rem]">{clima.ciudad}</span>
+          <span className={`truncate text-slate-600 ${grande ? "max-w-[12rem] xl:max-w-[16rem]" : "max-w-[9rem] sm:max-w-[14rem]"}`}>{clima.ciudad}</span>
         </span>
       )}
     </div>
@@ -133,9 +133,9 @@ function Luna({ cx = 12, cy = 12, r = 6 }: { cx?: number; cy?: number; r?: numbe
   return <path d={d} fill="#c7d2fe" stroke="#6366f1" strokeWidth={1} strokeLinejoin="round" />;
 }
 
-export function IconoClima({ estado, noche, etiqueta }: { estado: EstadoClima; noche: boolean; etiqueta: string }) {
+export function IconoClima({ estado, noche, etiqueta, grande = false }: { estado: EstadoClima; noche: boolean; etiqueta: string; grande?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" role="img" aria-label={etiqueta}>
+    <svg viewBox="0 0 24 24" className={`shrink-0 ${grande ? "h-8 w-8" : "h-6 w-6"}`} role="img" aria-label={etiqueta}>
       <title>{etiqueta}</title>
       {estado === "soleado" && (noche ? <Luna /> : <Sol />)}
       {estado === "medio-nublado" && (

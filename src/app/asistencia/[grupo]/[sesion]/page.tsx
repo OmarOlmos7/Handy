@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { LeyendaAsistencia } from "@/components/asistencia";
 import { RegistrarAsistenciaQr } from "@/components/asistencia-alumno";
 import { FormIngresoAlumno, FormRegistroAlumno } from "@/components/formularios-alumno";
 import { Logo } from "@/components/ui";
@@ -90,6 +91,8 @@ export default async function AsistenciaQr({ params, searchParams }: PageProps<"
           </>
         )}
         <div className="mt-4">{contenido}</div>
+        {/* Nomenclatura de los colores, para que el alumno sepa qué significa cada uno. */}
+        <LeyendaAsistencia estados={t.asistencia.estados} className="mt-4 justify-center border-t border-slate-100 pt-3" />
       </div>
     </main>
   );

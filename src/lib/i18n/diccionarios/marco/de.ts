@@ -7,6 +7,9 @@ const marco: typeof es = {
     secciones: "Bereiche",
     plegar: "Linke Leiste ausblenden",
     desplegar: "Linke Leiste einblenden",
+    herramientas: "Werkzeuge",
+    crear: "Erstellen",
+    nuevaAsignatura: "Neues Fach",
   },
   curso: {
     titulo: "Dieser Kurs",
@@ -14,6 +17,10 @@ const marco: typeof es = {
     crear: "Erstellen",
     alumnos: "Teilnehmerliste",
     volver: "Zum Kurs",
+    administracion: "Kursverwaltung",
+    grupoAlumnos: "Schüler",
+    ruta: "Lernpfad",
+    perfil: "Lernprofil",
   },
   lineaTiempo: {
     titulo: "Zeitleiste des Kurses",

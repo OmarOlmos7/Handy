@@ -5,7 +5,8 @@ import { cambiarIdioma } from "@/app/acciones-idioma";
 import { ElegirLogo } from "@/components/elegir-logo";
 import { ConfigPrecision } from "@/components/precision-ia";
 import { IconoDesarchivar } from "@/components/iconos";
-import { Boton, Encabezado, Tarjeta, campo, fechaLarga } from "@/components/ui";
+import { Boton, BotonLink, Encabezado, Tarjeta, campo, fechaLarga } from "@/components/ui";
+import { saldo } from "@/lib/almacen";
 import { colorDe } from "@/lib/colores";
 import { NIVELES_REPORTE, configuracionDe, valoresEscala, type NivelReporte } from "@/lib/configuracion";
 import type { Diccionario } from "@/lib/i18n/diccionario";
@@ -78,6 +79,20 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
     <>
       <Encabezado titulo={c.titulo} subtitulo={c.subtitulo} />
       <div className="space-y-6">
+        {/* Créditos: ya no van en el encabezado ni en la franja izquierda; se consultan y compran aquí. */}
+        <Tarjeta>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="creditos" className="scroll-mt-6 text-lg font-semibold">
+                {t.barra.creditos}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">{t.profesor.panel.creditosDisponibles}</p>
+              <p className="mt-1 text-3xl font-semibold">{saldo(db).toLocaleString(locale)}</p>
+            </div>
+            <BotonLink href="/profesor/creditos">{t.profesor.panel.comprarMas}</BotonLink>
+          </div>
+        </Tarjeta>
+
         <Tarjeta>
           <h2 id="idioma" className="scroll-mt-6 text-lg font-semibold">
             {c.idiomaTitulo}
