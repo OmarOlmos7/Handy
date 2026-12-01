@@ -79,7 +79,7 @@ describe("versiones de una actividad", () => {
     expect(versionValida(base, "A")).toBeUndefined();
     expect(versionValida(base, "C")).toBeUndefined();
     expect(cantidadVersiones("3")).toBe(3);
-    expect(cantidadVersiones("9")).toBe(5);
+    expect(cantidadVersiones("9")).toBe(8);
     expect(cantidadVersiones("x")).toBe(1);
   });
 

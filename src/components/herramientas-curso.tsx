@@ -1,7 +1,7 @@
 "use client";
 
 // Herramientas de un curso en la franja izquierda, en grupos con línea y rótulo: Administración del
-// curso (Asistencia, Cuaderno, Ruta de aprendizaje, Avance del temario, Analíticas) y Alumnos (Lista
+// curso (Asistencia, Cuaderno, Analíticas, Ruta de aprendizaje, Avance del temario) y Alumnos (Lista
 // y Perfil de aprendizaje). Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
 // general "Crear", que desde un curso llega con ese curso elegido. Solo texto.
 import Link from "next/link";
@@ -37,9 +37,10 @@ export function HerramientasCurso({
       vistas: [
         { href: `${base}/asistencia`, texto: t.asistencia.boton, icono: <IconoAsistencia /> },
         { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
+        // Analíticas justo debajo del cuaderno de calificaciones.
+        { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
         { href: `${base}/rutas`, texto: tm.ruta, icono: <IconoRuta /> },
         { href: `${base}/avance`, texto: tc.avanceTemario, icono: <IconoMapa /> },
-        { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
       ],
     },
     {
@@ -79,8 +80,8 @@ export function HerramientasCursoAlumno({ grupoId, nombre, perfil = false }: { g
   const vistas = [
     { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
     { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
-    { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
     { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
+    { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
     { href: `${base}/proyecto`, texto: t.proyecto.alumno.boton, icono: <span aria-hidden>🏆</span> },
     { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <span aria-hidden>✨</span> },
     ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <span aria-hidden>🧠</span> }] : []),

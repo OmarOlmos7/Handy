@@ -423,7 +423,7 @@ export function BarraApp({
 
         {/* Contenido central: lo único que se desplaza. */}
         <main ref={centro} id="contenido" className="min-w-0 flex-1 overflow-y-auto print:overflow-visible">
-          <div className="px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+          <div className="px-4 py-6 sm:px-6 lg:px-8 print:p-0">{children}</div>
         </main>
 
         {/* Columna derecha fija (la pone la vista): abierta, su panel; oculta, una columna angosta

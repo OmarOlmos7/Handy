@@ -114,11 +114,11 @@ export default async function VistaCurso({ params }: PageProps<"/profesor/grupos
           <DirectorioActividades grupoId={grupo.id} cursos={directorioActividades(db, profesor.id)} />
         </div>
         <nav className="grid grid-cols-2 gap-2 text-left">
-          <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/analiticas`}>
-            <IconoGrafica /> {tc.analiticas}
-          </BotonLink>
           <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/cuaderno`}>
             <IconoCuaderno /> {tc.cuaderno}
+          </BotonLink>
+          <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/analiticas`}>
+            <IconoGrafica /> {tc.analiticas}
           </BotonLink>
           <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/rutas`}>
             <IconoRuta /> {t.ruta.profesor.boton}

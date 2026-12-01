@@ -39,6 +39,7 @@ export function SelectorTemario({
   materia,
   asignaturaCurso,
   inicial,
+  unidadSugerida,
 }: {
   asignaturas: AsignaturaParaAlta[];
   materia?: string;
@@ -46,6 +47,8 @@ export function SelectorTemario({
   asignaturaCurso?: string;
   /** Unidad y temas ya elegidos (al reeditar una actividad). */
   inicial?: TemarioActividad;
+  /** Unidad que toca hoy según las fechas del curso (índice): se preselecciona y se puede cambiar. */
+  unidadSugerida?: number;
 }) {
   const { t } = useTextos();
   const ta = t.profesor.asignaturas;
@@ -58,9 +61,16 @@ export function SelectorTemario({
       ? (asignaturas.find((a) => a.id === asignaturaCurso)?.id ?? "")
       : (asignaturas.find((a) => materia && normal(a.nombre) === normal(materia))?.id ?? "");
   const asignaturaId = elegida ?? porMateria;
+  // El curso ya define la asignatura (enlazada o por su materia): no se vuelve a preguntar.
+  const delCurso = !!porMateria && elegida === null;
   const asignatura = asignaturas.find((a) => a.id === asignaturaId);
   const [unidadSel, setUnidadSel] = useState<{ asignatura: string; unidad: number } | null>(
-    asignaturaInicial && unidadInicial >= 0 ? { asignatura: asignaturaInicial.id, unidad: unidadInicial } : null,
+    asignaturaInicial && unidadInicial >= 0
+      ? { asignatura: asignaturaInicial.id, unidad: unidadInicial }
+      : // Alta nueva: la unidad que toca hoy en el plan del curso.
+        !inicial && porMateria && unidadSugerida !== undefined && unidadSugerida < (asignaturas.find((a) => a.id === porMateria)?.unidades.length ?? 0)
+        ? { asignatura: porMateria, unidad: unidadSugerida }
+        : null,
   );
   const unidadIndice = unidadSel && unidadSel.asignatura === asignaturaId ? unidadSel.unidad : -1;
   const unidad = asignatura?.unidades[unidadIndice];
@@ -95,7 +105,8 @@ export function SelectorTemario({
     <fieldset className="space-y-3">
       <legend className="text-sm font-medium text-slate-700">{ta.temasActividad}</legend>
       <input type="hidden" name="temario" value={valor} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={`grid gap-3 ${delCurso ? "" : "sm:grid-cols-2"}`}>
+        {!delCurso && (
         <label className="block text-xs font-medium text-slate-500">
           {ta.asignatura}
           <select
@@ -114,6 +125,7 @@ export function SelectorTemario({
             ))}
           </select>
         </label>
+        )}
         {asignatura && (
           <label className="block text-xs font-medium text-slate-500">
             {ta.unidad}

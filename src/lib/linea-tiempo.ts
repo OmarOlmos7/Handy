@@ -45,6 +45,18 @@ export function lineaTiempoCurso(unidades: string[], inicio: string | undefined,
   });
 }
 
+/**
+ * Unidad que toca estudiar hoy según el plan del curso (índice desde 0): la que está en curso; antes
+ * del inicio, la primera; después del término, la última. undefined sin fechas o sin unidades.
+ */
+export function unidadDeHoy(unidades: string[], inicio: string | undefined, fin: string | undefined, hoy: string): number | undefined {
+  const linea = lineaTiempoCurso(unidades, inicio, fin, hoy);
+  if (!linea) return undefined;
+  const enCurso = linea.find((u) => u.estado === "en_curso");
+  if (enCurso) return enCurso.indice;
+  return linea.every((u) => u.estado === "cubierta") ? linea.length - 1 : 0;
+}
+
 /** Porcentaje (0 a 100) del periodo del curso que ya transcurrió; null sin fechas válidas. */
 export function avanceDelPeriodo(inicio: string | undefined, fin: string | undefined, hoy: string): number | null {
   const a = inicio ? aDia(inicio) : null;

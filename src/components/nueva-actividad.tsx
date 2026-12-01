@@ -35,7 +35,7 @@ export function NuevaActividad({
   etiquetasCurso = {},
   asignaturas = [],
 }: {
-  grupos: Pick<Grupo, "id" | "materia" | "nombre" | "asignaturaId">[];
+  grupos: (Pick<Grupo, "id" | "materia" | "nombre" | "asignaturaId"> & { unidadHoy?: number })[];
   hoy: string;
   grupoInicial?: string;
   /** Nivel de precisión con el que arranca el deslizador (el de la configuración; Medio si no hay). */
@@ -67,6 +67,7 @@ export function NuevaActividad({
   const [sinSolucion, setSinSolucion] = useState(false);
   const [estilo, setEstilo] = useState<EstiloCorreccion>("margen");
   const [escala, setEscala] = useState<"100" | "10" | "sin">("100");
+  const [versiones, setVersiones] = useState(1);
   const [estado, setEstado] = useState<"listo" | "enviando" | "error">("listo");
   const [mensaje, setMensaje] = useState("");
   // Actividad de contenido (tipo "Contenido"): material anexo, instrucciones y tipo de entrega.
@@ -222,10 +223,10 @@ export function NuevaActividad({
           {tn.tituloActividad}
           <input name="titulo" required className={campo} placeholder={tn.ejemploTitulo} />
         </label>
-        {!esProyecto && <SelectorTemario asignaturas={asignaturas} materia={grupoActual?.materia} asignaturaCurso={grupoActual?.asignaturaId} />}
+        {!esProyecto && <SelectorTemario key={grupoSel} asignaturas={asignaturas} materia={grupoActual?.materia} asignaturaCurso={grupoActual?.asignaturaId} unidadSugerida={grupoActual?.unidadHoy} />}
 
         {/* b) y c) Formato de la actividad (basculante) y, a su derecha, el idioma con bandera. */}
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
           {!esProyecto && !esContenido && (
             <Basculante
               etiqueta={tn.formato}
@@ -235,16 +236,46 @@ export function NuevaActividad({
                 { valor: "manuscrita", texto: tn.manuscrita, icono: "✍️", ayuda: tn.manuscritaTexto },
                 { valor: "plataforma", texto: tn.plataformaCorto, icono: "📱", ayuda: tn.enPlataformaTexto },
               ]}
-              className="max-w-md"
               ayuda={enPlataforma ? tn.enPlataformaTexto : tn.manuscritaTexto}
+              className="w-fit max-w-[17rem]"
             />
+          )}
+          {/* Número de versiones (A, B, C…), entre el formato y el idioma; "Otro" para más de 4. */}
+          {!esProyecto && !esContenido && modo === "ia" && !sinSolucion && (
+            <div className="w-fit max-w-[17rem] min-w-0">
+              <input type="hidden" name="versiones" value={versiones} />
+              <Basculante
+                etiqueta={tn.numeroVersiones}
+                valor={versiones > 4 ? "otro" : String(versiones)}
+                onCambio={(v) => setVersiones(v === "otro" ? Math.max(5, versiones) : Number(v))}
+                opciones={[
+                  ...["1", "2", "3", "4"].map((n) => ({ valor: n, texto: n })),
+                  { valor: "otro", texto: tn.versionesOtro },
+                ]}
+                ayuda={versiones > 1 ? formato(tn.versionesLetras, { l: Array.from({ length: versiones }, (_, k) => letraVersion(k)).join(", ") }) : tn.versionesAyuda}
+              />
+              {versiones > 4 && (
+                <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-600">
+                  {tn.versionesCuantas}
+                  <input
+                    type="number"
+                    min={5}
+                    max={MAX_VERSIONES}
+                    value={versiones}
+                    onChange={(e) => setVersiones(Math.max(5, Math.min(MAX_VERSIONES, Math.round(Number(e.target.value)) || 5)))}
+                    className="w-16 rounded-md border border-slate-300 px-2 py-1 text-sm"
+                  />
+                  <span className="text-slate-400">{formato(tn.versionesMaximo, { n: MAX_VERSIONES })}</span>
+                </label>
+              )}
+            </div>
           )}
           <SelectorIdiomaActividad
             etiqueta={tn.idiomaActividad}
             ayuda={tn.idiomaActividadTexto}
             idiomaInicial={idiomaInicial}
             paisInicial={paisInicial}
-            className="w-full sm:w-64"
+            className="min-w-[12rem] flex-1"
           />
         </div>
 
@@ -325,19 +356,6 @@ export function NuevaActividad({
                     <label className="block w-40 text-sm font-medium text-slate-700">
                       {tn.paginas}
                       <input name="paginas" type="number" min={1} max={10} defaultValue={1} className={campo} />
-                    </label>
-                  )}
-                  {!sinSolucion && (
-                    <label className="block min-w-0 flex-1 text-sm font-medium text-slate-700 sm:max-w-md">
-                      {tn.versiones}
-                      <select name="versiones" defaultValue={1} className={`${campo} block sm:w-56`}>
-                        {Array.from({ length: MAX_VERSIONES }, (_, i) => i + 1).map((n) => (
-                          <option key={n} value={n}>
-                            {n === 1 ? tn.versionesUna : `${n} (${Array.from({ length: n }, (_, k) => letraVersion(k)).join(", ")})`}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="mt-1 block text-xs font-normal text-slate-500">{tn.versionesAyuda}</span>
                     </label>
                   )}
                 </div>

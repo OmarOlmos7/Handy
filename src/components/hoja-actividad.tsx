@@ -7,6 +7,7 @@ import { conPuntaje } from "@/lib/modalidad";
 import type { ReactNode } from "react";
 import type { Actividad, Reactivo } from "@/lib/tipos";
 import { TextoMat } from "./texto-mat";
+import { HojaPaginada } from "./hoja-paginada";
 import { letraDe, respuestasColumnas, respuestasIncisos, separarIncisos } from "@/lib/incisos";
 
 export { separarIncisos };
@@ -203,6 +204,7 @@ export async function HojaActividad({
   solucion = false,
   version,
   logo = "/logo.png",
+  paginada = false,
 }: {
   actividad: Actividad;
   /** Imagen del encabezado: el logo propio del profesor o el de iEureka-Grader. */
@@ -214,6 +216,8 @@ export async function HojaActividad({
   qrSrc?: string;
   /** Muestra la solución propuesta escrita sobre la hoja. */
   solucion?: boolean;
+  /** Vista por páginas carta, con su número (en la pantalla de la hoja imprimible). */
+  paginada?: boolean;
 }) {
   const total = actividad.reactivos.reduce((s, r) => s + r.puntos, 0);
   const criterios = (actividad.criterios ?? []).filter((c) => c.porcentaje > 0);
@@ -222,7 +226,11 @@ export async function HojaActividad({
   const instrucciones = [...(actividad.instruccionesAlumno ?? []).slice(0, 3), th.alTerminar];
   const fecha = fechaLarga(actividad.fechaAplicacion, locale);
   return (
-    <article className="hoja-actividad mx-auto max-w-[8.5in] rounded-xl bg-white px-10 py-9 font-hoja text-slate-800 shadow-md ring-1 ring-slate-200">
+    <article
+      className={`hoja-actividad mx-auto font-hoja text-slate-800 ${paginada ? "" : "max-w-[8.5in] rounded-xl bg-white px-10 py-9 shadow-md ring-1 ring-slate-200"}`}
+    >
+      <Paginas paginada={paginada} etiqueta={th.paginaDe}>
+      <div data-bloque>
       <header className="sin-cortar flex items-stretch gap-5">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start gap-4">
@@ -290,10 +298,11 @@ export async function HojaActividad({
           </p>
         )}
       </section>
+      </div>
 
       <ol className="mt-5 space-y-6">
         {actividad.reactivos.map((r) => (
-          <li key={r.numero} className={r.tipo === "desarrollo" || r.tipo === "abierto" ? "" : "sin-cortar"}>
+          <li key={r.numero} data-bloque className={r.tipo === "desarrollo" || r.tipo === "abierto" ? "" : "sin-cortar"}>
             {/* Número y puntos en un renglón; el texto debajo, alineado con el número; el dibujo
                 a la derecha ocupa la altura de todo el bloque. */}
             <div className="flex items-stretch gap-4 [break-after:avoid] [break-inside:avoid]">
@@ -332,14 +341,20 @@ export async function HojaActividad({
         ))}
       </ol>
 
-      <footer className="mt-8 flex [break-before:avoid] items-center justify-between text-xs text-slate-500">
+      <footer data-bloque className="mt-8 flex [break-before:avoid] items-center justify-between text-xs text-slate-500">
         <span>iEureka-Grader</span>
         <span>
           {actividad.titulo} · {fecha}
         </span>
       </footer>
+      </Paginas>
     </article>
   );
+}
+
+/** Con `paginada`, el contenido va en hojas carta con su número; si no, tal cual. */
+function Paginas({ paginada, etiqueta, children }: { paginada: boolean; etiqueta: string; children: ReactNode }) {
+  return paginada ? <HojaPaginada etiqueta={etiqueta}>{children}</HojaPaginada> : <>{children}</>;
 }
 
 /**

@@ -243,6 +243,7 @@ const profesor: Diccionario["profesor"] = {
     entrega: "Submission",
     recibida: "Received",
     entrego: "Submitted",
+    ayuda: "Here you'll see your students' submissions. To submit, they take a photo of their sheet or attach their digital file through the QR printed on the activity, or by scanning the QR you show on screen at the right.",
   },
   qr: {
     pantallaCompletaTitulo: "Show the QR full screen",
@@ -464,7 +465,7 @@ const profesor: Diccionario["profesor"] = {
     sinPuntos: "No points",
     idiomaActividad: "Activity language",
     idiomaActividadTexto: "The sheet, rubric, feedback and recommendations are written in this language. The screen language is changed in the settings gear.",
-    ejemploPrompt: "Example:\nExercise 1 · Topic: Newton's second law. 4 multiple-choice questions on net force and acceleration. 10 points each; only the correct answer counts.\nExercise 2 · Topic: free-body diagrams. 1 worked problem with a block on an incline. 30 points: 10 for the diagram, 10 for the setup and 10 for the result. Illustration: the block on the incline, to the right of the text.\nExercise 3 · Topic: Newton's third law. 3 true or false. 10 points each.\nLevel: high school.",
+    ejemploPrompt: "Example:\nExercise 1 · Topic: Newton's second law. 4 multiple-choice questions on net force and acceleration. 10 points each; only the correct answer counts.\nExercise 2 · Topic: free-body diagrams. 1 worked problem with two blocks on an incline. 30 points: 10 for the diagram, 10 for the setup and 10 for the result. Include an illustration of the exercise: two objects of different masses on the incline, drawn in color, to the right of the text.\nExercise 3 · Topic: Newton's third law. 3 true or false. 10 points each.\nLevel: high school.",
     primeroCurso: "Create a course first.",
     nuevoCurso: "New course",
     noSeCreo: "Could not create the activity",
@@ -531,6 +532,11 @@ const profesor: Diccionario["profesor"] = {
     numerado: "Numbered",
     escalaActividad: "Activity scale",
     idiomaCorto: "Language",
+    numeroVersiones: "Number of versions",
+    versionesOtro: "Other",
+    versionesLetras: "Versions {l}: only the numeric values change and each one has its own solution.",
+    versionesCuantas: "How many versions?",
+    versionesMaximo: "up to {n}",
   },
   rubricaEditor: {
     resumenSinPuntos: "{n} questions. Review answers and expected steps.",

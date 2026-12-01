@@ -240,6 +240,7 @@ const profesor: Diccionario["profesor"] = {
     entrega: "提交",
     recibida: "收到时间",
     entrego: "已提交",
+    ayuda: "这里会显示学生提交的作业。学生通过作业上印的二维码，或扫描你在右侧屏幕上显示的二维码，拍下作业纸照片或上传电子文件。",
   },
   qr: {
     pantallaCompletaTitulo: "全屏显示二维码",
@@ -459,7 +460,7 @@ const profesor: Diccionario["profesor"] = {
     sinPuntos: "不计分",
     idiomaActividad: "作业语言",
     idiomaActividadTexto: "作业纸、评分细则、反馈和改进建议都会用这种语言撰写。界面语言请在设置（齿轮）中更改。",
-    ejemploPrompt: "示例：\n练习1 · 主题：牛顿第二定律。4道关于合力与加速度的选择题。每题10分，只看答案是否正确。\n练习2 · 主题：受力分析图。1道斜面上木块的解答题。30分：受力图10分、列式10分、结果10分。插图：斜面上的木块，放在文字右侧。\n练习3 · 主题：牛顿第三定律。3道判断题。每题10分。\n学段：高中。",
+    ejemploPrompt: "示例：\n练习1 · 主题：牛顿第二定律。4道关于合力与加速度的选择题。每题10分，只看答案是否正确。\n练习2 · 主题：受力分析图。1道斜面上两个木块的解答题。30分：受力图10分、列式10分、结果10分。加入题目插图：斜面上两个质量不同的物体，彩色绘制，放在文字右侧。\n练习3 · 主题：牛顿第三定律。3道判断题。每题10分。\n学段：高中。",
     primeroCurso: "请先创建课程。",
     nuevoCurso: "新建课程",
     noSeCreo: "无法创建作业",
@@ -525,6 +526,11 @@ const profesor: Diccionario["profesor"] = {
     numerado: "编号",
     escalaActividad: "评分制",
     idiomaCorto: "语言",
+    numeroVersiones: "版本数",
+    versionesOtro: "其他",
+    versionesLetras: "版本{l}：只改变数值，每个版本有自己的答案。",
+    versionesCuantas: "几个版本？",
+    versionesMaximo: "最多{n}",
   },
   rubricaEditor: {
     resumenSinPuntos: "{n} 道题。请检查答案和预期步骤。",

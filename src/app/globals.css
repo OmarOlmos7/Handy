@@ -39,6 +39,14 @@ body {
     size: letter;
     margin: 12mm;
   }
+  /* Número de página arriba a la derecha en la hoja imprimible. */
+  @page hoja {
+    @top-right {
+      content: counter(page) " / " counter(pages);
+      font-size: 9pt;
+      color: #64748b;
+    }
+  }
   .hoja-actividad {
     box-shadow: none !important;
     border: 0 !important;
@@ -48,6 +56,22 @@ body {
   }
   .sin-cortar {
     break-inside: avoid;
+  }
+  /* Hoja por páginas: al imprimir manda la página real; los saltos de la vista se respetan. */
+  .hoja-paginada,
+  .hoja-paginada > div,
+  .hoja-paginada > div > div {
+    width: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .hoja-paginada {
+    page: hoja;
+  }
+  .hoja-paginada [data-salto] {
+    margin-top: 0 !important;
+    break-before: page;
   }
 }
 

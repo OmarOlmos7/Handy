@@ -2,7 +2,9 @@
 // con el tipo Proyecto ya elegido. Si viene de un curso, el curso queda fijo y sus herramientas
 // siguen en la franja izquierda.
 import { headers } from "next/headers";
+import { ahoraEnMexico } from "@/lib/asesorias";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
+import { unidadDeHoy } from "@/lib/linea-tiempo";
 import { paisDeIp } from "@/lib/clima-servidor";
 import { configuracionDe } from "@/lib/configuracion";
 import { etiquetasPorGrupo } from "@/lib/etiquetas";
@@ -21,6 +23,7 @@ export async function PaginaAltaActividad({ grupo, proyecto = false }: { grupo: 
   const tn = t.profesor.nueva;
   // País del profesor (el de su agenda o el de su IP) para preseleccionar la variante del idioma.
   const ip = ipDeCabeceras(await headers());
+  const hoy = ahoraEnMexico().fecha;
   const pais = (db.agendas ?? [])[0]?.pais ?? (await paisDeIp(ip)) ?? paisDeIpPais(ip);
   return (
     <>
@@ -34,7 +37,17 @@ export async function PaginaAltaActividad({ grupo, proyecto = false }: { grupo: 
         <NuevaActividad
           grupos={db.grupos
             .filter((g) => !g.archivado || g.id === grupo)
-            .map((g) => ({ id: g.id, materia: g.materia, nombre: g.nombre, asignaturaId: asignaturaDelCurso(db, g)?.id ?? "" }))}
+            .map((g) => {
+              const asignatura = asignaturaDelCurso(db, g);
+              return {
+                id: g.id,
+                materia: g.materia,
+                nombre: g.nombre,
+                asignaturaId: asignatura?.id ?? "",
+                // Unidad que toca hoy según las fechas del curso, para preseleccionarla.
+                unidadHoy: asignatura ? unidadDeHoy(asignatura.unidades.map((u) => u.nombre), g.inicio, g.fin, hoy) : undefined,
+              };
+            })}
           hoy={new Date().toISOString().slice(0, 10)}
           grupoInicial={grupo}
           motorInicial={conf.motor}

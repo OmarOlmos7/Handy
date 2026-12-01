@@ -243,6 +243,7 @@ const profesor: Diccionario["profesor"] = {
     entrega: "提出",
     recibida: "受領日時",
     entrego: "提出済み",
+    ayuda: "ここで生徒の提出物を確認できます。生徒は課題に印刷されたQRコード、または右側の画面に表示したQRコードから、用紙の写真やデジタルファイルを提出します。",
   },
   qr: {
     pantallaCompletaTitulo: "QRを全画面で表示",
@@ -464,7 +465,7 @@ const profesor: Diccionario["profesor"] = {
     sinPuntos: "配点なし",
     idiomaActividad: "課題の言語",
     idiomaActividadTexto: "答案用紙、ルーブリック、フィードバック、改善のアドバイスはこの言語で作成されます。画面の言語は設定（歯車）で変更します。",
-    ejemploPrompt: "例:\n問題1・テーマ：ニュートンの第二法則。合力と加速度についての選択問題4問。各10点、正答のみ得点。\n問題2・テーマ：自由物体図。斜面上の物体についての記述式問題1問。30点（図10点、立式10点、答え10点）。図：斜面上の物体を本文の右に。\n問題3・テーマ：ニュートンの第三法則。正誤問題3問。各10点。\nレベル：高校。",
+    ejemploPrompt: "例:\n問題1・テーマ：ニュートンの第二法則。合力と加速度についての選択問題4問。各10点、正答のみ得点。\n問題2・テーマ：自由物体図。斜面上の2つの物体についての記述式問題1問。30点（図10点、立式10点、答え10点）。問題の図を入れる：質量の異なる2つの物体が斜面上にある様子をカラーで、本文の右に。\n問題3・テーマ：ニュートンの第三法則。正誤問題3問。各10点。\nレベル：高校。",
     primeroCurso: "先にコースを登録してください。",
     nuevoCurso: "新しいコース",
     noSeCreo: "課題を作成できませんでした",
@@ -531,6 +532,11 @@ const profesor: Diccionario["profesor"] = {
     numerado: "番号",
     escalaActividad: "評価スケール",
     idiomaCorto: "言語",
+    numeroVersiones: "バージョン数",
+    versionesOtro: "その他",
+    versionesLetras: "バージョン{l}：数値だけが変わり、それぞれに解答があります。",
+    versionesCuantas: "バージョンはいくつ？",
+    versionesMaximo: "最大{n}",
   },
   rubricaEditor: {
     resumenSinPuntos: "{n} 問。解答と期待される手順を確認してください。",

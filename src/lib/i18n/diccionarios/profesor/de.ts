@@ -243,6 +243,7 @@ const profesor: Diccionario["profesor"] = {
     entrega: "Abgabe",
     recibida: "Eingegangen",
     entrego: "Abgegeben",
+    ayuda: "Hier siehst du die Abgaben deiner Lernenden. Sie fotografieren ihr Blatt oder hängen ihre digitale Datei über den auf der Aufgabe gedruckten QR-Code an oder scannen den QR-Code, den du rechts auf dem Bildschirm zeigst.",
   },
   qr: {
     pantallaCompletaTitulo: "QR im Vollbild anzeigen",
@@ -464,7 +465,7 @@ const profesor: Diccionario["profesor"] = {
     sinPuntos: "Ohne Punkte",
     idiomaActividad: "Sprache der Aufgabe",
     idiomaActividadTexto: "Blatt, Bewertungsraster, Feedback und Empfehlungen werden in dieser Sprache verfasst. Die Sprache der Oberfläche änderst du im Zahnrad der Einstellungen.",
-    ejemploPrompt: "Beispiel:\nÜbung 1 · Thema: zweites Newtonsches Gesetz. 4 Multiple-Choice-Fragen zu resultierender Kraft und Beschleunigung. Je 10 Punkte; nur die richtige Antwort zählt.\nÜbung 2 · Thema: Freikörperbild. 1 Rechenaufgabe mit Lösungsweg: ein Block auf einer schiefen Ebene. 30 Punkte: 10 für das Bild, 10 für den Ansatz und 10 für das Ergebnis. Abbildung: der Block auf der Ebene, rechts vom Text.\nÜbung 3 · Thema: drittes Newtonsches Gesetz. 3 Richtig-oder-falsch-Fragen. Je 10 Punkte.\nStufe: Sekundarstufe II.",
+    ejemploPrompt: "Beispiel:\nÜbung 1 · Thema: zweites Newtonsches Gesetz. 4 Multiple-Choice-Fragen zu resultierender Kraft und Beschleunigung. Je 10 Punkte; nur die richtige Antwort zählt.\nÜbung 2 · Thema: Freikörperbild. 1 Rechenaufgabe mit Lösungsweg: zwei Blöcke auf einer schiefen Ebene. 30 Punkte: 10 für das Bild, 10 für den Ansatz und 10 für das Ergebnis. Füge eine Abbildung der Aufgabe hinzu: zwei Körper mit unterschiedlicher Masse auf der Ebene, farbig gezeichnet, rechts vom Text.\nÜbung 3 · Thema: drittes Newtonsches Gesetz. 3 Richtig-oder-falsch-Fragen. Je 10 Punkte.\nStufe: Sekundarstufe II.",
     primeroCurso: "Lege zuerst einen Kurs an.",
     nuevoCurso: "Neuer Kurs",
     noSeCreo: "Aufgabe konnte nicht erstellt werden",
@@ -531,6 +532,11 @@ const profesor: Diccionario["profesor"] = {
     numerado: "Nummeriert",
     escalaActividad: "Notenskala",
     idiomaCorto: "Sprache",
+    numeroVersiones: "Anzahl der Versionen",
+    versionesOtro: "Andere",
+    versionesLetras: "Versionen {l}: nur die Zahlenwerte ändern sich, jede hat ihre eigene Lösung.",
+    versionesCuantas: "Wie viele Versionen?",
+    versionesMaximo: "höchstens {n}",
   },
   rubricaEditor: {
     resumenSinPuntos: "{n} Fragen. Prüfe Antworten und erwartete Schritte.",
