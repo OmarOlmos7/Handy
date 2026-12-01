@@ -10,7 +10,17 @@ const SEPARACION = 16;
 
 type Lugar = { top: number; height?: number };
 
-export function ColumnaAlineada({ objetivo, children }: { /** id del contenedor con las tarjetas de curso. */ objetivo: string; children: ReactNode }) {
+export function ColumnaAlineada({
+  objetivo,
+  filas = 1,
+  children,
+}: {
+  /** id del contenedor con las tarjetas de curso. */
+  objetivo: string;
+  /** Filas de tarjetas de curso que abarca cada hijo (la tarjeta verde del panel abarca 2). */
+  filas?: number;
+  children: ReactNode;
+}) {
   const caja = useRef<HTMLDivElement>(null);
   const [lugares, setLugares] = useState<Lugar[] | null>(null);
   const hijos = Children.toArray(children);
@@ -24,19 +34,21 @@ export function ColumnaAlineada({ objetivo, children }: { /** id del contenedor 
       if (!c || !window.matchMedia(ANCHA).matches) return setLugares(null);
       const base = c.getBoundingClientRect().top;
       // Filas de tarjetas de curso: se agrupan por su borde de arriba.
-      const filas: { top: number; bottom: number }[] = [];
+      const filasCurso: { top: number; bottom: number }[] = [];
       destino.querySelectorAll<HTMLElement>("[data-tarjeta-curso]").forEach((t) => {
         const r = t.getBoundingClientRect();
-        const fila = filas.find((f) => Math.abs(f.top - r.top) < 8);
+        const fila = filasCurso.find((f) => Math.abs(f.top - r.top) < 8);
         if (fila) fila.bottom = Math.max(fila.bottom, r.bottom);
-        else filas.push({ top: r.top, bottom: r.bottom });
+        else filasCurso.push({ top: r.top, bottom: r.bottom });
       });
-      if (!filas.length) return setLugares(null);
-      filas.sort((a, b) => a.top - b.top);
+      if (!filasCurso.length) return setLugares(null);
+      filasCurso.sort((a, b) => a.top - b.top);
       const nuevos: Lugar[] = [];
       for (let i = 0; i < cuantos; i++) {
-        const f = filas[i];
-        if (f) nuevos.push({ top: f.top - base, height: f.bottom - f.top });
+        const f = filasCurso[i * filas];
+        // Hasta la última fila que abarca (o la última que haya).
+        const ultima = filasCurso[Math.min(i * filas + filas, filasCurso.length) - 1];
+        if (f && ultima) nuevos.push({ top: f.top - base, height: ultima.bottom - f.top });
         else {
           // Sin otra fila de cursos: va debajo de la anterior con su altura natural.
           const prev = nuevos[i - 1];
@@ -53,7 +65,7 @@ export function ColumnaAlineada({ objetivo, children }: { /** id del contenedor 
       obs.disconnect();
       window.removeEventListener("resize", medir);
     };
-  }, [objetivo, cuantos]);
+  }, [objetivo, cuantos, filas]);
 
   if (!lugares) {
     return (

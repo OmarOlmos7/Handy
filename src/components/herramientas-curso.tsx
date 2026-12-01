@@ -1,12 +1,11 @@
 "use client";
 
 // Herramientas de un curso en la franja izquierda, en grupos con línea y rótulo: Administración del
-// curso (Asistencia, Cuaderno, Ruta de aprendizaje, Avance del temario, Analíticas), Alumnos (Lista y
-// Perfil de aprendizaje) y Crear (Proyecto, Nueva actividad y Duplicar actividad). Solo texto.
+// curso (Asistencia, Cuaderno, Ruta de aprendizaje, Avance del temario, Analíticas) y Alumnos (Lista
+// y Perfil de aprendizaje). Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
+// general "Crear", que desde un curso llega con ese curso elegido. Solo texto.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { CursoDirectorio } from "@/lib/copiar";
-import { DirectorioActividades } from "./copiar-elemento";
 import { IconoAlumnos, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 
@@ -20,16 +19,9 @@ const claseRotulo = "border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-s
 
 export function HerramientasCurso({
   grupoId,
-  nombre,
-  proyectos,
-  directorio,
   perfil = false,
 }: {
   grupoId: string;
-  /** Materia y grupo, por ejemplo "Física · 3° B". */
-  nombre: string;
-  proyectos: number;
-  directorio: CursoDirectorio[];
   /** true con la bandera perfil_cognitivo: muestra el Perfil de aprendizaje del grupo. */
   perfil?: boolean;
 }) {
@@ -38,7 +30,7 @@ export function HerramientasCurso({
   const tm = t.marco.curso;
   const tc = t.profesor.curso;
   const base = `/profesor/grupos/${grupoId}`;
-  // Tras "Este curso": Administración del curso, Alumnos y Crear, cada grupo con línea y rótulo.
+  // Administración del curso y Alumnos, cada grupo con línea y rótulo.
   const grupos = [
     {
       titulo: tm.administracion,
@@ -58,23 +50,13 @@ export function HerramientasCurso({
       ],
     },
   ];
-  const enCurso = ruta === base;
   const activa = (href: string) => ruta === href || ruta.startsWith(`${href}/`);
   return (
     <div className="space-y-3">
-      <div>
-        <p className="px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{tm.titulo}</p>
-        <Link
-          href={base}
-          aria-current={enCurso ? "page" : undefined}
-          className={`mt-1 block rounded-lg px-3 py-1.5 text-sm font-semibold leading-snug ${enCurso ? "bg-tinta-50 text-tinta-800" : "text-slate-900 hover:bg-slate-100"}`}
-        >
-          {nombre}
-        </Link>
-      </div>
-      {grupos.map((g) => (
+      {grupos.map((g, i) => (
         <nav key={g.titulo} aria-label={g.titulo} className="space-y-0.5">
-          <p className={claseRotulo}>{g.titulo}</p>
+          {/* El primer grupo ya queda bajo la línea del menú general. */}
+          <p className={i === 0 ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-4", "pt-0") : claseRotulo}>{g.titulo}</p>
           {g.vistas.map((v) => (
             <Link key={v.href} href={v.href} aria-current={activa(v.href) ? "page" : undefined} className={claseEnlaceCurso(activa(v.href))}>
               {v.icono}
@@ -83,31 +65,7 @@ export function HerramientasCurso({
           ))}
         </nav>
       ))}
-      {/* Lo que se crea en el curso: Proyecto, Nueva actividad y Duplicar actividad. */}
-      <div className="space-y-0.5">
-        <p className={claseRotulo}>{tm.crear}</p>
-        <Link href={`${base}/proyectos`} aria-current={activa(`${base}/proyectos`) ? "page" : undefined} className={claseEnlaceCurso(activa(`${base}/proyectos`))}>
-          <span aria-hidden className="w-[18px] text-center">🏆</span>
-          <span className="min-w-0 flex-1 leading-tight">{t.proyecto.grupo.boton}</span>
-          {proyectos > 0 && <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{proyectos}</span>}
-        </Link>
-        <Link href={`/profesor/actividades/nueva?grupo=${grupoId}`} className={claseEnlaceCurso(false)}>
-          <IconoNueva />
-          <span className="min-w-0 flex-1 leading-tight">{t.barra.nuevaActividad}</span>
-        </Link>
-        <DirectorioActividades grupoId={grupoId} cursos={directorio} claseBoton={claseEnlaceCurso(false)} />
-      </div>
     </div>
-  );
-}
-
-/** Hoja con un signo de más (Nueva actividad), del mismo tamaño que los demás íconos del curso. */
-function IconoNueva() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-[18px] w-[18px] shrink-0">
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
-      <path d="M14 3v5h5M12 11v6M9 14h6" />
-    </svg>
   );
 }
 

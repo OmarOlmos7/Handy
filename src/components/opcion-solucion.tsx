@@ -72,7 +72,7 @@ function Segmentado<T extends string | boolean>({
         {opciones.map((o) => (
           <label
             key={String(o.valor)}
-            className="cursor-pointer rounded-lg px-4 py-1.5 text-sm font-medium text-slate-600 has-[:checked]:bg-white has-[:checked]:text-tinta-700 has-[:checked]:shadow-sm has-[:checked]:ring-1 has-[:checked]:ring-slate-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tinta-500"
+            className="relative cursor-pointer rounded-lg px-4 py-1.5 text-sm font-medium text-slate-600 has-[:checked]:bg-white has-[:checked]:text-tinta-700 has-[:checked]:shadow-sm has-[:checked]:ring-1 has-[:checked]:ring-slate-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tinta-500"
           >
             <input
               type="radio"

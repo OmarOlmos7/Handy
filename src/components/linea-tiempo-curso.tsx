@@ -1,6 +1,7 @@
 // Línea de tiempo del curso: las unidades del temario repartidas entre el inicio y el término del
-// curso. Cada unidad es una tarjeta con su número en un bloque de color (oscuro si ya debió
-// cubrirse, claro si sigue en fila) y su ícono y nombre en blanco, unidas por flechas.
+// curso. Cada unidad es un cuadro con una franja de color (oscura si ya debió cubrirse, clara si
+// sigue en fila) con su número e ícono, y debajo su nombre; unidos por flechas. La unidad que se
+// desarrolla hoy va marcada en rojo con una luz que parpadea.
 import type { ClaseHorario } from "@/lib/tipos";
 import Link from "next/link";
 import type { Diccionario } from "@/lib/i18n/diccionario";
@@ -11,7 +12,7 @@ import { AjustesCurso } from "./asesorias";
 import { BotonUnidad } from "./unidades-curso";
 import { fechaLarga } from "./ui";
 
-const trazo = {
+const trazoBase = {
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",
@@ -23,7 +24,8 @@ const trazo = {
 };
 
 /** Íconos de línea para las unidades (cada uno con pocas formas, para leerse a 32 px). */
-function IconoDeUnidad({ icono }: { icono: IconoUnidad }) {
+function IconoDeUnidad({ icono, className }: { icono: IconoUnidad; className?: string }) {
+  const trazo = { ...trazoBase, className: className ?? trazoBase.className };
   switch (icono) {
     case "regla":
       return (
@@ -156,25 +158,29 @@ function SinBoton({ children }: { indice: number; nombre: string; children: Reac
   return <>{children}</>;
 }
 
-/** Variables con las tarjetas por renglón para cada ancho (2, 3, 4 o 5 como máximo). */
+// Cuadros de las unidades: tantos por renglón como quepan con al menos 8 rem de lado (2 a 8),
+// repartidos en renglones parejos (7 unidades en 7, o 4 + 3 si no caben).
+const MAXIMOS = [2, 3, 4, 5, 6, 7, 8] as const;
+
+/** Variables con los cuadros por renglón para cada ancho. */
 function estiloColumnas(n: number): React.CSSProperties {
-  return Object.fromEntries([2, 3, 4, 5].map((max) => [`--c${max}`, columnasParejas(n, max)])) as React.CSSProperties;
+  return Object.fromEntries(MAXIMOS.map((max) => [`--c${max}`, columnasParejas(n, max)])) as React.CSSProperties;
 }
 
-// Clases literales para que Tailwind las genere: la flecha se ve si la tarjeta no cierra su renglón.
+// Clases literales para que Tailwind las genere: la flecha se ve si el cuadro no cierra su renglón.
+// Anchos mínimos del contenedor: max × 8 rem + (max − 1) × 1.75 rem de separación.
 const FLECHA: Record<number, [string, string]> = {
-  2: ["@md:block", "@md:hidden"],
-  3: ["@3xl:block", "@3xl:hidden"],
-  4: ["@5xl:block", "@5xl:hidden"],
-  5: ["@7xl:block", "@7xl:hidden"],
+  2: ["@min-[18rem]:block", "@min-[18rem]:hidden"],
+  3: ["@min-[27.5rem]:block", "@min-[27.5rem]:hidden"],
+  4: ["@min-[37.25rem]:block", "@min-[37.25rem]:hidden"],
+  5: ["@min-[47rem]:block", "@min-[47rem]:hidden"],
+  6: ["@min-[56.75rem]:block", "@min-[56.75rem]:hidden"],
+  7: ["@min-[66.5rem]:block", "@min-[66.5rem]:hidden"],
+  8: ["@min-[76.25rem]:block", "@min-[76.25rem]:hidden"],
 };
 
 function clasesFlecha(i: number, n: number) {
-  return [2, 3, 4, 5]
-    .map((max) => {
-      return FLECHA[max][(i + 1) % columnasParejas(n, max) === 0 ? 1 : 0];
-    })
-    .join(" ");
+  return MAXIMOS.map((max) => FLECHA[max][(i + 1) % columnasParejas(n, max) === 0 ? 1 : 0]).join(" ");
 }
 
 export interface UnidadLinea extends UnidadEnTiempo {
@@ -291,7 +297,7 @@ export function LineaTiempoCurso({
               reparten en renglones parejos según el espacio (7 unidades: 4 + 3), centrados. */}
           <div className="@container">
           <ol
-            className="flex flex-wrap justify-center gap-x-9 gap-y-4 overflow-x-clip p-1 [--cols:1] @md:[--cols:var(--c2)] @3xl:[--cols:var(--c3)] @5xl:[--cols:var(--c4)] @7xl:[--cols:var(--c5)]"
+            className="flex flex-wrap justify-center gap-x-7 gap-y-4 overflow-x-clip p-1 [--cols:1] @min-[18rem]:[--cols:var(--c2)] @min-[27.5rem]:[--cols:var(--c3)] @min-[37.25rem]:[--cols:var(--c4)] @min-[47rem]:[--cols:var(--c5)] @min-[56.75rem]:[--cols:var(--c6)] @min-[66.5rem]:[--cols:var(--c7)] @min-[76.25rem]:[--cols:var(--c8)]"
             style={estiloColumnas(unidades.length)}
           >
             {unidades.map((u, i) => {
@@ -299,60 +305,62 @@ export function LineaTiempoCurso({
               const bloque = u.estado === "pendiente" ? c.fondo : u.estado === "en_curso" ? c.borde : c.nodo;
               const textoBloque = u.estado === "pendiente" ? c.nodo : "#ffffff";
               const estado = u.estado === "cubierta" ? tl.cubierta : u.estado === "en_curso" ? tl.enCurso : tl.pendiente;
+              const enCurso = u.estado === "en_curso";
               return (
-                <li key={u.indice} className="relative w-[calc((100%_-_(var(--cols)_-_1)_*_2.25rem)_/_var(--cols))]">
+                <li key={u.indice} className="relative w-[min(10rem,calc((100%_-_(var(--cols)_-_1)_*_1.75rem)_/_var(--cols)))]">
                   <Envoltura indice={u.indice} nombre={u.nombre}>
+                  {/* Cuadro de la unidad: franja de color con el número y el ícono; abajo, nombre, fechas y avance. */}
                   <div
-                    className={`flex h-full min-h-[6.5rem] overflow-hidden rounded-2xl shadow-sm ring-1 ${u.estado === "en_curso" ? "unidad-en-curso ring-2 ring-slate-900" : "ring-slate-200"}`}
-                    style={{ background: bloque }}
+                    className={`flex aspect-square flex-col overflow-hidden rounded-xl bg-white shadow-sm ${enCurso ? "unidad-en-curso ring-2 ring-red-600" : "ring-1 ring-slate-200"}`}
+                    title={`${formato(tl.unidad, { n: u.indice + 1 })} · ${estado}`}
                   >
-                    <span className="flex w-12 shrink-0 items-center justify-center text-3xl font-light" style={{ color: textoBloque }} aria-hidden>
-                      {u.indice + 1}
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-l-2xl bg-white px-3 py-2.5">
-                      <div className="flex items-start gap-2">
-                        <span style={{ color: u.estado === "pendiente" ? c.borde : c.nodo }}>
-                          <IconoDeUnidad icono={u.icono} />
+                    <div className="flex h-9 shrink-0 items-center gap-1.5 px-2.5" style={{ background: bloque, color: textoBloque }}>
+                      <span className="text-xl leading-none font-semibold" aria-hidden>
+                        {u.indice + 1}
+                      </span>
+                      {enCurso && (
+                        // Hoy se desarrolla: luz roja que parpadea.
+                        <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-red-700">
+                          <span className="luz-en-curso h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden />
+                          {estado}
                         </span>
-                        {u.estado === "en_curso" ? (
-                          // Hoy se desarrolla: etiqueta con una luz verde que parpadea.
-                          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
-                            <span className="luz-en-curso h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
-                            {estado}
-                          </span>
-                        ) : (
-                          <span className="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: u.estado === "pendiente" ? "#f1f5f9" : c.fondo, color: u.estado === "pendiente" ? "#64748b" : c.nodo }}>
-                            {estado}
-                          </span>
-                        )}
-                      </div>
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900" title={u.nombre}>
+                      )}
+                      {/* En la unidad de hoy, la etiqueta roja ocupa el lugar del ícono. */}
+                      {!enCurso && (
+                        <span className="ml-auto">
+                          <IconoDeUnidad icono={u.icono} className="h-5 w-5" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2.5 py-1.5">
+                      {!enCurso && <span className="sr-only">{estado}</span>}
+                      <p className="line-clamp-2 text-xs leading-tight font-semibold text-slate-900" title={u.nombre}>
                         <span className="sr-only">{formato(tl.unidad, { n: u.indice + 1 })}: </span>
                         {u.nombre}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[10px] leading-tight text-slate-500">
                         {corta(u.desde)} – {corta(u.hasta)}
                       </p>
                       {conteos && (
-                        <p className={`text-[11px] font-medium ${conteos[u.indice] ? "text-tinta-700" : "text-slate-400"}`}>
+                        <p className={`text-[10px] font-medium ${conteos[u.indice] ? "text-tinta-700" : "text-slate-400"}`}>
                           {conteos[u.indice] === 1 ? tu.actividades1 : formato(tu.actividadesN, { n: conteos[u.indice] ?? 0 })}
                         </p>
                       )}
                       {u.avance === null ? (
-                        !conteos && <p className="text-[11px] text-slate-400">{tl.sinActividades}</p>
+                        !conteos && <p className="text-[10px] text-slate-400">{tl.sinActividades}</p>
                       ) : (
-                        <div title={formato(textoAvance, { p: u.avance })}>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div className="mt-auto" title={formato(textoAvance, { p: u.avance })}>
+                          <div className="h-1 overflow-hidden rounded-full bg-slate-100">
                             <div className="h-full rounded-full" style={{ width: `${u.avance}%`, background: colorProgreso(u.avance) }} />
                           </div>
-                          <p className="mt-0.5 text-[11px] text-slate-500">{formato(textoAvance, { p: u.avance })}</p>
+                          <p className="mt-0.5 text-[10px] text-slate-500">{u.avance} %</p>
                         </div>
                       )}
                     </div>
                   </div>
                   </Envoltura>
                   {i < unidades.length - 1 && (
-                    <svg viewBox="0 0 24 12" className={`absolute top-1/2 -right-8 hidden h-3 w-7 -translate-y-1/2 text-slate-400 ${clasesFlecha(i, unidades.length)}`} aria-hidden>
+                    <svg viewBox="0 0 24 12" className={`absolute top-1/2 -right-[1.6rem] hidden h-3 w-6 -translate-y-1/2 text-slate-400 ${clasesFlecha(i, unidades.length)}`} aria-hidden>
                       <path d="M1 6h20M16 1.5 21 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   )}
