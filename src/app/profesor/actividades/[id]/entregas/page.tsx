@@ -67,6 +67,11 @@ export default async function Entregas({ params, searchParams }: PageProps<"/pro
       />
       <ConFlujo vista={4} db={db} actividad={actividad}>
         <AutoActualizar activo={evaluando} />
+        {/* Ayuda: qué se ve aquí y cómo entregan los alumnos (QR impreso o el de la pantalla). */}
+        <p className="mb-4 flex gap-2 rounded-lg bg-tinta-50 px-4 py-2.5 text-sm text-tinta-800">
+          <span aria-hidden>📥</span>
+          <span>{te.ayuda}</span>
+        </p>
         {!actividad.rubricaConfirmada && (
           <p className="mb-4 rounded-lg bg-aviso-suave px-4 py-2.5 text-sm text-slate-800">
             {te.yaPuedenAntes}

@@ -243,6 +243,7 @@ const profesor: Diccionario["profesor"] = {
     entrega: "Rendu",
     recibida: "Reçu le",
     entrego: "Rendu",
+    ayuda: "Ici, vous verrez les envois de vos élèves. Pour rendre, ils prennent en photo leur feuille ou joignent leur fichier numérique via le QR imprimé sur l'activité, ou en scannant le QR que vous affichez à l'écran à droite.",
   },
   qr: {
     pantallaCompletaTitulo: "Afficher le QR en plein écran",
@@ -464,7 +465,7 @@ const profesor: Diccionario["profesor"] = {
     sinPuntos: "Sans points",
     idiomaActividad: "Langue de l'activité",
     idiomaActividadTexto: "La feuille, la grille, les commentaires et les recommandations sont rédigés dans cette langue. La langue des écrans se change dans l'engrenage des paramètres.",
-    ejemploPrompt: "Exemple :\nExercice 1 · Thème : deuxième loi de Newton. 4 questions à choix multiple sur la force résultante et l'accélération. 10 points chacune ; seule la bonne réponse compte.\nExercice 2 · Thème : diagramme des forces. 1 problème avec démarche : un bloc sur un plan incliné. 30 points : 10 pour le diagramme, 10 pour la mise en équation et 10 pour le résultat. Illustration : le bloc sur le plan, à droite du texte.\nExercice 3 · Thème : troisième loi de Newton. 3 vrai ou faux. 10 points chacun.\nNiveau : lycée.",
+    ejemploPrompt: "Exemple :\nExercice 1 · Thème : deuxième loi de Newton. 4 questions à choix multiple sur la force résultante et l'accélération. 10 points chacune ; seule la bonne réponse compte.\nExercice 2 · Thème : diagramme des forces. 1 problème avec démarche : deux blocs sur un plan incliné. 30 points : 10 pour le diagramme, 10 pour la mise en équation et 10 pour le résultat. Inclure une illustration de l'exercice : deux objets de masses différentes sur le plan, dessinée en couleur, à droite du texte.\nExercice 3 · Thème : troisième loi de Newton. 3 vrai ou faux. 10 points chacun.\nNiveau : lycée.",
     primeroCurso: "Créez d'abord un cours.",
     nuevoCurso: "Nouveau cours",
     noSeCreo: "Impossible de créer l'activité",
@@ -531,6 +532,11 @@ const profesor: Diccionario["profesor"] = {
     numerado: "Numéroté",
     escalaActividad: "Barème de l'activité",
     idiomaCorto: "Langue",
+    numeroVersiones: "Nombre de versions",
+    versionesOtro: "Autre",
+    versionesLetras: "Versions {l} : seules les valeurs numériques changent et chacune a sa solution.",
+    versionesCuantas: "Combien de versions ?",
+    versionesMaximo: "maximum {n}",
   },
   rubricaEditor: {
     resumenSinPuntos: "{n} questions. Vérifiez les réponses et les étapes attendues.",

@@ -83,15 +83,15 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
           b: formato(evaluadas === 1 ? tc.evaluadas1 : tc.evaluadasN, { n: evaluadas }),
         })}
         acciones={
-          // Tres columnas de botones por tipo: datos (Analíticas, Cuaderno), avance (Ruta, Mapa del
+          // Tres columnas de botones por tipo: datos (Cuaderno, Analíticas), avance (Ruta, Mapa del
           // temario) y retos (Proyecto, Autoasignadas). En el teléfono cada par queda en un renglón.
           // En la computadora van en la franja izquierda.
           <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:grid-flow-col sm:grid-cols-3 sm:grid-rows-2 lg:hidden">
-            <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/analiticas`}>
-              <IconoGrafica /> {tc.analiticas}
-            </BotonLink>
             <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/cuaderno`}>
               <IconoCuaderno /> {tc.cuaderno}
+            </BotonLink>
+            <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/analiticas`}>
+              <IconoGrafica /> {tc.analiticas}
             </BotonLink>
             <BotonLink className="justify-start" href={`/alumno/cursos/${grupo.id}/ruta`}>
               <IconoRuta /> {t.ruta.boton}

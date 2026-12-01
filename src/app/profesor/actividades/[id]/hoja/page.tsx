@@ -192,12 +192,12 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
               <p className="no-imprimir mx-auto mb-4 max-w-[8.5in] rounded-lg bg-tinta-50 px-4 py-3 text-sm text-tinta-700">{th.versionesTexto}</p>
               {versiones.map((v, i) => (
                 <div key={v.letra} className={i > 0 ? "mt-8 break-before-page" : ""}>
-                  <HojaActividad logo={srcLogo(profesor.config)} actividad={v.actividad} curso={curso} qrSrc={v.qr} version={v.letra} />
+                  <HojaActividad logo={srcLogo(profesor.config)} actividad={v.actividad} curso={curso} qrSrc={v.qr} version={v.letra} paginada />
                 </div>
               ))}
             </>
           ) : (
-            <HojaActividad logo={srcLogo(profesor.config)} actividad={actividad} curso={curso} qrSrc={qr} />
+            <HojaActividad logo={srcLogo(profesor.config)} actividad={actividad} curso={curso} qrSrc={qr} paginada />
           )}
         </>
       ) : (

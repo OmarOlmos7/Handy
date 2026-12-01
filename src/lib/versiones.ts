@@ -5,7 +5,7 @@ import { letras, opcion, pares, primerNumero, siNo } from "./calificar";
 import type { Actividad, Reactivo, ReactivoVersion, TipoReactivo, VersionActividad } from "./tipos";
 
 /** Máximo de versiones que se pueden pedir al crear una actividad. */
-export const MAX_VERSIONES = 5;
+export const MAX_VERSIONES = 8;
 
 export function letraVersion(i: number): string {
   return String.fromCharCode(65 + i);

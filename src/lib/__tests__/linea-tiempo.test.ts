@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorUnidad, columnasParejas, avanceDelPeriodo, iconoUnidad, lineaTiempoCurso, unidadDeActividad } from "../linea-tiempo";
+import { agruparPorUnidad, columnasParejas, avanceDelPeriodo, iconoUnidad, lineaTiempoCurso, unidadDeActividad, unidadDeHoy } from "../linea-tiempo";
 
 describe("lineaTiempoCurso", () => {
   it("reparte las unidades en tramos iguales dentro del curso", () => {
@@ -92,5 +92,19 @@ describe("columnasParejas", () => {
     expect(columnasParejas(6, 4)).toBe(3);
     expect(columnasParejas(3, 5)).toBe(3);
     expect(columnasParejas(0, 5)).toBe(1);
+  });
+});
+
+describe("unidadDeHoy", () => {
+  const u = ["A", "B", "C", "D"];
+  it("elige la unidad en curso", () => {
+    expect(unidadDeHoy(u, "2026-08-01", "2026-08-28", "2026-08-16")).toBe(2);
+  });
+  it("antes del inicio, la primera; después del término, la última", () => {
+    expect(unidadDeHoy(u, "2026-08-01", "2026-08-28", "2026-07-01")).toBe(0);
+    expect(unidadDeHoy(u, "2026-08-01", "2026-08-28", "2026-09-30")).toBe(3);
+  });
+  it("sin fechas no sugiere", () => {
+    expect(unidadDeHoy(u, undefined, "2026-08-28", "2026-08-16")).toBeUndefined();
   });
 });

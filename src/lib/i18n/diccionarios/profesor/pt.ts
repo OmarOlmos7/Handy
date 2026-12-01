@@ -243,6 +243,7 @@ const profesor: Diccionario["profesor"] = {
     entrega: "Entrega",
     recibida: "Recebida",
     entrego: "Entregou",
+    ayuda: "Aqui você verá os envios dos seus alunos. Para entregar, eles tiram uma foto da folha ou anexam o arquivo digital pelo QR impresso na atividade, ou escaneando o QR que você mostra na tela à direita.",
   },
   qr: {
     pantallaCompletaTitulo: "Mostrar o QR em tela cheia",
@@ -464,7 +465,7 @@ const profesor: Diccionario["profesor"] = {
     sinPuntos: "Sem pontos",
     idiomaActividad: "Idioma da atividade",
     idiomaActividadTexto: "A folha, a rubrica, o feedback e as recomendações são escritos neste idioma. O idioma das telas é alterado na engrenagem de configurações.",
-    ejemploPrompt: "Exemplo:\nExercício 1 · Tema: segunda lei de Newton. 4 questões de múltipla escolha sobre força resultante e aceleração. 10 pontos cada; conta só a resposta correta.\nExercício 2 · Tema: diagrama de corpo livre. 1 problema com desenvolvimento com um bloco num plano inclinado. 30 pontos: 10 o diagrama, 10 a montagem e 10 o resultado. Ilustração: o bloco no plano, à direita do texto.\nExercício 3 · Tema: terceira lei de Newton. 3 de verdadeiro ou falso. 10 pontos cada.\nNível: ensino médio.",
+    ejemploPrompt: "Exemplo:\nExercício 1 · Tema: segunda lei de Newton. 4 questões de múltipla escolha sobre força resultante e aceleração. 10 pontos cada; conta só a resposta correta.\nExercício 2 · Tema: diagrama de corpo livre. 1 problema com desenvolvimento com dois blocos num plano inclinado. 30 pontos: 10 o diagrama, 10 a montagem e 10 o resultado. Inclua uma ilustração do exercício: dois objetos de massas diferentes sobre o plano, desenhada em cores, à direita do texto.\nExercício 3 · Tema: terceira lei de Newton. 3 de verdadeiro ou falso. 10 pontos cada.\nNível: ensino médio.",
     primeroCurso: "Primeiro cadastre um curso.",
     nuevoCurso: "Novo curso",
     noSeCreo: "Não foi possível criar a atividade",
@@ -531,6 +532,11 @@ const profesor: Diccionario["profesor"] = {
     numerado: "Numerado",
     escalaActividad: "Escala da atividade",
     idiomaCorto: "Idioma",
+    numeroVersiones: "Número de versões",
+    versionesOtro: "Outro",
+    versionesLetras: "Versões {l}: mudam só os valores numéricos e cada uma tem sua solução.",
+    versionesCuantas: "Quantas versões?",
+    versionesMaximo: "máximo {n}",
   },
   rubricaEditor: {
     resumenSinPuntos: "{n} questões. Revise respostas e passos esperados.",
