@@ -152,6 +152,7 @@ export function TarjetaCurso({
 
   return (
     <div
+      data-tarjeta-curso=""
       className={`relative flex min-w-0 flex-col overflow-visible rounded-2xl bg-white p-4 pt-5 shadow-sm ring-1 ring-slate-200 transition ${
         editando ? "" : "hover:-translate-y-0.5 hover:shadow-md hover:ring-tinta-300"
       } ${pendiente ? "opacity-60" : ""}`}

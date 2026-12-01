@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-type Variante = "primario" | "secundario" | "fantasma";
+type Variante = "primario" | "secundario" | "fantasma" | "paso";
 
 const estilosBoton: Record<Variante, string> = {
   primario: "bg-tinta-600 text-white hover:bg-tinta-700 shadow-sm",
   secundario: "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50",
   fantasma: "text-tinta-700 hover:bg-tinta-50",
+  /** Botón del paso que sigue en el flujo de una actividad: verde y destellando. */
+  paso: "paso-siguiente bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
 };
 
 const baseBoton =

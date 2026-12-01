@@ -199,7 +199,14 @@ function suscribirAncho(aviso: () => void) {
 }
 const esComputadora = () => window.matchMedia(COMPUTADORA).matches;
 
+/** Curso de la vista actual (/profesor/grupos/<id>/…), para que "Nueva actividad" llegue con él. */
+function cursoDeRuta(ruta: string) {
+  const m = /^\/profesor\/grupos\/([^/]+)/.exec(ruta);
+  return m && m[1] !== "nuevo" ? m[1] : undefined;
+}
+
 function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; titulo: string }) {
+  const curso = cursoDeRuta(ruta);
   return (
     <nav aria-label={titulo} className="space-y-0.5">
       {enlaces.map((e, i) => {
@@ -214,7 +221,7 @@ function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; 
             <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
           )}
           <Link
-            href={e.href}
+            href={curso && e.href === "/profesor/actividades/nueva" ? `${e.href}?grupo=${encodeURIComponent(curso)}` : e.href}
             aria-current={activo ? "page" : undefined}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
               e.destacado
@@ -341,7 +348,7 @@ export function BarraApp({
       {/* Encabezado fijo: logo al extremo izquierdo; fecha, clima y cuenta a la derecha. */}
       <header className="no-imprimir z-30 flex flex-none items-center gap-3 border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
         <div className={`flex min-w-0 items-center gap-2 ${plegada ? "" : "lg:w-[15.5rem]"}`}>
-          <Link href="/" className="flex min-w-0 items-center gap-2.5 font-bold tracking-tight text-slate-900">
+          <Link href={enlaces[0]?.href ?? "/"} className="flex min-w-0 items-center gap-2.5 font-bold tracking-tight text-slate-900">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logo ?? "/logo.png"} alt="" width={330} height={382} className="h-11 w-auto max-w-[4.5rem] object-contain sm:h-14 sm:max-w-[6rem]" />
             <span className="flex flex-col text-[17px] leading-[19px] sm:text-[21px] sm:leading-[23px]">

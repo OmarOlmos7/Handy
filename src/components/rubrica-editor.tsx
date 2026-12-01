@@ -160,7 +160,7 @@ export function RubricaEditor({
         ) : confirmada ? (
           <Insignia tono="verde">{tr.confirmada}</Insignia>
         ) : (
-          <Boton onClick={guardar} disabled={guardando}>
+          <Boton variante="paso" onClick={guardar} disabled={guardando}>
             {guardando ? tr.guardando : tr.confirmar}
           </Boton>
         )}

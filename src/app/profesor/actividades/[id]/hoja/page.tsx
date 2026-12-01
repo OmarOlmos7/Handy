@@ -1,6 +1,6 @@
 import { ConFlujo } from "@/components/flujo-actividad";
 import { notFound } from "next/navigation";
-import { ResumenAlta } from "@/components/resumen-alta";
+import { BotonEditarActividad } from "@/components/resumen-alta";
 import { BotonImprimir } from "@/components/boton-imprimir";
 import { EditarHoja } from "@/components/editar-hoja";
 import { Hoja } from "@/components/hoja";
@@ -48,16 +48,21 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
     ? await Promise.all(versionesCompletas(actividad).map(async (v) => ({ ...v, qr: await qrDataUrl(`${base}/entregar/${id}?v=${v.letra}`) })))
     : undefined;
   const siguiente = actividad.sinSolucion ? (
-    <BotonLink href={`/profesor/actividades/${id}/rubrica`} variante="secundario">
+    <BotonLink href={`/profesor/actividades/${id}/rubrica`} variante="paso">
       {th.irRubrica}
     </BotonLink>
   ) : actividad.reactivos.some((r) => r.respuesta.trim()) ? null : (
-    <BotonLink href={`/profesor/actividades/${id}/solucion`} variante="secundario">
+    <BotonLink href={`/profesor/actividades/${id}/solucion`} variante="paso">
       {th.siguiente}
     </BotonLink>
   );
   const logo = srcLogo(profesor.config);
-  const resumen = <ResumenAlta actividad={actividad} grupo={grupo} />;
+  // Sin el cuadro de opciones del alta: solo el botón para editarla y enseguida la actividad diseñada.
+  const resumen = (
+    <div className={`no-imprimir mx-auto mb-4 flex justify-end ${actividad.origen === "ia" ? "max-w-[8.5in]" : "max-w-3xl"}`}>
+      <BotonEditarActividad id={id} texto={th.editarActividad} />
+    </div>
+  );
   const migas = [
     { texto: t.profesor.comun.panel, href: "/profesor" },
     { texto: `${grupo.materia} · ${grupo.nombre}`, href: `/profesor/grupos/${grupo.id}` },
