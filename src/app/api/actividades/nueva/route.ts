@@ -9,6 +9,7 @@ import type { Actividad } from "@/lib/tipos";
 import { leerFechas, type FechasActividad } from "@/lib/periodo";
 import { detectarIdioma } from "@/lib/i18n/detectar";
 import { esIdioma } from "@/lib/i18n/idiomas";
+import { leerVariante } from "@/lib/i18n/variantes";
 import { limpiarEtiqueta } from "@/lib/etiquetas";
 import { leerFormato } from "@/lib/plataforma";
 import { leerTemarioActividad, temarioComoTexto } from "@/lib/asignaturas";
@@ -52,6 +53,8 @@ export async function POST(req: Request) {
   if (!titulo || !grupo) return Response.json({ error: "Escribe el título y elige el grupo" }, { status: 400 });
 
   const idiomaElegido = form.get("idioma");
+  // Variante regional del idioma (español de Argentina, de España…), con el país de 2 letras.
+  const variante = leerVariante(form.get("variante"), esIdioma(idiomaElegido) ? idiomaElegido : undefined);
   // Manuscrita (hoja impresa con QR) o en plataforma (el alumno contesta en la app).
   const formato = leerFormato(form.get("formato"));
   if (formato === "plataforma" && modo !== "ia" && modo !== "contenido") return Response.json({ error: "Las actividades en plataforma se generan con IA" }, { status: 400 });
@@ -76,6 +79,7 @@ export async function POST(req: Request) {
     sinSolucion: form.get("sinSolucion") === "1" || undefined,
     estiloCorreccion: form.get("estiloCorreccion") === "subrayado" ? "subrayado" : "margen",
     idioma: esIdioma(idiomaElegido) ? idiomaElegido : undefined,
+    variante,
     // Tipo de actividad: agrupa la actividad en el cuaderno y en el plan de evaluación.
     etiqueta: limpiarEtiqueta(form.get("etiqueta")),
     formato: formato === "plataforma" ? "plataforma" : undefined,
@@ -88,7 +92,7 @@ export async function POST(req: Request) {
     try {
       const generada = await generarActividad(
         { titulo, materia: grupo.materia, grupo: grupo.nombre, prompt: [prompt, temarioComoTexto(temario)].filter(Boolean).join("\n\n"), paginas: base.paginas, escala: base.escala, sinSolucion: base.sinSolucion, formato: base.formato },
-        { profesorId: profesor.id, actividadId: id, precision: base.precision, idioma: esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${prompt}`) },
+        { profesorId: profesor.id, actividadId: id, precision: base.precision, idioma: esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${prompt}`), variante },
       );
       Object.assign(base, {
         origen: "ia",
@@ -105,6 +109,7 @@ export async function POST(req: Request) {
           actividadId: id,
           precision: base.precision,
           idioma: esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${prompt}`),
+          variante,
         });
       }
     } catch (e) {
@@ -126,7 +131,7 @@ export async function POST(req: Request) {
           const { reactivos, criterios, recomendaciones } = await proponerRubrica(
             paraIA,
             { titulo, instrucciones, sinSolucion: true },
-            { profesorId: profesor.id, actividadId: id, precision: base.precision, idioma: esIdioma(idiomaElegido) ? idiomaElegido : undefined },
+            { profesorId: profesor.id, actividadId: id, precision: base.precision, idioma: esIdioma(idiomaElegido) ? idiomaElegido : undefined, variante },
           );
           Object.assign(base, { reactivos, criterios, recomendaciones });
         } catch (e) {

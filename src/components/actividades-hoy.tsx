@@ -17,6 +17,45 @@ const PUNTO: Partial<Record<ItemHoy["tipo"], string>> = {
 };
 
 /**
+ * "Actividades de hoy" y "Actividades próximas" juntas en una sola tarjeta verde pastel, con una
+ * línea entre las dos y "Ver mi agenda" al final (panel del profesor).
+ */
+export function AgendaHoyProximas({
+  hoy,
+  proximas,
+  t,
+  fechaHoy,
+  fechaProximas,
+  agendaHref,
+  llenar = false,
+}: {
+  hoy: ItemHoy[];
+  proximas: ItemHoy[];
+  t: Diccionario;
+  fechaHoy: string;
+  fechaProximas: string;
+  agendaHref?: string;
+  llenar?: boolean;
+}) {
+  return (
+    <div className={`rounded-xl bg-emerald-50 p-4 shadow-sm ring-1 ring-emerald-200 ${llenar ? "flex h-full flex-col" : ""}`}>
+      <div className={llenar ? "min-h-0 flex-1" : ""}>
+        <ActividadesHoy items={hoy} t={t} fecha={fechaHoy} llenar={llenar} sinMarco />
+      </div>
+      <hr className="my-3 border-emerald-200" />
+      <div className={llenar ? "min-h-0 flex-1" : ""}>
+        <ActividadesHoy items={proximas} t={t} fecha={fechaProximas} proximas llenar={llenar} sinMarco />
+      </div>
+      {agendaHref && (
+        <Link href={agendaHref} className="mt-3 inline-block text-sm font-medium text-tinta-700 hover:underline">
+          🗓️ {t.asesorias.hoy.verAgenda} →
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/**
  * "Actividades de hoy": lista corta (hora y nombre) de lo que toca hoy, para verla de un vistazo
  * a la derecha del panel (arriba en el teléfono).
  */
@@ -27,6 +66,7 @@ export function ActividadesHoy({
   agendaHref,
   proximas = false,
   llenar = false,
+  sinMarco = false,
 }: {
   items: ItemHoy[];
   t: Diccionario;
@@ -36,6 +76,8 @@ export function ActividadesHoy({
   proximas?: boolean;
   /** Ocupa toda la altura de su caja (alineada con una fila de tarjetas de curso). */
   llenar?: boolean;
+  /** Sin fondo ni borde propios: va dentro de otra tarjeta (la verde del panel del profesor). */
+  sinMarco?: boolean;
 }) {
   const ta = t.asesorias;
   const th = ta.hoy;
@@ -45,7 +87,7 @@ export function ActividadesHoy({
   return (
     <section
       aria-labelledby={idTitulo}
-      className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${llenar ? "flex h-full flex-col overflow-hidden" : ""}`}
+      className={`${sinMarco ? "" : "rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"} ${llenar ? "flex h-full min-h-0 flex-col overflow-hidden" : ""}`}
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 id={idTitulo} className="font-semibold text-slate-900">
@@ -56,7 +98,7 @@ export function ActividadesHoy({
       {items.length === 0 ? (
         <p className={`mt-2 text-sm text-slate-500 ${llenar ? "flex-1" : ""}`}>{proximas ? th.vacioProximas : th.vacio}</p>
       ) : (
-        <ol className={`mt-2 divide-y divide-slate-100 ${llenar ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>
+        <ol className={`mt-2 divide-y ${sinMarco ? "divide-emerald-100" : "divide-slate-100"} ${llenar ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>
           {items.map((it, i) => {
             const nombre = it.texto || nombreTipo(it.tipo);
             const contenido = (
@@ -80,7 +122,7 @@ export function ActividadesHoy({
             return (
               <li key={i}>
                 {it.href ? (
-                  <Link href={it.href} className="-mx-2 flex items-start gap-2 rounded-lg px-2 py-2 hover:bg-slate-50">
+                  <Link href={it.href} className={`-mx-2 flex items-start gap-2 rounded-lg px-2 py-2 ${sinMarco ? "hover:bg-white/70" : "hover:bg-slate-50"}`}>
                     {contenido}
                   </Link>
                 ) : (

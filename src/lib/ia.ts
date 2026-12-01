@@ -14,6 +14,7 @@ import { DOMINIOS_RECURSOS, extraerJson, limpiarRecursos } from "./recursos";
 import { svgSeguro } from "./svg";
 import { formato, type Idioma } from "./i18n/idiomas";
 import { idiomaDeActividad } from "./i18n/detectar";
+import { VARIANTES, leerVariante, nombrePais } from "./i18n/variantes";
 import { criteriosDelReactivo, fraccionCriterios, reactivosDelCriterio } from "./elementos";
 import { diccionarioDe } from "./i18n/diccionario";
 import type { Actividad, CriterioEvaluacion, Escala, FormatoActividad, PrecisionIA, TipoReactivo, Reactivo, RecomendacionesEstudio, RecursoEstudio, ResultadoReactivo, TipoConsumoIA, VersionActividad } from "./tipos";
@@ -72,6 +73,8 @@ export interface UsoIA {
   precision?: PrecisionIA;
   /** Idioma en que la IA redacta; si falta, el de la actividad. */
   idioma?: Idioma;
+  /** País de la variante del idioma (español de Argentina, inglés del Reino Unido…); si falta, la de la actividad. */
+  variante?: string;
 }
 
 /**
@@ -90,7 +93,29 @@ function idiomaDe(uso: UsoIA): Idioma | undefined {
   }
 }
 
+/** Variante regional de la llamada: la indicada o la de la actividad. */
+function varianteDe(uso: UsoIA): string | undefined {
+  if (uso.variante) return uso.variante;
+  if (!uso.actividadId) return undefined;
+  try {
+    return leerAhora().actividades.find((a) => a.id === uso.actividadId)?.variante;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Nombre del idioma para las indicaciones de la IA (las indicaciones van en español). */
+/** Nombre del idioma sin país, para armar la variante ("inglés" + "de Reino Unido"). */
+const IDIOMA_GENERICO: Record<Idioma, string> = {
+  es: "español",
+  en: "inglés",
+  fr: "francés",
+  de: "alemán",
+  ja: "japonés",
+  pt: "portugués",
+  zh: "chino",
+};
+
 const IDIOMA_PARA_IA: Record<Idioma, string> = {
   es: "español de México",
   en: "inglés",
@@ -105,9 +130,18 @@ const IDIOMA_PARA_IA: Record<Idioma, string> = {
  * Indicación de idioma que se agrega al final de las instrucciones. En español no cambia nada;
  * en otro idioma reemplaza las menciones al español de las instrucciones base.
  */
-export function indicacionIdioma(idioma: Idioma | undefined): string {
-  if (!idioma || idioma === "es") return "";
-  const nombre = IDIOMA_PARA_IA[idioma];
+export function indicacionIdioma(idioma: Idioma | undefined, variante?: string): string {
+  const pais = leerVariante(variante, idioma ?? "es");
+  if (!idioma || idioma === "es") {
+    // Español de México: las instrucciones base ya lo piden. Otro país: se ajusta la variante.
+    if (!pais || pais === "MX") return "";
+    const nombrePaisEs = nombrePais(pais, "es");
+    return (
+      `\n\nVARIANTE DEL IDIOMA: escribe en español de ${nombrePaisEs}, con el vocabulario, la ortografía, las unidades y las convenciones escolares de ese país. ` +
+      `Esta indicación reemplaza cualquier mención anterior a México o al español de México.`
+    );
+  }
+  const nombre = pais && pais !== VARIANTES[idioma][0] ? `${IDIOMA_GENERICO[idioma]} de ${nombrePais(pais, "es")}` : IDIOMA_PARA_IA[idioma];
   return (
     `\n\nIDIOMA: escribe en ${nombre} todo el texto que leerán el profesor o el alumno (títulos, instrucciones, enunciados, opciones, respuestas, ` +
     `pasos, comentarios, temas, habilidades, criterios, recomendaciones y búsquedas). Esta indicación reemplaza cualquier mención anterior al español ` +
@@ -156,7 +190,7 @@ export async function pedir<T>(params: {
       max_tokens: 16000,
       ...respaldo,
       output_config: { effort: esfuerzo, format: betaZodOutputFormat(params.esquema) },
-      system: params.system + indicacionIdioma(idiomaDe(params.uso)),
+      system: params.system + indicacionIdioma(idiomaDe(params.uso), varianteDe(params.uso)),
       messages: [{ role: "user", content: params.contenido }],
     });
   } catch (e) {
@@ -1392,7 +1426,7 @@ export async function buscarRecursos(
         model: modelo,
         max_tokens: 8000,
         output_config: { effort: "low" },
-        system: SISTEMA_RECURSOS + indicacionIdioma(idiomaDe(uso)),
+        system: SISTEMA_RECURSOS + indicacionIdioma(idiomaDe(uso), varianteDe(uso)),
         tools: [{ type: "web_search_20260209", name: "web_search", max_uses: maxBusquedas ?? Math.min(12, datos.temas.length * 3), allowed_domains: DOMINIOS_RECURSOS }],
         messages: mensajes,
       });

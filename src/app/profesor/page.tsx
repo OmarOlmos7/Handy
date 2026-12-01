@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { ActividadesHoy } from "@/components/actividades-hoy";
+import { AgendaHoyProximas } from "@/components/actividades-hoy";
 import { TarjetaCurso } from "@/components/tarjeta-curso";
 import { ColumnaAlineada } from "@/components/columna-alineada";
 import { Encabezado, Tarjeta } from "@/components/ui";
@@ -74,12 +74,19 @@ export default async function PanelProfesor() {
 
       {/* Los cursos al centro; a la derecha (arriba en pantallas angostas), lo que toca hoy. */}
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
-      {/* A la derecha (arriba en el teléfono): lo de hoy y lo de mañana, cada tarjeta a la altura de
-          una fila de tarjetas de curso. */}
+      {/* A la derecha (arriba en el teléfono): lo de hoy y lo de mañana. */}
       <aside className="mb-6 xl:col-start-2 xl:row-start-1 xl:mb-0">
-        <ColumnaAlineada objetivo="cursos-panel">
-          <ActividadesHoy items={hoy} t={t} fecha={diaLargoLocal(ahoraEnMexico().fecha, locale)} agendaHref="/profesor/agenda" llenar />
-          <ActividadesHoy items={manana} t={t} fecha={diaLargoLocal(fechaManana, locale)} agendaHref="/profesor/agenda" proximas llenar />
+        {/* Una sola tarjeta verde con lo de hoy y lo de mañana, a la altura de dos filas de cursos. */}
+        <ColumnaAlineada objetivo="cursos-panel" filas={2}>
+          <AgendaHoyProximas
+            hoy={hoy}
+            proximas={manana}
+            t={t}
+            fechaHoy={diaLargoLocal(ahoraEnMexico().fecha, locale)}
+            fechaProximas={diaLargoLocal(fechaManana, locale)}
+            agendaHref="/profesor/agenda"
+            llenar
+          />
         </ColumnaAlineada>
       </aside>
       <div id="cursos-panel" className="min-w-0 xl:col-start-1 xl:row-start-1">

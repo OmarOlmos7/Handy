@@ -12,6 +12,7 @@ const marco = {
     herramientas: "Herramientas",
     crear: "Crear",
     nuevaAsignatura: "Nueva asignatura",
+    nuevoProyecto: "Nuevo proyecto",
   },
   curso: {
     titulo: "Este curso",

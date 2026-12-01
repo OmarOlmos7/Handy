@@ -10,6 +10,7 @@ const marco: typeof es = {
     herramientas: "Werkzeuge",
     crear: "Erstellen",
     nuevaAsignatura: "Neues Fach",
+    nuevoProyecto: "Neues Projekt",
   },
   curso: {
     titulo: "Dieser Kurs",

@@ -280,6 +280,8 @@ export interface Actividad {
    * retroalimentación y las recomendaciones. Sin valor (actividades anteriores), se detecta del texto.
    */
   idioma?: string;
+  /** País de la variante del idioma (p. ej. "AR" para español de Argentina); sin valor, la predeterminada. */
+  variante?: string;
   /** true si el profesor suspendió las entregas: el QR no recibe actividades hasta que las reanude. */
   entregasSuspendidas?: boolean;
   /**

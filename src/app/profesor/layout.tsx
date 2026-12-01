@@ -34,6 +34,7 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
           { href: "/profesor/agenda", texto: t.asesorias.calendario.titulo, icono: "calendario", aviso: nuevosCalendario, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: nuevosCalendario }), seccion: tm.herramientas },
           { href: "/profesor/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos", seccion: tm.herramientas },
           { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, destacado: true, icono: "nueva", seccion: tm.crear },
+          { href: "/profesor/proyectos/nuevo", texto: tm.nuevoProyecto, icono: "proyecto", seccion: tm.crear },
           { href: "/profesor/grupos/nuevo", texto: t.barra.nuevoCurso, icono: "curso", seccion: tm.crear },
           // La lista de asignaturas queda a un paso (migas de "Nueva asignatura"); se marca en toda la sección.
           { href: "/profesor/asignaturas/nueva", texto: tm.nuevaAsignatura, icono: "asignaturas", seccion: tm.crear, activoEn: "/profesor/asignaturas" },

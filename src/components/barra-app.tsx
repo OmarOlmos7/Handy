@@ -18,6 +18,7 @@ export type IconoMenu =
   | "calendario"
   | "avisos"
   | "nueva"
+  | "proyecto"
   | "curso"
   | "asignaturas"
   | "creditos"
@@ -85,6 +86,14 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
         <svg {...trazo}>
           <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
           <path d="M14 3v5h5M12 11v6M9 14h6" />
+        </svg>
+      );
+    case "proyecto":
+      // Trofeo: el reto o proyecto por etapas del curso.
+      return (
+        <svg {...trazo}>
+          <path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0Z" />
+          <path d="M17 5.5h3v1.5a3.5 3.5 0 0 1-3.2 3.5M7 5.5H4v1.5a3.5 3.5 0 0 0 3.2 3.5" />
         </svg>
       );
     case "curso":
@@ -199,11 +208,14 @@ function suscribirAncho(aviso: () => void) {
 }
 const esComputadora = () => window.matchMedia(COMPUTADORA).matches;
 
-/** Curso de la vista actual (/profesor/grupos/<id>/…), para que "Nueva actividad" llegue con él. */
+/** Curso de la vista actual (/profesor/grupos/<id>/…), para que "Nueva actividad" y "Nuevo proyecto" lleguen con él. */
 function cursoDeRuta(ruta: string) {
   const m = /^\/profesor\/grupos\/([^/]+)/.exec(ruta);
   return m && m[1] !== "nuevo" ? m[1] : undefined;
 }
+
+/** Altas que, desde un curso, llegan con ese curso ya elegido. */
+const CON_CURSO = new Set(["/profesor/actividades/nueva", "/profesor/proyectos/nuevo"]);
 
 function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; titulo: string }) {
   const curso = cursoDeRuta(ruta);
@@ -221,7 +233,7 @@ function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; 
             <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
           )}
           <Link
-            href={curso && e.href === "/profesor/actividades/nueva" ? `${e.href}?grupo=${encodeURIComponent(curso)}` : e.href}
+            href={curso && CON_CURSO.has(e.href) ? `${e.href}?grupo=${encodeURIComponent(curso)}` : e.href}
             aria-current={activo ? "page" : undefined}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
               e.destacado
