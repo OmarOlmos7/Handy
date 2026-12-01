@@ -3,7 +3,9 @@
 // Unidades del temario como botones en la vista del curso: al dar clic en la tarjeta de una unidad
 // de la línea de tiempo se muestran solo sus actividades; por omisión se ven todas, agrupadas por
 // unidad en el orden del temario, en secciones plegables.
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ComponentProps } from "react";
+import { BotonLink } from "./ui";
+import { enlaceNuevaActividad, publicarUnidadElegida, useUnidadElegida } from "./unidad-elegida";
 import { formato } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
 
@@ -14,8 +16,18 @@ const Contexto = createContext<{ elegida: Eleccion; elegir: (e: Eleccion) => voi
 
 const ANCLA = "actividades-por-unidad";
 
-export function SeleccionUnidades({ children }: { children: React.ReactNode }) {
+/**
+ * Con `curso` (vista del profesor), la unidad elegida se publica para que "Nueva actividad" llegue
+ * con ella preseleccionada.
+ */
+export function SeleccionUnidades({ children, curso }: { children: React.ReactNode; curso?: string }) {
   const [elegida, setElegida] = useState<Eleccion>(null);
+  useEffect(() => {
+    if (!curso) return;
+    publicarUnidadElegida(typeof elegida === "number" ? { curso, indice: elegida } : null);
+  }, [curso, elegida]);
+  // Al salir del curso se olvida la unidad elegida.
+  useEffect(() => (curso ? () => publicarUnidadElegida(null) : undefined), [curso]);
   return <Contexto.Provider value={{ elegida, elegir: setElegida }}>{children}</Contexto.Provider>;
 }
 
@@ -113,4 +125,10 @@ export function SeccionUnidad({
       <div className="border-t border-slate-100">{children}</div>
     </details>
   );
+}
+
+/** Botón "Nueva actividad" del curso (teléfono): llega con la unidad elegida en la línea de tiempo. */
+export function BotonNuevaActividad({ curso, ...props }: Omit<ComponentProps<typeof BotonLink>, "href"> & { curso: string }) {
+  const unidad = useUnidadElegida(curso);
+  return <BotonLink {...props} href={enlaceNuevaActividad("/profesor/actividades/nueva", curso, unidad)} />;
 }

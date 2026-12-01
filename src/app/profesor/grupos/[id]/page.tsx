@@ -3,7 +3,7 @@ import Link from "next/link";
 import { conPuntaje } from "@/lib/modalidad";
 import { notFound } from "next/navigation";
 import { LineaTiempoCurso } from "@/components/linea-tiempo-curso";
-import { BarraUnidades, SeccionUnidad, SeleccionUnidades } from "@/components/unidades-curso";
+import { BarraUnidades, BotonNuevaActividad, SeccionUnidad, SeleccionUnidades } from "@/components/unidades-curso";
 import { DirectorioActividades } from "@/components/copiar-elemento";
 import { directorioActividades, tituloCopia } from "@/lib/copiar";
 import { FilaActividad } from "@/components/fila-actividad";
@@ -95,7 +95,7 @@ export default async function VistaCurso({ params }: PageProps<"/profesor/grupos
   const tu = t.marco.unidades;
 
   return (
-    <SeleccionUnidades>
+    <SeleccionUnidades curso={grupo.id}>
       <Encabezado
         migas={[{ texto: c.panel, href: "/profesor" }]}
         rutaEtiqueta={c.ruta}
@@ -105,9 +105,9 @@ export default async function VistaCurso({ params }: PageProps<"/profesor/grupos
       {/* En el teléfono la franja izquierda va en el menú: aquí quedan a la mano las herramientas del curso. */}
       <div className="no-imprimir mb-6 space-y-2 lg:hidden">
         <div className="grid grid-cols-2 gap-2">
-          <BotonLink className="col-span-2" href={`/profesor/actividades/nueva?grupo=${grupo.id}`}>
+          <BotonNuevaActividad className="col-span-2" curso={grupo.id}>
             {tc.nuevaActividad}
-          </BotonLink>
+          </BotonNuevaActividad>
           <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/proyectos`}>
             <span aria-hidden>🏆</span> {tpr.grupo.boton}
           </BotonLink>

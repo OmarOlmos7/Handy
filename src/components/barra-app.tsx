@@ -12,6 +12,7 @@ import { FechaClima } from "./fecha-clima";
 import { DestinoDerecho, DestinoLateral, type MarcoDerecho } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
 import { SelectorIdioma } from "./selector-idioma";
+import { enlaceNuevaActividad, useUnidadElegida } from "./unidad-elegida";
 
 export type IconoMenu =
   | "panel"
@@ -219,6 +220,8 @@ const CON_CURSO = new Set(["/profesor/actividades/nueva", "/profesor/proyectos/n
 
 function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; titulo: string }) {
   const curso = cursoDeRuta(ruta);
+  // Unidad elegida en la línea de tiempo del curso: "Nueva actividad" llega con ella.
+  const unidad = useUnidadElegida(curso);
   return (
     <nav aria-label={titulo} className="space-y-0.5">
       {enlaces.map((e, i) => {
@@ -233,7 +236,11 @@ function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; 
             <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
           )}
           <Link
-            href={curso && CON_CURSO.has(e.href) ? `${e.href}?grupo=${encodeURIComponent(curso)}` : e.href}
+            href={
+              curso && CON_CURSO.has(e.href)
+                ? enlaceNuevaActividad(e.href, curso, e.href === "/profesor/actividades/nueva" ? unidad : undefined)
+                : e.href
+            }
             aria-current={activo ? "page" : undefined}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
               e.destacado

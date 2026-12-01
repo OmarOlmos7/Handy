@@ -16,7 +16,16 @@ import { LateralCurso } from "./lateral-curso";
 import { NuevaActividad } from "./nueva-actividad";
 import { Encabezado } from "./ui";
 
-export async function PaginaAltaActividad({ grupo, proyecto = false }: { grupo: string | undefined; proyecto?: boolean }) {
+export async function PaginaAltaActividad({
+  grupo,
+  proyecto = false,
+  unidad,
+}: {
+  grupo: string | undefined;
+  proyecto?: boolean;
+  /** Unidad elegida en la línea de tiempo del curso (índice desde 0); manda sobre la de hoy. */
+  unidad?: number;
+}) {
   const { db, profesor } = await datosProfesor();
   const conf = configuracionDe(profesor.config);
   const { t } = await textos();
@@ -44,8 +53,12 @@ export async function PaginaAltaActividad({ grupo, proyecto = false }: { grupo: 
                 materia: g.materia,
                 nombre: g.nombre,
                 asignaturaId: asignatura?.id ?? "",
-                // Unidad que toca hoy según las fechas del curso, para preseleccionarla.
-                unidadHoy: asignatura ? unidadDeHoy(asignatura.unidades.map((u) => u.nombre), g.inicio, g.fin, hoy) : undefined,
+                // Unidad elegida en la línea de tiempo del curso o, si no, la que toca hoy según sus fechas.
+                unidadHoy: !asignatura
+                  ? undefined
+                  : g.id === grupo && unidad !== undefined && unidad < asignatura.unidades.length
+                    ? unidad
+                    : unidadDeHoy(asignatura.unidades.map((u) => u.nombre), g.inicio, g.fin, hoy),
               };
             })}
           hoy={new Date().toISOString().slice(0, 10)}
