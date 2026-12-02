@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AnilloAvance, GraficaProyecto } from "@/components/avance-proyecto";
 import { RutaProyecto } from "@/components/ruta-proyecto";
+import { ahoraEnMexico } from "@/lib/asesorias";
 import { SubirEvidenciaProyecto } from "@/components/subir-evidencia-proyecto";
 import { Barra, Tarjeta, colorCalificacion, fechaLarga } from "@/components/ui";
 import { VisorArchivos, type ArchivoVisor } from "@/components/visor-archivos";
@@ -117,7 +118,7 @@ export default async function ProyectoAlumno({ params }: PageProps<"/alumno/curs
                   </div>
                 </div>
                 <div className="mt-5">
-                  <RutaProyecto pasos={pasos} avanceTotal={r.avance} t={t} enlace={(etapaId) => `#etapa-${etapaId}`} nota={tp.ruta.notaAlumno} />
+                  <RutaProyecto pasos={pasos} avanceTotal={r.avance} t={t} locale={locale} hoy={ahoraEnMexico().fecha} enlace={(etapaId) => `#etapa-${etapaId}`} nota={tp.ruta.notaAlumno} textoAvance={t.marco.proyectoCurso.avanceAlumno} />
                 </div>
                 <div className="mt-4">
                   <GraficaProyecto resumen={r} t={t} />

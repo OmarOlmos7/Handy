@@ -1,9 +1,11 @@
 "use client";
 
 // Unidades del temario como botones en la vista del curso: al dar clic en la tarjeta de una unidad
-// de la línea de tiempo se muestran solo sus actividades; por omisión se ven todas, agrupadas por
-// unidad en el orden del temario, en secciones plegables.
+// de la línea de tiempo se muestran solo sus actividades. Al entrar se ve solo la unidad vigente (la
+// que se desarrolla hoy); un basculante cambia entre "Todas las unidades" y "Ver unidad activa".
+// Con todas, se agrupan por unidad en el orden del temario, en secciones plegables.
 import { createContext, useContext, useEffect, useState, type ComponentProps } from "react";
+import { Basculante } from "./basculante";
 import { BotonLink } from "./ui";
 import { enlaceNuevaActividad, publicarUnidadElegida, useUnidadElegida } from "./unidad-elegida";
 import { formato } from "@/lib/i18n/idiomas";
@@ -12,27 +14,27 @@ import { useTextos } from "./proveedor-textos";
 /** Unidad elegida: su índice, "sin" para las actividades sin unidad, o null para ver todas. */
 type Eleccion = number | "sin" | null;
 
-const Contexto = createContext<{ elegida: Eleccion; elegir: (e: Eleccion) => void } | null>(null);
+const Contexto = createContext<{ elegida: Eleccion; elegir: (e: Eleccion) => void; activa?: number } | null>(null);
 
 const ANCLA = "actividades-por-unidad";
 
 /**
  * Con `curso` (vista del profesor), la unidad elegida se publica para que "Nueva actividad" llegue
- * con ella preseleccionada.
+ * con ella preseleccionada. `activa` es la unidad vigente (la de hoy): con ella se empieza.
  */
-export function SeleccionUnidades({ children, curso }: { children: React.ReactNode; curso?: string }) {
-  const [elegida, setElegida] = useState<Eleccion>(null);
+export function SeleccionUnidades({ children, curso, activa }: { children: React.ReactNode; curso?: string; activa?: number }) {
+  const [elegida, setElegida] = useState<Eleccion>(activa ?? null);
   useEffect(() => {
     if (!curso) return;
     publicarUnidadElegida(typeof elegida === "number" ? { curso, indice: elegida } : null);
   }, [curso, elegida]);
   // Al salir del curso se olvida la unidad elegida.
   useEffect(() => (curso ? () => publicarUnidadElegida(null) : undefined), [curso]);
-  return <Contexto.Provider value={{ elegida, elegir: setElegida }}>{children}</Contexto.Provider>;
+  return <Contexto.Provider value={{ elegida, elegir: setElegida, activa }}>{children}</Contexto.Provider>;
 }
 
 function useEleccion() {
-  return useContext(Contexto) ?? { elegida: null as Eleccion, elegir: () => {} };
+  return useContext(Contexto) ?? { elegida: null as Eleccion, elegir: () => {}, activa: undefined };
 }
 
 /** Tarjeta de la línea de tiempo convertida en botón: muestra (o deja de mostrar) solo su unidad. */
@@ -67,9 +69,12 @@ export function BotonUnidad({ indice, nombre, children }: { indice: number; nomb
   );
 }
 
-/** Encabezado de la lista: qué unidad se está viendo y el botón para volver a todas. */
+/**
+ * Encabezado de la lista: qué unidad se está viendo y, si hay unidad vigente, el basculante
+ * "Todas las unidades" / "Ver unidad activa" (sin unidad vigente, un botón para volver a todas).
+ */
 export function BarraUnidades({ nombres }: { nombres: string[] }) {
-  const { elegida, elegir } = useEleccion();
+  const { elegida, elegir, activa } = useEleccion();
   const tu = useTextos().t.marco.unidades;
   return (
     <div id={ANCLA} className="flex scroll-mt-4 flex-wrap items-center gap-x-3 gap-y-2">
@@ -77,14 +82,27 @@ export function BarraUnidades({ nombres }: { nombres: string[] }) {
       {elegida === null ? (
         <span className="text-sm text-slate-500">{tu.pista}</span>
       ) : (
-        <>
-          <span className="rounded-full bg-tinta-50 px-3 py-1 text-sm font-medium text-tinta-800">
-            {elegida === "sin" ? tu.sinUnidad : formato(tu.mostrando, { n: elegida + 1, nombre: nombres[elegida] ?? "" })}
-          </span>
+        <span className="rounded-full bg-tinta-50 px-3 py-1 text-sm font-medium text-tinta-800">
+          {elegida === "sin" ? tu.sinUnidad : formato(tu.mostrando, { n: elegida + 1, nombre: nombres[elegida] ?? "" })}
+        </span>
+      )}
+      {activa !== undefined ? (
+        <Basculante
+          etiqueta={tu.vista}
+          className="ml-auto [&>p]:sr-only"
+          valor={elegida === null ? "todas" : elegida === activa ? "activa" : ""}
+          onCambio={(v) => elegir(v === "todas" ? null : activa)}
+          opciones={[
+            { valor: "todas", texto: tu.todas },
+            { valor: "activa", texto: tu.activa },
+          ]}
+        />
+      ) : (
+        elegida !== null && (
           <button type="button" onClick={() => elegir(null)} className="text-sm font-medium text-tinta-700 hover:underline">
             ← {tu.verTodas}
           </button>
-        </>
+        )
       )}
     </div>
   );

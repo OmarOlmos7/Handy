@@ -18,6 +18,7 @@ import { fechaHoraLarga } from "@/lib/resultados";
 import { formato } from "@/lib/i18n/idiomas";
 import { actividadDeVersion, letrasVersiones, versionValida } from "@/lib/versiones";
 import { esPlataforma, reactivosParaAlumno, versionDeAlumno } from "@/lib/plataforma";
+import { intentoDe, intentosDe, primeraVersion, puedeOtroIntento, reactivosUnIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
 import { alumnoActual, matriculaEnCurso, profesorActual } from "@/lib/sesion";
 import { CronometroActividad } from "@/components/cronometro-actividad";
 import { MaterialContenido } from "@/components/material-contenido";
@@ -31,7 +32,8 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
   const { id } = await params;
   // m y n rellenan el formulario cuando el profesor sube las hojas de un alumno.
   // v: versión de la hoja que trae el QR (A, B…).
-  const { m, n, v, error, crear } = await searchParams;
+  // intento=nuevo: el alumno ya calificado empieza otro intento (si la actividad lo permite).
+  const { m, n, v, error, crear, intento } = await searchParams;
   const db = await leer();
   const actividad = actividadDe(db, id);
   const grupo = actividad && grupoDe(db, actividad.grupoId);
@@ -182,6 +184,8 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           version={version}
           vistaPrevia
           evidenciaDigital={esEvidenciaDigital(actividad)}
+          limiteMinutos={actividad.tiempoMinutos}
+          intento={intentosDe(actividad) > 1 ? { n: 1, total: intentosDe(actividad) } : undefined}
         />
       );
     }
@@ -200,12 +204,25 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
       );
     }
     const calificada = entrega && (entrega.estado === "evaluada" || entrega.estado === "aprobada");
-    if (calificada) {
+    const total = intentosDe(actividad);
+    const otroIntento = puedeOtroIntento(actividad, entrega);
+    if (calificada && !(otroIntento && intento === "nuevo")) {
+      const quedan = total - intentoDe(entrega);
       return (
         <div className="space-y-4 rounded-xl bg-white p-6 text-sm shadow-sm ring-1 ring-slate-200">
           <p className="font-semibold">{tr.yaRespondiste}</p>
           <p className="text-slate-600">{tr.calificadas}</p>
+          {total > 1 && (
+            <p className="rounded-lg bg-tinta-50 px-3 py-2 text-tinta-800">
+              🔁 {formato(tr.intento, { k: intentoDe(entrega), n: total })} · {quedan <= 0 ? tr.sinIntentos : quedan === 1 ? tr.quedaIntento : formato(tr.quedanIntentos, { n: quedan })}
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
+            {otroIntento && (
+              <Link href={`/entregar/${id}?intento=nuevo`} className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
+                🔁 {tr.nuevoIntento}
+              </Link>
+            )}
             <Link href={`/alumno/reporte/${id}`} className="rounded-lg bg-tinta-600 px-4 py-2 font-semibold text-white hover:bg-tinta-700">
               {tr.verRetro}
             </Link>
@@ -216,21 +233,29 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
         </div>
       );
     }
-    // Cada alumno responde siempre su misma versión (por su lugar en la lista del grupo).
-    const version = entrega?.version ?? versionDeAlumno(actividad, grupo, matricula ?? alumno.matricula);
+    // Cada alumno responde siempre su misma versión (por su lugar en la lista del grupo); en un
+    // intento nuevo, la siguiente versión. Falso/verdadero y sí/no se responden una sola vez.
+    const nuevo = Boolean(calificada && entrega);
+    const numero = entrega ? intentoDe(entrega) + (nuevo ? 1 : 0) : 1;
+    const version = nuevo ? versionDelIntento(actividad, primeraVersion(entrega!), numero) : (entrega?.version ?? versionDeAlumno(actividad, grupo, matricula ?? alumno.matricula));
     const suya = actividadDeVersion(actividad, version);
+    const conFijos = numero > 1;
     return (
       <div className="space-y-4">
-        {entrega && (
+        {entrega && !nuevo && (
           <p className="rounded-xl bg-aviso-suave px-4 py-3 text-sm text-aviso">
             <strong>{tr.yaRespondiste}</strong> {tr.puedesCambiar}
           </p>
         )}
         <ResponderActividad
           actividadId={id}
-          reactivos={reactivosParaAlumno(suya)}
+          reactivos={reactivosParaAlumno(suya).filter((r) => !conFijos || !unSoloIntento(r.tipo))}
           version={actividad.versiones?.length ? (version ?? "A") : undefined}
           evidenciaDigital={esEvidenciaDigital(actividad)}
+          limiteMinutos={actividad.tiempoMinutos}
+          intento={total > 1 ? { n: numero, total } : undefined}
+          nuevoIntento={nuevo}
+          fijos={conFijos ? reactivosUnIntento(actividad) : undefined}
         />
         {matricula && <CronometroActividad actividadId={id} />}
       </div>

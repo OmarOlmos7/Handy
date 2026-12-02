@@ -13,6 +13,7 @@ const altaProyecto = {
       evaluacion: ["Evaluación", "Evalúa cada evidencia con clic en la rúbrica."],
     },
     siguiente: "Siguiente: {paso} →",
+    listo: "Listo: evaluar en Actividades proyecto →",
   },
   nuevo: {
     boton: "Nuevo proyecto",

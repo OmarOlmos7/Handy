@@ -99,9 +99,11 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
   // Con temario: actividades agrupadas por unidad (en orden) y las tarjetas de la línea son botones.
   const porUnidad = asignatura && asignatura.unidades.length > 0 && actividades.length > 0 ? agruparPorUnidad(asignatura, actividades) : null;
   const tu = t.marco.unidades;
+  // Al entrar se ve solo la unidad vigente (la que se desarrolla hoy), si la hay.
+  const vigente = porUnidad ? linea?.findIndex((u) => u.estado === "en_curso") : undefined;
 
   return (
-    <SeleccionUnidades curso={grupo.id}>
+    <SeleccionUnidades curso={grupo.id} activa={vigente !== undefined && vigente >= 0 ? vigente : undefined}>
       <Encabezado
         migas={[{ texto: c.panel, href: "/profesor" }]}
         rutaEtiqueta={c.ruta}
@@ -139,9 +141,12 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
                 const r = entregasDeEtapa(p, e, grupo.alumnos, db.entregasProyecto ?? []);
                 return { texto: formato(tpc.entregas, { e: r.entregadas, n: r.total }), listo: r.total > 0 && r.entregadas === r.total };
               }),
-              abrir: `/profesor/proyectos/${p.id}`,
+              abrir: `/profesor/proyectos/${p.id}/modelo`,
+              editar: `/profesor/proyectos/${p.id}/modelo`,
+              cerrar: true,
               rubrica: (etapa: string) => `/profesor/proyectos/${p.id}/rubrica?etapa=${etapa}`,
-              accion: (etapa: string) => ({ texto: tpc.evaluar, href: `/profesor/proyectos/${p.id}?etapa=${etapa}` }),
+              // Evaluar: solo la rúbrica de la etapa con sus comentarios, equipo por equipo.
+              accion: (etapa: string) => ({ texto: tpc.evaluar, href: `/profesor/proyectos/${p.id}/evaluar/${etapa}` }),
             };
           })}
         />

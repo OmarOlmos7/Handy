@@ -12,6 +12,7 @@ const altaProyecto: typeof es = {
       evaluacion: ["Évaluation", "Évaluez chaque preuve en cliquant sur la grille."],
     },
     siguiente: "Suivant : {paso} →",
+    listo: "Terminé : évaluer dans Activités du projet →",
   },
   nuevo: {
     boton: "Nouveau projet",

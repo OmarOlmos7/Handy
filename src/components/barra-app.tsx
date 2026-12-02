@@ -17,6 +17,7 @@ import { enlaceNuevaActividad, useUnidadElegida } from "./unidad-elegida";
 export type IconoMenu =
   | "panel"
   | "calendario"
+  | "temporizador"
   | "avisos"
   | "nueva"
   | "proyecto"
@@ -73,6 +74,14 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
         <svg {...trazo}>
           <rect x="3" y="5" width="18" height="16" rx="2" />
           <path d="M3 10h18M8 3v4M16 3v4" />
+        </svg>
+      );
+    case "temporizador":
+      // Cronómetro: carátula con la manecilla y el botón de arriba.
+      return (
+        <svg {...trazo}>
+          <circle cx="12" cy="13.5" r="7.5" />
+          <path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5" />
         </svg>
       );
     case "avisos":

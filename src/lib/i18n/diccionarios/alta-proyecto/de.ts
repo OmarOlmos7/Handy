@@ -12,6 +12,7 @@ const altaProyecto: typeof es = {
       evaluacion: ["Bewertung", "Bewerte jeden Nachweis per Klick im Raster."],
     },
     siguiente: "Weiter: {paso} →",
+    listo: "Fertig: in Projektaktivitäten bewerten →",
   },
   nuevo: {
     boton: "Neues Projekt",

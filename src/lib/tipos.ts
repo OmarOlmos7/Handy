@@ -313,6 +313,26 @@ export interface Actividad {
   paginas: number;
   estado: EstadoActividad;
   reactivos: Reactivo[];
+  /**
+   * Solo en plataforma: minutos para responder desde que el alumno abre la actividad (timer de
+   * actividad). Sin valor, sin límite.
+   */
+  tiempoMinutos?: number;
+  /**
+   * Solo en plataforma: intentos que tiene el alumno (1 a 5). Cada intento nuevo trae la siguiente
+   * versión (A, B, C…) si la actividad tiene versiones; los reactivos de falso/verdadero y sí/no
+   * tienen un solo intento. Sin valor, 1.
+   */
+  intentos?: number;
+}
+
+/** Un intento anterior de una actividad en plataforma (lo que respondió y cómo se calificó). */
+export interface IntentoPrevio {
+  version?: string;
+  respuestas: RespuestaPlataforma[];
+  resultados: ResultadoReactivo[];
+  entregadaEn?: string;
+  evaluadaEn?: string;
 }
 
 export type EstiloCorreccion = "margen" | "subrayado";
@@ -412,6 +432,8 @@ export interface Entrega {
   respuestas?: RespuestaPlataforma[];
   /** Versión de la hoja que respondió el alumno (A, B, C…); sin valor, la A. */
   version?: string;
+  /** Intentos anteriores (actividades en plataforma con más de un intento), del primero al último. */
+  intentosPrevios?: IntentoPrevio[];
   entregadaEn?: string;
   /** Hora de la primera entrega; los reenvíos de los primeros minutos la conservan. */
   primeraEntregaEn?: string;

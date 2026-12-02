@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PasosProyectoMini } from "@/components/flujo-proyecto";
 import { RutaProyecto } from "@/components/ruta-proyecto";
+import { ahoraEnMexico } from "@/lib/asesorias";
 import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
 import { formato } from "@/lib/i18n/idiomas";
@@ -14,13 +15,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.proyecto.grupo.titulo };
 }
 
-/** Proyectos del grupo (uno o varios): cada uno con su ruta de creación (A, B, C, D), su ruta de avance y sus etapas para evaluar. */
+/** Proyectos del grupo (uno o varios): cada uno con su ruta de creación (A, B, C), su ruta de avance y sus etapas para evaluar. */
 export default async function ProyectosGrupo({ params }: PageProps<"/profesor/grupos/[id]/proyectos">) {
   const { id } = await params;
   const { db } = await datosProfesor();
   const grupo = grupoDe(db, id);
   if (!grupo) notFound();
-  const { t } = await textos();
+  const { t, locale } = await textos();
   const tp = t.proyecto;
   const c = t.profesor.comun;
   const proyectos = (db.proyectos ?? []).filter((p) => p.grupoId === id);
@@ -58,8 +59,8 @@ export default async function ProyectosGrupo({ params }: PageProps<"/profesor/gr
                     {formato(ev === 1 ? tp.evaluadores1 : tp.evaluadoresN, { n: ev })} · {formato(tp.cerradasDe, { c: cerradas, n: p.etapas.length })}
                   </p>
                 </div>
-                <BotonLink variante="secundario" className="shrink-0" href={`/profesor/proyectos/${p.id}`}>
-                  {tp.grupo.abrir} →
+                <BotonLink variante="verde" className="shrink-0" href={`/profesor/proyectos/${p.id}/modelo`}>
+                  ✏️ {t.marco.proyectoCurso.editar}
                 </BotonLink>
               </div>
               {/* Ruta de creación del proyecto (A, B, C), cada paso con su vista. */}
@@ -71,8 +72,11 @@ export default async function ProyectosGrupo({ params }: PageProps<"/profesor/gr
                 pasos={pasos}
                 avanceTotal={avanceRuta(pasos)}
                 t={t}
-                enlace={(etapaId) => `/profesor/proyectos/${p.id}?etapa=${etapaId}`}
+                locale={locale}
+                hoy={ahoraEnMexico().fecha}
+                enlace={(etapaId) => `/profesor/proyectos/${p.id}/evaluar/${etapaId}`}
                 nota={tp.ruta.notaProfesor}
+                textoAvance={t.marco.proyectoCurso.avance}
               />
             </Tarjeta>
           );

@@ -12,6 +12,7 @@ const altaProyecto: typeof es = {
       evaluacion: ["评价", "点击量规评价每份证据。"],
     },
     siguiente: "下一步：{paso} →",
+    listo: "完成：在项目活动中评价 →",
   },
   nuevo: {
     boton: "新建项目",

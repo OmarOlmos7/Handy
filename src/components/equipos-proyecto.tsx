@@ -219,8 +219,9 @@ export function EquiposProyecto({
             {estado === "guardando" ? tm.guardando : tq.guardar}
           </Boton>
           {estado === "guardado" && (
-            <Link href={`/profesor/proyectos/${proyectoId}`} className="rounded-lg bg-tinta-50 px-3 py-2 text-sm font-semibold text-tinta-700 hover:bg-tinta-100">
-              {formato(t.altaProyecto.flujo.siguiente, { paso: `D. ${t.altaProyecto.flujo.pasos.evaluacion[0]}` })}
+            // Último paso del alta: la evaluación de cada etapa se hace en Actividades proyecto.
+            <Link href={`/profesor/grupos/${grupoId}?vista=proyecto`} className="rounded-lg bg-tinta-50 px-3 py-2 text-sm font-semibold text-tinta-700 hover:bg-tinta-100">
+              {t.altaProyecto.flujo.listo}
             </Link>
           )}
         </div>
