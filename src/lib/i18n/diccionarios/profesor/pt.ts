@@ -632,6 +632,7 @@ const profesor: Diccionario["profesor"] = {
     generarRubrica: "Gerar rubrica com IA",
   },
   editarHoja: {
+    sinCambios: "A IA não mudou nada na folha. Tente descrever a mudança de outra forma (por exemplo: «duplique a altura dos quadros de desenvolvimento»).",
     ejemplo:
       'Exemplo:\nTire as figuras de todos os problemas.\nTroque o texto de cada problema por "Resolva a integral pelo método de integração mais adequado".\nRemova os textos de apoio.',
     recuperada: "A versão anterior da folha foi recuperada.",
@@ -649,6 +650,7 @@ const profesor: Diccionario["profesor"] = {
     deshacer: "Desfazer última mudança",
   },
   hojaImpresa: {
+    paginaExtra: "Solução: página adicional",
     resumenSinPuntos: "{n} questões",
     paginaDe: "Página {i} de {n}",
     escribeNombre: "Escreva seu nome e sua matrícula em cada folha.",

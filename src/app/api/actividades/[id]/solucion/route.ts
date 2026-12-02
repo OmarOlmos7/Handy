@@ -52,6 +52,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
       a.reactivos = conRubrica(a, reactivos);
       a.versiones = versiones;
       a.solucionIA = false;
+      a.paginasSolucion = undefined;
       a.criterios = criterios;
       a.recomendaciones = recomendaciones;
       a.rubricaConfirmada = false;

@@ -632,6 +632,7 @@ const profesor: Diccionario["profesor"] = {
     generarRubrica: "Raster mit KI erstellen",
   },
   editarHoja: {
+    sinCambios: "Die KI hat am Blatt nichts geändert. Beschreiben Sie die Änderung anders (z. B. „verdopple die Höhe der Lösungskästen“).",
     ejemplo:
       "Beispiel:\nEntferne die Abbildungen aus allen Aufgaben.\nErsetze den Text jeder Aufgabe durch „Berechne das Integral mit der geeignetsten Integrationsmethode“.\nEntferne die Hilfetexte.",
     recuperada: "Die vorherige Version des Bogens wurde wiederhergestellt.",
@@ -649,6 +650,7 @@ const profesor: Diccionario["profesor"] = {
     deshacer: "Letzte Änderung rückgängig machen",
   },
   hojaImpresa: {
+    paginaExtra: "Lösung: zusätzliche Seite",
     resumenSinPuntos: "{n} Fragen",
     paginaDe: "Seite {i} von {n}",
     escribeNombre: "Schreibe deinen Namen und deine Schülernummer auf jedes Blatt.",

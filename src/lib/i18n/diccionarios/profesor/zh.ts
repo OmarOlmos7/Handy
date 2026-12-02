@@ -625,6 +625,7 @@ const profesor: Diccionario["profesor"] = {
     generarRubrica: "用 AI 生成评分标准",
   },
   editarHoja: {
+    sinCambios: "AI 没有修改这张作业单。请换一种方式描述修改（例如：“把解题框的高度加倍”）。",
     ejemplo: "示例：\n删除所有题目中的图。\n把每道题的文字改为“用最合适的积分方法求积分”。\n删除提示文字。",
     recuperada: "已恢复作业页的上一个版本。",
     cambioSolucion: "作业页已更新。已有答案的题目发生了变化：请重新准备答案并确认评分标准。",
@@ -641,6 +642,7 @@ const profesor: Diccionario["profesor"] = {
     deshacer: "撤销上一次修改",
   },
   hojaImpresa: {
+    paginaExtra: "解答：附加页",
     resumenSinPuntos: "{n} 道题",
     paginaDe: "第 {i} 页，共 {n} 页",
     escribeNombre: "请在每一页写上姓名和学号。",

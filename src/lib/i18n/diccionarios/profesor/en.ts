@@ -632,6 +632,7 @@ const profesor: Diccionario["profesor"] = {
     generarRubrica: "Generate rubric with AI",
   },
   editarHoja: {
+    sinCambios: "The AI did not change anything on the sheet. Try describing the change another way (for example: “double the height of the work boxes”).",
     ejemplo:
       'Example:\nRemove the figures from all the problems.\nChange the text of each problem to "Solve the integral using the most suitable integration method".\nRemove the guide texts.',
     recuperada: "The previous version of the sheet was restored.",
@@ -649,6 +650,7 @@ const profesor: Diccionario["profesor"] = {
     deshacer: "Undo last change",
   },
   hojaImpresa: {
+    paginaExtra: "Solution: additional page",
     resumenSinPuntos: "{n} questions",
     paginaDe: "Page {i} of {n}",
     escribeNombre: "Write your name and student ID on every sheet.",

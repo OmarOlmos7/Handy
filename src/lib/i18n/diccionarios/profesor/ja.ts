@@ -632,6 +632,7 @@ const profesor: Diccionario["profesor"] = {
     generarRubrica: "AIでルーブリックを作成",
   },
   editarHoja: {
+    sinCambios: "AI はシートを何も変更しませんでした。別の言い方で変更を説明してください（例：「解答欄の高さを2倍にして」）。",
     ejemplo:
       "例：\nすべての問題から図を削除してください。\n各問題の文章を「最も適切な積分法で積分を求めなさい」に変えてください。\nヒントの文章を削除してください。",
     recuperada: "シートの前のバージョンを復元しました。",
@@ -649,6 +650,7 @@ const profesor: Diccionario["profesor"] = {
     deshacer: "直前の変更を元に戻す",
   },
   hojaImpresa: {
+    paginaExtra: "解答：追加ページ",
     resumenSinPuntos: "{n} 問",
     paginaDe: "{n} ページ中 {i} ページ",
     escribeNombre: "すべての用紙に氏名と生徒番号を書いてください。",

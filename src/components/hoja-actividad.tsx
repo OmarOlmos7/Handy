@@ -4,7 +4,7 @@
 // el texto debajo, el dibujo a la derecha, un cuadro de desarrollo en blanco y, al pie,
 // un recuadro de RESPUESTA por inciso.
 import { conPuntaje } from "@/lib/modalidad";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Actividad, Reactivo } from "@/lib/tipos";
 import { TextoMat } from "./texto-mat";
 import { HojaPaginada } from "./hoja-paginada";
@@ -17,6 +17,8 @@ import { textos } from "@/lib/i18n/servidor";
 import { formato } from "@/lib/i18n/idiomas";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { respuestaMat } from "@/lib/notacion";
+import { altoAbierto, altoDesarrollo } from "@/lib/cuadros-hoja";
+import { COLORES_GRAFICA, GraficaSolucion } from "./grafica-solucion";
 
 type TextosHoja = Diccionario["profesor"]["hojaImpresa"];
 
@@ -124,7 +126,7 @@ function CuerpoReactivo({ r, solucion, th }: { r: Reactivo; solucion: boolean; t
   }
   if (r.tipo === "abierto") {
     return (
-      <Cuadro alto={Math.min(10, Math.max(4, r.lineas || 5)) * 32 + 16} crecer={solucion}>
+      <Cuadro alto={altoAbierto(r)} crecer={solucion}>
         {solucion && r.respuesta.trim() && (
           <div className={`whitespace-pre-line p-4 text-[14.5px] leading-relaxed ${TINTA}`}>
             <TextoMat texto={r.respuesta} negritas="font-semibold" />
@@ -137,9 +139,9 @@ function CuerpoReactivo({ r, solucion, th }: { r: Reactivo; solucion: boolean; t
   // respuesta de cada inciso repartidos a lo ancho (o uno solo si el problema no tiene incisos).
   const letras = separarIncisos(r.enunciado).incisos.map((inc) => inc.slice(0, 2));
   const filas = Math.ceil(Math.max(1, letras.length) / 4);
-  if (solucion) return <DesarrolloResuelto th={th} r={r} letras={letras} alto={Math.min(290, Math.max(210, (r.lineas || 12) * 17 + 36))} />;
+  if (solucion) return <DesarrolloResuelto th={th} r={r} letras={letras} alto={altoDesarrollo(r)} />;
   return (
-    <Cuadro alto={Math.min(290, Math.max(210, (r.lineas || 12) * 17 + 36)) + (filas - 1) * 72} >
+    <Cuadro alto={altoDesarrollo(r) + (filas - 1) * 72}>
       <div
         className={`absolute bottom-3 grid gap-2.5 ${letras.length > 1 ? "left-3 right-3" : "right-3 w-[29%]"}`}
         style={letras.length > 1 ? { gridTemplateColumns: `repeat(${Math.min(4, letras.length)}, minmax(0, 1fr))` } : undefined}
@@ -341,6 +343,33 @@ export async function HojaActividad({
         ))}
       </ol>
 
+      {/* Páginas que agregó la solución con IA (diagramas, gráficas): cada una empieza hoja nueva y
+          cada gráfica es un bloque aparte para que la paginación las acomode. */}
+      {solucion &&
+        actividad.paginasSolucion?.map((p, i) => (
+          <Fragment key={i}>
+            <section data-bloque data-pagina-nueva className={`break-before-page ${paginada ? "" : "mt-10 border-t-2 border-dashed border-slate-300 pt-8"}`}>
+              <h2 className="text-[20px] font-bold text-slate-900">
+                <TextoMat texto={p.titulo || th.paginaExtra} />
+              </h2>
+              {p.texto.length > 0 && (
+                <ol className={`mt-3 space-y-1 text-[14.5px] leading-relaxed ${TINTA}`}>
+                  {p.texto.map((l, j) => (
+                    <li key={j}>
+                      <TextoMat texto={l} negritas="font-semibold" />
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+            {p.graficas.map((g, j) => (
+              <div key={j} data-bloque className="mt-5">
+                <GraficaSolucion grafica={g} color={COLORES_GRAFICA[(paletaInicio(actividad, i) + j) % COLORES_GRAFICA.length]} />
+              </div>
+            ))}
+          </Fragment>
+        ))}
+
       <footer data-bloque className="mt-8 flex [break-before:avoid] items-center justify-between text-xs text-slate-500">
         <span>iEureka-Grader</span>
         <span>
@@ -350,6 +379,11 @@ export async function HojaActividad({
       </Paginas>
     </article>
   );
+}
+
+/** Primer color de la página i: sigue la cuenta de las gráficas de las páginas anteriores. */
+function paletaInicio(actividad: Actividad, i: number) {
+  return (actividad.paginasSolucion ?? []).slice(0, i).reduce((s, p) => s + p.graficas.length, 0);
 }
 
 /** Con `paginada`, el contenido va en hojas carta con su número; si no, tal cual. */

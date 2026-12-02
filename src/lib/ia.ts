@@ -12,12 +12,14 @@ import { esCerrado, incisosCerrado, puntosReactivoCerrado } from "./calificar";
 import { parametrosIA } from "./configuracion";
 import { DOMINIOS_RECURSOS, extraerJson, limpiarRecursos } from "./recursos";
 import { svgSeguro } from "./svg";
+import { LINEAS_MAX } from "./cuadros-hoja";
+import { normalizarPaginas } from "./graficas";
 import { formato, type Idioma } from "./i18n/idiomas";
 import { idiomaDeActividad } from "./i18n/detectar";
 import { VARIANTES, leerVariante, nombrePais } from "./i18n/variantes";
 import { criteriosDelReactivo, fraccionCriterios, reactivosDelCriterio } from "./elementos";
 import { diccionarioDe } from "./i18n/diccionario";
-import type { Actividad, CriterioEvaluacion, Escala, FormatoActividad, PrecisionIA, TipoReactivo, Reactivo, RecomendacionesEstudio, RecursoEstudio, ResultadoReactivo, TipoConsumoIA, VersionActividad } from "./tipos";
+import type { Actividad, CriterioEvaluacion, Escala, FormatoActividad, PaginaSolucion, PrecisionIA, TipoReactivo, Reactivo, RecomendacionesEstudio, RecursoEstudio, ResultadoReactivo, TipoConsumoIA, VersionActividad } from "./tipos";
 import { coinciden, letraVersion } from "./versiones";
 
 export class ErrorIA extends Error {}
@@ -525,7 +527,7 @@ function normalizarGenerada(
         opciones: CON_OPCIONES.includes(r.tipo) ? lista(r.opciones) : undefined,
         columnaA: lista(r.columnaA),
         columnaB: lista(r.columnaB),
-        lineas: cerrado || (plataforma && r.tipo === "desarrollo") ? 0 : Math.max(3, Math.min(18, r.lineas || (r.tipo === "desarrollo" ? 12 : 6))),
+        lineas: cerrado || (plataforma && r.tipo === "desarrollo") ? 0 : Math.max(3, Math.min(LINEAS_MAX, r.lineas || (r.tipo === "desarrollo" ? 12 : 6))),
         imagenes: conImagenes && imagenes?.length ? imagenes.slice(0, 8) : undefined,
         tolerancia: r.tipo === "numerica" && r.tolerancia && r.tolerancia > 0 ? r.tolerancia : undefined,
         // Al editar, "conservar" deja el dibujo que ya tenía el reactivo con ese número.
@@ -544,7 +546,8 @@ function normalizarGenerada(
 const INSTRUCCIONES_EDITAR = `Ahora recibes una actividad que ya existe y una petición del profesor para mejorarla o editarla.
 - Aplica exactamente lo que pide y conserva todo lo demás igual: mismos reactivos, textos, opciones, columnas, puntos y criterios, salvo lo que pida cambiar.
 - Devuelve la actividad completa (instrucciones, criterios y todos los reactivos), no solo los cambios.
-- ilustracion: escribe "conservar" para dejar el dibujo actual del reactivo, cadena vacía para quitarlo, o un SVG nuevo si el profesor pide otro dibujo o un reactivo nuevo lo necesita.`;
+- ilustracion: escribe "conservar" para dejar el dibujo actual del reactivo, cadena vacía para quitarlo, o un SVG nuevo si el profesor pide otro dibujo o un reactivo nuevo lo necesita.
+- lineas controla el alto del cuadro (rectángulo) donde el alumno escribe. Si el profesor pide cuadros, rectángulos o espacios más grandes, aumenta lineas de forma notoria: al menos 1.5 veces el valor actual, o el doble si dice "mucho más" o "el doble" (máximo ${LINEAS_MAX}; en desarrollo, 45 es casi una hoja carta completa). Si los pide más chicos, redúcelo en la misma proporción (mínimo 4). Si no menciona el tamaño, deja lineas igual.`;
 
 const SISTEMA_EDITAR = `${SISTEMA_ACTIVIDAD}\n\n${INSTRUCCIONES_EDITAR}`;
 
@@ -782,6 +785,33 @@ export async function resolverVersiones(act: Actividad, uso: UsoIA): Promise<Ver
 
 // ---------- Solución generada con IA ----------
 
+/** Páginas extra de la solución (diagramas, gráficas): la IA da los tramos y el código las dibuja. */
+const EsquemaPaginasSolucion = z.array(
+  z.object({
+    titulo: z.string(),
+    texto: z.array(z.string()),
+    graficas: z.array(
+      z.object({
+        titulo: z.string(),
+        ejeX: z.string(),
+        ejeY: z.string(),
+        tramos: z.array(z.object({ desde: z.number(), hasta: z.number(), expresion: z.string() })),
+        puntos: z.array(z.object({ x: z.number(), etiqueta: z.string() })),
+      }),
+    ),
+  }),
+);
+
+// paginasExtra va primero: al plantear las ecuaciones de los diagramas la IA ya tiene los valores
+// con los que escribe después la respuesta de cada reactivo, y ambas coinciden.
+const EsquemaSolucionIA = z.object({ paginasExtra: EsquemaPaginasSolucion, ...EsquemaRubrica.shape });
+
+const INSTRUCCIONES_PAGINAS = `- paginasExtra: solo cuando las condiciones del profesor pidan diagramas, gráficas o una página nueva de la solución (por ejemplo los diagramas de fuerza cortante V(x) y momento flector M(x), la gráfica de una función, de posición contra tiempo, etc.). Si no lo piden, lista vacía. Cada elemento es una hoja carta aparte, después de la hoja de la actividad:
+  · titulo: título de la página (por ejemplo "Diagramas de cortante y momento").
+  · texto: renglones breves con las ecuaciones o explicaciones que se piden en esa página, en LaTeX entre $…$ (por ejemplo "$V(x) = 12 - 3x\\ \\text{kN},\\ 0 \\le x \\le 4\\ \\text{m}$").
+  · graficas: una por cada diagrama o gráfica que pidan, por separado si así lo piden. titulo (por ejemplo "Diagrama de fuerza cortante V(x)"), ejeX y ejeY con su magnitud y unidades (por ejemplo "x (m)", "V (kN)"). En tramos, la función por intervalos: desde y hasta son los valores de x de cada tramo, y expresion es una fórmula en x escrita en texto plano, sin LaTeX ni unidades ni "V(x) =": solo números, x, + - * / ^, paréntesis, pi y las funciones sin, cos, tan, exp, ln, log, sqrt y abs (por ejemplo "12 - 3*x", "-1.5*x^2 + 12*x - 20", "8"). Para cargas puntuales, el salto se ve al cambiar de tramo. Usa las unidades que pida el profesor (por ejemplo el sistema internacional). En puntos, los valores de x donde conviene rotular el valor (extremos, máximos, cambios de tramo, ceros) y una etiqueta corta como "V máx" o "M(4)"; el valor lo calcula el sistema, no lo escribas.
+  · Verifica que las expresiones sean correctas (por ejemplo, que V(x) sea la derivada de M(x) y que los valores en los apoyos cumplan el equilibrio). La respuesta y los pasos de los reactivos deben usar exactamente los mismos valores (reacciones, ecuaciones, máximos) que estas páginas.`;
+
 const SISTEMA_RESOLVER = `Eres un profesor experto de secundaria y bachillerato en México. Resuelve la actividad que se te da como la resolvería el profesor, para usarla como rúbrica de evaluación.
 
 ${SISTEMA_RUBRICA.split("\n").slice(2).join("\n")}
@@ -795,7 +825,8 @@ Además:
 - pagina e y: si la actividad viene como texto, usa pagina 1 e y 0.
 - Sigue las condiciones que dé el profesor para resolverla (nivel de detalle, método, cifras significativas, etc.).
 ${RESPUESTAS_PLATAFORMA}
-- En plataforma, desarrollo es un problema que el alumno resuelve a mano y sube como foto: escribe sus pasos y solución como en cualquier desarrollo.`;
+- En plataforma, desarrollo es un problema que el alumno resuelve a mano y sube como foto: escribe sus pasos y solución como en cualquier desarrollo.
+${INSTRUCCIONES_PAGINAS}`;
 
 const NOTA_RESOLVER_CONTENIDO = `ACTIVIDAD DE CONTENIDO: el profesor compartió el material anterior y el alumno hace la tarea descrita en el reactivo con base en él. Resuelve la tarea como lo haría un alumno ejemplar (respuesta y pasos de lo que debe contener su trabajo) usando el material.\n\n`;
 
@@ -803,7 +834,7 @@ export async function resolverActividad(
   act: Actividad,
   datos: { condiciones: string; imagenes?: ImagenParaIA[]; material?: MaterialParaIA },
   uso: UsoIA,
-): Promise<PropuestaRubrica> {
+): Promise<PropuestaRubrica & { paginasSolucion?: PaginaSolucion[] }> {
   const comoTexto = act.reactivos.map((r) => ({
     numero: r.numero,
     tipo: r.tipo,
@@ -820,7 +851,7 @@ export async function resolverActividad(
     tipo: "resolver",
     uso,
     system: SISTEMA_RESOLVER,
-    esquema: EsquemaRubrica,
+    esquema: EsquemaSolucionIA,
     contenido: [
       ...(datos.imagenes?.length ? bloquesImagen(datos.imagenes, "Actividad en blanco") : []),
       ...(datos.material ? bloquesMaterial(datos.material, "Material de la actividad") : []),
@@ -835,7 +866,7 @@ export async function resolverActividad(
       },
     ],
   });
-  const propuesta = normalizarRubrica(salida);
+  const propuesta = { ...normalizarRubrica(salida), paginasSolucion: normalizarPaginas(salida.paginasExtra) };
   // Los criterios impresos en la hoja se conservan si la IA no propone otros.
   if (!propuesta.criterios.length && act.criterios?.length) propuesta.criterios = act.criterios;
   if (!comoTexto.length) return propuesta;

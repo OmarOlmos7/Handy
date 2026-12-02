@@ -27,10 +27,13 @@ export function EditarHoja({ actividadId, puedeDeshacer, bloqueada }: { activida
       if (cuerpo.deshacer) {
         setAviso({ tono: "ok", texto: te.recuperada });
       } else {
-        setPeticion("");
+        // Sin cambios se deja la petición para que el profesor la reescriba.
+        if (!j.sinCambios) setPeticion("");
         setAviso({
-          tono: "ok",
-          texto: j.cambioSolucion
+          tono: j.sinCambios ? "error" : "ok",
+          texto: j.sinCambios
+            ? te.sinCambios
+            : j.cambioSolucion
             ? te.cambioSolucion
             : j.revisarSolucion
               ? te.revisarRubrica

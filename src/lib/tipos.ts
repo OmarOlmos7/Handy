@@ -256,6 +256,11 @@ export interface Actividad {
   versiones?: VersionActividad[];
   /** true si la solución la generó la IA en lugar de escanearla. */
   solucionIA?: boolean;
+  /**
+   * Páginas que la solución con IA agrega después de la hoja (por ejemplo los diagramas de V(x)
+   * y M(x)), cuando las condiciones del profesor las piden.
+   */
+  paginasSolucion?: PaginaSolucion[];
   /** true en las actividades de ejemplo (sin fotos reales; se dibujan en SVG). */
   demo?: boolean;
   /** Indicaciones del profesor para la IA. */
@@ -348,6 +353,30 @@ export interface ReactivoVersion {
   /** Respuesta correcta de esta versión (vacía hasta preparar la solución). */
   respuesta: string;
   solucionPasos?: string[];
+}
+
+/** Tramo de una gráfica: la expresión en x vale de `desde` a `hasta`. */
+export interface TramoGrafica {
+  desde: number;
+  hasta: number;
+  expresion: string;
+}
+
+/** Gráfica de la solución: la IA da los tramos y el código la evalúa y la dibuja. */
+export interface GraficaSolucion {
+  titulo: string;
+  ejeX: string;
+  ejeY: string;
+  tramos: TramoGrafica[];
+  /** Valores que se rotulan sobre la gráfica (máximos, cambios de tramo…). */
+  puntos: { x: number; etiqueta: string }[];
+}
+
+/** Página extra de la solución, con texto (LaTeX entre $…$) y gráficas. */
+export interface PaginaSolucion {
+  titulo: string;
+  texto: string[];
+  graficas: GraficaSolucion[];
 }
 
 export interface VersionActividad {

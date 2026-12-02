@@ -39,6 +39,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
       a.criterios = propuesta.criterios;
       a.recomendaciones = propuesta.recomendaciones;
       a.solucionIA = true;
+      a.paginasSolucion = propuesta.paginasSolucion;
       a.solucion = undefined;
       a.rubricaConfirmada = false;
     });
