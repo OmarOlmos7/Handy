@@ -100,7 +100,6 @@ export function datosDeProfesor(db: BaseDeDatos, profesorId: string): BaseDeDato
     eventosCalendario: (db.eventosCalendario ?? []).filter((e) => (e.creador.tipo === "profesor" && e.creador.id === profesorId) || e.invitados.some((i) => i.tipo === "profesor" && i.id === profesorId)),
     modelosCrear: (db.modelosCrear ?? []).filter((m) => idsGrupos.has(m.grupoId)),
     asistencias: (db.asistencias ?? []).filter((a) => idsGrupos.has(a.grupoId)),
-    rostros: (db.rostros ?? []).filter((r) => idsGrupos.has(r.grupoId)),
   };
 }
 
@@ -145,6 +144,8 @@ export function migrar(db: BaseDeDatos): BaseDeDatos {
       }
     }
   }
+  // El reconocimiento facial de la asistencia se eliminó: no se conserva ninguna huella de rostro.
+  delete (db as BaseDeDatos & { rostros?: unknown }).rostros;
   db.version = 3;
   return db;
 }

@@ -743,11 +743,6 @@ export interface BaseDeDatos {
   rutasMejora?: RutaMejora[];
   /** Listas de asistencia tomadas, una por sesión de clase (ver lib/asistencia). */
   asistencias?: RegistroAsistencia[];
-  /**
-   * Datos biométricos para tomar asistencia con foto: consentimiento y huellas numéricas del rostro
-   * de cada alumno (nunca la foto). Ver lib/rostros.
-   */
-  rostros?: RostroAlumno[];
 }
 
 // ---------- Asistencia ----------
@@ -769,7 +764,7 @@ export interface RegistroAsistencia {
   inicio: number;
   fin: number;
   marcas: MarcaAsistencia[];
-  /** Cómo se tomó: a mano, con la foto del grupo o con el QR que escanean los alumnos (y luego revisada por el profesor). */
+  /** Cómo se tomó: a mano o con el QR que escanean los alumnos (y luego revisada por el profesor). "foto" solo aparece en listas viejas: el reconocimiento facial se eliminó. */
   metodo: MetodoAsistencia;
   /** Alumnos que se registraron solos con el QR de la sesión, con la hora (ISO) en que lo escanearon. */
   qr?: RegistroQr[];
@@ -781,20 +776,6 @@ export type MetodoAsistencia = "manual" | "foto" | "qr";
 export interface RegistroQr {
   matricula: string;
   hora: string;
-}
-
-/**
- * Rostro de un alumno en un curso para reconocerlo en la foto de la clase. `descriptores` son
- * vectores de 128 números que calcula el navegador del profesor; la foto nunca sale del teléfono.
- * Solo se guardan con el consentimiento expreso y por escrito del alumno o de su tutor.
- */
-export interface RostroAlumno {
-  grupoId: string;
-  matricula: string;
-  /** Fecha (ISO) en que el profesor registró que recibió el consentimiento firmado. */
-  consentimiento?: string;
-  descriptores: number[][];
-  actualizadoEn: string;
 }
 
 // ---------- Agenda del profesor y asesorías ----------

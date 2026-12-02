@@ -172,14 +172,11 @@ describe("listas", () => {
   it("sigue al alumno si cambia su matrícula y lo quita al darlo de baja", () => {
     const db = {
       asistencias: [registro("2026-11-02", [{ matricula: "A1", estado: "asistencia" }])],
-      rostros: [{ grupoId: "g1", matricula: "A1" }],
     };
     renombrarMatriculaAsistencia(db, "g1", "A1", "B1");
     expect(db.asistencias[0].marcas[0].matricula).toBe("B1");
-    expect(db.rostros[0].matricula).toBe("B1");
     quitarAlumnoDeAsistencia(db, "g1", "B1");
     expect(db.asistencias[0].marcas).toEqual([]);
-    expect(db.rostros).toEqual([]);
   });
 });
 

@@ -45,5 +45,3 @@ next-env.d.ts
 .env*.local
 /geoip/
 
-# Modelos de face-api (los copia scripts/modelos-rostro.mjs)
-/public/modelos-rostro/
