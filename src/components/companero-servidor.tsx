@@ -27,6 +27,7 @@ export async function CompaneroDelAlumno({
   flotante: flotanteFijo,
   anclada,
   enColumna,
+  abrirFormulario,
 }: {
   db: BaseDeDatos;
   alumno: AlumnoConSesion;
@@ -40,6 +41,8 @@ export async function CompaneroDelAlumno({
   anclada?: string;
   /** En la columna derecha fija del marco (se abre y se oculta como la franja izquierda). */
   enColumna?: boolean;
+  /** Botón "Mis actividades": el formulario de alta abre listo. */
+  abrirFormulario?: boolean;
 }) {
   const flotante = flotanteFijo || !!anclada || !!enColumna;
   const { t } = await textos();
@@ -64,6 +67,7 @@ export async function CompaneroDelAlumno({
       actividadesChat={actividadesChat}
       anclada={anclada}
       enColumna={enColumna}
+      abrirFormulario={abrirFormulario}
     />
   );
 }

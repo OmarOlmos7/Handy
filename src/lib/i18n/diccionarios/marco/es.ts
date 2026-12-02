@@ -41,6 +41,8 @@ const marco = {
     sinActividades: "Sin actividades ligadas",
     sinFechas: "Pon las fechas de inicio y término del curso con el engrane para repartir las unidades en el tiempo.",
     sinTemario: "Este curso aún no tiene temario. Crea o liga una asignatura con sus unidades para ver la línea de tiempo.",
+    sinTemarioAlumno: "Tu profesor aún no liga el temario de este curso. Mientras tanto, tus actividades se agrupan por tipo.",
+    subtituloPeriodo: "Periodo del curso: del {inicio} al {fin}.",
     irAsignaturas: "Ir a Asignaturas",
     verAvance: "Ver avance del temario",
     verMapa: "Ver mapa del temario",

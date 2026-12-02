@@ -47,3 +47,22 @@ export function BasculanteVista({ base, activa, t }: { base: string; activa: Vis
     </nav>
   );
 }
+
+/**
+ * Botón "Mis actividades" del alumno (arriba a la derecha): lleva al alta de sus actividades
+ * propias de autoestudio, con el formulario de Pascal ya abierto.
+ */
+export function BotonMisActividades({ grupoId, t, className = "" }: { grupoId: string; t: Diccionario; className?: string }) {
+  const tm = t.analiticasAlumno;
+  return (
+    <Link
+      href={`/alumno/cursos/${grupoId}/autoestudio?nueva=1#estudiar`}
+      title={tm.misActividadesAyuda}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${className}`}
+    >
+      <span aria-hidden>✨</span>
+      {tm.misActividades}
+      <span aria-hidden className="text-base leading-none">+</span>
+    </Link>
+  );
+}

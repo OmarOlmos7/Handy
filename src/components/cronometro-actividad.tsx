@@ -2,14 +2,16 @@
 
 // Mide el tiempo que el alumno tiene abierta la actividad: cuenta solo mientras la pestaña está
 // visible y hubo uso (teclado, ratón, toque o desplazamiento) en los últimos 2 minutos, y lo manda
-// cada 30 s. No muestra nada.
+// cada 30 s. Al abrirla cuenta una visita (frecuencia de acceso del alumno). No muestra nada.
 import { useEffect } from "react";
 
 const CADA = 30_000;
 const INACTIVO = 120_000;
 
-export function CronometroActividad({ actividadId }: { actividadId: string }) {
+export function CronometroActividad({ actividadId, propia = false }: { actividadId: string; propia?: boolean }) {
   useEffect(() => {
+    const extra = propia ? { propia: true } : {};
+    fetch("/api/tiempo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ actividadId, abrir: true, ...extra }), keepalive: true }).catch(() => {});
     let acumulado = 0;
     let ultimoUso = Date.now();
     let ultimoTic = Date.now();
@@ -24,7 +26,7 @@ export function CronometroActividad({ actividadId }: { actividadId: string }) {
       const segundos = Math.round(acumulado);
       if (segundos < 1) return;
       acumulado = 0;
-      const cuerpo = JSON.stringify({ actividadId, segundos });
+      const cuerpo = JSON.stringify({ actividadId, segundos, ...extra });
       if (alSalir && navigator.sendBeacon) navigator.sendBeacon("/api/tiempo", new Blob([cuerpo], { type: "application/json" }));
       else fetch("/api/tiempo", { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo, keepalive: true }).catch(() => {});
     };
@@ -45,6 +47,6 @@ export function CronometroActividad({ actividadId }: { actividadId: string }) {
       window.removeEventListener("pagehide", salir);
       enviar(true);
     };
-  }, [actividadId]);
+  }, [actividadId, propia]);
   return null;
 }

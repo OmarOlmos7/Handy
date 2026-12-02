@@ -244,7 +244,7 @@ export function LineaTiempoCurso({
           <h2 id="linea-tiempo" className="text-base font-semibold text-slate-900">
             {tl.titulo}
           </h2>
-          {unidades && inicio && fin && <p className="text-sm text-slate-500">{formato(tl.subtitulo, { inicio: corta(inicio), fin: corta(fin) })}</p>}
+          {(unidades || !hayTemario) && inicio && fin && <p className="text-sm text-slate-500">{formato(hayTemario ? tl.subtitulo : tl.subtituloPeriodo, { inicio: corta(inicio), fin: corta(fin) })}</p>}
         </div>
         <div className="flex items-center gap-2">
           {transcurrido !== null && (
@@ -263,12 +263,36 @@ export function LineaTiempoCurso({
       </div>
 
       {!hayTemario ? (
-        <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          {tl.sinTemario}{" "}
-          <Link href="/profesor/asignaturas" className="font-medium text-tinta-700 hover:underline">
-            {tl.irAsignaturas} →
-          </Link>
-        </p>
+        <>
+          {/* Sin temario, al menos el periodo del curso con la marca de hoy. */}
+          {inicio && fin && transcurrido !== null && (
+            <div className="relative mt-8 mb-4">
+              <div className="h-3 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
+                <div className="h-full rounded-full bg-tinta-500" style={{ width: `${Math.max(0, Math.min(100, transcurrido))}%` }} />
+              </div>
+              {transcurrido > 0 && transcurrido < 100 && (
+                <span className="absolute -top-6 flex -translate-x-1/2 flex-col items-center" style={{ left: `${transcurrido}%` }}>
+                  <span className="whitespace-nowrap rounded bg-slate-900 px-1.5 text-[10px] font-semibold text-white">{corta(hoy)}</span>
+                  <span className="h-5 w-0.5 rounded bg-slate-900" />
+                </span>
+              )}
+              <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+                <span>{corta(inicio)}</span>
+                <span>{corta(fin)}</span>
+              </div>
+            </div>
+          )}
+          {alumno ? (
+            <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">📚 {tl.sinTemarioAlumno}</p>
+          ) : (
+            <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              {tl.sinTemario}{" "}
+              <Link href="/profesor/asignaturas" className="font-medium text-tinta-700 hover:underline">
+                {tl.irAsignaturas} →
+              </Link>
+            </p>
+          )}
+        </>
       ) : !unidades ? (
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{alumno ? `📅 ${tl.sinFechasAlumno}` : `⚙️ ${tl.sinFechas}`}</p>
       ) : (

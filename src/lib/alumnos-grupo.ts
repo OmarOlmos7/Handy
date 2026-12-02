@@ -89,6 +89,7 @@ export function cambiarAlumno(db: BaseDeDatos, grupo: Grupo, matriculaAnterior: 
     const actividades = new Set(db.actividades.filter((a) => a.grupoId === grupo.id).map((a) => a.id));
     for (const e of db.entregas) if (actividades.has(e.actividadId) && e.matricula === antes) e.matricula = nuevo.matricula;
     for (const t of db.tiempos ?? []) if (actividades.has(t.actividadId) && t.matricula === antes) t.matricula = nuevo.matricula;
+    for (const x of db.accesos ?? []) if (x.grupoId === grupo.id && x.matricula === antes) x.matricula = nuevo.matricula;
     for (const a of db.autoactividades ?? []) if (a.grupoId === grupo.id && a.matricula === antes) a.matricula = nuevo.matricula;
     for (const v of db.valoraciones ?? []) if (v.grupoId === grupo.id && v.matricula === antes) v.matricula = nuevo.matricula;
     renombrarMatriculaAvisos(db.avisos, grupo.id, antes, nuevo.matricula);
@@ -130,6 +131,7 @@ export function bajaAlumno(db: BaseDeDatos, grupo: Grupo, matricula: string): { 
   for (const a of (db.autoactividades ?? []).filter(autoSuya)) archivos.push(...(a.archivos ?? []));
   db.entregas = db.entregas.filter((e) => !suya(e));
   if (db.tiempos) db.tiempos = db.tiempos.filter((t) => !suya(t));
+  if (db.accesos) db.accesos = db.accesos.filter((x) => !(x.grupoId === grupo.id && x.matricula === m));
   if (db.autoactividades) db.autoactividades = db.autoactividades.filter((a) => !autoSuya(a));
   if (db.valoraciones) db.valoraciones = db.valoraciones.filter((v) => !(v.grupoId === grupo.id && v.matricula === m));
   // Avisos que escribió o que eran solo para él (con sus anexos); de los demás sale.

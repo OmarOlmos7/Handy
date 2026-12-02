@@ -17,6 +17,7 @@ import perfil from "./perfil/zh";
 import marco from "./marco/zh";
 import asistencia from "./asistencia/zh";
 import tableroAlumno from "./tablero-alumno/zh";
+import analiticasAlumno from "./analiticas-alumno/zh";
 
 const zh: Diccionario = {
   comun: {
@@ -459,6 +460,7 @@ const zh: Diccionario = {
   marco,
   asistencia,
   tableroAlumno,
+  analiticasAlumno,
 };
 
 export default zh;
