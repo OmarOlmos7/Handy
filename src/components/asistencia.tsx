@@ -1,16 +1,14 @@
 "use client";
 
 // Lista de asistencia de una sesión: a mano (punto verde, amarillo o rojo por alumno, o a todos a
-// la vez) o con el QR en pantalla que escanean los alumnos. La foto del grupo con reconocimiento
-// facial se conserva, pero está desactivada por ahora (ASISTENCIA_CON_FOTO).
+// la vez) o con el QR en pantalla que escanean los alumnos.
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { borrarAsistencia, guardarAsistencia } from "@/app/acciones-asistencia";
 import type { AlumnoQr } from "@/app/acciones-asistencia";
-import { ASISTENCIA_CON_FOTO, ESTADOS_ASISTENCIA, horaCampo, idSesion, marcarTodos } from "@/lib/asistencia";
+import { ESTADOS_ASISTENCIA, horaCampo, idSesion, marcarTodos } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
 import type { EstadoAsistencia, MetodoAsistencia } from "@/lib/tipos";
-import { FotoAsistencia } from "./asistencia-foto";
 import { QrAsistencia } from "./asistencia-qr";
 import { useTextos } from "./proveedor-textos";
 import { Boton, campo } from "./ui";
@@ -106,9 +104,6 @@ export function TomarAsistencia({
   alumnos,
   marcas: iniciales,
   guardado,
-  hayRostros,
-  consentidos,
-  rutaRostros,
   rutaVolver,
   qrHoy,
   titulo,
@@ -124,11 +119,6 @@ export function TomarAsistencia({
   marcas: Record<string, EstadoAsistencia>;
   /** Fecha ya formateada y método de la última vez que se guardó, si ya hay lista. */
   guardado?: { fecha: string; metodo: MetodoAsistencia };
-  /** ¿Hay alumnos con rostro registrado? (sin ellos la foto no reconoce a nadie). */
-  hayRostros: boolean;
-  /** Alumnos con consentimiento, para guardar también los rostros de la foto. */
-  consentidos: string[];
-  rutaRostros: string;
   rutaVolver: string;
   /** ¿Es una sesión de hoy? Solo entonces se puede mostrar el QR. */
   qrHoy: boolean;
@@ -142,7 +132,7 @@ export function TomarAsistencia({
   const ta = t.asistencia;
   const ts = ta.sesion;
   const [marcas, setMarcas] = useState<Record<string, EstadoAsistencia | undefined>>(iniciales);
-  type Modo = "manual" | "foto" | "qr";
+  type Modo = "manual" | "qr";
   const [modo, setModo] = useState<Modo>(modoInicial);
   const [metodo, setMetodo] = useState<MetodoAsistencia>(guardado?.metodo ?? "manual");
   // Alumnos que ya se registraron con el QR y que esta pantalla ya conoce.
@@ -214,17 +204,6 @@ export function TomarAsistencia({
     });
   }
 
-  /** Lo que reconoció la foto: asistencia a los reconocidos y, si se pide, falta a los demás. */
-  function aplicarFoto(reconocidos: string[], faltaALosDemas: boolean) {
-    const nuevas = { ...marcas };
-    for (const m of reconocidos) nuevas[m] = nuevas[m] === "retardo" ? "retardo" : "asistencia";
-    if (faltaALosDemas) for (const m of matriculas) if (!reconocidos.includes(m) && !nuevas[m]) nuevas[m] = "falta";
-    cambiar(nuevas);
-    setMetodo("foto");
-    setModo("manual");
-    setMensaje(formato(ta.foto.aplicado, { n: reconocidos.length }));
-  }
-
   /**
    * Alumnos que escanearon el QR: se suman a la lista los que esta pantalla aún no conocía (ya
    * están guardados en el servidor, así que no cuentan como cambio sin guardar).
@@ -267,8 +246,6 @@ export function TomarAsistencia({
       <div role="tablist" className="flex gap-1 rounded-xl bg-slate-100 p-1 sm:inline-flex">
         {pestana("manual", `✍️ ${ts.manual}`)}
         {pestana("qr", `📱 ${ts.qr}`)}
-        {/* La toma con foto está desactivada por ahora (ver ASISTENCIA_CON_FOTO). */}
-        {ASISTENCIA_CON_FOTO && pestana("foto", `📷 ${ts.foto}`)}
       </div>
 
       {modo === "qr" ? (
@@ -277,15 +254,6 @@ export function TomarAsistencia({
         ) : (
           <p className="rounded-xl bg-tinta-50 px-4 py-4 text-sm text-tinta-800 ring-1 ring-tinta-100">{t.asistencia.qr.soloHoy}</p>
         )
-      ) : modo === "foto" && ASISTENCIA_CON_FOTO ? (
-        <FotoAsistencia
-          grupoId={grupoId}
-          alumnos={alumnos}
-          hayRostros={hayRostros}
-          consentidos={consentidos}
-          rutaRostros={rutaRostros}
-          onAplicar={aplicarFoto}
-        />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white p-3 text-sm ring-1 ring-slate-200">

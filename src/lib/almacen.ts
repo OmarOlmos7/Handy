@@ -30,6 +30,18 @@ function escribirDisco(db: BaseDeDatos) {
   fs.renameSync(temporal, ARCHIVO_DB);
 }
 
+/**
+ * El reconocimiento facial se eliminó: si el archivo aún guarda huellas de rostro, se reescribe sin
+ * ellas (migrar las quita). Se llama una vez al arrancar el servidor.
+ */
+export function purgarRostros(): boolean {
+  if (!fs.existsSync(ARCHIVO_DB)) return false;
+  const crudo = JSON.parse(fs.readFileSync(ARCHIVO_DB, "utf8")) as Record<string, unknown>;
+  if (!("rostros" in crudo)) return false;
+  modificar(() => undefined);
+  return true;
+}
+
 /** Lee la base de datos en una petición (nunca durante el prerender). */
 export async function leer(): Promise<BaseDeDatos> {
   await connection();

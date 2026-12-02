@@ -8,7 +8,6 @@ import { grupoDe } from "@/lib/almacen";
 import { ahoraEnMexico, asuetoDeAgenda, duracionTexto } from "@/lib/asesorias";
 import { fechaCorta } from "@/lib/asesorias-vista";
 import {
-  ASISTENCIA_CON_FOTO,
   conteoLista,
   horaTexto,
   minutosPorSemana,
@@ -57,11 +56,6 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
   const visibles = verTodas ? sesiones : sesiones.filter((s) => s.fecha >= desdeRecientes && s.fecha <= hastaRecientes);
   // Las más recientes arriba.
   const lista = [...visibles].reverse();
-  const rostrosCurso = (db.rostros ?? []).filter((r) => r.grupoId === grupo.id);
-  const conRostro = rostrosCurso.filter((r) => r.descriptores.length).length;
-  // Con la foto desactivada, el registro de rostros solo se ve si el curso ya tiene datos guardados
-  // (para poder retirar consentimientos y borrar rostros).
-  const verRostros = ASISTENCIA_CON_FOTO || rostrosCurso.length > 0;
   const horario = grupo.horario ?? [];
   const periodo = periodoAsistencia(grupo, hoy);
 
@@ -81,12 +75,6 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
             {deHoy && (
               <BotonLink variante="secundario" href={`${base}/${deHoy.id}`}>
                 ✅ {tc.tomarHoy}
-              </BotonLink>
-            )}
-            {verRostros && (
-              <BotonLink variante="secundario" href={`${base}/rostros`}>
-                🙂 {tc.rostros}
-                {conRostro > 0 && <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{conRostro}</span>}
               </BotonLink>
             )}
           </>

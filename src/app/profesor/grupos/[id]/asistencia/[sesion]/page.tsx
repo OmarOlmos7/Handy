@@ -36,7 +36,6 @@ export default async function SesionAsistencia({ params, searchParams }: PagePro
   const fin = registro?.fin ?? delHorario?.fin ?? (Number.isInteger(pedido) && pedido > s.inicio && pedido <= 1440 ? pedido : Math.min(1440, s.inicio + 60));
   const alumnos = [...grupo.alumnos].sort((a, b) => a.nombre.localeCompare(b.nombre, locale)).map((a) => ({ matricula: a.matricula, nombre: a.nombre }));
   const marcas: Record<string, EstadoAsistencia> = Object.fromEntries((registro?.marcas ?? []).map((m) => [m.matricula, m.estado]));
-  const rostros = (db.rostros ?? []).filter((r) => r.grupoId === grupo.id);
   const base = `/profesor/grupos/${grupo.id}/asistencia`;
   const dia = ta.dias[(new Date(`${s.fecha}T12:00:00Z`).getUTCDay() + 6) % 7];
 
@@ -66,9 +65,6 @@ export default async function SesionAsistencia({ params, searchParams }: PagePro
         alumnos={alumnos}
         marcas={marcas}
         guardado={registro ? { fecha: new Date(registro.actualizadoEn).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }), metodo: registro.metodo } : undefined}
-        hayRostros={rostros.some((r) => r.consentimiento && r.descriptores.length)}
-        consentidos={rostros.filter((r) => r.consentimiento).map((r) => r.matricula)}
-        rutaRostros={`${base}/rostros`}
         rutaVolver={base}
         qrHoy={s.fecha === hoy}
         titulo={`${grupo.materia} · ${grupo.nombre} · ${dia} ${fechaCorta(s.fecha, locale)}`}

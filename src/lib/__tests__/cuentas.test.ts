@@ -102,6 +102,11 @@ describe("cuentas de alumno", () => {
     db.sesiones = [{ token: "x", expira: "2099", profesorId: "p" }, { token: "y", expira: "2099", alumno: { grupoId: "g", matricula: "m" } } as never];
     expect(migrar(db).sesiones.map((s) => s.token)).toEqual(["x"]);
   });
+
+  it("borra las huellas de rostro guardadas (el reconocimiento facial se eliminó)", () => {
+    const db = { ...semilla(), rostros: [{ grupoId: "g", matricula: "m", descriptores: [[0.1, 0.2]] }] };
+    expect("rostros" in migrar(db as BaseDeDatos)).toBe(false);
+  });
 });
 
 describe("liberación automática", () => {

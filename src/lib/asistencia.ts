@@ -4,13 +4,6 @@
 import { fechaValida, lunesDe, sumarDias } from "./asesorias";
 import type { ClaseHorario, EstadoAsistencia, Grupo, MarcaAsistencia, RegistroAsistencia } from "./tipos";
 
-/**
- * La toma de asistencia con la foto del grupo (reconocimiento facial) está desactivada por ahora:
- * el código y los datos se conservan y se vuelve a activar con NEXT_PUBLIC_ASISTENCIA_FOTO=1 al
- * construir la imagen. Mientras tanto los alumnos registran su asistencia con el QR de la sesión.
- */
-export const ASISTENCIA_CON_FOTO = process.env.NEXT_PUBLIC_ASISTENCIA_FOTO === "1";
-
 export const ESTADOS_ASISTENCIA: EstadoAsistencia[] = ["asistencia", "retardo", "falta"];
 /** Días de la semana del horario: 1 = lunes … 7 = domingo. */
 export const DIAS_SEMANA = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -20,7 +13,7 @@ const SEMANAS_ANTES = 8;
 const SEMANAS_DESPUES = 2;
 
 export class ErrorAsistencia extends Error {
-  constructor(public clave: "horario" | "sesion" | "marcas" | "noEncontrado" | "consentimiento" | "rostro" | "desactivada") {
+  constructor(public clave: "horario" | "sesion" | "marcas" | "noEncontrado") {
     super(clave);
   }
 }
@@ -282,25 +275,23 @@ export function resumenCurso(
   };
 }
 
-/** Cambia la matrícula de un alumno en sus listas y rostros (cambio de datos en la lista de alumnos). */
+/** Cambia la matrícula de un alumno en sus listas (cambio de datos en la lista de alumnos). */
 export function renombrarMatriculaAsistencia(
-  db: { asistencias?: RegistroAsistencia[]; rostros?: { grupoId: string; matricula: string }[] },
+  db: { asistencias?: RegistroAsistencia[] },
   grupoId: string,
   antes: string,
   despues: string,
 ) {
   for (const r of db.asistencias ?? []) if (r.grupoId === grupoId) for (const m of r.marcas) if (m.matricula === antes) m.matricula = despues;
-  for (const r of db.rostros ?? []) if (r.grupoId === grupoId && r.matricula === antes) r.matricula = despues;
 }
 
-/** Saca al alumno de las listas del curso y borra su rostro (baja del alumno). */
+/** Saca al alumno de las listas del curso (baja del alumno). */
 export function quitarAlumnoDeAsistencia(
-  db: { asistencias?: RegistroAsistencia[]; rostros?: { grupoId: string; matricula: string }[] },
+  db: { asistencias?: RegistroAsistencia[] },
   grupoId: string,
   matricula: string,
 ) {
   for (const r of db.asistencias ?? []) if (r.grupoId === grupoId) r.marcas = r.marcas.filter((m) => m.matricula !== matricula);
-  if (db.rostros) db.rostros = db.rostros.filter((r) => !(r.grupoId === grupoId && r.matricula === matricula));
 }
 
 // ---------- Asistencia con QR ----------
