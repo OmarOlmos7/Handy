@@ -35,7 +35,7 @@ function IconoFoco() {
 }
 
 /** Íconos de línea por tipo de etapa. */
-const ICONOS: Record<TipoEtapaProyecto, () => ReactNode> = {
+export const ICONOS_ETAPA: Record<TipoEtapaProyecto, () => ReactNode> = {
   reporte: () => (
     <svg {...trazo}>
       <rect x="5" y="4" width="14" height="17" rx="2" />
@@ -74,7 +74,7 @@ function IconoCierre() {
 }
 
 /** Paloma azul en un círculo, para lo que está completo al 100 %. */
-function Paloma({ className = "" }: { className?: string }) {
+export function Paloma({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
       <circle cx="12" cy="12" r="11" fill={AZUL} stroke="#fff" strokeWidth="2" />
@@ -201,7 +201,7 @@ export function RutaProyecto({
               <Flecha azul={i === 0 ? iniciado : pasos[i - 1].avance >= 100} />
               <Nodo
                 avance={p.avance}
-                icono={ICONOS[p.etapa.tipo]()}
+                icono={ICONOS_ETAPA[p.etapa.tipo]()}
                 numero={p.numero}
                 titulo={p.etapa.nombre}
                 detalle={`${t.proyecto.tipos[p.etapa.tipo]} · ${p.etapa.peso} %`}

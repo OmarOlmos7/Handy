@@ -20,6 +20,16 @@ export function IconoLapiz() {
   );
 }
 
+/** Hojas apiladas con renglones (vista Actividades del curso). */
+export function IconoActividades() {
+  return (
+    <svg {...base}>
+      <path d="M8 3h9l3 3v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+      <path d="M4 7v13a1 1 0 0 0 1 1h10M10.5 9h6M10.5 12.5h6M10.5 16h4" />
+    </svg>
+  );
+}
+
 /** Dos personas (lista de alumnos). */
 export function IconoAlumnos() {
   return (

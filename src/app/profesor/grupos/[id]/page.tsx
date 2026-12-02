@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { conPuntaje } from "@/lib/modalidad";
 import { notFound } from "next/navigation";
 import { LineaTiempoCurso } from "@/components/linea-tiempo-curso";
@@ -7,7 +6,9 @@ import { BarraUnidades, BotonNuevaActividad, SeccionUnidad, SeleccionUnidades } 
 import { DirectorioActividades } from "@/components/copiar-elemento";
 import { directorioActividades, tituloCopia } from "@/lib/copiar";
 import { FilaActividad } from "@/components/fila-actividad";
-import { IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "@/components/iconos";
+import { AccesosCursoMovil } from "@/components/herramientas-curso";
+import { ActividadesProyecto } from "@/components/actividades-proyecto";
+import { BasculanteVista, vistaPedida } from "@/components/vista-actividades";
 import { ResumenCategoria } from "@/components/resumen-categoria";
 import { BotonLink, Encabezado, Tarjeta, colorCalificacion, fechaLarga } from "@/components/ui";
 import { entregasDe, estadoActividad, grupoDe } from "@/lib/almacen";
@@ -24,16 +25,21 @@ import { datosProfesor } from "@/lib/sesion";
 import { perfilActivo } from "@/lib/banderas";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { evaluadoresDe } from "@/lib/proyectos";
+import { avanceRuta, entregasDeEtapa, rutaGrupo } from "@/lib/proyectos";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
   return { title: t.profesor.curso.meta };
 }
 
-/** Vista de un curso: sus actividades, con editar, borrar y nueva actividad. */
-export default async function VistaCurso({ params }: PageProps<"/profesor/grupos/[id]">) {
+/**
+ * Vista "Actividades" del curso (primer acceso de la franja izquierda). Un botón basculante arriba
+ * a la derecha cambia entre las actividades del curso (línea de tiempo y actividades por unidad) y
+ * las del proyecto (línea de tiempo del proyecto y actividades por entrega, con sus rúbricas).
+ */
+export default async function VistaCurso({ params, searchParams }: PageProps<"/profesor/grupos/[id]">) {
   const { id } = await params;
+  const vista = vistaPedida((await searchParams).vista);
   const { db, profesor } = await datosProfesor();
   const { t, locale } = await textos();
   const c = t.profesor.comun;
@@ -42,7 +48,7 @@ export default async function VistaCurso({ params }: PageProps<"/profesor/grupos
   if (!grupo) notFound();
   const actividades = db.actividades.filter((a) => a.grupoId === id);
   const proyectos = (db.proyectos ?? []).filter((p) => p.grupoId === id);
-  const tpr = t.proyecto;
+  const tpc = t.marco.proyectoCurso;
   const alumnos = new Set(grupo.alumnos.map((a) => a.matricula)).size;
   const ahora = new Date();
   // Para el ícono de duplicar de cada actividad: títulos de este curso y los demás cursos activos.
@@ -101,42 +107,46 @@ export default async function VistaCurso({ params }: PageProps<"/profesor/grupos
         rutaEtiqueta={c.ruta}
         titulo={`${grupo.materia} · ${grupo.nombre}`}
         subtitulo={`${formato(c.ciclo, { c: grupo.ciclo })} · ${formato(actividades.length === 1 ? c.actividad1 : c.actividadN, { n: actividades.length })} · ${formato(alumnos === 1 ? c.alumno1 : c.alumnoN, { n: alumnos })}`}
+        acciones={<BasculanteVista base={`/profesor/grupos/${grupo.id}`} activa={vista} t={t} />}
       />
-      {/* En el teléfono la franja izquierda va en el menú: aquí quedan a la mano las herramientas del curso. */}
-      <div className="no-imprimir mb-6 space-y-2 lg:hidden">
+      {/* En el teléfono la franja izquierda va en el menú: aquí quedan a la mano los accesos del curso. */}
+      <AccesosCursoMovil rol="profesor" grupoId={grupo.id} perfil={perfilActivo()}>
         <div className="grid grid-cols-2 gap-2">
           <BotonNuevaActividad className="col-span-2" curso={grupo.id}>
             {tc.nuevaActividad}
           </BotonNuevaActividad>
-          <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/proyectos`}>
-            <span aria-hidden>🏆</span> {tpr.grupo.boton}
+          <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/proyectos/nuevo`}>
+            <span aria-hidden>🏆</span> {tpc.nuevo}
           </BotonLink>
           <DirectorioActividades grupoId={grupo.id} cursos={directorioActividades(db, profesor.id)} />
         </div>
-        <nav className="grid grid-cols-2 gap-2 text-left">
-          <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/cuaderno`}>
-            <IconoCuaderno /> {tc.cuaderno}
-          </BotonLink>
-          <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/analiticas`}>
-            <IconoGrafica /> {tc.analiticas}
-          </BotonLink>
-          <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/rutas`}>
-            <IconoRuta /> {t.ruta.profesor.boton}
-          </BotonLink>
-          <BotonLink variante="secundario" className="justify-start" href={`/profesor/grupos/${grupo.id}/avance`}>
-            <IconoMapa /> {tc.avanceTemario}
-          </BotonLink>
-          {perfilActivo() && (
-            <BotonLink variante="secundario" className="col-span-2 justify-start" href={`/profesor/grupos/${grupo.id}/perfil`}>
-              <span aria-hidden>🧠</span> {t.perfil.profesor.boton}
-            </BotonLink>
-          )}
-          {/* En el teléfono se toma la lista (también con la foto del grupo). */}
-          <BotonLink variante="secundario" className="col-span-2 justify-start" href={`/profesor/grupos/${grupo.id}/asistencia`}>
-            <IconoAsistencia /> {t.asistencia.boton}
-          </BotonLink>
-        </nav>
-      </div>
+      </AccesosCursoMovil>
+      {vista === "proyecto" ? (
+        <ActividadesProyecto
+          vista="profesor"
+          hoy={hoy}
+          t={t}
+          locale={locale}
+          nuevo={`/profesor/grupos/${grupo.id}/proyectos/nuevo`}
+          datos={proyectos.map((p) => {
+            const pasos = rutaGrupo(p, grupo.alumnos, (db.evaluacionesProyecto ?? []).filter((e) => e.proyectoId === p.id));
+            return {
+              proyecto: p,
+              avance: pasos.map((x) => x.avance),
+              avanceTotal: avanceRuta(pasos),
+              entregas: p.etapas.map((e) => {
+                if (!e.conEvidencia) return { texto: tpc.sinEvidencia, listo: Boolean(e.cerradaEn) };
+                const r = entregasDeEtapa(p, e, grupo.alumnos, db.entregasProyecto ?? []);
+                return { texto: formato(tpc.entregas, { e: r.entregadas, n: r.total }), listo: r.total > 0 && r.entregadas === r.total };
+              }),
+              abrir: `/profesor/proyectos/${p.id}`,
+              rubrica: (etapa: string) => `/profesor/proyectos/${p.id}/rubrica?etapa=${etapa}`,
+              accion: (etapa: string) => ({ texto: tpc.evaluar, href: `/profesor/proyectos/${p.id}?etapa=${etapa}` }),
+            };
+          })}
+        />
+      ) : (
+      <>
       {/* Primero, la línea de tiempo de las unidades del temario; debajo, las actividades por tipo. */}
       <LineaTiempoCurso
         grupoId={grupo.id}
@@ -158,41 +168,6 @@ export default async function VistaCurso({ params }: PageProps<"/profesor/grupos
         locale={locale}
         conteos={porUnidad ? asignatura!.unidades.map((_, i) => porUnidad[i]?.items.length ?? 0) : undefined}
       />
-      {proyectos.length > 0 && (
-        <section className="mb-6" aria-labelledby="seccion-proyectos">
-          <h2 id="seccion-proyectos" className="mb-2 flex items-baseline gap-2 text-base font-semibold text-slate-800">
-            🛠️ {tpr.seccionCurso}
-            <span className="text-sm font-normal text-slate-500">{proyectos.length}</span>
-          </h2>
-          <ul className="divide-y divide-slate-100 rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-            {proyectos.map((p) => {
-              const cerradas = p.etapas.filter((e) => e.cerradaEn).length;
-              const ev = evaluadoresDe(p).length;
-              return (
-                <li key={p.id}>
-                  <Link href={`/profesor/proyectos/${p.id}`} className="flex flex-col gap-2 px-5 py-3 hover:bg-slate-50 sm:flex-row sm:items-center">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-slate-900">{p.titulo}</span>
-                      <span className="block text-xs text-slate-500">
-                        {formato(p.etapas.length === 1 ? tpr.etapas1 : tpr.etapasN, { n: p.etapas.length })} · {formato(ev === 1 ? tpr.evaluadores1 : tpr.evaluadoresN, { n: ev })}
-                      </span>
-                    </span>
-                    {/* Avance: una barrita por etapa (verde si ya se cerró). */}
-                    <span className="flex items-center gap-2">
-                      <span className="flex gap-1" aria-hidden>
-                        {p.etapas.map((e) => (
-                          <span key={e.id} className={`h-2 w-6 rounded-full ${e.cerradaEn ? "bg-acierto" : "bg-slate-200"}`} />
-                        ))}
-                      </span>
-                      <span className="text-xs text-slate-600">{formato(tpr.cerradasDe, { c: cerradas, n: p.etapas.length })}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
       {actividades.length === 0 ? (
         <Tarjeta className="text-sm text-slate-600">
           {tc.sinActividadesAntes}
@@ -290,6 +265,8 @@ export default async function VistaCurso({ params }: PageProps<"/profesor/grupos
             );
           })}
         </div>
+      )}
+      </>
       )}
     </SeleccionUnidades>
   );
