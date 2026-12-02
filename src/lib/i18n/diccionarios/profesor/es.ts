@@ -612,7 +612,7 @@ const profesor = {
     soloIA: "La solución con IA está disponible para actividades creadas con IA o cargadas escaneadas.",
     noSeGenero: "No se pudo generar la solución",
     condiciones: "Condiciones para resolver la actividad (opcional)",
-    condicionesAyuda: "Indica el nivel, el método, las constantes, el redondeo o los pasos que debe mostrar la solución.",
+    condicionesAyuda: "Indica el nivel, el método, las constantes, el redondeo o los pasos que debe mostrar la solución. También puedes pedir páginas nuevas con diagramas o gráficas (por ejemplo V(x) y M(x)).",
     criterios: "Criterios, porcentajes y recomendaciones para evaluar (opcional)",
     resolviendo: "La IA está resolviendo la actividad y preparando la rúbrica. Tarda entre 30 segundos y 2 minutos…",
     generandoSolucion: "Generando solución…",
@@ -630,6 +630,7 @@ const profesor = {
     generarRubrica: "Generar rúbrica con IA",
   },
   editarHoja: {
+    sinCambios: "La IA no cambió nada en la hoja. Prueba describir el cambio de otra forma (por ejemplo: «duplica el alto de los cuadros de desarrollo»).",
     ejemplo:
       'Ejemplo:\nQuita las figuras de todos los problemas.\nCambia el texto de cada problema por "Resuelve la integral a través del método de integración más adecuado".\nElimina los textos guía.',
     recuperada: "Se recuperó la versión anterior de la hoja.",
@@ -639,7 +640,7 @@ const profesor = {
     noSeEdito: "No se pudo editar la hoja",
     bloqueada: "Esta hoja ya tiene entregas de alumnos, por eso ya no se puede editar.",
     titulo: "✨ Mejorar o reeditar la hoja con IA",
-    ayuda: "Describe qué cambiar: textos, figuras, instrucciones, puntos, reactivos nuevos o eliminados. Lo demás se conserva igual.",
+    ayuda: "Describe qué cambiar: textos, figuras, instrucciones, puntos, tamaño de los cuadros para escribir, reactivos nuevos o eliminados. Lo demás se conserva igual.",
     aplicando: "La IA está aplicando tus cambios. Tarda entre 30 segundos y 2 minutos…",
     aplicandoCorto: "Aplicando cambios…",
     aplicar: "Aplicar cambios con IA",
@@ -647,6 +648,7 @@ const profesor = {
     deshacer: "Deshacer último cambio",
   },
   hojaImpresa: {
+    paginaExtra: "Solución: página adicional",
     resumenSinPuntos: "{n} reactivos",
     paginaDe: "Página {i} de {n}",
     escribeNombre: "Escribe tu nombre y tu matrícula en cada hoja.",

@@ -13,6 +13,7 @@ import { textos } from "@/lib/i18n/servidor";
 import { formato } from "@/lib/i18n/idiomas";
 import { versionesCompletas } from "@/lib/versiones";
 import { respuestaMat } from "@/lib/notacion";
+import { PaginasSolucionWeb } from "@/components/grafica-solucion";
 
 /** Paso 2 del flujo: preparar la solución (escaneada o con IA) y verla escrita sobre la hoja. */
 export default async function Solucion({ params }: PageProps<"/profesor/actividades/[id]/solucion">) {
@@ -110,11 +111,14 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
               {actividad.versiones?.length ? ` · ${formato(t.comun.version, { v: "A" })}` : ""}
             </h2>
             {enHoja ? (
-              <HojaActividad logo={srcLogo(profesor.config)} actividad={actividad} curso={`${grupo.materia} · ${grupo.nombre}`} solucion version={actividad.versiones?.length ? "A" : undefined} />
+              <HojaActividad logo={srcLogo(profesor.config)} actividad={actividad} curso={`${grupo.materia} · ${grupo.nombre}`} solucion paginada version={actividad.versiones?.length ? "A" : undefined} />
             ) : (
               <div className="mx-auto max-w-3xl space-y-4">
                 {actividad.solucionIA ? (
-                  <SolucionTexto reactivos={actividad.reactivos} />
+                  <>
+                    <SolucionTexto reactivos={actividad.reactivos} />
+                    {actividad.paginasSolucion && <PaginasSolucionWeb paginas={actividad.paginasSolucion} tituloPorOmision={t.profesor.hojaImpresa.paginaExtra} />}
+                  </>
                 ) : actividad.solucion?.length ? (
                   actividad.solucion.map((ruta, i) =>
                     ruta.endsWith(".pdf") ? (
@@ -152,7 +156,8 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
               <section key={v.letra}>
                 <h2 className="mb-3 text-lg font-semibold">{formato(ts.solucionVersion, { v: v.letra })}</h2>
                 {enHoja ? (
-                  <HojaActividad logo={srcLogo(profesor.config)} actividad={v.actividad} curso={`${grupo.materia} · ${grupo.nombre}`} solucion version={v.letra} />
+                  // Las páginas extra (diagramas) son de la versión A: con otros valores no coinciden.
+                  <HojaActividad logo={srcLogo(profesor.config)} actividad={{ ...v.actividad, paginasSolucion: undefined }} curso={`${grupo.materia} · ${grupo.nombre}`} solucion paginada version={v.letra} />
                 ) : (
                   <div className="mx-auto max-w-3xl">
                     <SolucionTexto reactivos={v.actividad.reactivos} />

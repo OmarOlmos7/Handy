@@ -632,6 +632,7 @@ const profesor: Diccionario["profesor"] = {
     generarRubrica: "Générer la grille avec l'IA",
   },
   editarHoja: {
+    sinCambios: "L’IA n’a rien modifié sur la feuille. Décrivez le changement autrement (par exemple : « double la hauteur des cadres de développement »).",
     ejemplo:
       "Exemple :\nRetire les figures de tous les problèmes.\nRemplace le texte de chaque problème par « Calcule l'intégrale avec la méthode d'intégration la plus adaptée ».\nSupprime les textes d'aide.",
     recuperada: "La version précédente de la feuille a été restaurée.",
@@ -649,6 +650,7 @@ const profesor: Diccionario["profesor"] = {
     deshacer: "Annuler la dernière modification",
   },
   hojaImpresa: {
+    paginaExtra: "Solution : page supplémentaire",
     resumenSinPuntos: "{n} questions",
     paginaDe: "Page {i} sur {n}",
     escribeNombre: "Écris ton nom et ton numéro d’élève sur chaque feuille.",

@@ -52,6 +52,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
     });
     const habiaSolucion = actividad.reactivos.some((r) => r.respuesta.trim() || r.pasos?.length);
     if (habiaSolucion && reactivos.length !== actividad.reactivos.length) cambioSolucion = true;
+    // Si la IA devolvió la hoja tal cual, se avisa en lugar de decir que se actualizó.
+    const igual = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+    if (igual(nueva.instrucciones, actividad.instruccionesAlumno ?? []) && igual(nueva.criterios, actividad.criterios ?? []) && igual(reactivos, actividad.reactivos)) {
+      return Response.json({ sinCambios: true });
+    }
     // Las versiones B, C… se vuelven a escribir con la hoja nueva (y a resolver si ya había solución).
     let versiones = actividad.versiones;
     if (versiones?.length) {
@@ -74,6 +79,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
       a.reactivos = reactivos;
       a.versiones = versiones;
       if (habiaSolucion) a.rubricaConfirmada = false;
+      // Las páginas extra de la solución (diagramas) ya no corresponden si cambiaron los reactivos.
+      if (cambioSolucion) a.paginasSolucion = undefined;
     });
     return Response.json({ reactivos: reactivos.length, revisarSolucion: habiaSolucion, cambioSolucion });
   } catch (e) {

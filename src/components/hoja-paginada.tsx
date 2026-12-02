@@ -35,7 +35,9 @@ export function HojaPaginada({ children, etiqueta }: { children: ReactNode; /** 
       const r = b.getBoundingClientRect();
       const arriba = r.top - base;
       const abajo = r.bottom - base;
-      if (abajo > limite(pagina) + 0.5 && arriba > inicio(pagina) + 0.5) {
+      // data-pagina-nueva: el bloque siempre empieza hoja (páginas extra de la solución).
+      const forzado = b.hasAttribute("data-pagina-nueva");
+      if ((forzado || abajo > limite(pagina) + 0.5) && arriba > inicio(pagina) + 0.5) {
         // No cabe en lo que queda: se recorre al inicio de la página siguiente.
         const destino = inicio(pagina + 1);
         const margen = parseFloat(getComputedStyle(b).marginTop) || 0;
