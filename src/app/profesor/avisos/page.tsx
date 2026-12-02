@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ListaAvisos, SobreAvisos } from "@/components/avisos";
+import { SobreAvisos } from "@/components/avisos";
+import { ChatAvisos } from "@/components/chat-avisos";
 import { Encabezado, Tarjeta } from "@/components/ui";
 import { avisosDelGrupo, resumenAvisos } from "@/lib/avisos";
 import { vistaProfesor } from "@/lib/avisos-vista";
@@ -110,7 +111,7 @@ export default async function AvisosProfesor() {
       )}
 
       <h2 className="mb-3 text-lg font-semibold">{ta.titulo}</h2>
-      <ListaAvisos avisos={avisos} vacio={tp.ningunoEnviado} />
+      <ChatAvisos avisos={avisos} rol="profesor" vacio={tp.ningunoEnviado} />
     </>
   );
 }

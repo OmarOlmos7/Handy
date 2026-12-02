@@ -29,6 +29,12 @@ export interface AvisoVista {
   leidoProfesor?: string | null;
   /** Asunto (o inicio) del aviso al que responde. */
   respondeA?: string;
+  /** Id del aviso al que responde (para armar la conversación). */
+  respondeAId?: string;
+  /** Fecha de envío (ISO), para ordenar y separar por día. */
+  enviadoEn: string;
+  /** Aviso propio del profesor: el mismo destino, para seguir la conversación con quienes lo recibieron. */
+  reenviar?: string;
   /** Con qué destino y asunto se responde; sin valor, no se puede responder. */
   responder?: { destino: string; asunto: string; respondeA: string };
   puedeBorrar: boolean;
@@ -82,6 +88,7 @@ export function vistaProfesor(a: Aviso, c: Contexto): AvisoVista {
         : undefined,
     puedeBorrar: true,
     correos: mio ? a.correos : undefined,
+    ...(mio ? { reenviar: destinoFormulario(a) } : {}),
   };
 }
 
@@ -104,6 +111,15 @@ export function vistaAlumno(a: Aviso, c: Contexto, matricula: string): AvisoVist
   };
 }
 
+/** El destino de un aviso del profesor como lo manda el formulario ("grupo", "equipo:p:e", "alumnos:m1,m2"). */
+function destinoFormulario(a: Aviso): string | undefined {
+  const d = a.destino;
+  if (d.tipo === "grupo") return "grupo";
+  if (d.tipo === "equipo") return `equipo:${d.proyectoId}:${d.equipoId}`;
+  if (d.tipo === "alumnos" && a.destinatarios.length) return `alumnos:${a.destinatarios.join(",")}`;
+  return undefined;
+}
+
 function comun(a: Aviso, c: Contexto, original: Aviso | undefined) {
   return {
     id: a.id,
@@ -114,7 +130,8 @@ function comun(a: Aviso, c: Contexto, original: Aviso | undefined) {
     texto: a.texto,
     anexos: a.anexos,
     fecha: fechaHoraLarga(a.enviadoEn, c.locale),
-    ...(original ? { respondeA: asuntoCorto(original) } : {}),
+    enviadoEn: a.enviadoEn,
+    ...(original ? { respondeA: asuntoCorto(original), respondeAId: original.id } : {}),
     ...(a.automatico ? { automatico: true } : {}),
   };
 }

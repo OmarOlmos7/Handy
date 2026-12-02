@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ListaAvisos, SobreAvisos } from "@/components/avisos";
+import { SobreAvisos } from "@/components/avisos";
+import { ChatAvisos } from "@/components/chat-avisos";
 import { Encabezado } from "@/components/ui";
 import { leer } from "@/lib/almacen";
 import { avisosDelAlumno, avisosDelGrupo, sinLeerAlumno } from "@/lib/avisos";
@@ -15,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Avisos de todos los cursos del alumno. */
-export default async function AvisosAlumno() {
+export default async function AvisosAlumno({ searchParams }: PageProps<"/alumno/avisos">) {
+  const { c: inicial } = await searchParams;
   const alumno = await alumnoActual();
   if (!alumno) redirect("/alumno");
   const { t, locale } = await textos();
@@ -53,7 +55,13 @@ export default async function AvisosAlumno() {
           ))}
         </ul>
       )}
-      <ListaAvisos avisos={avisos} vacio={ta.alumnoPanel.ninguno} />
+      <ChatAvisos
+        avisos={avisos}
+        rol="alumno"
+        vacio={ta.alumnoPanel.ninguno}
+        cursos={cursos.map(({ grupo }) => ({ id: grupo.id, nombre: `${grupo.materia} · ${grupo.nombre}` }))}
+        inicial={typeof inicial === "string" ? inicial : undefined}
+      />
     </>
   );
 }

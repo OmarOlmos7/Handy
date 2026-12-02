@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { ListaAvisos, NuevoAviso } from "@/components/avisos";
+import { ChatAvisos } from "@/components/chat-avisos";
 import { Encabezado } from "@/components/ui";
 import { leer } from "@/lib/almacen";
 import { avisosDelAlumno, avisosDelGrupo, sinLeerAlumno } from "@/lib/avisos";
@@ -15,8 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Avisos del curso para el alumno: los que le llegaron y los que él le escribió a su profesor. */
-export default async function AvisosCursoAlumno({ params }: PageProps<"/alumno/cursos/[id]/avisos">) {
+export default async function AvisosCursoAlumno({ params, searchParams }: PageProps<"/alumno/cursos/[id]/avisos">) {
   const { id } = await params;
+  const { c } = await searchParams;
   const alumno = await alumnoActual();
   if (!alumno) redirect("/alumno");
   const curso = alumno.cursos.find((c) => c.grupo.id === id);
@@ -42,10 +43,13 @@ export default async function AvisosCursoAlumno({ params }: PageProps<"/alumno/c
         titulo={`${ta.titulo} · ${grupo.materia} · ${grupo.nombre}`}
         subtitulo={sinLeer ? `${formato(ta.sinLeerN, { n: sinLeer })} · ${ta.subtituloAlumno}` : ta.subtituloAlumno}
       />
-      <div className="space-y-6">
-        <NuevoAviso grupoId={grupo.id} textoBoton={ta.nuevoAlProfesor} />
-        <ListaAvisos avisos={avisos} vacio={ta.vacio} />
-      </div>
+      <ChatAvisos
+        avisos={avisos}
+        rol="alumno"
+        vacio={ta.vacio}
+        cursos={[{ id: grupo.id, nombre: `${grupo.materia} · ${grupo.nombre}` }]}
+        inicial={typeof c === "string" ? c : undefined}
+      />
     </>
   );
 }

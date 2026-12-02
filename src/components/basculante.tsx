@@ -22,6 +22,7 @@ export function Basculante<T extends string | boolean>({
   ayuda,
   className = "",
   ancho = false,
+  envolver = false,
 }: {
   etiqueta: string;
   opciones: OpcionBasculante<T>[];
@@ -34,6 +35,8 @@ export function Basculante<T extends string | boolean>({
   className?: string;
   /** Ocupa todo el ancho disponible, con las opciones del mismo tamaño. */
   ancho?: boolean;
+  /** Con muchas opciones, pasa a otro renglón en lugar de salirse (p. ej. la lista de cursos). */
+  envolver?: boolean;
 }) {
   const id = useId();
   const i = opciones.findIndex((o) => o.valor === valor);
@@ -55,7 +58,7 @@ export function Basculante<T extends string | boolean>({
         role="radiogroup"
         aria-labelledby={id}
         onKeyDown={teclas}
-        className={`mt-1 gap-1 rounded-full bg-tinta-600 p-1 shadow-sm ${ancho ? "flex w-full" : "inline-flex max-w-full"}`}
+        className={`mt-1 gap-1 bg-tinta-600 p-1 shadow-sm ${envolver ? "rounded-3xl flex-wrap" : "rounded-full"} ${ancho ? "flex w-full" : "inline-flex max-w-full"}`}
       >
         {opciones.map((o, k) => {
           const activa = k === i;
