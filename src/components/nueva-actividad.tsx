@@ -6,6 +6,7 @@ import type { EsfuerzoIA, EstiloCorreccion, Grupo, MotorIA } from "@/lib/tipos";
 import { DeslizadorPrecision } from "./precision-ia";
 import { FechasActividad } from "./fechas-actividad";
 import { MAX_VERSIONES, letraVersion } from "@/lib/versiones";
+import { MAX_INTENTOS, MAX_MINUTOS } from "@/lib/intentos";
 import { Basculante } from "./basculante";
 import { Boton, BotonLink, campo } from "./ui";
 import { LARGO_ETIQUETA } from "@/lib/etiquetas";
@@ -67,6 +68,9 @@ export function NuevaActividad({
   const [estilo, setEstilo] = useState<EstiloCorreccion>("margen");
   const [escala, setEscala] = useState<"100" | "10" | "sin">("100");
   const [versiones, setVersiones] = useState(1);
+  // En plataforma: minutos del timer (0 = sin límite) e intentos del alumno.
+  const [tiempo, setTiempo] = useState(0);
+  const [intentos, setIntentos] = useState(1);
   const [estado, setEstado] = useState<"listo" | "enviando" | "error">("listo");
   const [mensaje, setMensaje] = useState("");
   // Actividad de contenido (tipo "Contenido"): material anexo, instrucciones y tipo de entrega.
@@ -274,6 +278,49 @@ export function NuevaActividad({
             className="min-w-[12rem] flex-1"
           />
         </div>
+
+        {/* En plataforma: timer de actividad y número de intentos. */}
+        {enPlataforma && !esContenido && (
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-4 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            <div className="w-fit max-w-full min-w-0">
+              <input type="hidden" name="tiempo" value={tiempo} />
+              <Basculante
+                etiqueta={`⏱️ ${tn.tiempo}`}
+                valor={[0, 15, 30, 45, 60].includes(tiempo) ? String(tiempo) : "otro"}
+                onCambio={(v) => setTiempo(v === "otro" ? (tiempo && ![15, 30, 45, 60].includes(tiempo) ? tiempo : 90) : Number(v))}
+                opciones={[
+                  { valor: "0", texto: tn.tiempoSin },
+                  ...["15", "30", "45", "60"].map((n) => ({ valor: n, texto: `${n}′` })),
+                  { valor: "otro", texto: tn.versionesOtro },
+                ]}
+                ayuda={tiempo ? formato(tn.tiempoElegido, { n: tiempo }) : tn.tiempoAyuda}
+              />
+              {tiempo > 0 && ![15, 30, 45, 60].includes(tiempo) && (
+                <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-600">
+                  {tn.tiempoMinutos}
+                  <input
+                    type="number"
+                    min={1}
+                    max={MAX_MINUTOS}
+                    value={tiempo}
+                    onChange={(e) => setTiempo(Math.max(1, Math.min(MAX_MINUTOS, Math.round(Number(e.target.value)) || 1)))}
+                    className="w-20 rounded-md border border-slate-300 px-2 py-1 text-sm"
+                  />
+                </label>
+              )}
+            </div>
+            <div className="w-fit max-w-full min-w-0">
+              <input type="hidden" name="intentos" value={intentos} />
+              <Basculante
+                etiqueta={`🔁 ${tn.intentos}`}
+                valor={String(intentos)}
+                onCambio={(v) => setIntentos(Number(v))}
+                opciones={Array.from({ length: MAX_INTENTOS }, (_, k) => ({ valor: String(k + 1), texto: String(k + 1) }))}
+                ayuda={intentos === 1 ? tn.intentosUno : versiones > 1 ? tn.intentosVersiones : tn.intentosSinVersiones}
+              />
+            </div>
+          </div>
+        )}
 
         {/* d) Tipo de actividad: barra de botones con ícono y "Nueva" al final. */}
         <BarraTipos

@@ -7,6 +7,7 @@ import { textos } from "@/lib/i18n/servidor";
 import { ErrorPaginasPdf, MAX_PAGINAS_ENTREGA, normalizarFoto, pdfAImagenes } from "@/lib/imagenes";
 import { aperturaEnvio, estadoEnvio } from "@/lib/periodo";
 import { MAX_ARCHIVOS_REACTIVO, creditosPlataforma, esPlataforma, limpiarRespuestas, versionDeAlumno } from "@/lib/plataforma";
+import { intentoDe, primeraVersion, puedeOtroIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
 import { permisoReenvio, primeraEntrega } from "@/lib/reenvio";
 import { fechaHoraLarga } from "@/lib/resultados";
 import { alumnoActual } from "@/lib/sesion";
@@ -51,15 +52,20 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
   }
 
   const previa = db.entregas.find((e) => e.actividadId === id && e.matricula === alumno.matricula);
+  const form = await req.formData();
   // En plataforma la calificación es inmediata: una vez calificada ya no se cambia (vería las
-  // respuestas correctas y podría reenviar). El profesor puede borrarla para permitir otra.
-  if (previa && (previa.estado === "evaluada" || previa.estado === "aprobada")) return error("evaluadaAlumno", 409);
-  const permiso = permisoReenvio(previa, false);
+  // respuestas correctas y podría reenviar). El profesor puede borrarla para permitir otra. Si la
+  // actividad tiene más de un intento, el alumno puede empezar otro con la siguiente versión.
+  const nuevoIntento = form.get("intento") === "nuevo";
+  const calificada = previa && (previa.estado === "evaluada" || previa.estado === "aprobada");
+  if (calificada && !(nuevoIntento && puedeOtroIntento(actividad, previa))) return error("evaluadaAlumno", 409);
+  const permiso = calificada ? { ok: true as const, reemplaza: false } : permisoReenvio(previa, false);
   if (!permiso.ok) return error(permiso.error, 409);
 
-  const form = await req.formData();
-  // Cada alumno responde siempre su misma versión.
-  const version = previa?.version ?? versionDeAlumno(actividad, grupo, alumno.matricula);
+  // Cada alumno responde siempre su misma versión; en un intento nuevo, la siguiente.
+  const version = calificada
+    ? versionDelIntento(actividad, primeraVersion(previa), intentoDe(previa) + 1)
+    : (previa?.version ?? versionDeAlumno(actividad, grupo, alumno.matricula));
   const suya = actividadDeVersion(actividad, version);
   let crudas: unknown = [];
   try {
@@ -101,7 +107,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
     if (jpgs.length > MAX_ARCHIVOS_REACTIVO * 2) return error("maxArchivos", 400, { max: MAX_ARCHIVOS_REACTIVO });
     if (jpgs.length) porReactivo.set(r.numero, jpgs);
   }
-  borrarCarpeta(carpeta);
+  // Los archivos de los intentos anteriores se conservan (cada envío lleva su propio sello).
+  if (!calificada) borrarCarpeta(carpeta);
   const guardadas = new Map<number, { archivos: string[]; paginas: number; nombres: string[] }>();
   for (const [numero, archivos] of evidencias) {
     try {
@@ -120,7 +127,16 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
       const jpgs = porReactivo.get(r.numero);
       return jpgs ? { ...base, archivos: jpgs.map((jpg, i) => guardarArchivo(`${carpeta}/${sello}-r${r.numero}-${i + 1}.jpg`, jpg)) } : base;
     })
+    .map((x) => {
+      // Falso/verdadero y sí/no tienen un solo intento: conservan la respuesta anterior.
+      if (!calificada || !unSoloIntento(suya.reactivos.find((r) => r.numero === x.numero)!.tipo)) return x;
+      return previa.respuestas?.find((p) => p.numero === x.numero) ?? { numero: x.numero };
+    })
     .filter((x) => x.texto !== undefined || x.seleccion?.length || x.archivos?.length);
+  // Historial de intentos: al empezar uno nuevo, el que estaba calificado pasa a los anteriores.
+  const intentosPrevios = calificada
+    ? [...(previa.intentosPrevios ?? []), { version: previa.version, respuestas: previa.respuestas ?? [], resultados: previa.resultados, entregadaEn: previa.entregadaEn, evaluadaEn: previa.evaluadaEn }]
+    : previa?.intentosPrevios;
 
   const ahora = new Date().toISOString();
   const paginas = finales.reduce((s, x) => s + (x.archivos?.length ?? 0), 0);
@@ -137,6 +153,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
       paginasRecibidas: paginas,
       respuestas: finales,
       version,
+      ...(intentosPrevios?.length ? { intentosPrevios } : {}),
       resultados: [],
       positivos: [],
       mejoras: [],

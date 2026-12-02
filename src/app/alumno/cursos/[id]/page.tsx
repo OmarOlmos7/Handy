@@ -80,8 +80,11 @@ export default async function CursoAlumno({ params, searchParams }: PageProps<"/
   const tu = t.marco.unidades;
   const resumenPropias = resumenAvance(propias.map((a) => (a.estado === "completada" ? "terminada" : a.estado === "evaluando" ? "en_proceso" : "sin_iniciar")));
 
+  // Al entrar se ve solo la unidad vigente (la que se desarrolla hoy), si la hay.
+  const vigente = porUnidad ? linea?.findIndex((u) => u.estado === "en_curso") : undefined;
+
   return (
-    <SeleccionUnidades>
+    <SeleccionUnidades activa={vigente !== undefined && vigente >= 0 ? vigente : undefined}>
       <Encabezado
         migas={[{ texto: t.alumno.panel.titulo, href: "/alumno" }]}
         rutaEtiqueta={t.profesor.comun.ruta}

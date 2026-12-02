@@ -207,3 +207,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .paso-siguiente { animation: none; }
 }
+
+/* Temporizador del salón: al llegar a cero, el fondo parpadea en rojo. */
+@keyframes temporizador-fin {
+  0%, 100% { background-color: #fef2f2; }
+  50% { background-color: #fecaca; }
+}
+.temporizador-fin { animation: temporizador-fin 0.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .temporizador-fin { animation: none; }
+}

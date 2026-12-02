@@ -4,7 +4,7 @@
 // ordena, relaciona y sube la foto de sus desarrollos. Lo mismo sirve de vista previa al profesor.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formato } from "@/lib/i18n/idiomas";
 import { MAX_ARCHIVOS_REACTIVO, letra, letraDeOpcion, sinLetra, type ReactivoAlumno } from "@/lib/plataforma";
 import { useTextos } from "./proveedor-textos";
@@ -13,6 +13,45 @@ import { Boton } from "./ui";
 import { ACEPTA_ARCHIVOS, MAX_BYTES_ARCHIVO, MAX_EVIDENCIAS, claseDeArchivo } from "@/lib/contenido";
 import { useErrorArchivos } from "./alta-contenido";
 import { VisorArchivos } from "./visor-archivos";
+import { textoReloj } from "./temporizador";
+
+/**
+ * Timer de actividad: cuenta hacia atrás desde que el alumno abre la actividad (la hora de inicio
+ * se recuerda en este navegador, así que recargar no lo reinicia). Al llegar a cero avisa una vez.
+ */
+function useTimerActividad(minutos: number | undefined, clave: string, activo: boolean, alTerminar: () => void) {
+  const [restante, setRestante] = useState<number | null>(null);
+  const terminar = useRef(alTerminar);
+  useEffect(() => {
+    terminar.current = alTerminar;
+  });
+  useEffect(() => {
+    if (!minutos || !activo) return;
+    const llave = `timer-actividad:${clave}`;
+    let inicio = Date.now();
+    try {
+      const guardado = Number(window.localStorage.getItem(llave));
+      if (guardado > 0 && guardado <= Date.now()) inicio = guardado;
+      else window.localStorage.setItem(llave, String(inicio));
+    } catch {
+      // Sin almacenamiento: cuenta desde que se abrió esta página.
+    }
+    const fin = inicio + minutos * 60_000;
+    let avisado = false;
+    const tic = () => {
+      const quedan = fin - Date.now();
+      setRestante(Math.max(0, quedan));
+      if (quedan <= 0 && !avisado) {
+        avisado = true;
+        terminar.current();
+      }
+    };
+    tic();
+    const id = window.setInterval(tic, 500);
+    return () => window.clearInterval(id);
+  }, [minutos, clave, activo]);
+  return restante;
+}
 
 /**
  * Evidencia digital de una actividad de contenido: el alumno anexa su trabajo (PDF, Word, Excel,
@@ -373,6 +412,10 @@ export function ResponderActividad({
   version,
   vistaPrevia,
   evidenciaDigital,
+  limiteMinutos,
+  intento,
+  nuevoIntento,
+  fijos,
 }: {
   actividadId: string;
   reactivos: ReactivoAlumno[];
@@ -382,6 +425,14 @@ export function ResponderActividad({
   vistaPrevia?: boolean;
   /** Actividad de contenido con evidencia digital: un solo espacio para anexar el trabajo. */
   evidenciaDigital?: boolean;
+  /** Timer de actividad: minutos para responder desde que se abre. */
+  limiteMinutos?: number;
+  /** Intento que se responde y cuántos tiene (solo si son más de uno). */
+  intento?: { n: number; total: number };
+  /** true si es un intento nuevo después de uno calificado. */
+  nuevoIntento?: boolean;
+  /** Reactivos de un solo intento (falso/verdadero y sí/no) que conservan la primera respuesta. */
+  fijos?: number[];
 }) {
   const { t } = useTextos();
   const tr = t.alumno.responder;
@@ -393,7 +444,12 @@ export function ResponderActividad({
   const [resultado, setResultado] = useState<{ evaluada: boolean; automatica: boolean } | null>(null);
 
   const errorArchivos = useErrorArchivos();
-  async function enviar() {
+  // Al acabarse el tiempo se envía lo que lleve, sin preguntar.
+  const restante = useTimerActividad(limiteMinutos, `${actividadId}:${intento?.n ?? 1}`, !vistaPrevia && estado !== "enviado", () => {
+    setMensaje(tr.tiempoAgotado);
+    enviar(true);
+  });
+  async function enviar(forzado = false) {
     if (evidenciaDigital) {
       const problema = Object.values(archivos).map((fs) => errorArchivos(fs, MAX_EVIDENCIAS)).find(Boolean);
       if (problema) {
@@ -404,8 +460,9 @@ export function ResponderActividad({
     }
     const faltan = reactivos.filter((r) => !(evidenciaDigital ? archivos[r.numero]?.length : contestado(r, respuestas[r.numero], archivos[r.numero]))).length;
     const aviso = faltan ? (faltan === 1 ? tr.falta1 : formato(tr.faltan, { n: faltan })) : tr.confirmar;
-    if (!window.confirm(aviso)) return;
+    if (!forzado && !window.confirm(aviso)) return;
     const datos = new FormData();
+    if (nuevoIntento) datos.set("intento", "nuevo");
     const lista = reactivos.map((r) => {
       const v = respuestas[r.numero] ?? {};
       // El orden que ve el alumno es su respuesta aunque no lo haya movido.
@@ -455,7 +512,26 @@ export function ResponderActividad({
   return (
     <div className="space-y-4">
       {vistaPrevia && <p className="rounded-lg bg-aviso-suave px-4 py-3 text-sm text-aviso">{tr.vistaPrevia}</p>}
-      {version && <p className="inline-block rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-white">{formato(tr.version, { v: version })}</p>}
+      {(version || intento) && (
+        <div className="flex flex-wrap gap-2">
+          {version && <p className="inline-block rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-white">{formato(tr.version, { v: version })}</p>}
+          {intento && <p className="inline-block rounded-full bg-tinta-600 px-3 py-1 text-xs font-semibold text-white">🔁 {formato(tr.intento, { k: intento.n, n: intento.total })}</p>}
+        </div>
+      )}
+      {limiteMinutos && vistaPrevia && <p className="rounded-xl bg-tinta-50 px-4 py-3 text-sm text-tinta-800">⏱️ {formato(tr.conTiempo, { n: limiteMinutos })}</p>}
+      {/* Timer de actividad: siempre a la vista mientras responde; en rojo el último minuto. */}
+      {restante !== null && (
+        <div
+          role="timer"
+          className={`sticky top-2 z-20 flex items-center justify-between gap-3 rounded-2xl px-4 py-2 shadow-md ring-1 ${
+            restante <= 60_000 ? "bg-red-600 text-white ring-red-700" : "bg-white/95 text-slate-900 ring-slate-200 backdrop-blur"
+          }`}
+        >
+          <span className="text-sm font-medium">⏱️ {tr.tiempoRestante}</span>
+          <span className="text-2xl font-bold tabular-nums">{textoReloj(restante)}</span>
+        </div>
+      )}
+      {fijos && fijos.length > 0 && <p className="rounded-xl bg-aviso-suave px-4 py-3 text-sm text-aviso">{formato(tr.unSoloIntento, { lista: fijos.join(", ") })}</p>}
       {instrucciones && instrucciones.length > 0 && (
         <ul className="list-disc space-y-1 rounded-xl bg-tinta-50 py-3 pl-8 pr-4 text-sm text-tinta-900">
           {instrucciones.map((x, i) => (
@@ -512,7 +588,7 @@ export function ResponderActividad({
       {!vistaPrevia && (
         <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">
           {mensaje && <p className="mb-2 text-sm text-error">{mensaje}</p>}
-          <Boton type="button" className="w-full" onClick={enviar} disabled={estado === "enviando"}>
+          <Boton type="button" className="w-full" onClick={() => enviar()} disabled={estado === "enviando"}>
             {estado === "enviando" ? tr.enviando : tr.enviar}
           </Boton>
         </div>

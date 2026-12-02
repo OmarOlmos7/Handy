@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
 import { ErrorIA, generarActividad, generarVersiones, proponerRubrica } from "@/lib/ia";
 import { cantidadVersiones } from "@/lib/versiones";
+import { leerIntentos, leerMinutos } from "@/lib/intentos";
 import { guardarSubidos } from "@/lib/imagenes";
 import { precisionPara } from "@/lib/configuracion";
 import { profesorActual } from "@/lib/sesion";
@@ -84,6 +85,8 @@ export async function POST(req: Request) {
     etiqueta: limpiarEtiqueta(form.get("etiqueta")),
     formato: formato === "plataforma" ? "plataforma" : undefined,
     temario,
+    // En plataforma: timer de actividad (minutos) y número de intentos.
+    ...(formato === "plataforma" && modo === "ia" ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
   };
 
   if (modo === "ia") {

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EncabezadoProyecto } from "@/components/encabezado-proyecto";
-import { ConFlujoProyecto } from "@/components/flujo-proyecto";
+import Link from "next/link";
+import { CerrarEtapa } from "@/components/cerrar-etapa";
 import { EvaluarProyecto } from "@/components/evaluar-proyecto";
-import { Tarjeta, colorCalificacion } from "@/components/ui";
+import { Encabezado, Tarjeta, colorCalificacion } from "@/components/ui";
 import { VisorArchivos, type ArchivoVisor } from "@/components/visor-archivos";
 import { leer } from "@/lib/almacen";
 import { creditosPorPagina, precisionPara, sumarCreditos } from "@/lib/configuracion";
 import { claseDeArchivo, laIALee } from "@/lib/contenido";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { ICONO_ETAPA, calificacionEvaluacion, evaluadoresEtapa, sujetosDeEtapa } from "@/lib/proyectos";
+import { ICONO_ETAPA, avanceEtapa, calificacionEvaluacion, evaluadoresEtapa, sujetosDeEtapa } from "@/lib/proyectos";
 import { accesoProyecto, evaluadoresConNombre } from "@/lib/proyectos-servidor";
 import { requerirProfesor } from "@/lib/sesion";
 
@@ -19,7 +19,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.proyecto.formulario.titulo };
 }
 
-/** Evaluación de un profesor para un alumno o equipo en una etapa, con la evidencia a la vista. */
+/**
+ * Evaluación de un profesor para un alumno o equipo en una etapa. Se llega con "Evaluar" desde
+ * Actividades proyecto y muestra solo la rúbrica de la etapa con sus comentarios (por elemento,
+ * general y áreas de mejora); arriba se cambia de equipo o alumno, y la evidencia entregada queda
+ * plegada debajo por si hace falta consultarla.
+ */
 export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proyectos/[id]/evaluar/[etapa]/[sujeto]">) {
   const { id, etapa: etapaId, sujeto: crudo } = await params;
   const sujeto = decodeURIComponent(crudo);
@@ -50,7 +55,10 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
   const ta = t.altaProyecto.evaluar;
   const sugerible = archivos.some((a) => laIALee(a.clase));
   const costo = sumarCreditos(Math.max(1, entrega?.paginasIA ?? archivos.length) * creditosPorPagina(precisionPara(undefined, profesor.config)));
-  const volver = `/profesor/proyectos/${id}?etapa=${etapa.id}`;
+  const volver = esDueno ? `/profesor/grupos/${grupo.id}?vista=proyecto#etapa-curso-${etapa.id}` : `/profesor/proyectos/${id}?etapa=${etapa.id}`;
+  const tpc = t.marco.proyectoCurso;
+  // Todos los equipos o alumnos de la etapa, para pasar de uno a otro sin salir de la rúbrica.
+  const filas = avanceEtapa(proyecto, etapa, grupo.alumnos, (db.evaluacionesProyecto ?? []).filter((e) => e.proyectoId === id), (db.entregasProyecto ?? []).filter((e) => e.proyectoId === id), profesor.id);
   // El profesor del curso ve las evaluaciones terminadas de los demás; los invitados solo la suya.
   const nombres = evaluadoresConNombre(db, proyecto);
   const otras = esDueno ? evaluaciones.filter((e) => e.evaluadorId !== profesor.id && e.terminada && orden.includes(e.evaluadorId)) : [];
@@ -58,20 +66,75 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
 
   return (
     <>
-      <EncabezadoProyecto t={t} proyecto={proyecto} grupo={grupo} esDueno={esDueno} activa="evaluacion" />
-      <ConFlujoProyecto vista="evaluacion" proyecto={proyecto} t={t} sinRuta={!esDueno}>
+      <Encabezado
+        migas={[
+          { texto: t.profesor.comun.panel, href: "/profesor" },
+          ...(esDueno ? [{ texto: `${grupo.materia} · ${grupo.nombre}`, href: `/profesor/grupos/${grupo.id}` }] : []),
+          { texto: tpc.proyecto, href: volver },
+        ]}
+        rutaEtiqueta={t.profesor.comun.ruta}
+        titulo={`${tpc.evaluarEtapa}: ${etapa.nombre}`}
+        subtitulo={`🏆 ${proyecto.titulo} · ${ICONO_ETAPA[etapa.tipo]} ${tp.tipos[etapa.tipo]} · ${formato(tp.alumno.peso, { p: etapa.peso })}`}
+        acciones={esDueno ? <CerrarEtapa proyectoId={id} etapaId={etapa.id} cerrada={Boolean(etapa.cerradaEn)} /> : undefined}
+      />
+      {/* ¿A quién se evalúa? Un botón por equipo o alumno, con paloma si ya terminó su evaluación. */}
+      {filas.length > 1 && (
+        <nav aria-label={tpc.aQuien} className="mb-4">
+          <p className="mb-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">{tpc.aQuien}</p>
+          <ul className="flex flex-wrap gap-2">
+            {filas.map((f) => {
+              const actual = f.sujeto === sujeto;
+              return (
+                <li key={f.sujeto}>
+                  <Link
+                    href={`/profesor/proyectos/${id}/evaluar/${etapa.id}/${encodeURIComponent(f.sujeto)}`}
+                    aria-current={actual ? "page" : undefined}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition ${
+                      actual ? "bg-tinta-600 text-white ring-tinta-600" : "bg-white text-slate-700 ring-slate-200 hover:ring-tinta-300"
+                    }`}
+                  >
+                    {f.esEquipo ? "👥" : "👤"} {f.nombre}
+                    {f.mia?.terminada && (
+                      <span className={actual ? "text-white" : "text-acierto"} title={tpc.evaluada}>
+                        ✓<span className="sr-only"> {tpc.evaluada}</span>
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
       <div className="mb-4">
-        <p className="text-xs font-bold tracking-[0.12em] text-tinta-700 uppercase">
-          {ICONO_ETAPA[etapa.tipo]} {tp.tipos[etapa.tipo]}
-        </p>
         <h2 className="text-xl font-semibold text-slate-900">{formato(tf.de, { etapa: etapa.nombre, sujeto: quien.esEquipo ? `👥 ${quien.nombre}` : quien.nombre })}</h2>
         {quien.esEquipo && <p className="text-sm text-slate-600">{formato(tp.evaluacion.integrantes, { lista: quien.matriculas.map(nombreAlumno).join(", ") })}</p>}
       </div>
-      {/* Con la ruta del proyecto a la izquierda, la rúbrica gráfica necesita todo el ancho: la evidencia va arriba salvo en pantallas muy anchas. */}
-      <div
-        className={`grid grid-cols-[minmax(0,1fr)] gap-5 ${esDueno ? "2xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] 2xl:items-start" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start"}`}
-      >
-        <div className={`space-y-4 ${esDueno ? "2xl:sticky 2xl:top-4" : "lg:sticky lg:top-4"}`}>
+      {/* Solo la rúbrica de la etapa con sus comentarios. */}
+      {etapa.criterios.length === 0 ? (
+        <Tarjeta className="text-sm text-aviso">{tp.errores.sinCriterios}</Tarjeta>
+      ) : (
+        <EvaluarProyecto
+          proyectoId={id}
+          etapa={etapa}
+          sujeto={sujeto}
+          previa={mia}
+          cerrada={Boolean(etapa.cerradaEn) || !asignado}
+          sugerible={sugerible}
+          costoSugerencia={costo}
+          volver={volver}
+          textoVolver={esDueno ? tpc.volver : undefined}
+        />
+      )}
+      {/* La evidencia entregada (y lo que calificaron los demás evaluadores), plegada para consultarla. */}
+      <details className="group mt-5 rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-semibold text-tinta-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className="text-slate-400 transition group-open:rotate-90">
+            ▸
+          </span>
+          📎 {tpc.verEvidencia}
+        </summary>
+        <div className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
           {etapa.instrucciones && (
             <Tarjeta>
               <h3 className="text-sm font-semibold text-slate-900">{tf.instrucciones}</h3>
@@ -142,24 +205,7 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
             </Tarjeta>
           )}
         </div>
-        <div>
-          {etapa.criterios.length === 0 ? (
-            <Tarjeta className="text-sm text-aviso">{tp.errores.sinCriterios}</Tarjeta>
-          ) : (
-            <EvaluarProyecto
-              proyectoId={id}
-              etapa={etapa}
-              sujeto={sujeto}
-              previa={mia}
-              cerrada={Boolean(etapa.cerradaEn) || !asignado}
-              sugerible={sugerible}
-              costoSugerencia={costo}
-              volver={volver}
-            />
-          )}
-        </div>
-      </div>
-      </ConFlujoProyecto>
+      </details>
     </>
   );
 }

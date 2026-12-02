@@ -2,6 +2,7 @@
 // (y al confirmar la rúbrica); el profesor también puede reintentarla a mano.
 // Cobra al profesor dueño del curso los créditos por página del nivel de precisión de la actividad.
 import "server-only";
+import { conResultadosFijos } from "./intentos";
 import { actividadDe, grupoDe, leerAhora, modificar } from "./almacen";
 import { creditosPorPagina, sumarCreditos } from "./configuracion";
 import { actividadDeVersion } from "./versiones";
@@ -173,13 +174,14 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
       return { ok: false, error, status: 502 };
     }
   }
-  resultados.sort((a, b) => a.numero - b.numero);
+  // En un intento nuevo, falso/verdadero y sí/no conservan la calificación del primer intento.
+  const calificados = conResultadosFijos(actividad, resultados, entrega);
   modificar((d) => {
     const e = d.entregas.find((x) => x.actividadId === actividadId && x.matricula === matricula);
     // Si el alumno volvió a entregar mientras se evaluaba, no se pisa su entrega nueva.
     if (!e || (!reevaluar && e.estado !== "entregada") || e.entregadaEn !== enviadas) return;
     // Con audio o video por calificar, la entrega espera la revisión del profesor antes de liberarse.
-    Object.assign(e, { resultados, positivos, mejoras, estado: manuales ? "evaluada" : "aprobada", evaluadaEn: new Date().toISOString(), error: undefined, evaluandoDesde: undefined });
+    Object.assign(e, { resultados: calificados, positivos, mejoras, estado: manuales ? "evaluada" : "aprobada", evaluadaEn: new Date().toISOString(), error: undefined, evaluandoDesde: undefined });
     if (reevaluar) e.calificacionManual = undefined;
     else e.calificacionCaso = undefined;
     const actual = d.actividades.find((x) => x.id === actividadId);

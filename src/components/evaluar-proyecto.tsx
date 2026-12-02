@@ -24,6 +24,7 @@ export function EvaluarProyecto({
   sugerible,
   costoSugerencia,
   volver,
+  textoVolver,
 }: {
   proyectoId: string;
   etapa: EtapaProyecto;
@@ -34,6 +35,8 @@ export function EvaluarProyecto({
   sugerible: boolean;
   costoSugerencia: number;
   volver: string;
+  /** Texto del vínculo de regreso (por omisión, "Volver a la evaluación"). */
+  textoVolver?: string;
 }) {
   const { t } = useTextos();
   const tp = t.proyecto;
@@ -291,7 +294,7 @@ export function EvaluarProyecto({
           </>
         )}
         <a href={volver} className="text-sm text-tinta-700 hover:underline">
-          {tf.volver}
+          {textoVolver ?? tf.volver}
         </a>
       </div>
       {terminada && !cerrada && <p className="text-sm text-acierto">✓ {tf.terminadaAviso}</p>}

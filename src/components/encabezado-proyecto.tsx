@@ -1,6 +1,7 @@
 // Encabezado de las vistas de un proyecto para el profesor: título, curso y pestañas
-// en el orden de la ruta del proyecto: A. Información general, B. Rúbrica, C. Equipos, D. Evaluación y Calificaciones
-// (todas menos la evaluación, solo para el profesor del curso).
+// en el orden de la ruta del proyecto: A. Información general, B. Rúbrica, C. Equipos y Calificaciones
+// (solo para el profesor del curso, que evalúa desde "Actividades proyecto"). Los evaluadores
+// invitados ven solo la pestaña de evaluación.
 import Link from "next/link";
 import { Encabezado } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
@@ -28,18 +29,15 @@ export function EncabezadoProyecto({
   const ev = evaluadoresDe(proyecto).length;
   const cerradas = proyecto.etapas.filter((e) => e.cerradaEn).length;
   const pasos = t.altaProyecto.flujo.pasos;
-  // Mismo orden que la ruta del proyecto (A, B, C, D) y al final las calificaciones.
-  const pestanas: { clave: PestanaProyecto; href: string; texto: string }[] = [
-    ...(esDueno
-      ? [
-          { clave: "modelo" as const, href: `/profesor/proyectos/${proyecto.id}/modelo`, texto: `A. ${pasos.informacion[0]}` },
-          { clave: "rubrica" as const, href: `/profesor/proyectos/${proyecto.id}/rubrica`, texto: `B. ${pasos.rubrica[0]}` },
-          { clave: "equipos" as const, href: `/profesor/proyectos/${proyecto.id}/equipos`, texto: `C. ${pasos.equipos[0]}` },
-        ]
-      : []),
-    { clave: "evaluacion", href: `/profesor/proyectos/${proyecto.id}`, texto: esDueno ? `D. ${pasos.evaluacion[0]}` : tp.pestanas.evaluacion },
-    ...(esDueno ? [{ clave: "concentrado" as const, href: `/profesor/proyectos/${proyecto.id}/calificaciones`, texto: tp.pestanas.concentrado }] : []),
-  ];
+  // Mismo orden que la ruta del proyecto (A, B, C) y al final las calificaciones.
+  const pestanas: { clave: PestanaProyecto; href: string; texto: string }[] = esDueno
+    ? [
+        { clave: "modelo", href: `/profesor/proyectos/${proyecto.id}/modelo`, texto: `A. ${pasos.informacion[0]}` },
+        { clave: "rubrica", href: `/profesor/proyectos/${proyecto.id}/rubrica`, texto: `B. ${pasos.rubrica[0]}` },
+        { clave: "equipos", href: `/profesor/proyectos/${proyecto.id}/equipos`, texto: `C. ${pasos.equipos[0]}` },
+        { clave: "concentrado", href: `/profesor/proyectos/${proyecto.id}/calificaciones`, texto: tp.pestanas.concentrado },
+      ]
+    : [{ clave: "evaluacion", href: `/profesor/proyectos/${proyecto.id}`, texto: tp.pestanas.evaluacion }];
   return (
     <>
       <Encabezado

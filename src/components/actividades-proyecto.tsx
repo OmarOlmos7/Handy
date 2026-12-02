@@ -1,17 +1,19 @@
 // Pestaña "Actividades proyecto" de la vista Actividades del curso (profesor y alumno). Por cada
 // proyecto: su línea de tiempo con el mismo estilo que la del curso (barra del periodo con un tramo
-// de color por etapa y la marca de hoy), con las etapas como círculos unidos por flechas; debajo,
-// las actividades de cada entrega (entregables) con el acceso a su rúbrica y a evaluar o entregar.
+// de color por etapa y la marca de hoy), con las etapas como cuadros unidos por flechas (la de hoy
+// en rojo, parpadeando); debajo, las actividades de cada entrega (entregables) con el acceso a su
+// rúbrica y a evaluar o entregar. La evaluación de cada etapa se hace desde aquí.
 import Link from "next/link";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { formato } from "@/lib/i18n/idiomas";
 import { lineaTiempoProyecto, type EtapaEnTiempo } from "@/lib/linea-proyecto";
-import { colorProgreso, colorUnidad } from "@/lib/mapa-temario";
+import { colorProgreso } from "@/lib/mapa-temario";
 import { nivelesDe } from "@/lib/proyectos";
 import type { EtapaProyecto, Proyecto } from "@/lib/tipos";
 import { AbrirAlAncla } from "./abrir-al-ancla";
-import { CLASE_ANCHO_CUADRO, CLASE_COLUMNAS, clasesFlecha, estiloColumnas } from "./linea-tiempo-curso";
-import { ICONOS_ETAPA, Paloma } from "./ruta-proyecto";
+import { CerrarEtapa } from "./cerrar-etapa";
+import { CuadrosEtapas, coloresEtapa } from "./cuadros-etapas";
+import { ICONOS_ETAPA } from "./ruta-proyecto";
 import { BotonLink, Tarjeta, fechaLarga } from "./ui";
 
 export interface DatosProyectoCurso {
@@ -24,6 +26,10 @@ export interface DatosProyectoCurso {
   /** Entregables ya entregados (solo el alumno): ids por etapa. */
   entregados?: Record<string, string[]>;
   abrir: string;
+  /** Profesor: vínculo para editar el proyecto (botón verde en lugar de "Abrir proyecto"). */
+  editar?: string;
+  /** Profesor del curso: puede cerrar (publicar) o reabrir cada etapa desde aquí. */
+  cerrar?: boolean;
   /** Rúbrica de la etapa en otra página (profesor); sin ella, la rúbrica se muestra aquí (alumno). */
   rubrica?: (etapaId: string) => string;
   /** Acción principal de la etapa: evaluar (profesor) o entregar evidencia (alumno). */
@@ -31,12 +37,7 @@ export interface DatosProyectoCurso {
 }
 
 /** Colores de la etapa según su estado, como las unidades de la línea de tiempo del curso. */
-function colores(e: EtapaEnTiempo | undefined, i: number) {
-  const c = colorUnidad(i);
-  const estado = e?.estado ?? "pendiente";
-  const fondo = estado === "pendiente" ? c.fondo : estado === "en_curso" ? c.borde : c.nodo;
-  return { c, fondo, texto: estado === "pendiente" ? c.nodo : "#ffffff" };
-}
+const colores = (e: EtapaEnTiempo | undefined, i: number) => coloresEtapa(e?.estado, i);
 
 export function ActividadesProyecto({
   datos,
@@ -79,7 +80,6 @@ function UnProyecto({ d, hoy, t, locale, vista, numero }: { d: DatosProyectoCurs
   const p = d.proyecto;
   const linea = lineaTiempoProyecto(p.etapas, hoy);
   const corta = (iso: string) => fechaLarga(iso, locale);
-  const n = p.etapas.length;
   const textoAvance = vista === "alumno" ? tp.avanceAlumno : tp.avance;
   const estadoTexto = (e: EtapaEnTiempo | undefined) =>
     !e ? tl.pendiente : e.estado === "cerrada" ? tp.cerrada : e.estado === "cubierta" ? tp.cubierta : e.estado === "en_curso" ? tp.enCurso : tp.pendiente;
@@ -106,9 +106,15 @@ function UnProyecto({ d, hoy, t, locale, vista, numero }: { d: DatosProyectoCurs
             {linea && (
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{formato(tl.transcurrido, { p: linea.transcurrido })}</span>
             )}
-            <Link href={d.abrir} className="text-xs font-medium text-tinta-700 hover:underline">
-              {tp.abrir} →
-            </Link>
+            {d.editar ? (
+              <BotonLink variante="verde" href={d.editar} className="px-3 py-1.5">
+                ✏️ {tp.editar}
+              </BotonLink>
+            ) : (
+              <Link href={d.abrir} className="text-xs font-medium text-tinta-700 hover:underline">
+                {tp.abrir} →
+              </Link>
+            )}
           </div>
         </div>
 
@@ -140,66 +146,22 @@ function UnProyecto({ d, hoy, t, locale, vista, numero }: { d: DatosProyectoCurs
           </div>
         )}
 
-        {/* Etapas como círculos de color unidos por flechas, en renglones parejos como las unidades. */}
-        <div className="@container">
-          <ol className={`flex flex-wrap justify-center gap-x-7 gap-y-5 overflow-x-clip p-1 ${CLASE_COLUMNAS}`} style={estiloColumnas(n)}>
-            {p.etapas.map((etapa, i) => {
-              const e = linea?.etapas[i];
-              const { fondo, texto } = colores(e, i);
-              const enCurso = e?.estado === "en_curso";
-              const avance = d.avance[i] ?? 0;
-              const Icono = ICONOS_ETAPA[etapa.tipo];
-              return (
-                <li key={etapa.id} className={`relative ${CLASE_ANCHO_CUADRO}`}>
-                  <a href={`#etapa-curso-${etapa.id}`} className="group flex flex-col items-center rounded-xl pb-1 text-center hover:bg-slate-50" title={`${formato(tp.etapa, { n: i + 1 })} · ${estadoTexto(e)}`}>
-                    <span className="relative mt-3 block w-[min(6.5rem,100%)]">
-                      {/* Círculo de la etapa: número grande y el ícono de su tipo. */}
-                      <span
-                        className={`flex aspect-square w-full flex-col items-center justify-center rounded-full shadow-sm transition group-hover:scale-[1.03] ${
-                          enCurso ? "unidad-en-curso ring-2 ring-red-600 ring-offset-2" : "ring-1 ring-black/5"
-                        }`}
-                        style={{ background: fondo, color: texto }}
-                      >
-                        <span className="text-2xl leading-none font-semibold" aria-hidden>
-                          {i + 1}
-                        </span>
-                        <span className="mt-0.5 [&_svg]:h-6 [&_svg]:w-6">{Icono()}</span>
-                      </span>
-                      {enCurso && (
-                        <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap text-red-700 shadow-sm ring-1 ring-red-200">
-                          <span className="luz-en-curso h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden />
-                          {tp.enCurso}
-                        </span>
-                      )}
-                      {(e?.estado === "cerrada" || avance >= 100) && <Paloma className="absolute right-0 bottom-0 h-7 w-7" />}
-                      {i < n - 1 && (
-                        <svg viewBox="0 0 24 12" className={`absolute top-1/2 -right-[1.6rem] hidden h-3 w-6 -translate-y-1/2 text-slate-400 ${clasesFlecha(i, n)}`} aria-hidden>
-                          <path d="M1 6h20M16 1.5 21 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                    </span>
-                    <span className="mt-2 line-clamp-2 px-1 text-xs leading-tight font-semibold text-slate-900">
-                      <span className="sr-only">{formato(tp.etapa, { n: i + 1 })}: </span>
-                      {etapa.nombre}
-                    </span>
-                    {e && (
-                      <span className="text-[10px] leading-tight text-slate-500">
-                        {corta(e.desde)} – {corta(e.hasta)}
-                      </span>
-                    )}
-                    <span className={`text-[10px] font-medium ${d.entregas[i]?.listo ? "text-acierto" : "text-tinta-700"}`}>{d.entregas[i]?.texto}</span>
-                    <span className="mt-1 block w-[min(6.5rem,100%)]" title={formato(textoAvance, { p: avance })}>
-                      <span className="block h-1 overflow-hidden rounded-full bg-slate-100">
-                        <span className="block h-full rounded-full" style={{ width: `${avance}%`, background: colorProgreso(avance) }} />
-                      </span>
-                      <span className="mt-0.5 block text-[10px] text-slate-500">{avance} %</span>
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        {/* Etapas como cuadros de color unidos por flechas, con la misma imagen que las unidades. */}
+        <CuadrosEtapas
+          t={t}
+          locale={locale}
+          textoAvance={textoAvance}
+          etapas={p.etapas.map((etapa, i) => ({
+            id: etapa.id,
+            nombre: etapa.nombre,
+            icono: ICONOS_ETAPA[etapa.tipo](),
+            tiempo: linea?.etapas[i],
+            avance: d.avance[i] ?? 0,
+            detalle: d.entregas[i]?.texto,
+            detalleListo: d.entregas[i]?.listo,
+            href: `#etapa-curso-${etapa.id}`,
+          }))}
+        />
       </div>
 
       {/* Actividades de cada entrega, una sección plegable por etapa (abierta la de hoy). */}
@@ -274,6 +236,11 @@ function SeccionEtapa({ etapa, i, e, d, t, locale, estado }: { etapa: EtapaProye
             </BotonLink>
           )}
           {accion && <BotonLink href={accion.href}>{accion.texto} →</BotonLink>}
+          {d.cerrar && (
+            <span className="ml-auto">
+              <CerrarEtapa proyectoId={d.proyecto.id} etapaId={etapa.id} cerrada={Boolean(etapa.cerradaEn)} />
+            </span>
+          )}
         </div>
         {!d.rubrica && <RubricaEnLinea etapa={etapa} t={t} />}
       </div>

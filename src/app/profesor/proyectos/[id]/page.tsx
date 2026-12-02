@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CerrarEtapa } from "@/components/cerrar-etapa";
 import { EncabezadoProyecto } from "@/components/encabezado-proyecto";
-import { ConFlujoProyecto } from "@/components/flujo-proyecto";
 import { RutaProyecto } from "@/components/ruta-proyecto";
 import { BotonLink, Insignia, Tarjeta, colorCalificacion, fechaLarga } from "@/components/ui";
 import { leer } from "@/lib/almacen";
@@ -11,6 +10,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { ICONO_ETAPA, avanceEtapa, avanceRuta, calificacionEvaluacion, puedeEvaluarEtapa, rutaGrupo } from "@/lib/proyectos";
 import { accesoProyecto } from "@/lib/proyectos-servidor";
+import { ahoraEnMexico } from "@/lib/asesorias";
 import { requerirProfesor } from "@/lib/sesion";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.proyecto.pestanas.evaluacion };
 }
 
-/** Evaluación del proyecto: por etapa, quién entregó, la evaluación propia y el avance de los demás evaluadores. */
+/**
+ * Evaluación del proyecto para los evaluadores invitados: por etapa, quién entregó, su evaluación y
+ * el avance de los demás. El profesor del curso evalúa desde la vista Actividades del curso
+ * ("Actividades proyecto"), así que aquí se le lleva a esa vista, en la etapa pedida.
+ */
 export default async function EvaluacionProyecto({ params, searchParams }: PageProps<"/profesor/proyectos/[id]">) {
   const { id } = await params;
   const { etapa: etapaPedida } = await searchParams;
@@ -27,6 +31,10 @@ export default async function EvaluacionProyecto({ params, searchParams }: PageP
   const acceso = accesoProyecto(db, id, profesor.id);
   if (!acceso) notFound();
   const { proyecto, grupo, esDueno } = acceso;
+  if (esDueno) {
+    const pedida = proyecto.etapas.find((e) => e.id === etapaPedida);
+    redirect(`/profesor/grupos/${grupo.id}?vista=proyecto${pedida ? `#etapa-curso-${pedida.id}` : ""}`);
+  }
   const { t, locale } = await textos();
   const tp = t.proyecto;
   const te = tp.evaluacion;
@@ -41,13 +49,15 @@ export default async function EvaluacionProyecto({ params, searchParams }: PageP
   return (
     <>
       <EncabezadoProyecto t={t} proyecto={proyecto} grupo={grupo} esDueno={esDueno} activa="evaluacion" />
-      <ConFlujoProyecto vista="evaluacion" proyecto={proyecto} t={t} sinRuta={!esDueno}>
       {/* Ruta de avance del grupo: cada etapa es un vínculo a su evaluación. */}
       <Tarjeta className="mb-4">
         <RutaProyecto
           pasos={pasos}
           avanceTotal={avanceRuta(pasos)}
           t={t}
+          locale={locale}
+          hoy={ahoraEnMexico().fecha}
+          textoAvance={t.marco.proyectoCurso.avance}
           enlace={(etapaId) => `/profesor/proyectos/${id}?etapa=${etapaId}`}
           activa={etapa?.id}
           nota={tp.ruta.notaProfesor}
@@ -158,7 +168,6 @@ export default async function EvaluacionProyecto({ params, searchParams }: PageP
           </table>
         </div>
       )}
-      </ConFlujoProyecto>
     </>
   );
 }

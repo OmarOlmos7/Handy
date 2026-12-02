@@ -12,6 +12,7 @@ const altaProyecto: typeof es = {
       evaluacion: ["評価", "ルーブリックをクリックして各提出物を評価。"],
     },
     siguiente: "次へ：{paso} →",
+    listo: "完了：プロジェクト活動で評価 →",
   },
   nuevo: {
     boton: "新しいプロジェクト",
