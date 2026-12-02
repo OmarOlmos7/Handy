@@ -59,14 +59,37 @@ export function HojaPaginada({ children, etiqueta }: { children: ReactNode; /** 
     medir();
     const c = contenido.current;
     if (!c) return;
-    // Las imágenes (logo, QR, dibujos) y la letra cambian los altos al cargar.
-    const imagenes = [...c.querySelectorAll("img")];
-    imagenes.forEach((img) => img.addEventListener("load", medir));
-    document.fonts?.ready.then(medir).catch(() => {});
-    window.addEventListener("resize", medir);
+    // Se vuelve a medir siempre que cambie el alto de un bloque o el contenido: al cargar las
+    // imágenes, la letra o las fórmulas, y cuando la hoja se actualiza sin recargar la página
+    // (por ejemplo tras "Mejorar o reeditar la hoja con IA"), que reusa los mismos elementos.
+    let cuadro = 0;
+    const pedir = () => {
+      cancelAnimationFrame(cuadro);
+      cuadro = requestAnimationFrame(medir);
+    };
+    // El alto de un bloque no incluye su margen, así que los saltos que pone medir() no lo disparan.
+    const tamanos = new ResizeObserver(pedir);
+    const observarBloques = () => {
+      tamanos.disconnect();
+      c.querySelectorAll<HTMLElement>("[data-bloque]").forEach((b) => tamanos.observe(b));
+    };
+    observarBloques();
+    // Solo cambios de contenido (no de atributos ni estilos, que son los que escribe medir()).
+    const cambios = new MutationObserver(() => {
+      observarBloques();
+      pedir();
+    });
+    cambios.observe(c, { childList: true, subtree: true, characterData: true });
+    // "load" no burbujea: se escucha en captura para las imágenes que lleguen después.
+    c.addEventListener("load", pedir, true);
+    document.fonts?.ready.then(pedir).catch(() => {});
+    window.addEventListener("resize", pedir);
     return () => {
-      imagenes.forEach((img) => img.removeEventListener("load", medir));
-      window.removeEventListener("resize", medir);
+      cancelAnimationFrame(cuadro);
+      tamanos.disconnect();
+      cambios.disconnect();
+      c.removeEventListener("load", pedir, true);
+      window.removeEventListener("resize", pedir);
     };
   }, [medir]);
 

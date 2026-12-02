@@ -3,6 +3,7 @@
 // A la IA solo van el tema, la materia, el tipo de actividad y lo que escribió el alumno (sin su
 // nombre ni su matrícula). Los números (calificación) los calcula el código en lib/autoestudio.
 import "server-only";
+import { REGLA_COTAS } from "./svg";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { PRECISION_PREDETERMINADA } from "./configuracion";
@@ -81,7 +82,7 @@ const BASE = `Eres el compañero de estudio de un alumno de secundaria o bachill
 - inapropiado: true si lo que escribió el alumno muestra agresión, insultos, enojo fuerte, tristeza profunda o depresión, autolesión o violencia, o si pide algo que no es académico o no es apropiado para menores. En ese caso deja todo lo demás vacío. Si no, false.
 - Expresiones matemáticas, físicas y químicas en LaTeX entre signos de dólar ($F = m a$, $\\frac{3}{4}$, $\\ce{H2O}$); el texto normal fuera de LaTeX.`;
 
-const DIBUJO = `un solo elemento <svg> con xmlns="http://www.w3.org/2000/svg" y viewBox="0 0 160 120" (o "0 0 320 200" si es una gráfica o un esquema grande), solo figuras simples (line, rect, circle, ellipse, path, polygon, polyline, text), trazo #1e293b, acentos #2554e8, etiquetas cortas en font-family="Arial" de 10 a 12 px; sin imágenes externas, scripts, estilos ni enlaces`;
+const DIBUJO = `un solo elemento <svg> con xmlns="http://www.w3.org/2000/svg" y viewBox="0 0 160 120" (o "0 0 320 200" si es una gráfica o un esquema grande), solo figuras simples (line, rect, circle, ellipse, path, polygon, polyline, text), trazo #1e293b, acentos #2554e8, etiquetas cortas en font-family="Arial" de 10 a 12 px; sin imágenes externas, scripts, estilos ni enlaces. ${REGLA_COTAS}`;
 
 const TIPOS_EJ = ["opcion", "multirespuesta", "verdadero_falso", "completar", "relacion", "relacion_imagenes", "texto", "manuscrito", "numerica", "numerica_desarrollo"] as const;
 
