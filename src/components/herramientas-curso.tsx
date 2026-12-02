@@ -1,12 +1,14 @@
 "use client";
 
 // Herramientas de un curso en la franja izquierda, en grupos con línea y rótulo: Administración del
-// curso (Asistencia, Cuaderno, Analíticas, Ruta de aprendizaje, Avance del temario) y Alumnos (Lista
-// y Perfil de aprendizaje). Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
+// curso (Actividades, Asistencia, Cuaderno, Analíticas, Ruta de aprendizaje, Avance del temario) y
+// Alumnos (Lista y Perfil de aprendizaje). El alumno tiene los mismos grupos con sus vistas. Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
 // general "Crear", que desde un curso llega con ese curso elegido. Solo texto.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconoAlumnos, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "./iconos";
+import type { ReactNode } from "react";
+import type { Diccionario } from "@/lib/i18n/diccionario";
+import { IconoActividades, IconoAlumnos, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 
 /** Estilo de los enlaces del curso: solo texto con ícono, sin contorno de botón (como el menú general). */
@@ -17,24 +19,31 @@ export const claseEnlaceCurso = (activo: boolean) =>
 
 const claseRotulo = "border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400";
 
-export function HerramientasCurso({
-  grupoId,
-  perfil = false,
-}: {
-  grupoId: string;
-  /** true con la bandera perfil_cognitivo: muestra el Perfil de aprendizaje del grupo. */
-  perfil?: boolean;
-}) {
-  const ruta = usePathname();
-  const { t } = useTextos();
+interface VistaCurso {
+  href: string;
+  texto: string;
+  icono: ReactNode;
+  /** Solo se marca en esta dirección exacta (la vista Actividades es la portada del curso). */
+  exacto?: boolean;
+}
+interface GrupoCurso {
+  titulo: string;
+  vistas: VistaCurso[];
+}
+
+/**
+ * Accesos del curso del profesor: primero Actividades (línea de tiempo del curso y del proyecto);
+ * luego Administración del curso y Alumnos. Los usa la franja izquierda y el menú del teléfono.
+ */
+export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boolean): GrupoCurso[] {
   const tm = t.marco.curso;
   const tc = t.profesor.curso;
   const base = `/profesor/grupos/${grupoId}`;
-  // Administración del curso y Alumnos, cada grupo con línea y rótulo.
-  const grupos = [
+  return [
     {
       titulo: tm.administracion,
       vistas: [
+        { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
         { href: `${base}/asistencia`, texto: t.asistencia.boton, icono: <IconoAsistencia /> },
         { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
         // Analíticas justo debajo del cuaderno de calificaciones.
@@ -51,7 +60,46 @@ export function HerramientasCurso({
       ],
     },
   ];
-  const activa = (href: string) => ruta === href || ruta.startsWith(`${href}/`);
+}
+
+/**
+ * Accesos del curso del alumno, homologados con los del profesor: Mi curso (Actividades, con su
+ * línea de tiempo y la del proyecto; Cuaderno, Analíticas, Ruta y Mapa del temario) y Mi
+ * aprendizaje (Autoasignadas y Perfil de aprendizaje).
+ */
+export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boolean): GrupoCurso[] {
+  const tm = t.marco.curso;
+  const tc = t.alumno.cursos;
+  const base = `/alumno/cursos/${grupoId}`;
+  return [
+    {
+      titulo: tm.miCurso,
+      vistas: [
+        { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
+        { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
+        { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
+        { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
+        { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
+      ],
+    },
+    {
+      titulo: tm.miAprendizaje,
+      vistas: [
+        { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <span aria-hidden className="w-[18px] text-center">✨</span> },
+        ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <span aria-hidden className="w-[18px] text-center">🧠</span> }] : []),
+      ],
+    },
+  ];
+}
+
+function useActiva() {
+  const ruta = usePathname();
+  return (v: VistaCurso) => (v.exacto ? ruta === v.href : ruta === v.href || ruta.startsWith(`${v.href}/`));
+}
+
+/** Grupos con línea y rótulo en la franja izquierda (solo texto, como el menú general). */
+function FranjaCurso({ grupos }: { grupos: GrupoCurso[] }) {
+  const activa = useActiva();
   return (
     <div className="space-y-3">
       {grupos.map((g, i) => (
@@ -59,7 +107,7 @@ export function HerramientasCurso({
           {/* El primer grupo ya queda bajo la línea del menú general. */}
           <p className={i === 0 ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-4", "pt-0") : claseRotulo}>{g.titulo}</p>
           {g.vistas.map((v) => (
-            <Link key={v.href} href={v.href} aria-current={activa(v.href) ? "page" : undefined} className={claseEnlaceCurso(activa(v.href))}>
+            <Link key={v.href} href={v.href} aria-current={activa(v) ? "page" : undefined} className={claseEnlaceCurso(activa(v))}>
               {v.icono}
               <span className="min-w-0 flex-1 leading-tight">{v.texto}</span>
             </Link>
@@ -70,53 +118,56 @@ export function HerramientasCurso({
   );
 }
 
-/** Herramientas del curso del alumno en la franja izquierda (sus vistas del curso). */
-export function HerramientasCursoAlumno({ grupoId, nombre, perfil = false }: { grupoId: string; nombre: string; perfil?: boolean }) {
-  const ruta = usePathname();
+/** Herramientas del curso del profesor en la franja izquierda. */
+export function HerramientasCurso({
+  grupoId,
+  perfil = false,
+}: {
+  grupoId: string;
+  /** true con la bandera perfil_cognitivo: muestra el Perfil de aprendizaje del grupo. */
+  perfil?: boolean;
+}) {
   const { t } = useTextos();
-  const tm = t.marco.curso;
-  const tc = t.alumno.cursos;
-  const base = `/alumno/cursos/${grupoId}`;
-  const vistas = [
-    { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
-    { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
-    { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
-    { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
-    { href: `${base}/proyecto`, texto: t.proyecto.alumno.boton, icono: <span aria-hidden>🏆</span> },
-    { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <span aria-hidden>✨</span> },
-    ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <span aria-hidden>🧠</span> }] : []),
-  ];
-  const enCurso = ruta === base;
+  return <FranjaCurso grupos={gruposCursoProfesor(t, grupoId, perfil)} />;
+}
+
+/** Herramientas del curso del alumno en la franja izquierda, con los mismos grupos y estilo que el profesor. */
+export function HerramientasCursoAlumno({ grupoId, perfil = false }: { grupoId: string; perfil?: boolean }) {
+  const { t } = useTextos();
+  return <FranjaCurso grupos={gruposCursoAlumno(t, grupoId, perfil)} />;
+}
+
+/**
+ * En el teléfono la franja izquierda va en el menú: los mismos accesos del curso quedan a la mano
+ * en dos columnas, con sus rótulos (profesor y alumno iguales).
+ */
+export function AccesosCursoMovil({ rol, grupoId, perfil = false, children }: { rol: "profesor" | "alumno"; grupoId: string; perfil?: boolean; children?: ReactNode }) {
+  const { t } = useTextos();
+  const activa = useActiva();
+  const grupos = rol === "profesor" ? gruposCursoProfesor(t, grupoId, perfil) : gruposCursoAlumno(t, grupoId, perfil);
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{tm.titulo}</p>
-        <Link
-          href={base}
-          aria-current={enCurso ? "page" : undefined}
-          className={`mt-1 block rounded-lg px-3 py-1.5 text-sm font-semibold leading-snug ${enCurso ? "bg-tinta-50 text-tinta-800" : "text-slate-900 hover:bg-slate-100"}`}
-        >
-          {nombre}
-        </Link>
-      </div>
-      <nav aria-label={tm.vistas} className="space-y-1.5">
-        {vistas.map((v) => {
-          const activo = ruta === v.href || ruta.startsWith(`${v.href}/`);
-          return (
-            <Link
-              key={v.href}
-              href={v.href}
-              aria-current={activo ? "page" : undefined}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ring-1 transition ${
-                activo ? "bg-tinta-50 text-tinta-800 ring-tinta-300" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              {v.icono}
-              <span className="min-w-0 flex-1 leading-tight">{v.texto}</span>
-            </Link>
-          );
-        })}
-      </nav>
+    <div className="no-imprimir mb-6 space-y-3 lg:hidden">
+      {children}
+      {grupos.map((g) => (
+        <nav key={g.titulo} aria-label={g.titulo}>
+          <p className="px-1 pb-1 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">{g.titulo}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {g.vistas.map((v) => (
+              <Link
+                key={v.href}
+                href={v.href}
+                aria-current={activa(v) ? "page" : undefined}
+                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium ring-1 ${
+                  activa(v) ? "bg-tinta-50 text-tinta-800 ring-tinta-300" : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {v.icono}
+                <span className="min-w-0 flex-1 leading-tight">{v.texto}</span>
+              </Link>
+            ))}
+          </div>
+        </nav>
+      ))}
     </div>
   );
 }

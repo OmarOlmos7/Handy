@@ -7,7 +7,10 @@ import { FilaActividadAlumno } from "@/components/fila-actividad-alumno";
 import { PendientesAlumno, ProximasAlumno } from "@/components/pendientes-alumno";
 import { proximasActividades, semanaSiguiente } from "@/lib/proximas-actividades";
 import { TablaAutoestudio } from "@/components/tabla-autoestudio";
-import { IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "@/components/iconos";
+import { AccesosCursoMovil } from "@/components/herramientas-curso";
+import { ActividadesProyecto } from "@/components/actividades-proyecto";
+import { BasculanteVista, vistaPedida } from "@/components/vista-actividades";
+import { avanceRuta, resumenAlumno, rutaAlumno } from "@/lib/proyectos";
 import { ResumenCategoria } from "@/components/resumen-categoria";
 import { BotonLink, Encabezado, Tarjeta, fechaLarga } from "@/components/ui";
 import { leer } from "@/lib/almacen";
@@ -30,9 +33,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.alumno.cursos.misCursos };
 }
 
-/** Vista de un curso del alumno: sus actividades por entregar, entregadas y sin programar. */
-export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/[id]">) {
+/**
+ * Vista "Actividades" del curso del alumno, homologada con la del profesor: el basculante de arriba
+ * a la derecha cambia entre las actividades del curso (línea de tiempo, pendientes y actividades por
+ * unidad) y las del proyecto (línea de tiempo del proyecto, entregas y rúbricas).
+ */
+export default async function CursoAlumno({ params, searchParams }: PageProps<"/alumno/cursos/[id]">) {
   const { id } = await params;
+  const vista = vistaPedida((await searchParams).vista);
   const alumno = await alumnoActual();
   if (!alumno) redirect("/alumno");
   const curso = alumno.cursos.find((c) => c.grupo.id === id);
@@ -82,37 +90,10 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
           a: formato(actividades.length === 1 ? tc.actividad1 : tc.actividadN, { n: actividades.length }),
           b: formato(evaluadas === 1 ? tc.evaluadas1 : tc.evaluadasN, { n: evaluadas }),
         })}
-        acciones={
-          // Tres columnas de botones por tipo: datos (Cuaderno, Analíticas), avance (Ruta, Mapa del
-          // temario) y retos (Proyecto, Autoasignadas). En el teléfono cada par queda en un renglón.
-          // En la computadora van en la franja izquierda.
-          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:grid-flow-col sm:grid-cols-3 sm:grid-rows-2 lg:hidden">
-            <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/cuaderno`}>
-              <IconoCuaderno /> {tc.cuaderno}
-            </BotonLink>
-            <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/analiticas`}>
-              <IconoGrafica /> {tc.analiticas}
-            </BotonLink>
-            <BotonLink className="justify-start" href={`/alumno/cursos/${grupo.id}/ruta`}>
-              <IconoRuta /> {t.ruta.boton}
-            </BotonLink>
-            <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/mapa`}>
-              <IconoMapa /> {tc.mapa}
-            </BotonLink>
-            <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/proyecto`}>
-              <span aria-hidden>🏆</span> {t.proyecto.alumno.boton}
-            </BotonLink>
-            <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/autoestudio`}>
-              <span aria-hidden>✨</span> {ta.tabla.ver}
-            </BotonLink>
-            {perfil && (
-              <BotonLink variante="secundario" className="justify-start" href={`/alumno/cursos/${grupo.id}/perfil`}>
-                <span aria-hidden>🧠</span> {t.perfil.boton}
-              </BotonLink>
-            )}
-          </div>
-        }
+        acciones={<BasculanteVista base={`/alumno/cursos/${grupo.id}`} activa={vista} t={t} />}
       />
+      {/* En el teléfono, los mismos accesos del curso que en la franja izquierda (como el profesor). */}
+      <AccesosCursoMovil rol="alumno" grupoId={grupo.id} perfil={perfil} />
       {diagnostico && !diagnostico.completo ? (
         <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_rgba(15,23,42,0.06)] sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -132,6 +113,47 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
       )}
       {/* Pascal va en la columna derecha fija, que se abre y se oculta (abierta, oculta la franja izquierda). */}
       <CompaneroDelAlumno db={db} alumno={alumno} grupoId={grupo.id} enColumna />
+      {vista === "proyecto" ? (
+        <ActividadesProyecto
+          vista="alumno"
+          hoy={ahoraEnMexico(ahora).fecha}
+          t={t}
+          locale={locale}
+          datos={(db.proyectos ?? [])
+            .filter((p) => p.grupoId === grupo.id)
+            .map((p) => {
+              const r = resumenAlumno(p, db.evaluacionesProyecto ?? [], db.entregasProyecto ?? [], enCurso.matricula);
+              const pasos = rutaAlumno(r);
+              const tpc = t.marco.proyectoCurso;
+              const proyecto = `/alumno/cursos/${grupo.id}/proyecto`;
+              return {
+                proyecto: p,
+                avance: pasos.map((x) => x.avance),
+                avanceTotal: avanceRuta(pasos),
+                entregas: r.etapas.map((e) =>
+                  !e.etapa.conEvidencia && e.estado === "pendiente"
+                    ? { texto: tpc.sinEvidencia, listo: false }
+                    : { texto: t.proyecto.alumno.estados[e.estado], listo: e.estado !== "pendiente" },
+                ),
+                entregados: Object.fromEntries(
+                  r.etapas.map((e) => [
+                    e.etapa.id,
+                    [
+                      ...(e.entrega?.archivos.length ? [""] : []),
+                      ...(e.entrega?.porEntregable ?? []).filter((x) => x.archivos.length).map((x) => x.entregableId),
+                    ],
+                  ]),
+                ),
+                abrir: proyecto,
+                accion: (etapa: string) => {
+                  const e = p.etapas.find((x) => x.id === etapa);
+                  return e?.conEvidencia && !e.cerradaEn ? { texto: tpc.entregar, href: `${proyecto}#etapa-${etapa}` } : { texto: tpc.abrir, href: `${proyecto}#etapa-${etapa}` };
+                },
+              };
+            })}
+        />
+      ) : (
+      <>
       {conTemario && (
         <LineaTiempoCurso
           grupoId={grupo.id}
@@ -249,6 +271,8 @@ export default async function CursoAlumno({ params }: PageProps<"/alumno/cursos/
           <TablaAutoestudio lista={propias.slice(0, 5)} t={t} locale={locale} enlaces />
         </div>
       </details>
+      </>
+      )}
     </SeleccionUnidades>
   );
 }

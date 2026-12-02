@@ -163,7 +163,7 @@ function SinBoton({ children }: { indice: number; nombre: string; children: Reac
 const MAXIMOS = [2, 3, 4, 5, 6, 7, 8] as const;
 
 /** Variables con los cuadros por renglón para cada ancho. */
-function estiloColumnas(n: number): React.CSSProperties {
+export function estiloColumnas(n: number): React.CSSProperties {
   return Object.fromEntries(MAXIMOS.map((max) => [`--c${max}`, columnasParejas(n, max)])) as React.CSSProperties;
 }
 
@@ -179,9 +179,16 @@ const FLECHA: Record<number, [string, string]> = {
   8: ["@min-[76.25rem]:block", "@min-[76.25rem]:hidden"],
 };
 
-function clasesFlecha(i: number, n: number) {
+export function clasesFlecha(i: number, n: number) {
   return MAXIMOS.map((max) => FLECHA[max][(i + 1) % columnasParejas(n, max) === 0 ? 1 : 0]).join(" ");
 }
+
+/** Cuadros por renglón según el ancho del contenedor (va con `estiloColumnas`). */
+export const CLASE_COLUMNAS =
+  "[--cols:1] @min-[18rem]:[--cols:var(--c2)] @min-[27.5rem]:[--cols:var(--c3)] @min-[37.25rem]:[--cols:var(--c4)] @min-[47rem]:[--cols:var(--c5)] @min-[56.75rem]:[--cols:var(--c6)] @min-[66.5rem]:[--cols:var(--c7)] @min-[76.25rem]:[--cols:var(--c8)]";
+
+/** Ancho de cada cuadro: hasta 10 rem, repartido entre los del renglón. */
+export const CLASE_ANCHO_CUADRO = "w-[min(10rem,calc((100%_-_(var(--cols)_-_1)_*_1.75rem)_/_var(--cols)))]";
 
 export interface UnidadLinea extends UnidadEnTiempo {
   icono: IconoUnidad;
@@ -297,7 +304,7 @@ export function LineaTiempoCurso({
               reparten en renglones parejos según el espacio (7 unidades: 4 + 3), centrados. */}
           <div className="@container">
           <ol
-            className="flex flex-wrap justify-center gap-x-7 gap-y-4 overflow-x-clip p-1 [--cols:1] @min-[18rem]:[--cols:var(--c2)] @min-[27.5rem]:[--cols:var(--c3)] @min-[37.25rem]:[--cols:var(--c4)] @min-[47rem]:[--cols:var(--c5)] @min-[56.75rem]:[--cols:var(--c6)] @min-[66.5rem]:[--cols:var(--c7)] @min-[76.25rem]:[--cols:var(--c8)]"
+            className={`flex flex-wrap justify-center gap-x-7 gap-y-4 overflow-x-clip p-1 ${CLASE_COLUMNAS}`}
             style={estiloColumnas(unidades.length)}
           >
             {unidades.map((u, i) => {
@@ -307,7 +314,7 @@ export function LineaTiempoCurso({
               const estado = u.estado === "cubierta" ? tl.cubierta : u.estado === "en_curso" ? tl.enCurso : tl.pendiente;
               const enCurso = u.estado === "en_curso";
               return (
-                <li key={u.indice} className="relative w-[min(10rem,calc((100%_-_(var(--cols)_-_1)_*_1.75rem)_/_var(--cols)))]">
+                <li key={u.indice} className={`relative ${CLASE_ANCHO_CUADRO}`}>
                   <Envoltura indice={u.indice} nombre={u.nombre}>
                   {/* Cuadro de la unidad: franja de color con el número y el ícono; abajo, nombre, fechas y avance. */}
                   <div

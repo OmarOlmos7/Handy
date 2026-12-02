@@ -12,7 +12,7 @@ export default async function LayoutCursoAlumno({ children, params }: LayoutProp
     <>
       {grupo && (
         <Lateral>
-          <HerramientasCursoAlumno grupoId={grupo.id} nombre={`${grupo.materia} · ${grupo.nombre}`} perfil={perfilActivo()} />
+          <HerramientasCursoAlumno grupoId={grupo.id} perfil={perfilActivo()} />
         </Lateral>
       )}
       {children}

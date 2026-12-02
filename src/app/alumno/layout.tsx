@@ -11,6 +11,7 @@ import { alumnoActual } from "@/lib/sesion";
 export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">) {
   const alumno = await alumnoActual();
   const { idioma, t } = await textos();
+  const tm = t.marco.menu;
   // Avisos sin leer en todos sus cursos (van junto a la pestaña Avisos).
   const db = alumno ? await leer() : undefined;
   const avisos = db?.avisos ?? [];
@@ -23,13 +24,14 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
     <>
       <BarraApp
         enlaces={[
-          { href: "/alumno", texto: t.barra.misActividades, exacto: true, icono: "actividades" },
+          // Homologado con el profesor: Panel primero y luego Herramientas, con su línea y rótulo.
+          { href: "/alumno", texto: t.barra.panel, exacto: true, icono: "panel" },
           ...(alumno
             ? [
-                { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const, aviso: invitaciones, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: invitaciones }) },
-                { href: "/alumno/asesorias", texto: t.tableroAlumno.menu.asesorias, icono: "asesorias" as const },
-                { href: "/alumno/calificaciones", texto: t.tableroAlumno.menu.calificaciones, icono: "calificaciones" as const },
-                { href: "/alumno/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos" as const },
+                { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const, aviso: invitaciones, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: invitaciones }), seccion: tm.herramientas },
+                { href: "/alumno/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos" as const, seccion: tm.herramientas },
+                { href: "/alumno/asesorias", texto: t.tableroAlumno.menu.asesorias, icono: "asesorias" as const, seccion: tm.herramientas },
+                { href: "/alumno/calificaciones", texto: t.tableroAlumno.menu.calificaciones, icono: "calificaciones" as const, seccion: tm.herramientas },
               ]
             : []),
         ]}
