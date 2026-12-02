@@ -63,6 +63,7 @@ export function CompaneroEstudio({
   actividadesChat,
   anclada,
   enColumna = false,
+  abrirFormulario = false,
 }: {
   animo: Animo;
   ideas: IdeaCompanero[];
@@ -83,6 +84,8 @@ export function CompaneroEstudio({
   anclada?: string;
   /** En la columna derecha fija del marco, que se abre y se oculta (vista del curso). */
   enColumna?: boolean;
+  /** Botón "Mis actividades": llega con el formulario de alta abierto. */
+  abrirFormulario?: boolean;
 }) {
   const { t } = useTextos();
   const ta = t.autoestudio;
@@ -90,7 +93,7 @@ export function CompaneroEstudio({
   const [i, setI] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const [animoAhora, setAnimoAhora] = useState<Animo>(animo);
-  const [abierto, setAbierto] = useState(Boolean(temaInicial));
+  const [abierto, setAbierto] = useState(Boolean(temaInicial) || abrirFormulario);
   const [grupoId, setGrupoId] = useState(grupoFijo ?? (cursos.length === 1 ? cursos[0].id : ""));
   const [tipo, setTipo] = useState<TipoAutoactividad>(tipoInicial ?? "practica");
   const [tema, setTema] = useState(temaInicial ?? "");
@@ -106,12 +109,12 @@ export function CompaneroEstudio({
   const [senalando, setSenalando] = useState(false);
   const [pensandoChat, setPensandoChat] = useState(false);
   const formulario = useRef<HTMLFormElement>(null);
-  // En la columna derecha, si llega con un tema elegido, se baja al formulario ya listo.
+  // Si llega con un tema elegido (o desde "Mis actividades"), se baja al formulario ya listo.
   useEffect(() => {
-    if (!enColumna || !temaInicial) return;
+    if (!(enColumna && temaInicial) && !abrirFormulario) return;
     const t = setTimeout(() => formulario.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 400);
     return () => clearTimeout(t);
-  }, [enColumna, temaInicial]);
+  }, [enColumna, temaInicial, abrirFormulario]);
   const conChat = flotante && conCreditos && !!grupoFijo && !!actividadesChat;
 
   // Pascal saluda al llegar y luego se pone según lo que dice.
@@ -367,7 +370,7 @@ export function CompaneroEstudio({
         titulo={conCreditos ? ta.companero.flotantePascal : ta.companero.flotanteOjitos}
         icono={<span aria-hidden>{conCreditos ? "🐶" : "👀"}</span>}
         textos={{ abrir: ta.companero.abrirColumna, ocultar: ta.companero.ocultarColumna }}
-        abrirAlMontar={Boolean(temaInicial)}
+        abrirAlMontar={Boolean(temaInicial) || abrirFormulario}
         riel={
           conCreditos ? (
             // eslint-disable-next-line @next/next/no-img-element

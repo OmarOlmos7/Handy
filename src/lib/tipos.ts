@@ -756,6 +756,8 @@ export interface BaseDeDatos {
   valoraciones?: ValoracionInicial[];
   /** Tiempo que cada alumno tiene abierta cada actividad (para las analíticas de avance). */
   tiempos?: TiempoActividad[];
+  /** Visitas de cada alumno a las actividades de su curso, por día (frecuencia de acceso). */
+  accesos?: AccesoActividad[];
   /** Actividades que cada alumno se asignó a sí mismo (generadas con IA). */
   autoactividades?: Autoactividad[];
   /** Consultas al chat de Pascal (solo para el límite diario y el cobro: sin el texto). */
@@ -1340,6 +1342,24 @@ export interface Autoactividad {
  * Tiempo que un alumno pasó con una actividad abierta (contestándola o revisando su
  * retroalimentación). Solo cuenta mientras la pestaña está visible y el alumno la usa.
  */
+/**
+ * Visitas de un alumno a una actividad de su curso en un día (centro de México). Una visita cuenta
+ * al abrir la actividad; si vuelve antes de 30 min, sigue siendo la misma visita.
+ */
+export interface AccesoActividad {
+  grupoId: string;
+  matricula: string;
+  /** Actividad del profesor o autoactividad del alumno (`propia`). */
+  actividadId: string;
+  propia?: boolean;
+  /** AAAA-MM-DD en el centro de México. */
+  dia: string;
+  veces: number;
+  /** Segundos activos ese día (del cronómetro de la actividad). */
+  segundos: number;
+  ultima: string;
+}
+
 export interface TiempoActividad {
   actividadId: string;
   matricula: string;

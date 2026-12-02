@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { CronometroActividad } from "@/components/cronometro-actividad";
 import { LecturaVista, VideosVista } from "@/components/contenido-autoestudio";
 import { HacerAutoactividad, type EjercicioAlumno } from "@/components/hacer-autoactividad";
 import { SentirAutoestudio } from "@/components/sentir-autoestudio";
@@ -156,6 +157,8 @@ export default async function PaginaAutoactividad({ params }: PageProps<"/alumno
 
   return (
     <>
+      {/* Cuenta la visita y el tiempo (frecuencia de acceso en las analíticas del alumno). */}
+      <CronometroActividad actividadId={act.id} propia />
       <Encabezado
         migas={[
           { texto: t.alumno.panel.titulo, href: "/alumno" },

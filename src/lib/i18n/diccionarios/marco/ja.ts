@@ -39,6 +39,8 @@ const marco: typeof es = {
     sinActividades: "関連する課題なし",
     sinFechas: "歯車でクラスの開始日と終了日を設定すると、単元を期間に配分します。",
     sinTemario: "このクラスにはまだシラバスがありません。単元のある科目を作成または関連付けるとタイムラインが表示されます。",
+    sinTemarioAlumno: "先生はまだこのクラスのシラバスを関連付けていません。それまでは課題を種類ごとにまとめて表示します。",
+    subtituloPeriodo: "コース期間：{inicio}〜{fin}。",
     irAsignaturas: "科目へ",
     verAvance: "シラバスの進捗を見る",
     verMapa: "シラバスマップを見る",

@@ -39,6 +39,8 @@ const marco: typeof es = {
     sinActividades: "Keine verknüpften Aktivitäten",
     sinFechas: "Lege mit dem Zahnrad Beginn und Ende des Kurses fest, um die Einheiten zeitlich zu verteilen.",
     sinTemario: "Dieser Kurs hat noch keinen Lehrplan. Erstelle oder verknüpfe ein Fach mit seinen Einheiten, um die Zeitleiste zu sehen.",
+    sinTemarioAlumno: "Deine Lehrkraft hat den Lehrplan dieses Kurses noch nicht verknüpft. Bis dahin sind deine Aufgaben nach Art gruppiert.",
+    subtituloPeriodo: "Kurszeitraum: {inicio} bis {fin}.",
     irAsignaturas: "Zu den Fächern",
     verAvance: "Lehrplanfortschritt ansehen",
     verMapa: "Lehrplankarte ansehen",

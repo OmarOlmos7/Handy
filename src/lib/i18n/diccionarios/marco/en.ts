@@ -39,6 +39,8 @@ const marco: typeof es = {
     sinActividades: "No linked activities",
     sinFechas: "Set the class start and end dates with the gear to spread the units over time.",
     sinTemario: "This class has no syllabus yet. Create or link a subject with its units to see the timeline.",
+    sinTemarioAlumno: "Your teacher hasn't linked this class's syllabus yet. Meanwhile, your assignments are grouped by type.",
+    subtituloPeriodo: "Class period: {inicio} to {fin}.",
     irAsignaturas: "Go to Subjects",
     verAvance: "See syllabus progress",
     verMapa: "See syllabus map",

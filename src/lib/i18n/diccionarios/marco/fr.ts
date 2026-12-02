@@ -39,6 +39,8 @@ const marco: typeof es = {
     sinActividades: "Aucune activité liée",
     sinFechas: "Indique les dates de début et de fin du cours avec la roue dentée pour répartir les unités dans le temps.",
     sinTemario: "Ce cours n’a pas encore de programme. Crée ou associe une matière avec ses unités pour voir la chronologie.",
+    sinTemarioAlumno: "Ton professeur n’a pas encore associé le programme de ce cours. En attendant, tes activités sont regroupées par type.",
+    subtituloPeriodo: "Période du cours : du {inicio} au {fin}.",
     irAsignaturas: "Aller aux Matières",
     verAvance: "Voir la progression du programme",
     verMapa: "Voir la carte du programme",

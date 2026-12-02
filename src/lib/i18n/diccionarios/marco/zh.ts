@@ -39,6 +39,8 @@ const marco: typeof es = {
     sinActividades: "没有关联的活动",
     sinFechas: "用齿轮设置课程的开始和结束日期，即可把单元分布到时间上。",
     sinTemario: "本课程还没有教学大纲。创建或关联一个带单元的科目即可看到时间线。",
+    sinTemarioAlumno: "老师还没有关联本课程的教学大纲。在此之前，你的作业按类型分组显示。",
+    subtituloPeriodo: "课程期间：{inicio} 至 {fin}。",
     irAsignaturas: "前往科目",
     verAvance: "查看大纲进度",
     verMapa: "查看大纲地图",

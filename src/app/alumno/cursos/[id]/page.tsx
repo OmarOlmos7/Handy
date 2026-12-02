@@ -9,7 +9,7 @@ import { proximasActividades, semanaSiguiente } from "@/lib/proximas-actividades
 import { TablaAutoestudio } from "@/components/tabla-autoestudio";
 import { AccesosCursoMovil } from "@/components/herramientas-curso";
 import { ActividadesProyecto } from "@/components/actividades-proyecto";
-import { BasculanteVista, vistaPedida } from "@/components/vista-actividades";
+import { BasculanteVista, BotonMisActividades, vistaPedida } from "@/components/vista-actividades";
 import { avanceRuta, resumenAlumno, rutaAlumno } from "@/lib/proyectos";
 import { ResumenCategoria } from "@/components/resumen-categoria";
 import { BotonLink, Encabezado, Tarjeta, fechaLarga } from "@/components/ui";
@@ -93,7 +93,12 @@ export default async function CursoAlumno({ params, searchParams }: PageProps<"/
           a: formato(actividades.length === 1 ? tc.actividad1 : tc.actividadN, { n: actividades.length }),
           b: formato(evaluadas === 1 ? tc.evaluadas1 : tc.evaluadasN, { n: evaluadas }),
         })}
-        acciones={<BasculanteVista base={`/alumno/cursos/${grupo.id}`} activa={vista} t={t} />}
+        acciones={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <BasculanteVista base={`/alumno/cursos/${grupo.id}`} activa={vista} t={t} />
+            <BotonMisActividades grupoId={grupo.id} t={t} />
+          </div>
+        }
       />
       {/* En el teléfono, los mismos accesos del curso que en la franja izquierda (como el profesor). */}
       <AccesosCursoMovil rol="alumno" grupoId={grupo.id} perfil={perfil} />
@@ -157,21 +162,20 @@ export default async function CursoAlumno({ params, searchParams }: PageProps<"/
         />
       ) : (
       <>
-      {conTemario && (
-        <LineaTiempoCurso
+      {/* Como en la vista del profesor: la línea de tiempo siempre (sin temario, el periodo del curso). */}
+      <LineaTiempoCurso
           grupoId={grupo.id}
           inicio={grupo.inicio}
           fin={grupo.fin}
           unidades={linea?.map((u) => ({ ...u, icono: iconoUnidad(u.nombre, u.indice), avance: porUnidad?.[u.indice]?.avance ?? null })) ?? null}
           transcurrido={avanceDelPeriodo(grupo.inicio, grupo.fin, hoy)}
           hoy={hoy}
-          hayTemario
+          hayTemario={conTemario}
           t={t}
           locale={locale}
           conteos={porUnidad && actividades.length > 0 ? asignatura!.unidades.map((_, i) => porUnidad[i]?.resumen.total ?? 0) : undefined}
           vista="alumno"
         />
-      )}
       {/* Debajo de la línea de tiempo, la vista rápida: lo que puede entregar ya, de lo que vence
           antes a lo más lejano. Al final, las actividades por unidad. */}
       <PendientesAlumno pendientes={pendientesPorEntregar(items, ahora)} ahora={ahora} t={t} locale={locale} />

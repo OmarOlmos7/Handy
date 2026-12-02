@@ -39,6 +39,8 @@ const marco: typeof es = {
     sinActividades: "Sem atividades ligadas",
     sinFechas: "Defina as datas de início e término do curso com a engrenagem para distribuir as unidades no tempo.",
     sinTemario: "Este curso ainda não tem programa. Crie ou ligue uma disciplina com suas unidades para ver a linha do tempo.",
+    sinTemarioAlumno: "Seu professor ainda não ligou o programa deste curso. Enquanto isso, suas atividades estão agrupadas por tipo.",
+    subtituloPeriodo: "Período do curso: de {inicio} a {fin}.",
     irAsignaturas: "Ir para Disciplinas",
     verAvance: "Ver progresso do programa",
     verMapa: "Ver mapa do programa",
