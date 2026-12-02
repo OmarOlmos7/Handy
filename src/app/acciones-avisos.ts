@@ -43,3 +43,21 @@ export async function borrarAviso(avisoId: string) {
   revalidatePath("/profesor", "layout");
   revalidatePath("/alumno", "layout");
 }
+
+/** Al abrir una conversación del chat se marcan como leídos todos sus mensajes que le llegaron a quien la abre. */
+export async function marcarAvisosLeidos(ids: string[]) {
+  let cambio = false;
+  for (const id of ids.slice(0, 200)) {
+    const quien = await lectorDe(id);
+    if (!quien) continue;
+    const marcado = modificar((db) => {
+      const aviso = (db.avisos ?? []).find((a) => a.id === id);
+      return aviso ? marcarLeido(aviso, quien.lector) : false;
+    });
+    cambio ||= Boolean(marcado);
+  }
+  if (cambio) {
+    revalidatePath("/profesor", "layout");
+    revalidatePath("/alumno", "layout");
+  }
+}

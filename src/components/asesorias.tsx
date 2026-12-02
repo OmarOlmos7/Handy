@@ -18,6 +18,7 @@ import type { EntregaCalendario } from "@/lib/agenda-hoy";
 import { horaCampo } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
 import type { ClaseHorario } from "@/lib/tipos";
+import { Basculante } from "./basculante";
 import { BotonIcono, IconoCalendario, IconoEngrane } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 import { Boton, Insignia, campo, type Tono } from "./ui";
@@ -438,10 +439,16 @@ export function MisAsesorias({
   asesorias,
   mostrarCurso = false,
   ranura,
+  rejilla = false,
+  vacio,
 }: {
   asesorias: AsesoriaVista[];
   /** Con asesorías de varios cursos, pone el curso en cada una. */
   mostrarCurso?: boolean;
+  /** Tarjetas en rejilla, en el orden dado y sin separar próximas de anteriores. */
+  rejilla?: boolean;
+  /** Texto cuando no hay asesorías (si no, el de siempre). */
+  vacio?: string;
   /** Lo que va debajo de las próximas (por ejemplo, el lugar del formulario para pedir una). */
   ranura?: ReactNode;
 }) {
@@ -465,17 +472,19 @@ export function MisAsesorias({
   if (!asesorias.length)
     return (
       <div className="space-y-5">
-        <p className="rounded-xl bg-white px-5 py-4 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{tal.ninguna}</p>
+        <p className="rounded-xl bg-white px-5 py-4 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{vacio ?? tal.ninguna}</p>
         {ranura}
       </div>
     );
   const bloque = (titulo: string, lista: AsesoriaVista[]) =>
     lista.length > 0 && (
       <section>
-        <h3 className="mb-2 text-sm font-semibold text-slate-600">
-          {titulo} ({lista.length})
-        </h3>
-        <ul className="space-y-3">
+        {titulo && (
+          <h3 className="mb-2 text-sm font-semibold text-slate-600">
+            {titulo} ({lista.length})
+          </h3>
+        )}
+        <ul className={rejilla ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-3"}>
           {lista.map((a) => (
             <li key={a.id} id={`asesoria-${a.id}`} className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${pendiente ? "opacity-60" : ""}`}>
               <Encabezado a={{ ...a, estadoVista: a.estadoVista === "porRegistrar" ? "agendada" : a.estadoVista }} mostrarCurso={mostrarCurso} />
@@ -498,6 +507,14 @@ export function MisAsesorias({
           ))}
         </ul>
       </section>
+    );
+  if (rejilla)
+    return (
+      <div className="space-y-3">
+        {error && <p className="text-sm text-error">{error}</p>}
+        {bloque("", asesorias)}
+        {ranura}
+      </div>
     );
   return (
     <div className="space-y-5">
@@ -806,5 +823,38 @@ export function AgendaAlumno({
         </form>,
       )}
     </div>
+  );
+}
+
+/**
+ * Selector de curso de "Mis asesorías" del alumno: botón basculante con "Todas" y cada curso. Cambia
+ * el curso en la dirección (sin mover la página) para que las tarjetas y el horario lo sigan.
+ */
+export function SelectorCursoAsesorias({
+  etiqueta,
+  opciones,
+  valor,
+  ruta,
+}: {
+  etiqueta: string;
+  opciones: { valor: string; texto: string }[];
+  valor: string;
+  /** Dirección sin el curso, terminada en "?" o "&". */
+  ruta: string;
+}) {
+  const router = useRouter();
+  const [actual, setActual] = useState(valor);
+  const [, iniciar] = useTransition();
+  return (
+    <Basculante
+      etiqueta={etiqueta}
+      opciones={opciones}
+      valor={actual}
+      envolver
+      onCambio={(v) => {
+        setActual(v);
+        iniciar(() => router.push(`${ruta}curso=${v}`, { scroll: false }));
+      }}
+    />
   );
 }

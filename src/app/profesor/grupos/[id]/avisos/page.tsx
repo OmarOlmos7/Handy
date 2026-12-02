@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ListaAvisos, NuevoAviso } from "@/components/avisos";
+import { NuevoAviso } from "@/components/avisos";
+import { ChatAvisos } from "@/components/chat-avisos";
 import { Encabezado } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
 import { avisosDelGrupo, equiposDelGrupo, sinLeerProfesor } from "@/lib/avisos";
@@ -15,8 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Avisos del curso: el profesor escribe al grupo, a un equipo o a alumnos y ve quién los leyó. */
-export default async function AvisosCursoProfesor({ params }: PageProps<"/profesor/grupos/[id]/avisos">) {
+export default async function AvisosCursoProfesor({ params, searchParams }: PageProps<"/profesor/grupos/[id]/avisos">) {
   const { id } = await params;
+  const { c } = await searchParams;
   const { db, profesor } = await datosProfesor();
   const grupo = grupoDe(db, id);
   if (!grupo) notFound();
@@ -42,7 +44,7 @@ export default async function AvisosCursoProfesor({ params }: PageProps<"/profes
       />
       <div className="space-y-6">
         <NuevoAviso grupoId={grupo.id} opciones={{ alumnos, equipos }} />
-        <ListaAvisos avisos={avisos} vacio={ta.vacio} />
+        <ChatAvisos avisos={avisos} rol="profesor" vacio={ta.vacio} inicial={typeof c === "string" ? c : undefined} />
       </div>
     </>
   );
