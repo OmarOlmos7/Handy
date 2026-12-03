@@ -15,6 +15,7 @@ const modelosIA: typeof es = {
   guardados: "已保存你的 AI 模型。",
   sinCobro: "设计作业不按页收取积分。",
   alta: "设计使用 {d} · 评阅使用 {e}（≈ {c}）。来自你的设置。",
+  altaPropia: "设计使用 {d}（仅本作业）· 评阅使用 {e}（≈ {c}，来自你的设置）。",
   soloEsta: "此处选择的级别仅适用于本作业；你的总体设置不会改变。",
   sigueConfig: "如果保持 {m}，本作业将沿用你的设置。",
   evaluadaCon: "使用 {m} 评阅",
@@ -28,6 +29,18 @@ const modelosIA: typeof es = {
   listo: "完成：已用 {m} 重新评阅。",
   soloEntrega: "只更改这份提交；作业和你的设置保持不变。",
   sinSuperior: "已使用最精确的模型评阅。",
+  // Alta (diseño) y evaluación: modelo solo para esta actividad
+  personalizar: "为设计本作业自定义模型",
+  ocultar: "收起",
+  disenoAviso: "此选择仅适用于设计本作业（生成作业、其他版本、答案和评分标准）。你的设置不会改变。",
+  evalTitulo: "评阅本作业的 AI 模型",
+  evalActual: "使用 {m} 评阅",
+  evalConfig: "来自你的设置",
+  evalPropio: "为本作业选择",
+  evalBoton: "更换模型",
+  evalAviso: "此选择仅适用于正在评阅的本作业；你的设置和其他作业不会改变。",
+  evalGuardar: "为本作业保存",
+  evalGuardado: "已保存：本作业之后的评阅将使用 {m}。",
 };
 
 export default modelosIA;

@@ -302,6 +302,8 @@ export interface Actividad {
    * el de Configuración para su formato (evaluación manuscrita o en plataforma).
    */
   precision?: PrecisionIA;
+  /** Modelo y esfuerzo para diseñar esta actividad, elegidos en su alta; sin valor, el de Configuración. */
+  precisionDiseno?: PrecisionIA;
   /** Criterios de evaluación con su porcentaje, tomados de las indicaciones del profesor. */
   criterios?: CriterioEvaluacion[];
   /** Recomendaciones del profesor a seguir al evaluar. */

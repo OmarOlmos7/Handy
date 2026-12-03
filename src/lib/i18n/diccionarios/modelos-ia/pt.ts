@@ -19,6 +19,7 @@ const modelosIA: typeof es = {
   guardados: "Seus modelos de IA foram salvos.",
   sinCobro: "A criação não cobra créditos por página.",
   alta: "Criação com {d} · avaliação com {e} (≈ {c}). São os da sua Configuração.",
+  altaPropia: "Criação com {d} (só esta atividade) · avaliação com {e} (≈ {c}), da sua Configuração.",
   soloEsta: "O nível escolhido aqui vale só para esta atividade; sua Configuração geral não muda.",
   sigueConfig: "Se deixar em {m}, a atividade segue a sua Configuração.",
   evaluadaCon: "Avaliada com {m}",
@@ -32,6 +33,18 @@ const modelosIA: typeof es = {
   listo: "Pronto: reavaliada com {m}.",
   soloEntrega: "Só esta entrega muda; a atividade e sua Configuração continuam iguais.",
   sinSuperior: "Já foi avaliada com o modelo mais preciso.",
+  // Alta (diseño) y evaluación: modelo solo para esta actividad
+  personalizar: "Personalizar o modelo para criar esta atividade",
+  ocultar: "Ocultar",
+  disenoAviso: "Esta escolha vale só para a criação desta atividade (gerá-la, suas versões, a solução e a rubrica). Sua Configuração não muda.",
+  evalTitulo: "Modelo de IA para avaliar esta atividade",
+  evalActual: "Avaliada com {m}",
+  evalConfig: "da sua Configuração",
+  evalPropio: "escolhido para esta atividade",
+  evalBoton: "Trocar modelo",
+  evalAviso: "Esta escolha vale só para a atividade que está sendo avaliada; sua Configuração e suas outras atividades não mudam.",
+  evalGuardar: "Salvar para esta atividade",
+  evalGuardado: "Salvo: as próximas avaliações desta atividade usarão {m}.",
 };
 
 export default modelosIA;

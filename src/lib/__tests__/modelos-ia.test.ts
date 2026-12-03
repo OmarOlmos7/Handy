@@ -6,6 +6,7 @@ import {
   ESCALA,
   degradadoEscala,
   precisionPascal,
+  precisionDisenoPropia,
   MODELOS_PREDETERMINADOS,
   PRECISION_RESPALDO,
   modelosDe,
@@ -56,6 +57,12 @@ describe("modelos por uso", () => {
     const m = modelosDe({ modelos: { diseno: { motor: "preciso", esfuerzo: "bajo" }, plataforma: { motor: "x", esfuerzo: "bajo" } as never } });
     expect(m.diseno).toEqual({ motor: "preciso", esfuerzo: "bajo" });
     expect(m.plataforma).toEqual(MODELOS_PREDETERMINADOS.plataforma);
+  });
+
+  it("el modelo de diseño del alta solo se guarda si es distinto del de Configuración", () => {
+    expect(precisionDisenoPropia("preciso-bajo", undefined)).toEqual({ motor: "preciso", esfuerzo: "bajo" });
+    expect(precisionDisenoPropia("medio-medio", undefined)).toBeUndefined();
+    expect(precisionDisenoPropia(null, undefined)).toBeUndefined();
   });
 
   it("lee la clave de un punto de la escala", () => {

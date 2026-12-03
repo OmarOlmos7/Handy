@@ -27,6 +27,7 @@ const modelosIA = {
   sinCobro: "El diseño no cobra créditos por página.",
   // Alta de actividad
   alta: "Diseño con {d} · evaluación con {e} (≈ {c}). Son los de tu Configuración.",
+  altaPropia: "Diseño con {d} (solo esta actividad) · evaluación con {e} (≈ {c}), de tu Configuración.",
   // Nivel propio de una actividad
   soloEsta: "El nivel que elijas aquí solo se aplica a esta actividad; tu Configuración general no cambia.",
   sigueConfig: "Si lo dejas en {m}, la actividad sigue a tu Configuración.",
@@ -42,6 +43,18 @@ const modelosIA = {
   listo: "Listo: re-evaluada con {m}.",
   soloEntrega: "Solo cambia esta entrega; la actividad y tu Configuración no cambian.",
   sinSuperior: "Ya se evaluó con el modelo más preciso.",
+  // Alta (diseño) y evaluación: modelo solo para esta actividad
+  personalizar: "Personalizar el modelo para diseñar esta actividad",
+  ocultar: "Ocultar",
+  disenoAviso: "Esta selección solo aplicará al diseño de esta actividad (generarla, sus versiones, la solución y la rúbrica). Tu Configuración no cambia.",
+  evalTitulo: "Modelo de IA para evaluar esta actividad",
+  evalActual: "Se evalúa con {m}",
+  evalConfig: "de tu Configuración",
+  evalPropio: "elegido para esta actividad",
+  evalBoton: "Cambiar modelo",
+  evalAviso: "Esta selección solo aplica a la actividad que se está evaluando; tu Configuración y tus demás actividades no cambian.",
+  evalGuardar: "Guardar para esta actividad",
+  evalGuardado: "Guardado: las próximas evaluaciones de esta actividad usarán {m}.",
 };
 
 export default modelosIA;

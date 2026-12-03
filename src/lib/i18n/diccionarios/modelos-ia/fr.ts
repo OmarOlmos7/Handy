@@ -19,6 +19,7 @@ const modelosIA: typeof es = {
   guardados: "Vos modèles d’IA ont été enregistrés.",
   sinCobro: "La conception ne coûte pas de crédits par page.",
   alta: "Conception avec {d} · évaluation avec {e} (≈ {c}). Ce sont ceux de vos Paramètres.",
+  altaPropia: "Conception avec {d} (ce devoir uniquement) · évaluation avec {e} (≈ {c}), selon vos Paramètres.",
   soloEsta: "Le niveau choisi ici ne s’applique qu’à ce devoir ; vos Paramètres généraux ne changent pas.",
   sigueConfig: "Si vous le laissez sur {m}, le devoir suit vos Paramètres.",
   evaluadaCon: "Évalué avec {m}",
@@ -32,6 +33,18 @@ const modelosIA: typeof es = {
   listo: "Terminé : réévalué avec {m}.",
   soloEntrega: "Seule cette remise change ; le devoir et vos Paramètres restent identiques.",
   sinSuperior: "Déjà évalué avec le modèle le plus précis.",
+  // Alta (diseño) y evaluación: modelo solo para esta actividad
+  personalizar: "Personnaliser le modèle pour concevoir ce devoir",
+  ocultar: "Masquer",
+  disenoAviso: "Ce choix ne s’applique qu’à la conception de ce devoir (le générer, ses versions, la solution et la grille). Vos Paramètres ne changent pas.",
+  evalTitulo: "Modèle d’IA pour évaluer ce devoir",
+  evalActual: "Évalué avec {m}",
+  evalConfig: "de vos Paramètres",
+  evalPropio: "choisi pour ce devoir",
+  evalBoton: "Changer de modèle",
+  evalAviso: "Ce choix ne s’applique qu’au devoir en cours d’évaluation ; vos Paramètres et vos autres devoirs ne changent pas.",
+  evalGuardar: "Enregistrer pour ce devoir",
+  evalGuardado: "Enregistré : les prochaines évaluations de ce devoir utiliseront {m}.",
 };
 
 export default modelosIA;

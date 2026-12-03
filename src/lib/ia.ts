@@ -165,7 +165,7 @@ function precisionDe(uso: UsoIA, tipo: TipoConsumoIA): PrecisionIA | undefined {
     const actividad = uso.actividadId ? db.actividades.find((a) => a.id === uso.actividadId) : undefined;
     const profesorId = uso.profesorId ?? (actividad && db.grupos.find((g) => g.id === actividad.grupoId)?.profesorId);
     const config = db.profesores.find((p) => p.id === profesorId)?.config;
-    if (TIPOS_DISENO.includes(tipo)) return profesorId ? modelosDe(config).diseno : undefined;
+    if (TIPOS_DISENO.includes(tipo)) return actividad?.precisionDiseno ?? (profesorId ? modelosDe(config).diseno : undefined);
     return actividad && precisionEvaluacion(actividad, config);
   } catch {
     return undefined;
