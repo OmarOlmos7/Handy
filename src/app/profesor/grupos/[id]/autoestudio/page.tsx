@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Vista del cuaderno con las actividades autoasignadas de cada alumno del curso. */
 export default async function AutoestudioGrupo({ params }: PageProps<"/profesor/grupos/[id]/autoestudio">) {
   const { id } = await params;
-  const { db } = await datosProfesor();
+  const { db, profesor } = await datosProfesor();
   const grupo = grupoDe(db, id);
   if (!grupo) notFound();
   const { t, locale } = await textos();
@@ -39,7 +39,7 @@ export default async function AutoestudioGrupo({ params }: PageProps<"/profesor/
         titulo={`✨ ${ta.titulo}`}
         subtitulo={ta.subtitulo}
       />
-      <p className="mb-2 text-sm text-slate-600">{formato(ta.costo, { g: f(costoGenerar("practica")), l: f(costoGenerar("lectura")), n: LIMITE_DIARIO })}</p>
+      <p className="mb-2 text-sm text-slate-600">{formato(ta.costo, { g: f(costoGenerar("practica", profesor.config)), l: f(costoGenerar("lectura", profesor.config)), n: LIMITE_DIARIO })}</p>
       <p className="mb-4 text-sm text-violet-900">
         {ta.porcentaje}: <strong>{grupo.pesoAutoestudio ?? 0} %</strong> · {ta.pesoAyuda}
       </p>

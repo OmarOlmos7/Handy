@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { grupoDe, leer, modificar } from "@/lib/almacen";
-import { LARGO_PETICION, TIPOS_EJERCICIO_MANUSCRITA, TIPOS_EJERCICIO_PRACTICA, cantidadValida, costoGenerar, esTipoAutoactividad, restantesHoy, senalesDeRiesgo, sinDatosPersonales } from "@/lib/autoestudio";
+import { LARGO_PETICION, TIPOS_EJERCICIO_MANUSCRITA, TIPOS_EJERCICIO_PRACTICA, cantidadValida, costoGenerar, esTipoAutoactividad, precisionGenerar, restantesHoy, senalesDeRiesgo, sinDatosPersonales } from "@/lib/autoestudio";
 import { sumarCreditos } from "@/lib/configuracion";
 import { saldoDe } from "@/lib/cuentas";
 import { ErrorIA, iaDisponible } from "@/lib/ia";
@@ -45,7 +45,8 @@ export async function POST(req: Request) {
   const grupo = grupoDe(db, grupoId);
   if (!grupo?.profesorId) return Response.json({ error: te.sinCreditos }, { status: 402 });
   if (restantesHoy(db.autoactividades ?? [], cuenta.id) <= 0) return Response.json({ error: te.limite }, { status: 429 });
-  const costo = costoGenerar(tipo);
+  const config = db.profesores.find((p) => p.id === grupo.profesorId)?.config;
+  const costo = costoGenerar(tipo, config);
   // Con el perfil CREAR, el autoestudio se paga de la bolsa de créditos del alumno.
   const pagaAlumno = perfilActivo();
   if (pagaAlumno ? saldoAlumno(db, cuenta.id, licenciasObligatorias()).total < costo : saldoDe(db, grupo.profesorId) < costo) {
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
         cantidad: tipo === "manuscrita" ? Math.min(5, cantidadValida(datos.cantidad)) : cantidadValida(datos.cantidad),
         tiposEjercicio,
       },
-      { profesorId: grupo.profesorId, idioma },
+      { profesorId: grupo.profesorId, idioma, precision: precisionGenerar(tipo, config) },
     );
     const nueva: Autoactividad = {
       id: randomUUID().slice(0, 12),

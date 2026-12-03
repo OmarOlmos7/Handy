@@ -3,8 +3,9 @@ import { LIMITE_CONSULTAS_DIA, TURNOS_HISTORIAL, actividadesParaChat, consultasR
 import { PRECISION_PREDETERMINADA, creditosPorPagina } from "../configuracion";
 
 describe("chat de Pascal", () => {
-  it("cobra la cuarta parte de una hoja con el motor predeterminado", () => {
-    expect(costoConsulta()).toBeCloseTo(creditosPorPagina(PRECISION_PREDETERMINADA) / 4, 2);
+  it("cobra la cuarta parte de una hoja con el modelo de Pascal (Haiku medio por omisión)", () => {
+    expect(costoConsulta()).toBeCloseTo(creditosPorPagina({ motor: "rapido", esfuerzo: "medio" }) / 4, 2);
+    expect(costoConsulta({ modelos: { pascal: PRECISION_PREDETERMINADA } })).toBeCloseTo(creditosPorPagina(PRECISION_PREDETERMINADA) / 4, 2);
     expect(costoConsulta()).toBeGreaterThan(0);
   });
 

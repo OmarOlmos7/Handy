@@ -11,6 +11,7 @@ const modelosIA: typeof es = {
       titulo: "オンライン課題の評価",
       texto: "生徒がアプリで提出した記述式の解答や途中式を評価します。選択式の設問はAIを使わずに採点します。",
     },
+    pascal: { titulo: "アシスタント Pascal", texto: "Pascal への質問と、生徒が作成・評価する自習課題に使います。課題の種類が必要とする場合（手書きの途中式や写真の読み取り）は Sonnet 5.5 - 低を使います。" },
   },
   predeterminado: "既定: {m}",
   respaldo: "Haikuが回答を返さない場合や、課題に模範解答がない場合は、自動的にSonnet 5.5 - 低で評価し、その料金がかかります。",

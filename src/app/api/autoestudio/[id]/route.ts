@@ -5,6 +5,7 @@ import {
   MAX_FOTOS_EJERCICIO,
   calificacionAuto,
   costoEvaluar,
+  precisionEvaluarAutoestudio,
   logroConDesarrollo,
   logroEjercicio,
   logroNumerico,
@@ -139,12 +140,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/autoestudio/[id
   if (paraIA.length) {
     const nFotos = paraIA.reduce((s, r) => s + (r.imagenes?.length ?? 0), 0);
     const nTextos = paraIA.filter((r) => r.texto !== undefined && !r.imagenes?.length).length;
-    costo = costoEvaluar(nTextos, nFotos);
+    const config = db.profesores.find((p) => p.id === grupo?.profesorId)?.config;
+    costo = costoEvaluar(nTextos, nFotos, config);
     if (act.pagadoPor === "alumno") {
       if (saldoAlumno(db, cuenta.id, licenciasObligatorias()).total < costo) return Response.json({ error: t.perfil.bolsa.sinCreditos }, { status: 402 });
     } else if (!grupo?.profesorId || saldoDe(db, grupo.profesorId) < costo) return Response.json({ error: te.sinCreditos }, { status: 402 });
     try {
-      const ia = await evaluarAutoRespuestas(ejercicios, paraIA, { profesorId: grupo?.profesorId, idioma: esIdioma(act.idioma) ? act.idioma : undefined });
+      const ia = await evaluarAutoRespuestas(ejercicios, paraIA, {
+        profesorId: grupo?.profesorId,
+        idioma: esIdioma(act.idioma) ? act.idioma : undefined,
+        precision: precisionEvaluarAutoestudio(nFotos, config),
+      });
       for (const r of ia) {
         const res = resultados.find((x) => x.numero === r.numero);
         if (!res) continue;

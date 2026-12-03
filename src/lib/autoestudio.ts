@@ -3,9 +3,9 @@
 // IA: calificación por código, límites, costo en créditos, estado de ánimo del compañero de
 // estudio, sus sugerencias y el resumen que ve el profesor. Funciones puras para poder probarlas.
 import { letras, margenNumerico, opcion, pares, primerNumero } from "./calificar";
-import { PRECISION_PREDETERMINADA, creditosPorPagina, sumarCreditos } from "./configuracion";
+import { creditosPorPagina, precisionPascal, sumarCreditos } from "./configuracion";
 import { estadoEnvio } from "./periodo";
-import type { Actividad, Autoactividad, EjercicioAuto, Entrega, ResultadoAuto, TipoAutoactividad, TipoEjercicio } from "./tipos";
+import type { Actividad, Autoactividad, ConfiguracionProfesor, EjercicioAuto, Entrega, PrecisionIA, ResultadoAuto, TipoAutoactividad, TipoEjercicio } from "./tipos";
 
 export const TIPOS_AUTOACTIVIDAD: TipoAutoactividad[] = ["practica", "manuscrita", "videos", "lectura", "tarjetas"];
 
@@ -190,19 +190,32 @@ export const LOGRO_TARJETA: Record<AutoevaluacionTarjeta, number> = { si: 1, cas
 
 // ---------- Créditos y límites ----------
 
+/** Tipos que requieren un modelo superior (Sonnet 5.5 bajo como mínimo): ejercicios a mano con desarrollo. */
+export const TIPOS_MODELO_SUPERIOR: TipoAutoactividad[] = ["manuscrita"];
+
+/** Precisión con que Pascal genera un tipo de actividad (la de Configuración o, si el tipo lo pide, Sonnet bajo). */
+export function precisionGenerar(tipo: TipoAutoactividad, config?: ConfiguracionProfesor): PrecisionIA {
+  return precisionPascal(config, TIPOS_MODELO_SUPERIOR.includes(tipo));
+}
+
+/** Precisión con que Pascal evalúa: leer fotos (desarrollos a mano) requiere un modelo superior. */
+export function precisionEvaluarAutoestudio(fotos: number, config?: ConfiguracionProfesor): PrecisionIA {
+  return precisionPascal(config, fotos > 0);
+}
+
 /**
- * Créditos por generar una actividad: lo de una hoja con el motor predeterminado; los videos y
- * las lecturas cuestan el doble porque además buscan en la web.
+ * Créditos por generar una actividad: lo de una hoja con el modelo de Pascal de la Configuración
+ * del profesor; los videos y las lecturas cuestan el doble porque además buscan en la web.
  */
-export function costoGenerar(tipo: TipoAutoactividad): number {
-  const hoja = creditosPorPagina(PRECISION_PREDETERMINADA);
+export function costoGenerar(tipo: TipoAutoactividad, config?: ConfiguracionProfesor): number {
+  const hoja = creditosPorPagina(precisionGenerar(tipo, config));
   return tipo === "videos" || tipo === "lectura" ? sumarCreditos(hoja * 2) : hoja;
 }
 
 /** Créditos por evaluar con IA: una hoja por cada foto y una más si hay respuestas escritas. */
-export function costoEvaluar(textos: number, fotos: number): number {
+export function costoEvaluar(textos: number, fotos: number, config?: ConfiguracionProfesor): number {
   const paginas = fotos + (textos > 0 ? 1 : 0);
-  return sumarCreditos(paginas * creditosPorPagina(PRECISION_PREDETERMINADA));
+  return sumarCreditos(paginas * creditosPorPagina(precisionEvaluarAutoestudio(fotos, config)));
 }
 
 /** Cuántas actividades más puede crear el alumno en las próximas 24 horas. */
