@@ -312,6 +312,16 @@ export function precisionPascal(c: ConfiguracionProfesor | undefined, requiereSu
   return requiereSuperior && indiceEscala(p) < indiceEscala(PRECISION_RESPALDO) ? PRECISION_RESPALDO : p;
 }
 
+/**
+ * Modelo de diseño propio elegido en el alta: se guarda solo si es distinto del de Configuración
+ * (si es igual, la actividad sigue a la configuración general).
+ */
+export function precisionDisenoPropia(clave: unknown, c: ConfiguracionProfesor | undefined): PrecisionIA | undefined {
+  const elegida = precisionDeClave(clave);
+  const general = modelosDe(c).diseno;
+  return elegida && (elegida.motor !== general.motor || elegida.esfuerzo !== general.esfuerzo) ? elegida : undefined;
+}
+
 /** Uso de evaluación de una actividad según su formato. */
 export function usoEvaluacion(act: Pick<Actividad, "formato">): UsoModelo {
   return act.formato === "plataforma" ? "plataforma" : "manuscrita";

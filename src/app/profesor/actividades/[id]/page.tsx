@@ -1,3 +1,5 @@
+import { ModeloEvaluacionActividad } from "@/components/precision-ia";
+import { guardarModeloEvaluacion } from "@/app/acciones";
 import { estadoEnvio } from "@/lib/periodo";
 import { IconoGrafica } from "@/components/iconos";
 import { ConFlujo } from "@/components/flujo-actividad";
@@ -22,7 +24,7 @@ import { actividadDe, entregasDe, estadoActividad, grupoDe, leer } from "@/lib/a
 import { evaluandoAhora } from "@/lib/evaluacion";
 import { datosProfesor } from "@/lib/sesion";
 import { calificacion, calificada, escalaDe, formatoCal } from "@/lib/estadisticas";
-import { configuracionDe, porcentajeAltasBajas, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
+import { configuracionDe, esPrecision, porcentajeAltasBajas, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
 import { fechaHoraLarga, resultadosDisponibles } from "@/lib/resultados";
 import { textos } from "@/lib/i18n/servidor";
 import { listaParaRubrica } from "@/lib/modalidad";
@@ -154,6 +156,13 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
             : ta.automatica}
         </p>
       )}
+
+      <ModeloEvaluacionActividad
+        actual={precisionEvaluacion(actividad, profesor.config)}
+        propio={esPrecision(actividad.precision)}
+        general={conf.modelos[usoEvaluacion(actividad)]}
+        guardar={guardarModeloEvaluacion.bind(null, id)}
+      />
 
       {actividad.rubricaConfirmada && (
         <ReevaluarActividad

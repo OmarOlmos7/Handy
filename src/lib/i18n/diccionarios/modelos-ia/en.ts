@@ -19,6 +19,7 @@ const modelosIA: typeof es = {
   guardados: "Your AI models were saved.",
   sinCobro: "Design does not charge credits per page.",
   alta: "Design with {d} · grading with {e} (≈ {c}). These come from your Settings.",
+  altaPropia: "Design with {d} (this assignment only) · grading with {e} (≈ {c}), from your Settings.",
   soloEsta: "The level you choose here only applies to this assignment; your general Settings do not change.",
   sigueConfig: "If you leave it at {m}, the assignment follows your Settings.",
   evaluadaCon: "Graded with {m}",
@@ -32,6 +33,18 @@ const modelosIA: typeof es = {
   listo: "Done: re-graded with {m}.",
   soloEntrega: "Only this submission changes; the assignment and your Settings stay the same.",
   sinSuperior: "Already graded with the most precise model.",
+  // Alta (diseño) y evaluación: modelo solo para esta actividad
+  personalizar: "Customize the model for designing this assignment",
+  ocultar: "Hide",
+  disenoAviso: "This choice only applies to designing this assignment (generating it, its versions, the solution and the rubric). Your Settings do not change.",
+  evalTitulo: "AI model for grading this assignment",
+  evalActual: "Graded with {m}",
+  evalConfig: "from your Settings",
+  evalPropio: "chosen for this assignment",
+  evalBoton: "Change model",
+  evalAviso: "This choice only applies to the assignment being graded; your Settings and other assignments do not change.",
+  evalGuardar: "Save for this assignment",
+  evalGuardado: "Saved: the next gradings of this assignment will use {m}.",
 };
 
 export default modelosIA;

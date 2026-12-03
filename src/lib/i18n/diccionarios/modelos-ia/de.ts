@@ -19,6 +19,7 @@ const modelosIA: typeof es = {
   guardados: "Ihre KI-Modelle wurden gespeichert.",
   sinCobro: "Das Erstellen kostet keine Credits pro Seite.",
   alta: "Erstellen mit {d} · Bewerten mit {e} (≈ {c}). Aus Ihren Einstellungen.",
+  altaPropia: "Erstellen mit {d} (nur diese Aufgabe) · Bewerten mit {e} (≈ {c}), aus Ihren Einstellungen.",
   soloEsta: "Die hier gewählte Stufe gilt nur für diese Aufgabe; Ihre allgemeinen Einstellungen ändern sich nicht.",
   sigueConfig: "Lassen Sie {m} stehen, folgt die Aufgabe Ihren Einstellungen.",
   evaluadaCon: "Bewertet mit {m}",
@@ -32,6 +33,18 @@ const modelosIA: typeof es = {
   listo: "Fertig: neu bewertet mit {m}.",
   soloEntrega: "Nur diese Abgabe ändert sich; Aufgabe und Einstellungen bleiben gleich.",
   sinSuperior: "Bereits mit dem präzisesten Modell bewertet.",
+  // Alta (diseño) y evaluación: modelo solo para esta actividad
+  personalizar: "Modell für das Erstellen dieser Aufgabe anpassen",
+  ocultar: "Ausblenden",
+  disenoAviso: "Diese Auswahl gilt nur für das Erstellen dieser Aufgabe (Erzeugen, Versionen, Lösung und Bewertungsraster). Ihre Einstellungen ändern sich nicht.",
+  evalTitulo: "KI-Modell zum Bewerten dieser Aufgabe",
+  evalActual: "Bewertet mit {m}",
+  evalConfig: "aus Ihren Einstellungen",
+  evalPropio: "für diese Aufgabe gewählt",
+  evalBoton: "Modell ändern",
+  evalAviso: "Diese Auswahl gilt nur für die Aufgabe, die bewertet wird; Ihre Einstellungen und anderen Aufgaben ändern sich nicht.",
+  evalGuardar: "Für diese Aufgabe speichern",
+  evalGuardado: "Gespeichert: Die nächsten Bewertungen dieser Aufgabe verwenden {m}.",
 };
 
 export default modelosIA;

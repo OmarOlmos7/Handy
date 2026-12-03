@@ -8,7 +8,7 @@ import { actividadDe, borrarCarpeta, modificar, slug } from "@/lib/almacen";
 import { esDelProfesor, normalizarMatricula, nuevoCodigoCurso } from "@/lib/cuentas";
 import { entregasPorEvaluar, evaluarVarias, marcarEnFila } from "@/lib/evaluacion";
 import { COLORES } from "@/lib/colores";
-import { esMotor, precisionPara, precisionPropia } from "@/lib/configuracion";
+import { esMotor, precisionDeClave, precisionPara, precisionPropia } from "@/lib/configuracion";
 import { requerirProfesor } from "@/lib/sesion";
 import type { BaseDeDatos, EstiloCorreccion, Reactivo, ResultadoReactivo } from "@/lib/tipos";
 import { aCampoFechaHora, deCampoFechaHora } from "@/lib/resultados";
@@ -420,6 +420,21 @@ export async function prepararReevaluacion(actividadId: string, motor: string, i
     const a = actividadDe(db, actividadId)!;
     if (esMotor(motor)) a.precision = precisionPropia(precisionPara(motor, profesor.config, esfuerzo), a, profesor.config);
     a.instrucciones = indicaciones.trim().slice(0, 2000) || undefined;
+  });
+  revalidatePath(`/profesor/actividades/${actividadId}`, "layout");
+}
+
+/**
+ * Paso de evaluación: modelo de IA para evaluar solo esta actividad. Si es igual al de
+ * Configuración no se guarda y la actividad sigue a la configuración general.
+ */
+export async function guardarModeloEvaluacion(actividadId: string, form: FormData) {
+  const profesor = await requerirProfesor();
+  const elegida = precisionDeClave(form.get("punto"));
+  if (!elegida) return;
+  await enActividadPropia(actividadId, (db) => {
+    const a = actividadDe(db, actividadId)!;
+    a.precision = precisionPropia(elegida, a, profesor.config);
   });
   revalidatePath(`/profesor/actividades/${actividadId}`, "layout");
 }

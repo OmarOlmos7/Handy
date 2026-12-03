@@ -19,6 +19,7 @@ const modelosIA: typeof es = {
   guardados: "AIモデルを保存しました。",
   sinCobro: "課題の作成にはページごとのクレジットはかかりません。",
   alta: "作成は{d}・評価は{e}（≈ {c}）。設定の内容です。",
+  altaPropia: "作成は{d}（この課題のみ）・評価は{e}（≈ {c}、設定より）。",
   soloEsta: "ここで選んだレベルはこの課題だけに適用され、全体の設定は変わりません。",
   sigueConfig: "{m}のままにすると、この課題は設定に従います。",
   evaluadaCon: "{m}で評価",
@@ -32,6 +33,18 @@ const modelosIA: typeof es = {
   listo: "完了: {m}で再評価しました。",
   soloEntrega: "変わるのはこの提出物だけで、課題と設定は変わりません。",
   sinSuperior: "すでに最も精度の高いモデルで評価済みです。",
+  // Alta (diseño) y evaluación: modelo solo para esta actividad
+  personalizar: "この課題の作成に使うモデルをカスタマイズ",
+  ocultar: "閉じる",
+  disenoAviso: "この選択はこの課題の作成（生成、別バージョン、解答、ルーブリック）にのみ適用されます。設定は変わりません。",
+  evalTitulo: "この課題の評価に使うAIモデル",
+  evalActual: "{m}で評価",
+  evalConfig: "設定より",
+  evalPropio: "この課題用に選択",
+  evalBoton: "モデルを変更",
+  evalAviso: "この選択は評価中のこの課題にのみ適用されます。設定やほかの課題は変わりません。",
+  evalGuardar: "この課題に保存",
+  evalGuardado: "保存しました: この課題の次回以降の評価は{m}を使います。",
 };
 
 export default modelosIA;
