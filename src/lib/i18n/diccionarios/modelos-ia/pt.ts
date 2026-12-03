@@ -11,6 +11,7 @@ const modelosIA: typeof es = {
       titulo: "Avaliação de atividades na plataforma",
       texto: "Para avaliar as respostas escritas e os desenvolvimentos que o aluno entrega no app. As questões fechadas são corrigidas sem IA.",
     },
+    pascal: { titulo: "Assistente Pascal", texto: "Para as perguntas ao Pascal e as atividades de autoestudo que o aluno cria e avalia. Se o tipo de atividade exigir (exercícios à mão ou leitura de fotos), usa Sonnet 5.5 - Baixo." },
   },
   predeterminado: "Padrão: {m}",
   respaldo: "Se o Haiku não devolver resposta, ou a atividade não tiver solução de referência, a avaliação passa sozinha para Sonnet 5.5 - Baixo e esse nível é cobrado.",

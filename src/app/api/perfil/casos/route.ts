@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { leer, modificar } from "@/lib/almacen";
-import { costoGenerar, temasDelCurso } from "@/lib/autoestudio";
+import { costoGenerar, precisionGenerar, temasDelCurso } from "@/lib/autoestudio";
 import { perfilActivo } from "@/lib/banderas";
 import { ErrorIA, iaDisponible } from "@/lib/ia";
 import { PeticionInapropiada, generarAutoactividad } from "@/lib/ia-autoestudio";
@@ -41,7 +41,8 @@ export async function POST(req: Request) {
   if (seg.estado !== "disponible") return Response.json({ error: ts[seg.estado] }, { status: 409 });
 
   const tipo: TipoAutoactividad = actividad.reactivos.some((r) => r.tipo === "desarrollo") && actividad.formato !== "plataforma" ? "manuscrita" : "practica";
-  const costo = costoGenerar(tipo);
+  const config = db.profesores.find((p) => p.id === curso.grupo.profesorId)?.config;
+  const costo = costoGenerar(tipo, config);
   if (saldoAlumno(db, cuenta.id, licenciasObligatorias()).total < costo) return Response.json({ error: t.perfil.bolsa.sinCreditos }, { status: 402 });
   if (!iaDisponible()) return Response.json({ error: ts.ia }, { status: 503 });
 
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
         cantidad: Math.max(3, Math.min(tipo === "manuscrita" ? 5 : 10, actividad.reactivos.length)),
         tiposEjercicio: [],
       },
-      { profesorId: grupo.profesorId, idioma },
+      { profesorId: grupo.profesorId, idioma, precision: precisionGenerar(tipo, config) },
     );
     const nuevo: Autoactividad = {
       id: randomUUID().slice(0, 12),

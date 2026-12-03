@@ -11,6 +11,7 @@ const modelosIA: typeof es = {
       titulo: "Aufgaben auf der Plattform bewerten",
       texto: "Zum Bewerten der schriftlichen Antworten und Rechenwege, die der Schüler in der App abgibt. Geschlossene Fragen werden ohne KI bewertet.",
     },
+    pascal: { titulo: "Assistent Pascal", texto: "Für Fragen an Pascal und die Selbstlernaufgaben, die der Schüler erstellt und bewerten lässt. Wenn der Aufgabentyp es erfordert (Handschrift mit Rechenweg oder Fotos lesen), wird Sonnet 5.5 - Niedrig verwendet." },
   },
   predeterminado: "Standard: {m}",
   respaldo: "Liefert Haiku keine Antwort oder hat die Aufgabe keine Musterlösung, wechselt die Bewertung automatisch zu Sonnet 5.5 - Niedrig, und diese Stufe wird berechnet.",

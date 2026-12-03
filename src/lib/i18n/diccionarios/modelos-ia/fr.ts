@@ -11,6 +11,7 @@ const modelosIA: typeof es = {
       titulo: "Évaluation des devoirs sur la plateforme",
       texto: "Pour évaluer les réponses écrites et les développements que l’élève remet dans l’app. Les questions fermées sont notées sans IA.",
     },
+    pascal: { titulo: "Assistant Pascal", texto: "Pour les questions à Pascal et les activités d’autoformation que l’élève crée et fait évaluer. Si le type d’activité l’exige (exercices à la main ou lecture de photos), il utilise Sonnet 5.5 - Faible." },
   },
   predeterminado: "Par défaut : {m}",
   respaldo: "Si Haiku ne renvoie pas de réponse, ou si le devoir n’a pas de solution de référence, l’évaluation passe seule à Sonnet 5.5 - Faible et ce niveau est facturé.",

@@ -2,8 +2,8 @@
 // o guía socrática con preguntas. Aquí van las reglas que calcula el código: modos, límites,
 // costo, historial y el contexto de la actividad que se manda a la IA (sin respuestas ni datos
 // del alumno).
-import { PRECISION_PREDETERMINADA, creditosPorPagina, sumarCreditos } from "./configuracion";
-import type { Actividad, ConsultaPascal } from "./tipos";
+import { creditosPorPagina, precisionPascal, sumarCreditos } from "./configuracion";
+import type { Actividad, ConfiguracionProfesor, ConsultaPascal } from "./tipos";
 
 export type ModoPascal = "socratico" | "tecnico";
 export const MODOS_PASCAL: ModoPascal[] = ["socratico", "tecnico"];
@@ -16,9 +16,9 @@ export const TURNOS_HISTORIAL = 6;
 /** Consultas por alumno en 24 horas. */
 export const LIMITE_CONSULTAS_DIA = 30;
 
-/** Créditos por consulta: la cuarta parte de una hoja con el motor predeterminado (solo texto, respuesta corta). */
-export function costoConsulta(): number {
-  return sumarCreditos(creditosPorPagina(PRECISION_PREDETERMINADA) / 4);
+/** Créditos por consulta: la cuarta parte de una hoja con el modelo de Pascal de la Configuración (solo texto, respuesta corta). */
+export function costoConsulta(config?: ConfiguracionProfesor): number {
+  return sumarCreditos(creditosPorPagina(precisionPascal(config)) / 4);
 }
 
 /** Consultas que le quedan al alumno en las próximas 24 horas. */

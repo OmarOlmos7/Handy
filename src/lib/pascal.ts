@@ -2,6 +2,7 @@
 // son las gráficas de la hoja de personaje (public/pascal/*.webp). Sale cuando el profesor tiene
 // créditos para que el alumno cree actividades; si no, quedan los ojitos.
 import { costoGenerar, TIPOS_AUTOACTIVIDAD, type Animo, type Sugerencia } from "./autoestudio";
+import type { ConfiguracionProfesor } from "./tipos";
 
 export const POSES_PASCAL = ["saluda", "senala", "alegre", "dormido", "duda", "guino", "idea", "ladea", "corre"] as const;
 export type PosePascal = (typeof POSES_PASCAL)[number];
@@ -13,9 +14,9 @@ export function imagenPascal(gesto: GestoPascal): string {
   return `/pascal/${gesto === "ladra" ? "alegre" : gesto}.webp`;
 }
 
-/** Hay créditos si el saldo del profesor alcanza para la actividad más barata. */
-export function hayCreditosAutoestudio(saldo: number): boolean {
-  return saldo >= Math.min(...TIPOS_AUTOACTIVIDAD.map(costoGenerar));
+/** Hay créditos si el saldo del profesor alcanza para la actividad más barata (con el modelo de Pascal de su Configuración). */
+export function hayCreditosAutoestudio(saldo: number, config?: ConfiguracionProfesor): boolean {
+  return saldo >= Math.min(...TIPOS_AUTOACTIVIDAD.map((t) => costoGenerar(t, config)));
 }
 
 const POR_IDEA: Record<Sugerencia["clave"], GestoPascal> = {

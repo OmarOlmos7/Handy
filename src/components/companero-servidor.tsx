@@ -50,7 +50,7 @@ export async function CompaneroDelAlumno({
   if (cursos.length === 0) return null;
   const d = datosCompanero(db, alumno.id, cursos);
   // Pascal sale si algún profesor de estos cursos tiene créditos para que el alumno cree actividades.
-  const conCreditos = cursos.some((c) => !!c.grupo.profesorId && hayCreditosAutoestudio(saldoDe(db, c.grupo.profesorId)));
+  const conCreditos = cursos.some((c) => !!c.grupo.profesorId && hayCreditosAutoestudio(saldoDe(db, c.grupo.profesorId), db.profesores.find((p) => p.id === c.grupo.profesorId)?.config));
   // En la tarjeta flotante del curso, Pascal responde dudas sobre las actividades que el alumno ya ve.
   const actividadesChat = flotante && grupoId && conCreditos ? actividadesParaChat(actividadesVisibles(db.actividades, grupoId)) : undefined;
   return (

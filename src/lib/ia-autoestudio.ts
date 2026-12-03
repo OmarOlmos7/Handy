@@ -190,7 +190,8 @@ function datosPeticion(p: PeticionAutoactividad, extra = "") {
 
 /** Genera la actividad que pidió el alumno. Lanza PeticionInapropiada si la IA la rechaza. */
 export async function generarAutoactividad(p: PeticionAutoactividad, uso: UsoIA): Promise<AutoactividadGenerada> {
-  const usoIA: UsoIA = { ...uso, precision: PRECISION_PREDETERMINADA };
+  // El modelo lo manda la ruta (el de Pascal, o Sonnet bajo si el tipo lo requiere).
+  const usoIA: UsoIA = { ...uso, precision: uso.precision ?? PRECISION_PREDETERMINADA };
   switch (p.tipo) {
     case "practica":
     case "manuscrita": {
@@ -395,7 +396,7 @@ export async function evaluarAutoRespuestas(ejercicios: EjercicioAuto[], respues
   if (contenido.length === 0) return [];
   const salida = await pedir({
     tipo: "autoestudio_evaluar",
-    uso: { ...uso, precision: PRECISION_PREDETERMINADA },
+    uso: { ...uso, precision: uso.precision ?? PRECISION_PREDETERMINADA },
     system: SISTEMA_EVALUAR,
     esquema: EsquemaEvaluacion,
     contenido,

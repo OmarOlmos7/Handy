@@ -1,3 +1,4 @@
+import { precisionPascal } from "@/lib/configuracion";
 import { grupoDe, leer, modificar } from "@/lib/almacen";
 import { senalesDeRiesgo, sinDatosPersonales } from "@/lib/autoestudio";
 import { perfilActivo } from "@/lib/banderas";
@@ -46,7 +47,8 @@ export async function POST(req: Request) {
   const grupo = grupoDe(db, curso.grupo.id);
   if (!grupo?.profesorId) return Response.json({ error: te.sinCreditos }, { status: 402 });
   if (consultasRestantes(db.consultasPascal ?? [], cuenta.id) <= 0) return Response.json({ error: tc.limite }, { status: 429 });
-  const costo = costoConsulta();
+  const config = db.profesores.find((p) => p.id === grupo.profesorId)?.config;
+  const costo = costoConsulta(config);
   const pagaAlumno = perfilActivo();
   if (pagaAlumno ? saldoAlumno(db, cuenta.id, licenciasObligatorias()).total < costo : saldoDe(db, grupo.profesorId) < costo) {
     return Response.json({ error: pagaAlumno ? t.perfil.bolsa.sinCreditos : te.sinCreditos }, { status: 402 });
@@ -64,7 +66,7 @@ export async function POST(req: Request) {
   try {
     const r = await responderPascal(
       { modo, materia: grupo.materia, contexto, historial, pregunta: sinDatosPersonales(preguntaCruda, privados) },
-      { profesorId: grupo.profesorId, actividadId: actividad?.id, idioma: await idiomaPublico() },
+      { profesorId: grupo.profesorId, actividadId: actividad?.id, idioma: await idiomaPublico(), precision: precisionPascal(config) },
     );
     const ahora = new Date();
     modificar((d) => {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ESCALA, INFO_MOTOR, MODELOS_PREDETERMINADOS, PUNTO_PREDETERMINADO, TIEMPO_HOJA_SEG, USOS_MODELO, gruposEscala, indiceEscala } from "@/lib/configuracion";
+import { COLORES_ESCALA, ESCALA, INFO_MOTOR, degradadoEscala, MODELOS_PREDETERMINADOS, PUNTO_PREDETERMINADO, TIEMPO_HOJA_SEG, USOS_MODELO, gruposEscala, indiceEscala } from "@/lib/configuracion";
 import { formato } from "@/lib/i18n/idiomas";
 import type { EsfuerzoIA, MotorIA, PrecisionIA, UsoModelo } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
@@ -56,7 +56,9 @@ function BarraPrecision({
         onChange={(ev) => setIndice(Number(ev.target.value))}
         aria-label={leyenda}
         aria-valuetext={`${t.escala[e.punto].nombre}. ${modelo}. ${creditos}`}
-        className="mt-3 w-full accent-tinta-600"
+        // Línea de selección en degradado: verde (Haiku) a rojo intenso (Sonnet alto).
+        style={{ background: degradadoEscala(), ["--color-punto" as string]: COLORES_ESCALA[indice] }}
+        className="barra-escala mt-3 w-full"
       />
       <div className="relative mt-1 h-5 text-[11px] font-medium sm:text-xs">
         {gruposEscala().map((g, k, todos) => {
@@ -77,7 +79,10 @@ function BarraPrecision({
         })}
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200">
-        <span className="font-medium text-tinta-700">{modelo}</span>
+        <span className="flex items-center gap-2 font-medium text-slate-900">
+          <span aria-hidden className="inline-block h-3 w-3 rounded-full" style={{ background: COLORES_ESCALA[indice] }} />
+          {modelo}
+        </span>
         {sinCobro ? (
           <span className="text-xs text-slate-500">{t.modelosIA.sinCobro}</span>
         ) : (
@@ -110,7 +115,7 @@ export function ConfigModelos({ modelos }: { modelos: Record<UsoModelo, Precisio
   const { t } = useTextos();
   const tm = t.modelosIA;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4 lg:grid-cols-2">
       {USOS_MODELO.map((uso) => (
         <section key={uso} aria-labelledby={`modelo-${uso}`} className="rounded-xl p-4 ring-1 ring-slate-200">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -120,12 +125,12 @@ export function ConfigModelos({ modelos }: { modelos: Record<UsoModelo, Precisio
             <span className="text-xs text-slate-500">{formato(tm.predeterminado, { m: nombreModelo(MODELOS_PREDETERMINADOS[uso], t.esfuerzos) })}</span>
           </div>
           <p className="mt-0.5 text-sm text-slate-600">{tm.usos[uso].texto}</p>
-          <div className="max-w-2xl">
+          <div>
             <BarraPrecision inicial={indiceEscala(modelos[uso])} leyenda={tm.usos[uso].titulo} nombre={`${uso}_`} sinCobro={uso === "diseno"} oculta />
           </div>
         </section>
       ))}
-      <p className="rounded-lg bg-tinta-50/60 px-3 py-2 text-sm text-slate-700 ring-1 ring-tinta-100">{tm.respaldo}</p>
+      <p className="rounded-lg bg-tinta-50/60 px-3 py-2 text-sm text-slate-700 ring-1 ring-tinta-100 lg:col-span-2">{tm.respaldo}</p>
     </div>
   );
 }

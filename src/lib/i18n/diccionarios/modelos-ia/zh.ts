@@ -7,6 +7,7 @@ const modelosIA: typeof es = {
     diseno: { titulo: "设计作业", texto: "用于生成作业、其他版本、答案、评分标准以及用 AI 编辑。" },
     manuscrita: { titulo: "评阅手写作业", texto: "用于读取并评阅学生手写作答的纸张照片。" },
     plataforma: { titulo: "评阅平台作业", texto: "用于评阅学生在应用中提交的书面回答和解题过程。客观题不使用 AI 评分。" },
+    pascal: { titulo: "Pascal 助手", texto: "用于向 Pascal 提问以及学生创建并评阅的自学活动。当活动类型需要时（手写解题过程或读取照片），使用 Sonnet 5.5 - 低。" },
   },
   predeterminado: "默认：{m}",
   respaldo: "如果 Haiku 没有返回结果，或作业没有参考答案，评阅会自动改用 Sonnet 5.5 - 低，并按该级别计费。",

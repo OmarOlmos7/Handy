@@ -36,6 +36,7 @@ export async function responderPascal(
   const conversacion = datos.historial.map((t) => `${t.rol === "alumno" ? "Alumno" : "Pascal"}: ${t.texto}`).join("\n");
   const salida = await pedir({
     tipo: "pascal_chat",
+    // El modelo lo manda la ruta (el de Pascal en la Configuración del profesor).
     uso: { precision: PRECISION_PREDETERMINADA, ...uso },
     system: `${REGLAS}\n\n${MODO[datos.modo]}`,
     esquema: EsquemaRespuesta,

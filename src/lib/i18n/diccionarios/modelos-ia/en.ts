@@ -11,6 +11,7 @@ const modelosIA: typeof es = {
       titulo: "Grading in-app assignments",
       texto: "To grade the written answers and worked solutions the student submits in the app. Closed items are graded without AI.",
     },
+    pascal: { titulo: "Pascal assistant", texto: "For questions to Pascal and the self-study activities the student creates and grades. When the activity type needs it (handwritten work or reading photos), it uses Sonnet 5.5 - Low." },
   },
   predeterminado: "Default: {m}",
   respaldo: "If Haiku returns no answer, or the assignment has no answer key, grading switches to Sonnet 5.5 - Low on its own and that level is charged.",

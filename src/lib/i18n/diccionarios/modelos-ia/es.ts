@@ -17,6 +17,7 @@ const modelosIA = {
       titulo: "Evaluación de actividades en plataforma",
       texto: "Para evaluar las respuestas escritas y los desarrollos que el alumno entrega en la app. Los reactivos cerrados se califican sin IA.",
     },
+    pascal: { titulo: "Asistente Pascal", texto: "Para las consultas a Pascal y las actividades de autoestudio que crea y evalúa el alumno. Si el tipo de actividad lo requiere (ejercicios a mano con desarrollo o leer fotos), usa Sonnet 5.5 - Bajo." },
   },
   predeterminado: "Predeterminado: {m}",
   respaldo:

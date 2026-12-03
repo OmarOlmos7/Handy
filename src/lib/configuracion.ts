@@ -183,6 +183,18 @@ export const ESCALA: { punto: PuntoEscala; clave: string; precision: PrecisionIA
   return [...lista, { punto, clave: `${motor}-${esfuerzo}`, precision: { motor, esfuerzo }, creditos }];
 }, []);
 
+/**
+ * Color de cada punto de la escala para la barra de selección: de verde (Haiku) a rojo intenso
+ * (Sonnet alto); Opus, más allá, en rojo oscuro.
+ */
+export const COLORES_ESCALA = ["#16a34a", "#4ca319", "#84b414", "#eab308", "#f97316", "#dc2626", "#b91c1c", "#7f1d1d"] as const;
+
+/** Degradado CSS de la barra, con cada color en la posición de su punto. */
+export function degradadoEscala(): string {
+  const n = COLORES_ESCALA.length - 1;
+  return `linear-gradient(to right, ${COLORES_ESCALA.map((c, i) => `${c} ${Math.round((i / n) * 100)}%`).join(", ")})`;
+}
+
 /** La escala arranca en el nivel Medio (Sonnet 5.5 con esfuerzo bajo). */
 export const PUNTO_PREDETERMINADO = 3;
 
@@ -249,17 +261,19 @@ export function esEsfuerzo(x: unknown): x is EsfuerzoIA {
 
 // ---------- Modelo de IA por uso ----------
 
-/** Para qué se usa la IA: diseñar actividades, evaluar hojas manuscritas o evaluar en plataforma. */
-export const USOS_MODELO: UsoModelo[] = ["diseno", "manuscrita", "plataforma"];
+/** Para qué se usa la IA: diseñar actividades, evaluar hojas manuscritas o en plataforma y el asistente Pascal. */
+export const USOS_MODELO: UsoModelo[] = ["diseno", "manuscrita", "plataforma", "pascal"];
 
 /**
  * Modelo y esfuerzo de cada uso mientras el profesor no elija otro en Configuración (engrane):
- * diseño con Sonnet 5.5 medio, evaluación manuscrita con Haiku 5.5 alto y en plataforma con Haiku 5.5 bajo.
+ * diseño con Sonnet 5.5 medio, evaluación manuscrita con Haiku 5.5 alto, en plataforma con Haiku 5.5
+ * bajo y el asistente Pascal (consultas y autoestudio del alumno) con Haiku 5.5 medio.
  */
 export const MODELOS_PREDETERMINADOS: Record<UsoModelo, PrecisionIA> = {
   diseno: { motor: "medio", esfuerzo: "medio" },
   manuscrita: { motor: "rapido", esfuerzo: "alto" },
   plataforma: { motor: "rapido", esfuerzo: "bajo" },
+  pascal: { motor: "rapido", esfuerzo: "medio" },
 };
 
 /**
@@ -284,7 +298,18 @@ export function modelosDe(c: ConfiguracionProfesor | undefined): Record<UsoModel
     diseno: esPrecision(guardados.diseno) ? guardados.diseno : MODELOS_PREDETERMINADOS.diseno,
     manuscrita: esPrecision(guardados.manuscrita) ? guardados.manuscrita : MODELOS_PREDETERMINADOS.manuscrita,
     plataforma: esPrecision(guardados.plataforma) ? guardados.plataforma : MODELOS_PREDETERMINADOS.plataforma,
+    pascal: esPrecision(guardados.pascal) ? guardados.pascal : MODELOS_PREDETERMINADOS.pascal,
   };
+}
+
+/**
+ * Precisión del asistente Pascal (consultas y autoestudio del alumno): la de Configuración. Si lo
+ * pedido requiere un modelo superior (por ejemplo, ejercicios a mano con desarrollo o leer fotos)
+ * y el elegido está por debajo de Sonnet 5.5 bajo, se usa Sonnet 5.5 bajo.
+ */
+export function precisionPascal(c: ConfiguracionProfesor | undefined, requiereSuperior = false): PrecisionIA {
+  const p = modelosDe(c).pascal;
+  return requiereSuperior && indiceEscala(p) < indiceEscala(PRECISION_RESPALDO) ? PRECISION_RESPALDO : p;
 }
 
 /** Uso de evaluación de una actividad según su formato. */

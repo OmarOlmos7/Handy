@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { costoGenerar, precisionEvaluarAutoestudio, precisionGenerar } from "../autoestudio";
+import { costoConsulta } from "../pascal-chat";
 import {
+  COLORES_ESCALA,
+  ESCALA,
+  degradadoEscala,
+  precisionPascal,
   MODELOS_PREDETERMINADOS,
   PRECISION_RESPALDO,
   modelosDe,
@@ -22,7 +28,28 @@ describe("modelos por uso", () => {
       diseno: { motor: "medio", esfuerzo: "medio" },
       manuscrita: { motor: "rapido", esfuerzo: "alto" },
       plataforma: { motor: "rapido", esfuerzo: "bajo" },
+      pascal: { motor: "rapido", esfuerzo: "medio" },
     });
+  });
+
+  it("Pascal usa Haiku medio y pasa a Sonnet bajo si el tipo de actividad lo requiere", () => {
+    expect(precisionPascal(undefined)).toEqual({ motor: "rapido", esfuerzo: "medio" });
+    expect(precisionPascal(undefined, true)).toEqual(PRECISION_RESPALDO);
+    expect(precisionGenerar("practica")).toEqual({ motor: "rapido", esfuerzo: "medio" });
+    expect(precisionGenerar("manuscrita")).toEqual(PRECISION_RESPALDO);
+    expect(precisionEvaluarAutoestudio(0)).toEqual({ motor: "rapido", esfuerzo: "medio" });
+    expect(precisionEvaluarAutoestudio(2)).toEqual(PRECISION_RESPALDO);
+    // Un modelo de Pascal ya superior se respeta.
+    const opus = { modelos: { pascal: { motor: "preciso" as const, esfuerzo: "bajo" as const } } };
+    expect(precisionGenerar("manuscrita", opus)).toEqual({ motor: "preciso", esfuerzo: "bajo" });
+    expect(costoGenerar("practica")).toBe(0.4);
+    expect(costoGenerar("manuscrita")).toBe(2.4);
+    expect(costoConsulta()).toBe(0.1);
+  });
+
+  it("la barra va de verde (Haiku) a rojo intenso (Sonnet alto)", () => {
+    expect(COLORES_ESCALA).toHaveLength(ESCALA.length);
+    expect(degradadoEscala()).toMatch(/^linear-gradient\(to right, #16a34a 0%, .*#dc2626 71%, .*#7f1d1d 100%\)$/);
   });
 
   it("respeta lo guardado y descarta valores no válidos", () => {

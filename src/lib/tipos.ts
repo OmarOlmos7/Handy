@@ -574,7 +574,7 @@ export interface AceptacionLegal {
 /** Motor de IA: Rápido (Haiku), Medio (Sonnet) o Preciso (Opus). */
 export type MotorIA = "rapido" | "medio" | "preciso";
 /** Uso de la IA con modelo propio en Configuración. */
-export type UsoModelo = "diseno" | "manuscrita" | "plataforma";
+export type UsoModelo = "diseno" | "manuscrita" | "plataforma" | "pascal";
 /** Esfuerzo de razonamiento del motor. */
 export type EsfuerzoIA = "bajo" | "medio" | "alto";
 
@@ -596,7 +596,7 @@ export interface ConfiguracionProfesor {
   motor?: MotorIA;
   /** Esfuerzo elegido para cada motor. */
   esfuerzos?: Partial<Record<MotorIA, EsfuerzoIA>>;
-  /** Modelo y esfuerzo de la IA para cada uso: diseño de actividades y evaluación manuscrita o en plataforma. */
+  /** Modelo y esfuerzo de la IA para cada uso: diseño, evaluación manuscrita o en plataforma y asistente Pascal. */
   modelos?: Partial<Record<UsoModelo, PrecisionIA>>;
   /** Idioma de la interfaz ("es", "en", "fr", "de", "ja", "pt" o "zh"). */
   idioma?: string;
