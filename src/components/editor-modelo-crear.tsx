@@ -67,6 +67,19 @@ export function EditorModeloCrear({ grupoId, disciplina: inicial, etapas: inicia
         </Boton>
       </div>
 
+      {/* Infografía del ciclo CREAR (imagen de Omar), centrada entre la plantilla y las etapas. */}
+      <figure className="flex justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/crear/infografia-crear.webp"
+          alt={tc.infografia}
+          width={909}
+          height={947}
+          loading="lazy"
+          className="h-auto w-full max-w-md"
+        />
+      </figure>
+
       {ETAPAS_CREAR.map((e, i) => (
         <fieldset
           key={e}

@@ -120,6 +120,7 @@ const perfil: typeof es = {
     subtitulo: "定义每个阶段在你的学科中的样子：特征要素、过程、工作模型和预期成果的证据。",
     disciplina: "学科模板",
     usarPlantilla: "载入此模板",
+    infografia: "CREAR 模型信息图：理解、表征、策略、应用、结果与迁移的循环。",
     usarConfirma: "用模板替换你写的内容吗？之前保存的内容会保留在历史中。",
     sinGuardar: "根据课程科目给出的建议。请调整并保存。",
     version: "第 {v} 版，保存于 {f}。",

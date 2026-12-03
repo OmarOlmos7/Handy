@@ -120,6 +120,7 @@ const perfil: typeof es = {
     subtitulo: "Define what each stage looks like in your discipline: characteristic elements, processes, work models and evidence of expected achievement.",
     disciplina: "Discipline template",
     usarPlantilla: "Load this template",
+    infografia: "CREAR Model infographic: Understand, Represent, Strategy, Apply, Result and Transfer, as a cycle.",
     usarConfirma: "Replace what you wrote with the template? What you saved before stays in the history.",
     sinGuardar: "Proposal based on the course subject. Adjust it and save it.",
     version: "Version {v}, saved on {f}.",

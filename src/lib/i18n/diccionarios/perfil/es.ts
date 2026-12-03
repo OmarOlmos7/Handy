@@ -122,6 +122,7 @@ const perfil = {
     subtitulo: "Define cómo se ve cada etapa en tu disciplina: elementos característicos, procesos, modelos de trabajo y evidencias del logro esperado.",
     disciplina: "Plantilla de la disciplina",
     usarPlantilla: "Cargar esta plantilla",
+    infografia: "Infografía del Modelo CREAR: Comprender, Representar, Estrategia, Aplicar, Resultado y Transferencia, en ciclo.",
     usarConfirma: "¿Reemplazar lo escrito con la plantilla? Lo que guardaste antes queda en el historial.",
     sinGuardar: "Propuesta según la materia del curso. Ajústala y guárdala.",
     version: "Versión {v}, guardada el {f}.",
