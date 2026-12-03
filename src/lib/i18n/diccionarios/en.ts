@@ -18,6 +18,7 @@ import marco from "./marco/en";
 import asistencia from "./asistencia/en";
 import tableroAlumno from "./tablero-alumno/en";
 import analiticasAlumno from "./analiticas-alumno/en";
+import permisoArchivos from "./permiso-archivos/en";
 
 const en: Diccionario = {
   comun: {
@@ -481,6 +482,7 @@ const en: Diccionario = {
   asistencia,
   tableroAlumno,
   analiticasAlumno,
+  permisoArchivos,
 };
 
 export default en;

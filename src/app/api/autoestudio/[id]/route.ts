@@ -19,7 +19,7 @@ import { evaluarAutoRespuestas, type RespuestaAutoIA } from "@/lib/ia-autoestudi
 import { diccionarioDe } from "@/lib/i18n/diccionario";
 import { textos } from "@/lib/i18n/servidor";
 import { formato, esIdioma } from "@/lib/i18n/idiomas";
-import { ErrorPaginasPdf, normalizarFoto, pdfAImagenes } from "@/lib/imagenes";
+import { ErrorPaginasPdf, fotosDeArchivo } from "@/lib/imagenes";
 import { alumnoActual } from "@/lib/sesion";
 import type { ResultadoAuto } from "@/lib/tipos";
 import { perfilActivo } from "@/lib/banderas";
@@ -112,8 +112,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/autoestudio/[id
     for (const f of archivos) {
       const datos = Buffer.from(await f.arrayBuffer());
       try {
-        if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) jpgs.push(...(await pdfAImagenes(datos)));
-        else jpgs.push(await normalizarFoto(datos));
+        jpgs.push(...(await fotosDeArchivo(datos)));
       } catch (e) {
         if (e instanceof ErrorPaginasPdf) return Response.json({ error: formato(te.maxFotos, { max: MAX_FOTOS_EJERCICIO }) }, { status: 400 });
         return Response.json({ error: formato(te.archivoInvalido, { n: ej.numero }) }, { status: 400 });

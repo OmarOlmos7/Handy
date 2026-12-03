@@ -10,7 +10,7 @@ import { MAX_ARCHIVOS_REACTIVO, letra, letraDeOpcion, sinLetra, type ReactivoAlu
 import { useTextos } from "./proveedor-textos";
 import { TextoMat } from "./texto-mat";
 import { Boton } from "./ui";
-import { ACEPTA_ARCHIVOS, MAX_BYTES_ARCHIVO, MAX_EVIDENCIAS, claseDeArchivo } from "@/lib/contenido";
+import { ACEPTA_ARCHIVOS, MAX_BYTES_ARCHIVO, MAX_EVIDENCIAS, claseDeArchivo, ACEPTA_CAMARA, ACEPTA_FOTOS_PDF } from "@/lib/contenido";
 import { useErrorArchivos } from "./alta-contenido";
 import { VisorArchivos } from "./visor-archivos";
 import { textoReloj } from "./temporizador";
@@ -81,7 +81,7 @@ function Evidencia({ archivos, onArchivos }: { archivos: File[]; onArchivos: (f:
           📷 {tc.evidencia.tomarFoto}
           <input
             type="file"
-            accept="image/*"
+            accept={ACEPTA_CAMARA}
             capture="environment"
             className="sr-only"
             onChange={(e) => {
@@ -361,7 +361,7 @@ function Reactivo({
               📷 {tr.tomarFoto}
               <input
                 type="file"
-                accept="image/*"
+                accept={ACEPTA_CAMARA}
                 capture="environment"
                 className="sr-only"
                 onChange={(e) => onArchivos([...archivos, ...Array.from(e.target.files ?? [])].slice(0, MAX_ARCHIVOS_REACTIVO))}
@@ -371,7 +371,7 @@ function Reactivo({
               📎 {tr.elegirArchivo}
               <input
                 type="file"
-                accept="image/*,application/pdf"
+                accept={ACEPTA_FOTOS_PDF}
                 multiple
                 className="sr-only"
                 onChange={(e) => onArchivos([...archivos, ...Array.from(e.target.files ?? [])].slice(0, MAX_ARCHIVOS_REACTIVO))}

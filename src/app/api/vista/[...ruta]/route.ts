@@ -1,5 +1,6 @@
 import { leer, leerArchivo } from "@/lib/almacen";
 import { MAX_BYTES_ARCHIVO, claseDeArchivo } from "@/lib/contenido";
+import { contenidoDeClase } from "@/lib/firma-archivo";
 import { alumnoActual, profesorActual } from "@/lib/sesion";
 import { puedeVerArchivo } from "@/lib/permiso-archivo";
 import { vistaDeArchivo } from "@/lib/vista-archivo";
@@ -34,7 +35,9 @@ export async function POST(req: Request) {
   if (!(archivo instanceof File) || archivo.size === 0 || archivo.size > MAX_BYTES_ARCHIVO) return Response.json({ error: "Archivo no válido" }, { status: 400 });
   const clase = claseDeArchivo(archivo.name, archivo.type);
   if (clase !== "word" && clase !== "excel" && clase !== "ppt") return Response.json({ error: "Sin vista previa" }, { status: 415 });
-  const vista = await vistaDeArchivo(Buffer.from(await archivo.arrayBuffer()), clase);
+  const datos = Buffer.from(await archivo.arrayBuffer());
+  if (!contenidoDeClase(datos, clase)) return Response.json({ error: "Archivo no válido" }, { status: 400 });
+  const vista = await vistaDeArchivo(datos, clase);
   if (!vista) return Response.json({ error: "No se pudo leer el documento" }, { status: 422 });
   return Response.json(vista);
 }

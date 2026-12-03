@@ -16,7 +16,7 @@ import { SelectorTemario, type AsignaturaParaAlta } from "./selector-temario";
 import { AltaContenido, useErrorArchivos } from "./alta-contenido";
 import { BarraTipos } from "./chips-tipo";
 import { SelectorIdiomaActividad } from "./selector-idioma-actividad";
-import { MAX_ANEXOS } from "@/lib/contenido";
+import { MAX_ANEXOS, ACEPTA_FOTOS_PDF } from "@/lib/contenido";
 import { esEtiquetaContenido, esEtiquetaProyecto } from "@/lib/iconos-tipo";
 
 type Modo = "ia" | "escaneada";
@@ -390,7 +390,7 @@ export function NuevaActividad({
                 <input
                   name="archivos"
                   type="file"
-                  accept="image/*,application/pdf"
+                  accept={ACEPTA_FOTOS_PDF}
                   multiple
                   className="sr-only"
                   onChange={(e) => setArchivos(Array.from(e.target.files ?? []))}

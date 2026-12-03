@@ -1,5 +1,6 @@
 "use client";
 
+import { ACEPTA_FOTOS_PDF } from "@/lib/contenido";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Boton } from "./ui";
@@ -50,7 +51,7 @@ export function SubirSolucion({
           : to.elegir}
         <input
           type="file"
-          accept="image/*,application/pdf"
+          accept={ACEPTA_FOTOS_PDF}
           multiple
           className="sr-only"
           onChange={(e) => setArchivos(Array.from(e.target.files ?? []))}

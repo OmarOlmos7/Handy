@@ -3,6 +3,7 @@
 // El alumno resuelve una actividad autoasignada: ejercicios en pantalla o a mano (foto), videos o
 // lectura con preguntas de comprobación, o tarjetas de estudio que escribe de memoria, voltea y
 // autoevalúa. Mide el tiempo que la pestaña está abierta y visible.
+import { ACEPTA_CAMARA, ACEPTA_FOTOS_PDF } from "@/lib/contenido";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MAX_FOTOS_EJERCICIO, type AutoevaluacionTarjeta } from "@/lib/autoestudio";
@@ -192,11 +193,11 @@ function SubirFotos({ archivos, onArchivos }: { archivos: File[]; onArchivos: (f
       <div className="flex flex-wrap gap-2">
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-tinta-600 px-3 py-2 text-sm font-medium text-white hover:bg-tinta-700">
           📷 {th.tomarFoto}
-          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => agregar(e.target.files)} />
+          <input type="file" accept={ACEPTA_CAMARA} capture="environment" className="sr-only" onChange={(e) => agregar(e.target.files)} />
         </label>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
           📎 {th.elegirArchivo}
-          <input type="file" accept="image/*,application/pdf" multiple className="sr-only" onChange={(e) => agregar(e.target.files)} />
+          <input type="file" accept={ACEPTA_FOTOS_PDF} multiple className="sr-only" onChange={(e) => agregar(e.target.files)} />
         </label>
       </div>
       {archivos.length > 0 && (

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Geist, Geist_Mono, Inter } from "next/font/google";
+import { PermisoArchivos } from "@/components/permiso-archivos";
 import { ProveedorTextos } from "@/components/proveedor-textos";
 import { idiomaActual, textos, textosPublicos } from "@/lib/i18n/servidor";
 import "./globals.css";
@@ -39,7 +40,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
-        <ProveedorTextos valor={{ idioma, t, locale }}>{children}</ProveedorTextos>
+        <ProveedorTextos valor={{ idioma, t, locale }}>
+          {children}
+          {/* Aviso de permiso antes de abrir el selector de archivos o la cámara (en el idioma de la página). */}
+          <PermisoArchivos />
+        </ProveedorTextos>
       </body>
     </html>
   );

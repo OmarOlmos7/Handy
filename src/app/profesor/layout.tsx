@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { salirProfesor } from "@/app/acciones-cuenta";
 import { BarraApp } from "@/components/barra-app";
 import { IdiomaDocumento } from "@/components/idioma-documento";
+import { PermisoArchivos } from "@/components/permiso-archivos";
 import { ProveedorTextos } from "@/components/proveedor-textos";
 import { esAdmin } from "@/lib/admin";
 import { mantenimiento } from "@/lib/archivo";
@@ -27,6 +28,7 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
   return (
     <ProveedorTextos valor={{ idioma, t, locale }}>
       <IdiomaDocumento idioma={idioma} alSalir={await idiomaPublico()} />
+      <PermisoArchivos nivel={1} />
       <BarraApp
         enlaces={[
           // Panel primero; luego Herramientas y Crear, cada grupo con su línea y rótulo.
