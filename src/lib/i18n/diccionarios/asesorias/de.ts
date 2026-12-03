@@ -8,6 +8,17 @@ const asesorias: typeof es = {
   ajustesBoton: "Kurseinstellungen",
   tarjetaResumen: "Sprechstunden: {n} · {t}",
   tarjetaResumenVacio: "Noch keine Sprechstunden",
+  /** Botón "Asesorías" de la tarjeta del curso del profesor (LED rojo si hay solicitadas). */
+  boton: { texto: "Sprechstunden", solicitada1: "{n} angefragte Sprechstunde", solicitadasN: "{n} angefragte Sprechstunden" },
+  /** Herramienta "Asesorías" del profesor: todas sus asesorías. */
+  general: {
+    subtitulo: "Die Sprechstunden all deiner Kurse. Wähle einen Kurs, um sein Protokoll zu sehen, Besprochenes einzutragen oder seine Sprechstunden zu öffnen.",
+    todos: "Alle Kurse",
+    porCurso: "Nach Kurs",
+    verCurso: "Ansehen und eintragen",
+    sinCursos: "Du hast noch keine aktiven Kurse.",
+    solicitadas: "Angefragt",
+  },
   periodo: "{i} bis {f}",
   periodoDesde: "Ab {i}",
   periodoHasta: "Bis {f}",

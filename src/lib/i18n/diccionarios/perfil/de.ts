@@ -453,6 +453,8 @@ const perfil: typeof es = {
       actividades: "{n} Aufgaben",
     },
     columnas: { calificacion: "Note", solo: "SOLO-Stufe", logro: "Leistung" },
+    /** Rótulos de las dos columnas del perfil en una sola página. */
+    dosColumnas: { perfil: "Lernprofil", mas: "Mehr zum Profil: Gewohnheiten, Noten und Verbesserung" },
     cortos: { comprender: "Verst.", representar: "Darst.", estrategia: "Strat.", aplicar: "Anw.", resultado: "Erg.", transferencia: "Transf." },
     diagnostico: {
       titulo: "Eingangsdiagnose",

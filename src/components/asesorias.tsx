@@ -72,6 +72,30 @@ export function ResumenTarjeta({ href, realizadas, minutos, periodo }: { href: s
 }
 
 /**
+ * Botón "Asesorías" de la tarjeta del curso del profesor: lleva a la vista y alta de asesorías del
+ * curso. Con asesorías solicitadas (agendadas que aún no pasan) lleva un LED rojo parpadeante a la
+ * izquierda del texto; sin ellas, sin LED.
+ */
+export function BotonAsesoriasCurso({ href, solicitadas, periodo }: { href: string; solicitadas: number; periodo?: string }) {
+  const ta = useTextos().t.asesorias;
+  const aviso = solicitadas > 0 ? formato(solicitadas === 1 ? ta.boton.solicitada1 : ta.boton.solicitadasN, { n: solicitadas }) : undefined;
+  return (
+    <span className="relative z-10 mt-2 inline-flex flex-col">
+      <Link
+        href={href}
+        title={aviso ?? ta.boton.texto}
+        className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-tinta-50 hover:text-tinta-700 hover:ring-tinta-300"
+      >
+        {solicitadas > 0 && <span aria-hidden className="luz-en-curso inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-red-600" />}
+        <span aria-hidden>🙋</span> {ta.boton.texto}
+        {aviso && <span className="sr-only">({aviso})</span>}
+      </Link>
+      {periodo && <span className="mt-1 text-xs text-slate-400">{periodo}</span>}
+    </span>
+  );
+}
+
+/**
  * Engrane de la tarjeta del curso: fechas de inicio y fin del curso y su horario de clase (días,
  * horas y frecuencia), con el que se arma la lista de asistencia. Abre un panelito sobre la tarjeta
  * para no cambiar su tamaño.
@@ -392,7 +416,7 @@ export function FichaAsesoriaProfesor({ a, mostrarCurso, abierta = false }: { a:
 type Filtro = "todas" | "proximas" | "porRegistrar" | "realizadas" | "otras";
 
 /** Bitácora de asesorías del curso para el profesor, con filtros. */
-export function BitacoraAsesorias({ asesorias, abrir }: { asesorias: AsesoriaVista[]; abrir?: string }) {
+export function BitacoraAsesorias({ asesorias, abrir, mostrarCurso = false }: { asesorias: AsesoriaVista[]; abrir?: string; mostrarCurso?: boolean }) {
   const tc = useTextos().t.asesorias.curso;
   const [filtro, setFiltro] = useState<Filtro>(asesorias.some((a) => a.estadoVista === "porRegistrar") ? "porRegistrar" : "todas");
   const pasa: Record<Filtro, (a: AsesoriaVista) => boolean> = {
@@ -426,7 +450,7 @@ export function BitacoraAsesorias({ asesorias, abrir }: { asesorias: AsesoriaVis
       ) : (
         <ul className="space-y-3">
           {lista.map((a) => (
-            <FichaAsesoriaProfesor key={a.id} a={a} abierta={a.id === abrir} />
+            <FichaAsesoriaProfesor key={a.id} a={a} abierta={a.id === abrir} mostrarCurso={mostrarCurso} />
           ))}
         </ul>
       )}

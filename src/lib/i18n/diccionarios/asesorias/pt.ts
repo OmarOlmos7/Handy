@@ -8,6 +8,17 @@ const asesorias: typeof es = {
   ajustesBoton: "Ajustes da turma",
   tarjetaResumen: "Atendimentos: {n} · {t}",
   tarjetaResumenVacio: "Ainda sem atendimentos",
+  /** Botón "Asesorías" de la tarjeta del curso del profesor (LED rojo si hay solicitadas). */
+  boton: { texto: "Atendimentos", solicitada1: "{n} atendimento solicitado", solicitadasN: "{n} atendimentos solicitados" },
+  /** Herramienta "Asesorías" del profesor: todas sus asesorías. */
+  general: {
+    subtitulo: "Os atendimentos de todos os seus cursos. Escolha um curso para ver o registro, anotar o que foi revisado ou abrir os atendimentos dele.",
+    todos: "Todos os cursos",
+    porCurso: "Por curso",
+    verCurso: "Ver e registrar",
+    sinCursos: "Você ainda não tem cursos ativos.",
+    solicitadas: "Solicitados",
+  },
   periodo: "{i} a {f}",
   periodoDesde: "A partir de {i}",
   periodoHasta: "Até {f}",

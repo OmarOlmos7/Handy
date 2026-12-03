@@ -9,7 +9,7 @@ import { duplicarGrupo } from "@/app/acciones-copiar";
 import { colorDe } from "@/lib/colores";
 import { BotonIcono, IconoAlumnos, IconoArchivar, IconoBasura, IconoDuplicar, IconoLapiz } from "./iconos";
 import { SobreAvisos } from "./avisos";
-import { AjustesCurso, BotonCalendario, ResumenTarjeta } from "./asesorias";
+import { AjustesCurso, BotonAsesoriasCurso, BotonCalendario } from "./asesorias";
 import { SelectorColor } from "./selector-color";
 import { SelectorAsignaturaCurso, type AsignaturaOpcion } from "./asignatura-curso";
 import { Boton } from "./ui";
@@ -194,13 +194,16 @@ export function TarjetaCurso({
               <span className="shrink-0 text-xs text-slate-500">{formato(c.ciclo, { c: ciclo })}</span>
             </span>
           </Link>
-          <Link
-            href={`/profesor/grupos/${id}/alumnos`}
-            className="relative z-10 mt-2 inline-flex w-fit items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-tinta-50 hover:text-tinta-700 hover:ring-tinta-300"
-          >
-            <IconoAlumnos /> {tal.boton}
-          </Link>
-          <ResumenTarjeta href={`/profesor/grupos/${id}/asesorias`} realizadas={asesorias?.realizadas ?? 0} minutos={asesorias?.minutos ?? 0} periodo={periodo} />
+          {/* Lista de alumnos y Asesorías (LED rojo parpadeante si hay asesorías solicitadas). */}
+          <div className="flex flex-wrap items-start gap-x-2">
+            <Link
+              href={`/profesor/grupos/${id}/alumnos`}
+              className="relative z-10 mt-2 inline-flex w-fit items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-tinta-50 hover:text-tinta-700 hover:ring-tinta-300"
+            >
+              <IconoAlumnos /> {tal.boton}
+            </Link>
+            <BotonAsesoriasCurso href={`/profesor/grupos/${id}/asesorias`} solicitadas={asesorias?.proximas ?? 0} periodo={periodo} />
+          </div>
           {/* Arriba a la derecha: agenda de asesorías y ajustes del curso (fechas de inicio y fin). */}
           <div className="absolute top-3 right-3 z-30 flex gap-0.5">
             <BotonCalendario href={`/profesor/agenda?curso=${id}`} etiqueta={tas.agendaBoton} pendientes={asesorias?.proximas ?? 0} />

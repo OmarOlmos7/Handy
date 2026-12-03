@@ -15,6 +15,17 @@ export function Lateral({ children }: { children: React.ReactNode }) {
   return destino ? createPortal(children, destino) : null;
 }
 
+/** Hueco a media franja (entre secciones del menú general, p. ej. entre Herramientas y Crear). */
+export const DestinoLateralMedio = createContext<HTMLElement | null>(null);
+
+/** Como <Lateral>, pero en el hueco a media franja; si el menú no tiene hueco, va abajo. */
+export function LateralMedio({ children }: { children: React.ReactNode }) {
+  const medio = useContext(DestinoLateralMedio);
+  const abajo = useContext(DestinoLateral);
+  const destino = medio ?? abajo;
+  return destino ? createPortal(children, destino) : null;
+}
+
 export interface MarcoDerecho {
   /** Donde va el panel abierto. */
   panel: HTMLElement | null;

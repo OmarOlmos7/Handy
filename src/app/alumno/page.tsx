@@ -7,6 +7,7 @@ import { InstalarApp } from "@/components/instalar-app";
 import { BotonLink, Encabezado, colorCalificacion } from "@/components/ui";
 import { num } from "@/components/tablero";
 import { TarjetaCursoAlumno } from "@/components/tarjeta-curso-alumno";
+import { IconoPerfilTrio } from "@/components/iconos";
 import { sinLeerAlumno } from "@/lib/avisos";
 import { hoyAlumno } from "@/lib/agenda-hoy";
 import { ahoraEnMexico, resumenAsesorias } from "@/lib/asesorias";
@@ -113,7 +114,7 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
         {/* Resultado general del perfil de aprendizaje de cada curso. */}
         {perfilActivo() && tarjetas.length > 0 && (
           <BotonLink href="/alumno/perfil" variante="secundario">
-            🧭 {t.tableroAlumno.perfil.boton}
+            <IconoPerfilTrio /> {t.tableroAlumno.perfil.boton}
           </BotonLink>
         )}
       </p>

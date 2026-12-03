@@ -1,14 +1,16 @@
 "use client";
 
-// Herramientas de un curso en la franja izquierda, en grupos con línea y rótulo: Administración del
-// curso (Actividades, Asistencia, Cuaderno, Analíticas, Ruta de aprendizaje, Avance del temario) y
-// Alumnos (Lista y Perfil de aprendizaje). El alumno tiene los mismos grupos con sus vistas. Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
+// Herramientas de un curso en la franja izquierda, en grupos con línea y rótulo. Profesor, en el
+// orden que pidió Omar: Alumnos (Lista y Perfil de aprendizaje) entre Herramientas y Crear del menú
+// general, y al final Administración del curso (Actividades, Asistencia, Cuaderno, Analíticas, Ruta
+// de aprendizaje, Avance del temario). El alumno tiene los mismos grupos con sus vistas. Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
 // general "Crear", que desde un curso llega con ese curso elegido. Solo texto.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Diccionario } from "@/lib/i18n/diccionario";
-import { IconoActividades, IconoAlumnos, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoRuta } from "./iconos";
+import { IconoActividades, IconoAlumnos, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoPerfilTrio, IconoRuta } from "./iconos";
+import { LateralMedio } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
 
 /** Estilo de los enlaces del curso: solo texto con ícono, sin contorno de botón (como el menú general). */
@@ -32,14 +34,21 @@ interface GrupoCurso {
 }
 
 /**
- * Accesos del curso del profesor: primero Actividades (línea de tiempo del curso y del proyecto);
- * luego Administración del curso y Alumnos. Los usa la franja izquierda y el menú del teléfono.
+ * Accesos del curso del profesor: primero Alumnos y luego Administración del curso (que abre con
+ * Actividades: línea de tiempo del curso y del proyecto). Los usa la franja izquierda y el menú del teléfono.
  */
 export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boolean): GrupoCurso[] {
   const tm = t.marco.curso;
   const tc = t.profesor.curso;
   const base = `/profesor/grupos/${grupoId}`;
   return [
+    {
+      titulo: tm.grupoAlumnos,
+      vistas: [
+        { href: `${base}/alumnos`, texto: tm.alumnos, icono: <IconoAlumnos /> },
+        ...(perfil ? [{ href: `${base}/perfil`, texto: tm.perfil, icono: <IconoPerfilTrio /> }] : []),
+      ],
+    },
     {
       titulo: tm.administracion,
       vistas: [
@@ -50,13 +59,6 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
         { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
         { href: `${base}/rutas`, texto: tm.ruta, icono: <IconoRuta /> },
         { href: `${base}/avance`, texto: tc.avanceTemario, icono: <IconoMapa /> },
-      ],
-    },
-    {
-      titulo: tm.grupoAlumnos,
-      vistas: [
-        { href: `${base}/alumnos`, texto: tm.alumnos, icono: <IconoAlumnos /> },
-        ...(perfil ? [{ href: `${base}/perfil`, texto: tm.perfil, icono: <span aria-hidden className="w-[18px] text-center">🧠</span> }] : []),
       ],
     },
   ];
@@ -86,7 +88,7 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
       titulo: tm.miAprendizaje,
       vistas: [
         { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <span aria-hidden className="w-[18px] text-center">✨</span> },
-        ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <span aria-hidden className="w-[18px] text-center">🧠</span> }] : []),
+        ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <IconoPerfilTrio /> }] : []),
       ],
     },
   ];
@@ -98,14 +100,14 @@ function useActiva() {
 }
 
 /** Grupos con línea y rótulo en la franja izquierda (solo texto, como el menú general). */
-function FranjaCurso({ grupos }: { grupos: GrupoCurso[] }) {
+function FranjaCurso({ grupos, enMenu = false }: { grupos: GrupoCurso[]; enMenu?: boolean }) {
   const activa = useActiva();
   return (
-    <div className="space-y-3">
+    <div className={enMenu ? "!mt-3 space-y-3" : "space-y-3"}>
       {grupos.map((g, i) => (
         <nav key={g.titulo} aria-label={g.titulo} className="space-y-0.5">
-          {/* El primer grupo ya queda bajo la línea del menú general. */}
-          <p className={i === 0 ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-4", "pt-0") : claseRotulo}>{g.titulo}</p>
+          {/* El primer grupo ya queda bajo la línea del menú general (salvo a media franja, que lleva la suya). */}
+          <p className={i === 0 && !enMenu ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-4", "pt-0") : claseRotulo}>{g.titulo}</p>
           {g.vistas.map((v) => (
             <Link key={v.href} href={v.href} aria-current={activa(v) ? "page" : undefined} className={claseEnlaceCurso(activa(v))}>
               {v.icono}
@@ -128,7 +130,16 @@ export function HerramientasCurso({
   perfil?: boolean;
 }) {
   const { t } = useTextos();
-  return <FranjaCurso grupos={gruposCursoProfesor(t, grupoId, perfil)} />;
+  const [alumnos, ...resto] = gruposCursoProfesor(t, grupoId, perfil);
+  return (
+    <>
+      {/* Alumnos va a media franja: después de Herramientas y antes de Crear. */}
+      <LateralMedio>
+        <FranjaCurso grupos={[alumnos]} enMenu />
+      </LateralMedio>
+      <FranjaCurso grupos={resto} />
+    </>
+  );
 }
 
 /** Herramientas del curso del alumno en la franja izquierda, con los mismos grupos y estilo que el profesor. */

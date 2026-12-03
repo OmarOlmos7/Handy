@@ -6,6 +6,17 @@ const asesorias = {
   ajustesBoton: "Ajustes del curso",
   tarjetaResumen: "Asesorías: {n} · {t}",
   tarjetaResumenVacio: "Sin asesorías aún",
+  /** Botón "Asesorías" de la tarjeta del curso del profesor (LED rojo si hay solicitadas). */
+  boton: { texto: "Asesorías", solicitada1: "{n} asesoría solicitada", solicitadasN: "{n} asesorías solicitadas" },
+  /** Herramienta "Asesorías" del profesor: todas sus asesorías. */
+  general: {
+    subtitulo: "Las asesorías de todos tus cursos. Elige un curso para ver su bitácora, registrar lo revisado o abrir su vista de asesorías.",
+    todos: "Todos los cursos",
+    porCurso: "Por curso",
+    verCurso: "Ver y registrar",
+    sinCursos: "Aún no tienes cursos activos.",
+    solicitadas: "Solicitadas",
+  },
   periodo: "{i} al {f}",
   periodoDesde: "Desde el {i}",
   periodoHasta: "Hasta el {f}",
