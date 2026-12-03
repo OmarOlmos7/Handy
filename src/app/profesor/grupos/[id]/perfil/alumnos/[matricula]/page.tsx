@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { TableroAlumno, tarjetaTablero } from "@/components/tablero-perfil";
+import { PerfilUnaPagina, hayIntentosPerfil } from "@/components/perfil-una-pagina";
+import { tarjetaTablero } from "@/components/tablero-perfil";
 import { Encabezado } from "@/components/ui";
 import { grupoDe, leer } from "@/lib/almacen";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { perfilActivo } from "@/lib/banderas";
-import { PRECISION_PREDETERMINADA, creditosPorPagina } from "@/lib/configuracion";
 import { textos } from "@/lib/i18n/servidor";
-import { ETAPAS_CREAR, modeloDelCurso } from "@/lib/perfil/crear";
 import { datosPerfilGrupo, filasDiagnostico } from "@/lib/perfil/diagnostico-inicial";
-import { tableroSolo } from "@/lib/perfil/solo";
-import { porUnidad, reporteAlumno } from "@/lib/perfil/tablero";
 import { datosProfesor } from "@/lib/sesion";
-import type { EtapaCrear } from "@/lib/tipos";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
   return { title: t.perfil.tablero.tituloProfesor };
 }
 
-/** Tablero de un alumno para su profesor. Solo con el consentimiento vigente del alumno. */
+/**
+ * Perfil de aprendizaje de un alumno para su profesor: los mismos tableros que ve el alumno ("Mi
+ * perfil de aprendizaje" y "Más de mi perfil") en dos columnas y una sola página, más la prueba de
+ * Stroop. Solo con el consentimiento vigente del alumno.
+ */
 export default async function TableroAlumnoProfesor({ params }: PageProps<"/profesor/grupos/[id]/perfil/alumnos/[matricula]">) {
   const { id, matricula: param } = await params;
   const { db } = await datosProfesor();
@@ -38,12 +38,6 @@ export default async function TableroAlumnoProfesor({ params }: PageProps<"/prof
   const fila = filasDiagnostico(datosPerfilGrupo(completa, grupo), grupo, conTemario?.id, new Date()).find((f) => f.matricula === matricula);
   if (!fila) notFound();
   const con = Boolean(fila.alumnoId && fila.diagnostico?.consentimiento);
-  const intentos = con ? (completa.intentosPerfil ?? []).filter((x) => x.alumnoId === fila.alumnoId && x.grupoId === grupo.id) : [];
-  const reporte = reporteAlumno(intentos, fila.alumnoId ?? "", grupo.id);
-  const actividades = db.actividades.filter((a) => a.grupoId === grupo.id);
-  const valoracion = (completa.valoraciones ?? []).find((v) => v.alumnoId === fila.alumnoId && v.grupoId === grupo.id);
-  const modelo = modeloDelCurso(db.modelosCrear, grupo);
-  const ruta = con ? (completa.rutasMejora ?? []).find((r) => r.alumnoId === fila.alumnoId && r.grupoId === grupo.id) : undefined;
 
   return (
     <>
@@ -57,27 +51,14 @@ export default async function TableroAlumnoProfesor({ params }: PageProps<"/prof
         titulo={fila.nombre}
         subtitulo={`${tt.tituloProfesor} · ${fila.matricula}. ${tt.subtituloProfesor}`}
       />
-      <div className="mx-auto max-w-3xl">
-        {!con ? (
-          <p className={`${tarjetaTablero} text-sm text-slate-700`}>{fila.alumnoId ? tp.profesor.sinConsentimiento : tp.profesor.sinCuenta}</p>
-        ) : reporte.intentos === 0 ? (
-          <p className={`${tarjetaTablero} text-sm text-slate-700`}>{tt.sinDatos}</p>
-        ) : (
-          <TableroAlumno
-            vista="profesor"
-            grupoId={grupo.id}
-            matricula={fila.matricula}
-            reporte={reporte}
-            unidades={conTemario ? porUnidad(intentos, actividades, conTemario.unidades.map((u) => u.nombre), valoracion) : null}
-            stroop={fila.diagnostico!.stroop}
-            evidencias={Object.fromEntries(ETAPAS_CREAR.map((e) => [e, modelo.etapas[e].evidencias])) as Record<EtapaCrear, string>}
-            titulos={new Map(actividades.map((a) => [a.id, a.titulo]))}
-            ruta={ruta}
-            costoRuta={creditosPorPagina(PRECISION_PREDETERMINADA)}
-            solo={tableroSolo(intentos, [fila.alumnoId!], grupo.id, actividades, conTemario?.unidades.map((u) => u.nombre) ?? [])}
-          />
-        )}
-      </div>
+      {!con ? (
+        <p className={`${tarjetaTablero} text-sm text-slate-700`}>{fila.alumnoId ? tp.profesor.sinConsentimiento : tp.profesor.sinCuenta}</p>
+      ) : !hayIntentosPerfil(completa, fila.alumnoId!, grupo.id) ? (
+        <p className={`${tarjetaTablero} text-sm text-slate-700`}>{tt.sinDatos}</p>
+      ) : (
+        // Los mismos tableros que ve el alumno, en dos columnas y una sola página.
+        <PerfilUnaPagina db={{ ...completa, actividades: db.actividades, modelosCrear: db.modelosCrear }} grupo={grupo} alumnoId={fila.alumnoId!} vista="profesor" matricula={fila.matricula} stroop={fila.diagnostico!.stroop} />
+      )}
     </>
   );
 }

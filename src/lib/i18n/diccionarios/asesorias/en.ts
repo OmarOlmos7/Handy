@@ -8,6 +8,17 @@ const asesorias: typeof es = {
   ajustesBoton: "Class settings",
   tarjetaResumen: "Office hours: {n} · {t}",
   tarjetaResumenVacio: "No office hours yet",
+  /** Botón "Asesorías" de la tarjeta del curso del profesor (LED rojo si hay solicitadas). */
+  boton: { texto: "Office hours", solicitada1: "{n} office-hour request", solicitadasN: "{n} office-hour requests" },
+  /** Herramienta "Asesorías" del profesor: todas sus asesorías. */
+  general: {
+    subtitulo: "Office hours from all your classes. Pick a class to see its log, record what was reviewed, or open its office-hours view.",
+    todos: "All classes",
+    porCurso: "By class",
+    verCurso: "View and record",
+    sinCursos: "You have no active classes yet.",
+    solicitadas: "Requested",
+  },
   periodo: "{i} to {f}",
   periodoDesde: "From {i}",
   periodoHasta: "Until {f}",

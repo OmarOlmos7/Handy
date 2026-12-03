@@ -8,6 +8,17 @@ const asesorias: typeof es = {
   ajustesBoton: "Réglages du cours",
   tarjetaResumen: "Permanences : {n} · {t}",
   tarjetaResumenVacio: "Pas encore de permanences",
+  /** Botón "Asesorías" de la tarjeta del curso del profesor (LED rojo si hay solicitadas). */
+  boton: { texto: "Permanences", solicitada1: "{n} permanence demandée", solicitadasN: "{n} permanences demandées" },
+  /** Herramienta "Asesorías" del profesor: todas sus asesorías. */
+  general: {
+    subtitulo: "Les permanences de tous vos cours. Choisissez un cours pour voir son journal, noter ce qui a été revu ou ouvrir ses permanences.",
+    todos: "Tous les cours",
+    porCurso: "Par cours",
+    verCurso: "Voir et noter",
+    sinCursos: "Vous n’avez pas encore de cours actifs.",
+    solicitadas: "Demandées",
+  },
   periodo: "Du {i} au {f}",
   periodoDesde: "À partir du {i}",
   periodoHasta: "Jusqu’au {f}",

@@ -465,6 +465,27 @@ export async function TableroAlumno({
       )}
     </section>
   );
+  const seccionStroop = (stroop.inicio || stroop.fin) && (
+    <section className={tarjetaTablero}>
+      <h2 className="text-base font-semibold text-slate-900">{tt.stroop}</h2>
+      <p className="mb-3 text-xs text-slate-500">{tt.stroopNota}</p>
+      <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
+        <Dato etiqueta={tp.stroop.momento.inicio} valor={stroop.inicio?.omitida ? tp.stroop.omitida : eIni === null ? "—" : formato(tp.stroop.ms, { n: eIni })} />
+        <Dato etiqueta={tp.stroop.momento.fin} valor={stroop.fin?.omitida ? tp.stroop.omitida : eFin === null ? "—" : formato(tp.stroop.ms, { n: eFin })} />
+      </div>
+      <p className="mt-3 text-sm text-slate-700">
+        {eIni !== null && eFin !== null
+          ? eFin < eIni
+            ? formato(tt.stroopBajo, { n: eIni - eFin })
+            : eFin > eIni
+              ? formato(tt.stroopSubio, { n: eFin - eIni })
+              : tt.stroopIgual
+          : !stroop.fin
+            ? tt.stroopPendiente
+            : ""}
+      </p>
+    </section>
+  );
   const fr = reporte.frecuencia;
   const tm = tt.mas;
   const fechaCorta = (lunes: string) =>
@@ -577,6 +598,9 @@ export async function TableroAlumno({
 
         {seccionUnidades}
 
+        {/* El profesor también ve la prueba de Stroop (el alumno la ve en su diagnóstico inicial). */}
+        {vista === "profesor" && seccionStroop}
+
         <div className="pt-2">
           <h2 className="text-lg font-semibold text-slate-900">{tm.mejora}</h2>
           <p className="text-sm text-slate-600">{tm.mejoraNota}</p>
@@ -622,27 +646,7 @@ export async function TableroAlumno({
 
       {seccionUnidades}
 
-      {(stroop.inicio || stroop.fin) && (
-        <section className={tarjetaTablero}>
-          <h2 className="text-base font-semibold text-slate-900">{tt.stroop}</h2>
-          <p className="mb-3 text-xs text-slate-500">{tt.stroopNota}</p>
-          <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
-            <Dato etiqueta={tp.stroop.momento.inicio} valor={stroop.inicio?.omitida ? tp.stroop.omitida : eIni === null ? "—" : formato(tp.stroop.ms, { n: eIni })} />
-            <Dato etiqueta={tp.stroop.momento.fin} valor={stroop.fin?.omitida ? tp.stroop.omitida : eFin === null ? "—" : formato(tp.stroop.ms, { n: eFin })} />
-          </div>
-          <p className="mt-3 text-sm text-slate-700">
-            {eIni !== null && eFin !== null
-              ? eFin < eIni
-                ? formato(tt.stroopBajo, { n: eIni - eFin })
-                : eFin > eIni
-                  ? formato(tt.stroopSubio, { n: eFin - eIni })
-                  : tt.stroopIgual
-              : !stroop.fin
-                ? tt.stroopPendiente
-                : ""}
-          </p>
-        </section>
-      )}
+      {seccionStroop}
 
       {seccionRuta}
     </div>

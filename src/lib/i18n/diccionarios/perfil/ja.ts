@@ -453,6 +453,8 @@ const perfil: typeof es = {
       actividades: "課題{n}件",
     },
     columnas: { calificacion: "得点", solo: "SOLOレベル", logro: "達成度" },
+    /** Rótulos de las dos columnas del perfil en una sola página. */
+    dosColumnas: { perfil: "学習プロフィール", mas: "プロフィールの詳細：学習習慣・成績・改善" },
     cortos: { comprender: "理解", representar: "表現", estrategia: "方略", aplicar: "適用", resultado: "結果", transferencia: "転移" },
     diagnostico: {
       titulo: "初期診断",

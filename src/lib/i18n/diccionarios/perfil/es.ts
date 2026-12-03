@@ -455,6 +455,8 @@ const perfil = {
       actividades: "{n} actividades",
     },
     columnas: { calificacion: "Calificación", solo: "Nivel SOLO", logro: "Logro" },
+    /** Rótulos de las dos columnas del perfil en una sola página. */
+    dosColumnas: { perfil: "Perfil de aprendizaje", mas: "Más del perfil: hábitos, calificaciones y mejora" },
     cortos: { comprender: "Comp.", representar: "Repr.", estrategia: "Estr.", aplicar: "Apl.", resultado: "Res.", transferencia: "Transf." },
     diagnostico: {
       titulo: "Diagnóstico inicial",

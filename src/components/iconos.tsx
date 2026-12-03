@@ -209,3 +209,20 @@ export function BotonIcono({
     />
   );
 }
+
+/**
+ * Perfil de aprendizaje: trío de personas en verde, azul y rojo (la del centro, azul, al frente).
+ * Va en color aunque el texto de al lado sea gris.
+ */
+export function IconoPerfilTrio({ className = "h-[18px] w-[18px] shrink-0" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 30 24" className={className} aria-hidden>
+      <circle cx="7" cy="8" r="3.2" fill="#16a34a" />
+      <path d="M1.2 20.5c0-3.6 2.6-6.4 5.8-6.4s5.8 2.8 5.8 6.4Z" fill="#16a34a" />
+      <circle cx="23" cy="8" r="3.2" fill="#dc2626" />
+      <path d="M17.2 20.5c0-3.6 2.6-6.4 5.8-6.4s5.8 2.8 5.8 6.4Z" fill="#dc2626" />
+      <circle cx="15" cy="6.6" r="3.8" fill="#2563eb" stroke="#fff" strokeWidth="1.2" />
+      <path d="M8 21.5c0-4.3 3.1-7.6 7-7.6s7 3.3 7 7.6Z" fill="#2563eb" stroke="#fff" strokeWidth="1.2" />
+    </svg>
+  );
+}

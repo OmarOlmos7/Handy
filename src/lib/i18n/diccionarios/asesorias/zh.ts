@@ -8,6 +8,17 @@ const asesorias: typeof es = {
   ajustesBoton: "课程设置",
   tarjetaResumen: "答疑：{n} 次 · {t}",
   tarjetaResumenVacio: "还没有答疑",
+  /** Botón "Asesorías" de la tarjeta del curso del profesor (LED rojo si hay solicitadas). */
+  boton: { texto: "答疑辅导", solicitada1: "{n} 个答疑申请", solicitadasN: "{n} 个答疑申请" },
+  /** Herramienta "Asesorías" del profesor: todas sus asesorías. */
+  general: {
+    subtitulo: "你所有课程的答疑。选择一门课程即可查看记录、登记内容或打开该课程的答疑页面。",
+    todos: "全部课程",
+    porCurso: "按课程",
+    verCurso: "查看并登记",
+    sinCursos: "你还没有进行中的课程。",
+    solicitadas: "已申请",
+  },
   periodo: "{i} 至 {f}",
   periodoDesde: "自 {i} 起",
   periodoHasta: "至 {f}",

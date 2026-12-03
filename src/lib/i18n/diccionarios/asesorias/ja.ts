@@ -8,6 +8,17 @@ const asesorias: typeof es = {
   ajustesBoton: "コースの設定",
   tarjetaResumen: "個別指導：{n}回 · {t}",
   tarjetaResumenVacio: "個別指導はまだありません",
+  /** Botón "Asesorías" de la tarjeta del curso del profesor (LED rojo si hay solicitadas). */
+  boton: { texto: "個別指導", solicitada1: "{n} 件の個別指導の申し込み", solicitadasN: "{n} 件の個別指導の申し込み" },
+  /** Herramienta "Asesorías" del profesor: todas sus asesorías. */
+  general: {
+    subtitulo: "すべてのコースの個別指導です。コースを選ぶと記録の確認、内容の登録、そのコースの個別指導画面を開けます。",
+    todos: "すべてのコース",
+    porCurso: "コース別",
+    verCurso: "見る・登録する",
+    sinCursos: "有効なコースはまだありません。",
+    solicitadas: "申し込み",
+  },
   periodo: "{i}〜{f}",
   periodoDesde: "{i}から",
   periodoHasta: "{f}まで",

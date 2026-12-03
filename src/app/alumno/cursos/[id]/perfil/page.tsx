@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ConsentimientoPerfil } from "@/components/consentimiento-perfil";
-import { DesempenoSolo, type FilaActividadPerfil, type FilaUnidadPerfil, ReporteActividades, ResumenUnidades } from "@/components/reporte-perfil";
-import { PerfilEtapasCrear, tarjetaTablero } from "@/components/tablero-perfil";
+import { PerfilUnaPagina, hayIntentosPerfil } from "@/components/perfil-una-pagina";
+import { tarjetaTablero } from "@/components/tablero-perfil";
 import { BotonLink, Encabezado, fechaLarga } from "@/components/ui";
 import { leer } from "@/lib/almacen";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
@@ -11,10 +11,7 @@ import { alumnoEnGrupo } from "@/lib/cuentas";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { consentimientoVigente } from "@/lib/perfil/consentimiento";
-import type { NivelSolo } from "@/lib/perfil/crear";
 import { diagnosticoInicial, finesDeCursos } from "@/lib/perfil/diagnostico-inicial";
-import { esNivelSolo, nivelQueExige, progresionSolo, tableroSolo, ultimosIntentos } from "@/lib/perfil/solo";
-import { porUnidad, reporteAlumno } from "@/lib/perfil/tablero";
 import { alumnoActual } from "@/lib/sesion";
 import type { AplicacionStroop } from "@/lib/tipos";
 
@@ -39,9 +36,10 @@ function Paso({ n, titulo, hecho, etiqueta, children }: { n: number; titulo: str
 }
 
 /**
- * Perfil de aprendizaje del alumno en el curso. Orden pedido por Omar: desempeño SOLO, atributos CREAR
- * del curso, reporte de actividades y resumen SOLO + CREAR por unidad. El diagnóstico inicial
- * (consentimiento, autodiagnóstico y Stroop) queda en un menú plegable para verlo o cambiarlo.
+ * Perfil de aprendizaje del alumno en el curso, en una sola página (pedido de Omar, 2026-12-03): a la
+ * izquierda desempeño SOLO, atributos CREAR, reporte de actividades y resumen por unidad; a la
+ * derecha lo que antes era "Más de mi perfil" (números, frecuencia, calificaciones y mejora). El
+ * diagnóstico inicial (consentimiento, autodiagnóstico y Stroop) queda abajo, plegable.
  */
 export default async function PerfilCurso({ params }: PageProps<"/alumno/cursos/[id]/perfil">) {
   const { id } = await params;
@@ -65,39 +63,8 @@ export default async function PerfilCurso({ params }: PageProps<"/alumno/cursos/
   const fecha = (iso: string) => fechaLarga(iso.slice(0, 10), locale);
   const base = `/alumno/cursos/${grupo.id}`;
 
-  // Reporte (todo calculado en src/lib/perfil; con el último intento de cada actividad).
-  const nombres = tp.crear.solo;
-  const intentos = (db.intentosPerfil ?? []).filter((x) => x.alumnoId === alumno.id && x.grupoId === grupo.id);
-  const actividades = db.actividades.filter((a) => a.grupoId === grupo.id);
-  const unidadesTemario = conTemario ? (asignatura?.unidades.map((u) => u.nombre) ?? []) : [];
-  const reporte = reporteAlumno(intentos, alumno.id, grupo.id);
-  const solo = tableroSolo(intentos, [alumno.id], grupo.id, actividades, unidadesTemario);
-  const yo = solo.estudiantes[0];
-  const titulos = new Map(actividades.map((a) => [a.id, a.titulo]));
-  const progresion = progresionSolo(intentos).map((p) => ({ nivel: p.nivel, titulo: `${titulos.get(p.actividadId) ?? ""} · ${fecha(p.fecha)}: ${nombres[p.nivel]}` }));
-  const filasActividades: FilaActividadPerfil[] = ultimosIntentos(intentos)
-    .map((x) => ({ x, a: actividades.find((a) => a.id === x.actividadId) }))
-    .sort((p, q) => (p.a?.fechaAplicacion ?? p.x.fecha).localeCompare(q.a?.fechaAplicacion ?? q.x.fecha))
-    .map(({ x, a }) => ({
-      actividadId: x.actividadId,
-      titulo: a?.titulo ?? "—",
-      unidad: a?.temario?.unidad,
-      calificacion: x.calificacion,
-      intentos: x.numero,
-      exige: a ? nivelQueExige(a) : undefined,
-      nivel: esNivelSolo(x.nivel) ? (x.nivel as NivelSolo) : undefined,
-      porEtapa: x.porEtapa,
-    }));
-  const valoracion = (db.valoraciones ?? []).find((v) => v.alumnoId === alumno.id && v.grupoId === grupo.id);
-  const filasUnidades: FilaUnidadPerfil[] | null = conTemario
-    ? porUnidad(intentos, actividades, unidadesTemario, valoracion).map((u, i) => ({
-        unidad: u.unidad,
-        nivel: yo?.unidades[i],
-        calificacion: u.calificacion,
-        actividades: u.actividades,
-        porEtapa: u.porEtapa,
-      }))
-    : null;
+  // Reporte en una sola página (perfil + "Más de mi perfil"); todo calculado en src/lib/perfil.
+  const conDatos = hayIntentosPerfil(db, alumno.id, grupo.id);
   const listos = [dx.consentimiento, dx.autodiagnostico !== "pendiente", Boolean(dx.stroop.inicio) && dx.stroopPendiente === null].filter(Boolean).length;
 
   const resultado = (a: AplicacionStroop) => (
@@ -135,25 +102,24 @@ export default async function PerfilCurso({ params }: PageProps<"/alumno/cursos/
         titulo={tp.titulo}
         subtitulo={tp.reporte.subtitulo}
       />
-      <div className="mx-auto max-w-4xl space-y-4">
+      <div className="space-y-4">
         {!dx.consentimiento ? (
           <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200">{tp.reporte.sinConsentimiento}</p>
-        ) : reporte.intentos === 0 ? (
+        ) : !conDatos ? (
           <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">{tp.reporte.sinDatos}</p>
         ) : (
-          <>
-            <DesempenoSolo nivel={yo?.curso} progresion={progresion} />
-            <PerfilEtapasCrear reporte={reporte} titulo={tp.reporte.crear.titulo} subtitulo={tp.reporte.crear.subtitulo} />
-            <ReporteActividades
-              filas={filasActividades}
-              accion={
-                <BotonLink variante="secundario" href={`${base}/perfil/seguimiento`}>
-                  {tp.reporte.actividades.seguimiento}
-                </BotonLink>
-              }
-            />
-            <ResumenUnidades filas={filasUnidades} />
-          </>
+          <PerfilUnaPagina
+            db={db}
+            grupo={grupo}
+            alumnoId={alumno.id}
+            vista="alumno"
+            stroop={dx.stroop}
+            accionActividades={
+              <BotonLink variante="secundario" href={`${base}/perfil/seguimiento`}>
+                {tp.reporte.actividades.seguimiento}
+              </BotonLink>
+            }
+          />
         )}
 
         <details id="diagnostico" open={!dx.completo} className={`${tarjetaTablero} group scroll-mt-6`}>
@@ -217,15 +183,6 @@ export default async function PerfilCurso({ params }: PageProps<"/alumno/cursos/
           </div>
         </details>
 
-        <section className={`${tarjetaTablero} flex flex-wrap items-center justify-between gap-3`}>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-slate-900">{tp.reporte.mas.titulo}</h2>
-            <p className="mt-1 text-sm text-slate-600">{tp.reporte.mas.texto}</p>
-          </div>
-          <BotonLink variante={dx.consentimiento ? "primario" : "secundario"} href={`${base}/perfil/tablero`}>
-            {tp.tablero.boton}
-          </BotonLink>
-        </section>
       </div>
     </>
   );

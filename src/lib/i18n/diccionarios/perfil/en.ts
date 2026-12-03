@@ -453,6 +453,8 @@ const perfil: typeof es = {
       actividades: "{n} activities",
     },
     columnas: { calificacion: "Grade", solo: "SOLO level", logro: "Achievement" },
+    /** Rótulos de las dos columnas del perfil en una sola página. */
+    dosColumnas: { perfil: "Learning profile", mas: "More of the profile: habits, grades and improvement" },
     cortos: { comprender: "Und.", representar: "Repr.", estrategia: "Strat.", aplicar: "Appl.", resultado: "Res.", transferencia: "Transf." },
     diagnostico: {
       titulo: "Initial diagnosis",

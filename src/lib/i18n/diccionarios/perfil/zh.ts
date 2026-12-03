@@ -453,6 +453,8 @@ const perfil: typeof es = {
       actividades: "{n}项作业",
     },
     columnas: { calificacion: "成绩", solo: "SOLO层级", logro: "达成度" },
+    /** Rótulos de las dos columnas del perfil en una sola página. */
+    dosColumnas: { perfil: "学习档案", mas: "更多档案：学习习惯、成绩与改进" },
     cortos: { comprender: "理解", representar: "表征", estrategia: "策略", aplicar: "应用", resultado: "结果", transferencia: "迁移" },
     diagnostico: {
       titulo: "初始诊断",

@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import { FechaClima } from "./fecha-clima";
-import { DestinoDerecho, DestinoLateral, type MarcoDerecho } from "./franja-lateral";
+import { DestinoDerecho, DestinoLateral, DestinoLateralMedio, type MarcoDerecho } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
 import { SelectorIdioma } from "./selector-idioma";
 import { enlaceNuevaActividad, useUnidadElegida } from "./unidad-elegida";
@@ -45,6 +45,11 @@ export interface EnlaceMenu {
   seccion?: string;
   /** Ruta que también lo marca como activo (p. ej. toda la sección de asignaturas). */
   activoEn?: string;
+  /**
+   * Antes de este enlace (y de su rótulo) queda un hueco donde una vista pone herramientas con
+   * <LateralMedio> (p. ej. la sección Alumnos del curso entre Herramientas y Crear).
+   */
+  ranuraAntes?: boolean;
 }
 
 const trazo = {
@@ -227,7 +232,7 @@ function cursoDeRuta(ruta: string) {
 /** Altas que, desde un curso, llegan con ese curso ya elegido. */
 const CON_CURSO = new Set(["/profesor/actividades/nueva", "/profesor/proyectos/nuevo"]);
 
-function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; titulo: string }) {
+function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: string; titulo: string; ranura?: (nodo: HTMLElement | null) => void }) {
   const curso = cursoDeRuta(ruta);
   // Unidad elegida en la línea de tiempo del curso: "Nueva actividad" llega con ella.
   const unidad = useUnidadElegida(curso);
@@ -241,6 +246,7 @@ function Menu({ enlaces, ruta, titulo }: { enlaces: EnlaceMenu[]; ruta: string; 
         const nuevaSeccion = !!e.seccion && e.seccion !== enlaces[i - 1]?.seccion;
         return (
           <Fragment key={e.href}>
+          {e.ranuraAntes && <div ref={ranura} className="empty:hidden" />}
           {nuevaSeccion && (
             <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
           )}
@@ -341,6 +347,10 @@ export function BarraApp({
   const [nodoFranja, setNodoFranja] = useState<HTMLElement | null>(null);
   const [nodoCajon, setNodoCajon] = useState<HTMLElement | null>(null);
   const destino = (cajon ? nodoCajon : null) ?? (plegada ? null : nodoFranja);
+  // Hueco a media franja (antes del enlace con `ranuraAntes`), en la franja o en el cajón.
+  const [medioFranja, setMedioFranja] = useState<HTMLElement | null>(null);
+  const [medioCajon, setMedioCajon] = useState<HTMLElement | null>(null);
+  const destinoMedio = (cajon ? medioCajon : null) ?? (plegada ? null : medioFranja);
 
   // Como el que se desplaza es el centro (no la ventana), al cambiar de página se regresa arriba.
   const centro = useRef<HTMLElement>(null);
@@ -371,6 +381,7 @@ export function BarraApp({
 
   return (
     <DestinoLateral.Provider value={destino}>
+    <DestinoLateralMedio.Provider value={destinoMedio}>
     <DestinoDerecho.Provider value={marcoDerecho}>
     <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
       {/* Encabezado fijo: logo al extremo izquierdo; fecha, clima y cuenta a la derecha. */}
@@ -432,7 +443,7 @@ export function BarraApp({
         {/* Franja izquierda fija (computadora). */}
         {!plegada && (
           <aside className="no-imprimir hidden w-64 flex-none overflow-y-auto border-r border-slate-200 bg-white px-3 py-4 lg:block">
-            <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} />
+            <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioFranja} />
             <div ref={setNodoFranja} className="mt-4 border-t border-slate-200 pt-4 empty:hidden" />
           </aside>
         )}
@@ -476,13 +487,14 @@ export function BarraApp({
               </button>
             </div>
             <div className="mb-3 flex flex-wrap items-center gap-2 px-1 sm:hidden">{extra}</div>
-            <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} />
+            <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioCajon} />
             <div ref={setNodoCajon} className="mt-4 border-t border-slate-200 pt-4 empty:hidden" />
           </div>
         </div>
       )}
     </div>
     </DestinoDerecho.Provider>
+    </DestinoLateralMedio.Provider>
     </DestinoLateral.Provider>
   );
 }
