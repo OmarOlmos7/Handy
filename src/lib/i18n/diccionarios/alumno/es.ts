@@ -240,6 +240,7 @@ const alumno = {
     quedan: " (quedan {t})",
     reemplazaAnterior: ". El nuevo envío reemplaza al anterior.",
     nuevoEnvio: "Hacer un nuevo envío",
+    volverLinea: "Volver a la línea de tiempo del curso",
     yaEntregaste: "Ya entregaste esta actividad",
     yaEvaluada:
       "y ya fue evaluada. Pasaron más de {n} minutos desde tu entrega, así que ya no se puede reenviar. Si necesitas cambiarla, pide a tu profesor que la borre.",

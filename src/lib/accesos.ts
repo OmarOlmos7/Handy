@@ -10,6 +10,16 @@ export const MISMA_VISITA_MIN = 30;
 /** Días de historial que se guardan por alumno (lo demás se borra al registrar). */
 export const DIAS_HISTORIAL = 400;
 
+/** Franjas del día en que se cuentan las visitas, en este orden. */
+export const FRANJAS = ["manana", "tarde", "noche", "madrugada"] as const;
+export type Franja = (typeof FRANJAS)[number];
+
+/** Índice de la franja (0 mañana 6-12, 1 tarde 12-19, 2 noche 19-24, 3 madrugada 0-6) por minuto del día. */
+export function franjaDeMinuto(minutos: number): number {
+  const h = Math.floor(minutos / 60);
+  return h < 6 ? 3 : h < 12 ? 0 : h < 19 ? 1 : 2;
+}
+
 export interface ClaveAcceso {
   grupoId: string;
   matricula: string;
@@ -33,7 +43,7 @@ function ultimaVez(db: Pick<BaseDeDatos, "accesos">, c: ClaveAcceso): number {
 
 /** Cuenta una visita a la actividad. Devuelve true si fue una visita nueva. */
 export function registrarAcceso(db: Pick<BaseDeDatos, "accesos">, c: ClaveAcceso, ahora = new Date()): boolean {
-  const dia = ahoraEnMexico(ahora).fecha;
+  const { fecha: dia, minutos } = ahoraEnMexico(ahora);
   const nueva = ahora.getTime() - ultimaVez(db, c) >= MISMA_VISITA_MIN * 60_000;
   let r = registroDelDia(db, c, dia);
   if (!r) {
@@ -41,7 +51,12 @@ export function registrarAcceso(db: Pick<BaseDeDatos, "accesos">, c: ClaveAcceso
     db.accesos!.push(r);
   }
   // Si la visita empezó ayer y sigue hoy, el día nuevo cuenta una visita.
-  if (nueva || r.veces === 0) r.veces += 1;
+  if (nueva || r.veces === 0) {
+    r.veces += 1;
+    // Franja del día en que empezó la visita (para la barra apilada de la frecuencia).
+    r.franjas ??= [0, 0, 0, 0];
+    r.franjas[franjaDeMinuto(minutos)] += 1;
+  }
   r.ultima = ahora.toISOString();
   depurar(db, ahora);
   return nueva;
@@ -66,6 +81,8 @@ function depurar(db: Pick<BaseDeDatos, "accesos">, ahora: Date) {
 export interface DiaAcceso {
   dia: string;
   veces: number;
+  /** Visitas por franja (mañana, tarde, noche, madrugada); las de registros viejos sin franja no entran. */
+  franjas: [number, number, number, number];
   minutos: number;
   /** Actividades distintas que abrió. */
   actividades: number;
@@ -76,6 +93,8 @@ export interface SemanaAcceso {
   veces: number;
   minutos: number;
   diasActivos: number;
+  /** Lunes a domingo de esa semana (para comparar semanas día por día). */
+  dias: DiaAcceso[];
 }
 
 export interface FrecuenciaAcceso {
@@ -103,17 +122,18 @@ export function lunesDeSemana(fecha: string): string {
 
 /** Frecuencia de acceso del alumno a las actividades del curso (registros ya filtrados). */
 export function frecuenciaAcceso(registros: AccesoActividad[], hoy: string, semanas = 8): FrecuenciaAcceso {
-  const porDia = new Map<string, { veces: number; segundos: number; actividades: Set<string> }>();
+  const porDia = new Map<string, { veces: number; segundos: number; actividades: Set<string>; franjas: [number, number, number, number] }>();
   for (const r of registros) {
-    const d = porDia.get(r.dia) ?? { veces: 0, segundos: 0, actividades: new Set<string>() };
+    const d = porDia.get(r.dia) ?? { veces: 0, segundos: 0, actividades: new Set<string>(), franjas: [0, 0, 0, 0] as [number, number, number, number] };
     d.veces += r.veces;
+    r.franjas?.forEach((n, i) => (d.franjas[i] += n));
     d.segundos += r.segundos;
     d.actividades.add(r.actividadId);
     porDia.set(r.dia, d);
   }
   const dia = (f: string): DiaAcceso => {
     const d = porDia.get(f);
-    return { dia: f, veces: d?.veces ?? 0, minutos: d ? Math.round(d.segundos / 60) : 0, actividades: d?.actividades.size ?? 0 };
+    return { dia: f, veces: d?.veces ?? 0, franjas: d ? [...d.franjas] : [0, 0, 0, 0], minutos: d ? Math.round(d.segundos / 60) : 0, actividades: d?.actividades.size ?? 0 };
   };
   const semanaDe = (lunes: string): SemanaAcceso => {
     const dias = Array.from({ length: 7 }, (_, i) => dia(sumarDias(lunes, i)));
@@ -122,6 +142,7 @@ export function frecuenciaAcceso(registros: AccesoActividad[], hoy: string, sema
       veces: dias.reduce((s, d) => s + d.veces, 0),
       minutos: dias.reduce((s, d) => s + d.minutos, 0),
       diasActivos: dias.filter((d) => d.veces > 0).length,
+      dias,
     };
   };
   const lunes = lunesDeSemana(hoy);

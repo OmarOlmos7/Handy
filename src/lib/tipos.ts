@@ -1358,6 +1358,9 @@ export interface AccesoActividad {
   /** Segundos activos ese día (del cronómetro de la actividad). */
   segundos: number;
   ultima: string;
+  /** Visitas por franja del día (hora del centro de México): mañana 6-12, tarde 12-19, noche 19-24,
+   *  madrugada 0-6. Solo en registros desde que se agregó; los anteriores no la tienen. */
+  franjas?: [number, number, number, number];
 }
 
 export interface TiempoActividad {

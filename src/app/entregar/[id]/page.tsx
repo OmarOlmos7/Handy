@@ -79,6 +79,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           ) : (
           <EntregarForm
             enHoja
+            volverA={comoProfesor ? undefined : `/alumno/cursos/${grupo.id}`}
             actividadId={id}
             titulo={actividad.titulo}
             correoPrivacidad={datosResponsable(process.env).correo}
