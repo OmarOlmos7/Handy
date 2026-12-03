@@ -42,7 +42,8 @@ export async function DesempenoSolo({ nivel, progresion }: { nivel?: NivelSolo; 
   return (
     <section className={tarjetaTablero}>
       <h2 className="text-base font-semibold text-slate-900">{tr.solo.titulo}</h2>
-      <p className="mb-4 text-sm text-slate-600">{ts.subtituloAlumno}</p>
+      <p className="text-sm text-slate-600">{ts.subtituloAlumno}</p>
+      <p className="mt-0.5 mb-4 text-xs text-slate-500">{ts.significado}</p>
       <p className="mb-2 text-xs font-medium text-slate-600">{ts.tuNivel}</p>
       <EscaleraSolo nivel={nivel} abreviaturas={ts.abreviaturas} nombres={t.perfil.crear.solo} descripciones={ts.descripciones} />
       {progresion.length > 1 && (
