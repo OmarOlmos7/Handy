@@ -110,6 +110,10 @@ const perfil: typeof es = {
     modeloSinGuardar: "You have not adapted the model yet: the subject template is used.",
     modeloVersion: "Version {v}, saved on {f}.",
     modeloBoton: "Adapt the model",
+    botonModelo: "Customize CREAR Model",
+    botonEtapas: "Assign CREAR Stage to Activities",
+    botonReflexiones: "Teacher Learning Reflections",
+    modeloResumen: "CREAR model: {d} · {v}",
   },
   crear: {
     titulo: "Course CREAR Model",
@@ -250,6 +254,10 @@ const perfil: typeof es = {
     error: "Could not save. Try again.",
   },
   seguimientoGrupo: {
+    histograma: "Group average achievement in each stage, on a 100 % scale, with the activities assessed (last attempt of each activity).",
+    actividadesEvaluadas: "{n} activities assessed",
+    meta: "Goal {n} %",
+    detalle: "Detail by student",
     titulo: "Progress by stage",
     subtitulo: "Each student's average achievement in each stage (last attempt of each activity).",
     actividades: "Activities",
@@ -357,6 +365,8 @@ const perfil: typeof es = {
       areasComunes: "Most common areas to develop",
       nAlumnos: "{n} students",
       sinAreas: "No student has stages below 70 %.",
+      horarioNota: "Each bar is the % of the group's attempts made that day; segments are times of day, with their frequency (number of attempts) inside.",
+      horarioEje: "% of attempts",
       horario: "When the group works",
     },
     reflexiones: {

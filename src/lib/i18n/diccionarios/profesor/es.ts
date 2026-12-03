@@ -1198,6 +1198,8 @@ const profesor = {
     pagina: "Página {i} de {n}",
   },
   deslizador: {
+    configurada: "La IA usará {m} · ≈ {c}, el nivel de precisión de tu Configuración.",
+    cambiar: "Cambiar en Configuración",
     leyenda: "Precisión y consumo de la IA",
     esfuerzo: "{m}, esfuerzo {e}",
     resumen: "{m} · esfuerzo {e}",

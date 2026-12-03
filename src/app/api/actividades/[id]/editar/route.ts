@@ -1,3 +1,4 @@
+import { paginasEstimadas } from "@/lib/cuadros-hoja";
 import { actividadDe, leer, modificar } from "@/lib/almacen";
 import { esDelProfesor } from "@/lib/cuentas";
 import { ErrorIA, editarActividad, generarVersiones, resolverVersiones } from "@/lib/ia";
@@ -78,6 +79,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
       a.criterios = nueva.criterios;
       a.reactivos = reactivos;
       a.versiones = versiones;
+      if (a.formato !== "plataforma" && a.origen === "ia") a.paginas = paginasEstimadas(reactivos, nueva.instrucciones);
       if (habiaSolucion) a.rubricaConfirmada = false;
       // Las páginas extra de la solución (diagramas) ya no corresponden si cambiaron los reactivos.
       if (cambioSolucion) a.paginasSolucion = undefined;

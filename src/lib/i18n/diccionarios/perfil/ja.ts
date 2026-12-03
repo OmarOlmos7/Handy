@@ -110,6 +110,10 @@ const perfil: typeof es = {
     modeloSinGuardar: "まだモデルを調整していません：教科のテンプレートを使っています。",
     modeloVersion: "バージョン{v}、{f}に保存。",
     modeloBoton: "モデルを調整する",
+    botonModelo: "CREARモデルをカスタマイズ",
+    botonEtapas: "活動にCREAR段階を割り当て",
+    botonReflexiones: "教師の学習振り返り",
+    modeloResumen: "CREARモデル: {d} · {v}",
   },
   crear: {
     titulo: "コースのCREARモデル",
@@ -250,6 +254,10 @@ const perfil: typeof es = {
     error: "保存できませんでした。もう一度お試しください。",
   },
   seguimientoGrupo: {
+    histograma: "各段階でのグループの平均達成度(100%基準)と評価済みの活動(各活動の最後の試行)。",
+    actividadesEvaluadas: "評価済み {n} 件",
+    meta: "目標 {n} %",
+    detalle: "生徒ごとの詳細",
     titulo: "段階別の進み具合",
     subtitulo: "各生徒の段階ごとの平均達成度（各課題の最後の挑戦）。",
     actividades: "課題",
@@ -357,6 +365,8 @@ const perfil: typeof es = {
       areasComunes: "多く見られる伸ばしたい分野",
       nAlumnos: "{n} 人",
       sinAreas: "70 %を下回る段階のある生徒はいません。",
+      horarioNota: "各棒はその曜日に行われたグループの試行の割合です。区分は時間帯で、中の数字は頻度(試行数)です。",
+      horarioEje: "試行の割合",
       horario: "グループが学習する時間帯",
     },
     reflexiones: {

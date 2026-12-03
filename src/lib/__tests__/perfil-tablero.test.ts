@@ -8,12 +8,14 @@ import {
   fortalezasYAreas,
   franjaDe,
   guardarReflexion,
+  horarioPorcentual,
   horarioTrabajo,
   porUnidad,
   porUnidadGrupo,
   reflexionesDelCurso,
   reporteAlumno,
   reporteGrupo,
+  seguimientoEtapasGrupo,
 } from "../perfil/tablero";
 import type { Actividad, IntentoActividad } from "../tipos";
 
@@ -129,5 +131,37 @@ describe("tablero del perfil CREAR", () => {
     expect(datos.logroPorEtapa).toEqual(r.porEtapa);
     expect(VERSION_RUTA_MEJORA).toBe("ruta_mejora_v1");
     expect(PROMPT_RUTA_MEJORA).toMatch(/No diagnostiques/);
+  });
+});
+
+describe("perfil del grupo: histogramas", () => {
+  it("seguimiento por etapa: promedio de alumnos con el último intento y actividades evaluadas", () => {
+    const lista = [
+      intento({ actividadId: "a1", numero: 1, calificacion: 50, porEtapa: { comprender: 40 } }),
+      intento({ actividadId: "a1", numero: 2, calificacion: 80, porEtapa: { comprender: 80, aplicar: 60 } }),
+      intento({ actividadId: "a2", numero: 1, calificacion: 70, porEtapa: { comprender: 100 } }),
+      intento({ alumnoId: "al2", actividadId: "a1", numero: 1, calificacion: 60, porEtapa: { comprender: 60 } }),
+      intento({ alumnoId: "otro", actividadId: "a3", numero: 1, calificacion: 10, porEtapa: { comprender: 0 } }),
+    ];
+    const etapas = seguimientoEtapasGrupo(lista, ["al1", "al2"], "g1");
+    const comprender = etapas.find((e) => e.etapa === "comprender")!;
+    // al1: (80 + 100) / 2 = 90; al2: 60 → 75.
+    expect(comprender).toEqual({ etapa: "comprender", logro: 75, actividades: 2, alumnos: 2 });
+    expect(etapas.find((e) => e.etapa === "aplicar")).toEqual({ etapa: "aplicar", logro: 60, actividades: 1, alumnos: 1 });
+    expect(etapas.find((e) => e.etapa === "estrategia")?.logro).toBeNull();
+  });
+
+  it("horario porcentual: los % de todas las celdas suman 100 y conservan la frecuencia", () => {
+    const { celdas } = horarioTrabajo([
+      { dia: 1, hora: 9 },
+      { dia: 1, hora: 20 },
+      { dia: 3, hora: 9 },
+    ]);
+    const h = horarioPorcentual(celdas);
+    expect(h.total).toBe(3);
+    expect(h.dias.reduce((s, d) => s + d.porcentaje, 0)).toBe(100);
+    expect(h.dias[1].porcentaje).toBe(67);
+    expect(h.dias[1].franjas.map((f) => f.n)).toEqual([0, 1, 0, 1]);
+    expect(horarioPorcentual(horarioTrabajo([]).celdas).dias[1].porcentaje).toBe(0);
   });
 });

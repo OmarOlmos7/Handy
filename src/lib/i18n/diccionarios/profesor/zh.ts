@@ -1189,6 +1189,8 @@ const profesor: Diccionario["profesor"] = {
     pagina: "第 {i} 页，共 {n} 页",
   },
   deslizador: {
+    configurada: "AI 将使用设置中的精度级别 {m}(≈ {c})。",
+    cambiar: "在设置中更改",
     leyenda: "AI 精度与消耗",
     esfuerzo: "{m}，推理强度{e}",
     resumen: "{m} · 推理强度{e}",

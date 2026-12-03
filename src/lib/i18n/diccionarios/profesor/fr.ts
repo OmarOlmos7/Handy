@@ -1200,6 +1200,8 @@ const profesor: Diccionario["profesor"] = {
     pagina: "Page {i} sur {n}",
   },
   deslizador: {
+    configurada: "L'IA utilisera {m} · ≈ {c}, le niveau de précision de vos Paramètres.",
+    cambiar: "Modifier dans les Paramètres",
     leyenda: "Précision et consommation de l'IA",
     esfuerzo: "{m}, effort {e}",
     resumen: "{m} · effort {e}",

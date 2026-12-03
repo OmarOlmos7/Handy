@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ESCALA, INFO_MOTOR, PUNTO_PREDETERMINADO, TIEMPO_HOJA_SEG, gruposEscala, indiceEscala } from "@/lib/configuracion";
 import { formato } from "@/lib/i18n/idiomas";
@@ -107,5 +108,25 @@ export function DeslizadorPrecision({
       leyenda={t.profesor.deslizador.leyenda}
       onCambio={onCambio}
     />
+  );
+}
+
+/**
+ * Alta de actividad: ya no lleva barra de precisión. Solo dice con qué nivel trabajará la IA (el de
+ * Configuración, en el engrane) y lleva ahí para cambiarlo.
+ */
+export function PrecisionConfigurada({ motor, esfuerzos }: { motor: MotorIA; esfuerzos: Record<MotorIA, EsfuerzoIA> }) {
+  const { t, locale } = useTextos();
+  const c = t.configuracion;
+  const e = ESCALA[indiceEscala({ motor, esfuerzo: esfuerzos[motor] })];
+  const modelo = `${INFO_MOTOR[e.precision.motor].nombreCorto} - ${t.esfuerzos[e.precision.esfuerzo]}`;
+  const creditos = e.creditos === 1 ? c.creditoPagina : formato(c.creditosPagina, { n: e.creditos.toLocaleString(locale) });
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200">
+      <span>{formato(t.profesor.deslizador.configurada, { m: modelo, c: creditos })}</span>
+      <Link href="/profesor/configuracion" className="font-medium text-tinta-700 underline-offset-2 hover:underline">
+        {t.profesor.deslizador.cambiar}
+      </Link>
+    </p>
   );
 }

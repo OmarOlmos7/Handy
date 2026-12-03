@@ -471,7 +471,7 @@ export async function generarActividad(
     contenido: [
       {
         type: "text",
-        text: `Materia: ${datos.materia}\nGrupo: ${datos.grupo}\nTítulo: ${datos.titulo}\nPáginas tamaño carta: ${datos.paginas ?? 1}\nEscala de calificación: sobre ${datos.escala ?? 100}\n\nLo que pide el profesor:\n${datos.prompt}`,
+        text: `Materia: ${datos.materia}\nGrupo: ${datos.grupo}\nTítulo: ${datos.titulo}\nPáginas tamaño carta: las que requiera lo que pide el profesor (la paginación es automática)\nEscala de calificación: sobre ${datos.escala ?? 100}\n\nLo que pide el profesor:\n${datos.prompt}`,
       },
     ],
   });
@@ -576,7 +576,7 @@ export async function editarActividad(act: Actividad, peticion: string, uso: Uso
       ubicacionIlustracion: r.ubicacionIlustracion ?? "derecha",
     })),
   };
-  const texto = `Actividad actual:\n${JSON.stringify(actual, null, 1)}\n\nPáginas tamaño carta: ${act.paginas}\nEscala de calificación: sobre ${act.escala ?? 10}\n\nPetición del profesor:\n${peticion}`;
+  const texto = `Actividad actual:\n${JSON.stringify(actual, null, 1)}\n\nPáginas tamaño carta: las que requiera la hoja (la paginación es automática)\nEscala de calificación: sobre ${act.escala ?? 10}\n\nPetición del profesor:\n${peticion}`;
   if (plataforma) {
     const salida = await pedir({
       tipo: "editar",

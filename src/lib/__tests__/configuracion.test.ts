@@ -59,9 +59,10 @@ describe("notas altas y bajas", () => {
 });
 
 describe("precisión de la IA", () => {
-  it("el predeterminado es Medio (Sonnet) con esfuerzo bajo", () => {
+  it("sin precisión guardada la API usa Medio (Sonnet) bajo; el profesor arranca en Haiku alto", () => {
     expect(parametrosIA(undefined)).toEqual({ modelo: "claude-sonnet-5-5", esfuerzo: "low" });
-    expect(configuracionDe(undefined).motor).toBe("medio");
+    expect(configuracionDe(undefined).motor).toBe("rapido");
+    expect(configuracionDe(undefined).esfuerzos.rapido).toBe("alto");
   });
 
   it("asocia Rápido a Haiku, Medio a Sonnet y Preciso a Opus", () => {
@@ -76,7 +77,7 @@ describe("precisión de la IA", () => {
     // El esfuerzo elegido en la actividad manda; uno no válido usa el de Configuración.
     expect(precisionPara("rapido", config, "bajo")).toEqual({ motor: "rapido", esfuerzo: "bajo" });
     expect(precisionPara("rapido", config, "x")).toEqual({ motor: "rapido", esfuerzo: "alto" });
-    expect(precisionPara(null, undefined)).toEqual({ motor: "medio", esfuerzo: "bajo" });
+    expect(precisionPara(null, undefined)).toEqual({ motor: "rapido", esfuerzo: "alto" });
   });
 
   it("el consumo crece con la precisión y el esfuerzo", () => {

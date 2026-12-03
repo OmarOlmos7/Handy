@@ -13,10 +13,12 @@ import type { AplicacionStroop } from "@/lib/tipos";
 import { ETAPAS_CREAR } from "@/lib/perfil/crear";
 import { perfilEtapasCurso } from "@/lib/perfil/intentos";
 import { EtapasLogro } from "@/components/etapas-logro";
-import { MapaHorario } from "@/components/tablero-perfil";
+import { HistogramaEtapasGrupo, HorarioApiladoGrupo } from "@/components/tablero-perfil";
+import { TableroSoloGrupo } from "@/components/tablero-solo-grupo";
+import { UMBRAL_LOGRO } from "@/lib/perfil/etapas";
 import Link from "next/link";
 import type { NivelSolo } from "@/lib/perfil/crear";
-import { reflexionesDelCurso, reporteGrupo } from "@/lib/perfil/tablero";
+import { reflexionesDelCurso, reporteGrupo, seguimientoEtapasGrupo } from "@/lib/perfil/tablero";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
@@ -26,8 +28,9 @@ export async function generateMetadata(): Promise<Metadata> {
 const tarjeta = "mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_rgba(15,23,42,0.06)]";
 
 /**
- * Perfil de aprendizaje del grupo, etapa 1: el Modelo CREAR del curso y el diagnóstico inicial de
- * cada alumno. Solo aparecen los datos de quien dio su consentimiento.
+ * Perfil de aprendizaje del grupo, en este orden: accesos (modelo CREAR, etapas de las actividades y
+ * reflexiones), Tablero SOLO, seguimiento por etapa (histograma sobre 100 %), reporte del grupo y
+ * diagnóstico inicial. Solo aparecen los datos de quien dio su consentimiento.
  */
 export default async function PerfilGrupo({ params }: PageProps<"/profesor/grupos/[id]/perfil">) {
   const { id } = await params;
@@ -53,6 +56,7 @@ export default async function PerfilGrupo({ params }: PageProps<"/profesor/grupo
   const tsg = t.perfil.seguimientoGrupo;
   const tt = t.perfil.tablero;
   const grupoR = reporteGrupo(intentos, seguimiento.map((x) => x.f.alumnoId!), grupo.id);
+  const etapasGrupo = seguimientoEtapasGrupo(intentos, seguimiento.map((x) => x.f.alumnoId!), grupo.id);
   const reflexiones = [...reflexionesDelCurso(completa.reflexionesPerfil, grupo.id).values()].sort((a, b) => (a.alcance === b.alcance ? 0 : a.alcance === "cierre" ? 1 : -1));
   // En el orden de la taxonomía SOLO, del nivel más alto al más bajo.
   const nivelesOrden = (Object.keys(t.perfil.crear.solo) as NivelSolo[]).reverse().flatMap((n) => (grupoR.niveles[n] ? [[n, grupoR.niveles[n]] as [NivelSolo, number]] : []));
@@ -85,39 +89,45 @@ export default async function PerfilGrupo({ params }: PageProps<"/profesor/grupo
         subtitulo={tp.subtitulo}
       />
 
-      <section className={tarjeta}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xs font-bold tracking-[0.12em] text-emerald-800 uppercase">{tp.modelo}</h2>
-            <p className="mt-1 text-sm text-slate-700">{tp.modeloTexto}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              {t.perfil.crear.disciplinas[modelo.disciplina as keyof typeof t.perfil.crear.disciplinas]} ·{" "}
-              {modelo.guardado ? formato(tp.modeloVersion, { v: modelo.version, f: fecha(modelo.actualizadoEn) }) : tp.modeloSinGuardar}
-            </p>
-          </div>
-          <BotonLink href={`/profesor/grupos/${grupo.id}/perfil/modelo`}>{tp.modeloBoton}</BotonLink>
-        </div>
-      </section>
-
-      <section className={tarjeta}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xs font-bold tracking-[0.12em] text-emerald-800 uppercase">{t.perfil.etapasActividad.titulo}</h2>
-            <p className="mt-1 text-sm text-slate-700">{t.perfil.etapasActividad.subtitulo}</p>
-          </div>
-          <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/perfil/actividades`}>
-            {t.perfil.etapasActividad.revisar}
+      {/* Accesos del perfil: en una fila, a la derecha. */}
+      <div className="mb-6">
+        <div className="flex flex-wrap gap-2 sm:justify-end">
+          <BotonLink href={`/profesor/grupos/${grupo.id}/perfil/modelo`}>{tp.botonModelo}</BotonLink>
+          <BotonLink href={`/profesor/grupos/${grupo.id}/perfil/actividades`}>{tp.botonEtapas}</BotonLink>
+          <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/perfil/reflexiones`}>
+            {tp.botonReflexiones}
           </BotonLink>
         </div>
-      </section>
+        <p className="mt-2 text-xs text-slate-500 sm:text-right">
+          {formato(tp.modeloResumen, {
+            d: t.perfil.crear.disciplinas[modelo.disciplina as keyof typeof t.perfil.crear.disciplinas],
+            v: modelo.guardado ? formato(tp.modeloVersion, { v: modelo.version, f: fecha(modelo.actualizadoEn) }) : tp.modeloSinGuardar,
+          })}
+        </p>
+      </div>
+
+      <TableroSoloGrupo db={db} completa={completa} grupo={grupo} />
 
       <section className={tarjeta}>
         <h2 className="text-base font-semibold text-slate-900">{tsg.titulo}</h2>
-        <p className="mt-1 text-sm text-slate-600">{tsg.subtitulo}</p>
+        <p className="mt-1 text-sm text-slate-600">{tsg.histograma}</p>
         {seguimiento.every((x) => x.p.intentos === 0) ? (
           <p className="mt-3 text-sm text-slate-500">{tsg.sinDatos}</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
+          <>
+          <div className="mt-5">
+            <HistogramaEtapasGrupo
+              etapas={etapasGrupo}
+              nombres={t.perfil.crear.etapas}
+              meta={UMBRAL_LOGRO}
+              textoMeta={formato(tsg.meta, { n: UMBRAL_LOGRO })}
+              textoActividades={(n) => formato(tsg.actividadesEvaluadas, { n })}
+              sinDatos={t.perfil.seguimiento.sinDatosEtapa}
+            />
+          </div>
+          <h3 className="mt-6 text-sm font-semibold text-slate-900">{tsg.detalle}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">{tsg.subtitulo}</p>
+          <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[46rem] text-left text-sm">
               <thead className="text-xs text-slate-500">
                 <tr className="border-b border-slate-200">
@@ -160,22 +170,13 @@ export default async function PerfilGrupo({ params }: PageProps<"/profesor/grupo
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
       <section className={tarjeta}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">{tt.grupo.titulo}</h2>
-            <p className="mt-1 text-sm text-slate-600">{tt.grupo.subtitulo}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <BotonLink href={`/profesor/grupos/${grupo.id}/perfil/solo`}>{t.perfil.solo.boton}</BotonLink>
-            <BotonLink variante="secundario" href={`/profesor/grupos/${grupo.id}/perfil/reflexiones`}>
-              {tt.reflexiones.boton}
-            </BotonLink>
-          </div>
-        </div>
+        <h2 className="text-base font-semibold text-slate-900">{tt.grupo.titulo}</h2>
+        <p className="mt-1 text-sm text-slate-600">{tt.grupo.subtitulo}</p>
         {grupoR.alumnos === 0 ? (
           <p className="mt-3 text-sm text-slate-500">{tsg.sinDatos}</p>
         ) : (
@@ -218,12 +219,13 @@ export default async function PerfilGrupo({ params }: PageProps<"/profesor/grupo
             </div>
             <div>
               <h3 className="mb-2 text-sm font-semibold text-slate-900">{tt.grupo.horario}</h3>
-              <MapaHorario
+              <p className="mb-3 text-xs text-slate-500">{tt.grupo.horarioNota}</p>
+              <HorarioApiladoGrupo
                 celdas={grupoR.horario.celdas}
-                maximo={grupoR.horario.maximo}
                 dias={tt.diasCortos}
                 franjas={tt.franjas}
                 texto={(dia, franja, n) => formato(tt.celda, { dia, franja, n })}
+                ejeTitulo={tt.grupo.horarioEje}
               />
             </div>
           </div>

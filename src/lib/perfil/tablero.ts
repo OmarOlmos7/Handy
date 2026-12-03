@@ -214,6 +214,61 @@ export function reporteGrupo(intentos: IntentoActividad[], alumnoIds: string[], 
   return { alumnos: reportes.length, calificacion: promedio(reportes.flatMap((r) => (r.calificacion === null ? [] : [r.calificacion]))), porEtapa: promedioEtapas(reportes), niveles, areas, horario: horarioTrabajo(delGrupo) };
 }
 
+/** Seguimiento por etapa del grupo: logro promedio (0-100) y actividades evaluadas con esa etapa. */
+export interface EtapaGrupo {
+  etapa: EtapaCrear;
+  /** Promedio de los alumnos (cada uno con el último intento de cada actividad); null sin datos. */
+  logro: number | null;
+  /** Actividades distintas evaluadas que evidencian la etapa. */
+  actividades: number;
+  /** Alumnos con datos en la etapa. */
+  alumnos: number;
+}
+
+/** Barras del histograma "Seguimiento por etapa" sobre una escala de 100 %. */
+export function seguimientoEtapasGrupo(intentos: IntentoActividad[], alumnoIds: string[], grupoId: string): EtapaGrupo[] {
+  const ids = new Set(alumnoIds);
+  const porAlumno = new Map<string, IntentoActividad[]>();
+  for (const x of intentos) if (x.grupoId === grupoId && ids.has(x.alumnoId)) porAlumno.set(x.alumnoId, [...(porAlumno.get(x.alumnoId) ?? []), x]);
+  const actividades = new Map<EtapaCrear, Set<string>>();
+  const logros = new Map<EtapaCrear, number[]>();
+  for (const lista of porAlumno.values()) {
+    const finales = ultimos(lista);
+    const propio = promedioEtapas(finales);
+    for (const x of finales) for (const e of Object.keys(x.porEtapa) as EtapaCrear[]) (actividades.get(e) ?? actividades.set(e, new Set()).get(e)!).add(x.actividadId);
+    for (const [e, v] of Object.entries(propio) as [EtapaCrear, number][]) logros.set(e, [...(logros.get(e) ?? []), v]);
+  }
+  return ETAPAS_CREAR.map((etapa) => ({
+    etapa,
+    logro: promedio(logros.get(etapa) ?? []),
+    actividades: actividades.get(etapa)?.size ?? 0,
+    alumnos: logros.get(etapa)?.length ?? 0,
+  }));
+}
+
+/**
+ * Horario del grupo para las barras apiladas: por día (0 domingo) y franja, el % del total de
+ * intentos de la semana y su frecuencia. Los % de todas las celdas suman 100 (resto mayor).
+ */
+export function horarioPorcentual(celdas: number[][]): { total: number; dias: { porcentaje: number; franjas: { n: number; porcentaje: number }[] }[] } {
+  const total = celdas.flat().reduce((a, b) => a + b, 0);
+  if (!total) return { total, dias: celdas.map((fila) => ({ porcentaje: 0, franjas: fila.map((n) => ({ n, porcentaje: 0 })) })) };
+  const exactos = celdas.flat().map((n) => (n * 100) / total);
+  const enteros = exactos.map(Math.floor);
+  let falta = 100 - enteros.reduce((a, b) => a + b, 0);
+  for (const [, i] of exactos.map((x, i) => [x - Math.floor(x), i] as const).sort((a, b) => b[0] - a[0])) {
+    if (falta <= 0) break;
+    enteros[i]++;
+    falta--;
+  }
+  const ancho = celdas[0]?.length ?? 0;
+  const dias = celdas.map((fila, d) => {
+    const franjas = fila.map((n, f) => ({ n, porcentaje: enteros[d * ancho + f] }));
+    return { porcentaje: franjas.reduce((s, x) => s + x.porcentaje, 0), franjas };
+  });
+  return { total, dias };
+}
+
 // ---------- Reflexiones del profesor ----------
 
 export const LARGO_REFLEXION = 3000;

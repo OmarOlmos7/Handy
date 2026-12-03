@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import type { EsfuerzoIA, EstiloCorreccion, Grupo, MotorIA } from "@/lib/tipos";
-import { DeslizadorPrecision } from "./precision-ia";
+import { PrecisionConfigurada } from "./precision-ia";
 import { FechasActividad } from "./fechas-actividad";
 import { MAX_VERSIONES, letraVersion } from "@/lib/versiones";
 import { MAX_INTENTOS, MAX_MINUTOS } from "@/lib/intentos";
@@ -27,8 +27,8 @@ export function NuevaActividad({
   grupos,
   hoy,
   grupoInicial,
-  motorInicial = "medio",
-  esfuerzos = { rapido: "bajo", medio: "medio", preciso: "medio" },
+  motorInicial = "rapido",
+  esfuerzos = { rapido: "alto", medio: "bajo", preciso: "medio" },
   idiomaInicial = "es",
   paisInicial,
   tipoInicial = "",
@@ -38,7 +38,7 @@ export function NuevaActividad({
   grupos: (Pick<Grupo, "id" | "materia" | "nombre" | "asignaturaId"> & { unidadHoy?: number })[];
   hoy: string;
   grupoInicial?: string;
-  /** Nivel de precisión con el que arranca el deslizador (el de la configuración; Medio si no hay). */
+  /** Precisión de la IA de la configuración del profesor (Haiku alto si no ha elegido otra). */
   motorInicial?: MotorIA;
   esfuerzos?: Record<MotorIA, EsfuerzoIA>;
   /** Idioma con el que arranca "Idioma de la actividad" (el oficial del país del profesor). */
@@ -381,14 +381,6 @@ export function NuevaActividad({
                     )}
                   </span>
                 </label>
-                <div className="flex flex-wrap items-start gap-4">
-                  {!enPlataforma && (
-                    <label className="block w-40 text-sm font-medium text-slate-700">
-                      {tn.paginas}
-                      <input name="paginas" type="number" min={1} max={10} defaultValue={1} className={campo} />
-                    </label>
-                  )}
-                </div>
               </>
             ) : (
               <label className="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 hover:border-tinta-500 hover:bg-tinta-50">
@@ -452,7 +444,7 @@ export function NuevaActividad({
           />
         </div>
 
-        <DeslizadorPrecision inicial={motorInicial} esfuerzos={esfuerzos} />
+        <PrecisionConfigurada motor={motorInicial} esfuerzos={esfuerzos} />
 
         <FechasActividad />
 
