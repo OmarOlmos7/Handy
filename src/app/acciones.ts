@@ -8,7 +8,7 @@ import { actividadDe, borrarCarpeta, modificar, slug } from "@/lib/almacen";
 import { esDelProfesor, normalizarMatricula, nuevoCodigoCurso } from "@/lib/cuentas";
 import { entregasPorEvaluar, evaluarVarias, marcarEnFila } from "@/lib/evaluacion";
 import { COLORES } from "@/lib/colores";
-import { esMotor, precisionPara } from "@/lib/configuracion";
+import { esMotor, precisionPara, precisionPropia } from "@/lib/configuracion";
 import { requerirProfesor } from "@/lib/sesion";
 import type { BaseDeDatos, EstiloCorreccion, Reactivo, ResultadoReactivo } from "@/lib/tipos";
 import { aCampoFechaHora, deCampoFechaHora } from "@/lib/resultados";
@@ -380,7 +380,8 @@ export async function modificarActividad(actividadId: string, c: CambiosActivida
     if (c.temario !== undefined) {
       a.temario = leerTemarioActividad(c.temario, (db.asignaturas ?? []).filter((x) => x.profesorId === profesor.id));
     }
-    if (esMotor(c.motor)) a.precision = precisionPara(c.motor, profesor.config, c.esfuerzo);
+    // El nivel elegido aquí solo vale para esta actividad; igual al de Configuración, la sigue.
+    if (esMotor(c.motor)) a.precision = precisionPropia(precisionPara(c.motor, profesor.config, c.esfuerzo), a, profesor.config);
     if (c.instruccionesAlumno && a.origen === "ia" && !conEntregas) {
       a.instruccionesAlumno = c.instruccionesAlumno.map((x) => x.trim()).filter(Boolean).slice(0, 6);
     }
@@ -417,7 +418,7 @@ export async function prepararReevaluacion(actividadId: string, motor: string, i
   const profesor = await requerirProfesor();
   await enActividadPropia(actividadId, (db) => {
     const a = actividadDe(db, actividadId)!;
-    if (esMotor(motor)) a.precision = precisionPara(motor, profesor.config, esfuerzo);
+    if (esMotor(motor)) a.precision = precisionPropia(precisionPara(motor, profesor.config, esfuerzo), a, profesor.config);
     a.instrucciones = indicaciones.trim().slice(0, 2000) || undefined;
   });
   revalidatePath(`/profesor/actividades/${actividadId}`, "layout");

@@ -6,7 +6,7 @@ import { EvaluarProyecto } from "@/components/evaluar-proyecto";
 import { Encabezado, Tarjeta, colorCalificacion } from "@/components/ui";
 import { VisorArchivos, type ArchivoVisor } from "@/components/visor-archivos";
 import { leer } from "@/lib/almacen";
-import { creditosPorPagina, precisionPara, sumarCreditos } from "@/lib/configuracion";
+import { creditosPorPagina, modelosDe, sumarCreditos } from "@/lib/configuracion";
 import { claseDeArchivo, laIALee } from "@/lib/contenido";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
@@ -54,7 +54,7 @@ export default async function EvaluarEtapa({ params }: PageProps<"/profesor/proy
   const archivos = visor(entrega?.archivos ?? [], entrega?.nombres ?? []);
   const ta = t.altaProyecto.evaluar;
   const sugerible = archivos.some((a) => laIALee(a.clase));
-  const costo = sumarCreditos(Math.max(1, entrega?.paginasIA ?? archivos.length) * creditosPorPagina(precisionPara(undefined, profesor.config)));
+  const costo = sumarCreditos(Math.max(1, entrega?.paginasIA ?? archivos.length) * creditosPorPagina(modelosDe(profesor.config).manuscrita));
   const volver = esDueno ? `/profesor/grupos/${grupo.id}?vista=proyecto#etapa-curso-${etapa.id}` : `/profesor/proyectos/${id}?etapa=${etapa.id}`;
   const tpc = t.marco.proyectoCurso;
   // Todos los equipos o alumnos de la etapa, para pasar de uno a otro sin salir de la rúbrica.

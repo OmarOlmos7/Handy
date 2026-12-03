@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import type { EsfuerzoIA, EstiloCorreccion, Grupo, MotorIA } from "@/lib/tipos";
+import type { EstiloCorreccion, Grupo, PrecisionIA, UsoModelo } from "@/lib/tipos";
+import { MODELOS_PREDETERMINADOS } from "@/lib/configuracion";
 import { PrecisionConfigurada } from "./precision-ia";
 import { FechasActividad } from "./fechas-actividad";
 import { MAX_VERSIONES, letraVersion } from "@/lib/versiones";
@@ -27,8 +28,7 @@ export function NuevaActividad({
   grupos,
   hoy,
   grupoInicial,
-  motorInicial = "rapido",
-  esfuerzos = { rapido: "alto", medio: "bajo", preciso: "medio" },
+  modelos = MODELOS_PREDETERMINADOS,
   idiomaInicial = "es",
   paisInicial,
   tipoInicial = "",
@@ -38,9 +38,8 @@ export function NuevaActividad({
   grupos: (Pick<Grupo, "id" | "materia" | "nombre" | "asignaturaId"> & { unidadHoy?: number })[];
   hoy: string;
   grupoInicial?: string;
-  /** Precisión de la IA de la configuración del profesor (Haiku alto si no ha elegido otra). */
-  motorInicial?: MotorIA;
-  esfuerzos?: Record<MotorIA, EsfuerzoIA>;
+  /** Modelos de IA de la configuración del profesor (diseño, evaluación manuscrita y en plataforma). */
+  modelos?: Record<UsoModelo, PrecisionIA>;
   /** Idioma con el que arranca "Idioma de la actividad" (el oficial del país del profesor). */
   idiomaInicial?: Idioma;
   /** País del profesor, para preseleccionar la variante del idioma (Español de México, de Argentina…). */
@@ -444,7 +443,7 @@ export function NuevaActividad({
           />
         </div>
 
-        <PrecisionConfigurada motor={motorInicial} esfuerzos={esfuerzos} />
+        <PrecisionConfigurada modelos={modelos} plataforma={enPlataforma} />
 
         <FechasActividad />
 

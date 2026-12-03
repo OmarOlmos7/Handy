@@ -3,7 +3,7 @@ import { desarchivarGrupo } from "@/app/acciones";
 import { guardarCuenta, guardarPrecision, guardarRangos } from "@/app/acciones-configuracion";
 import { cambiarIdioma } from "@/app/acciones-idioma";
 import { ElegirLogo } from "@/components/elegir-logo";
-import { ConfigPrecision } from "@/components/precision-ia";
+import { ConfigModelos } from "@/components/precision-ia";
 import { IconoDesarchivar } from "@/components/iconos";
 import { Boton, BotonLink, Encabezado, Tarjeta, campo, fechaLarga } from "@/components/ui";
 import { saldo } from "@/lib/almacen";
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 function Aviso({ seccion, actual, ok, error, t }: { seccion: string; actual?: string; ok?: string; error?: string; t: Diccionario }) {
   if (actual !== seccion) return null;
   // Los avisos llegan como clave del diccionario; si no lo es, se muestra el texto tal cual.
-  const avisos = t.configuracion.avisos as Record<string, string>;
+  const avisos = { ...t.configuracion.avisos, modelosGuardados: t.modelosIA.guardados } as Record<string, string>;
   if (error) return <p className="mt-4 rounded-lg bg-error-suave p-3 text-sm text-error">{avisos[error] ?? error}</p>;
   if (ok)
     return (
@@ -227,14 +227,14 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
 
         <Tarjeta>
           <h2 id="precision" className="scroll-mt-6 text-lg font-semibold">
-            {c.precisionTitulo}
+            {t.modelosIA.titulo}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">{c.precisionTexto}</p>
+          <p className="mt-1 text-sm text-slate-500">{t.modelosIA.texto}</p>
           <form action={guardarPrecision} className="mt-4">
-            <ConfigPrecision motor={conf.motor} esfuerzos={conf.esfuerzos} />
+            <ConfigModelos modelos={conf.modelos} />
             <p className="mt-3 text-xs text-slate-500">{formato(c.consumoNota, valoresEscala(locale))}</p>
             <Boton type="submit" className="mt-4">
-              {c.guardarPrecision}
+              {t.modelosIA.guardar}
             </Boton>
           </form>
           <Aviso seccion="precision" {...aviso} />

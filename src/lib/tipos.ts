@@ -297,7 +297,10 @@ export interface Actividad {
   estiloCorreccion?: EstiloCorreccion;
   /** Videos y lecturas (Khan Academy, YouTube, OpenStax) por tema, compartidos por todo el grupo. */
   recursos?: RecursosActividad;
-  /** Motor y esfuerzo de la IA para esta actividad; sin valor, el predeterminado (Medio). */
+  /**
+   * Motor y esfuerzo para evaluar esta actividad, elegidos en ella (solo valen para ella); sin valor,
+   * el de Configuración para su formato (evaluación manuscrita o en plataforma).
+   */
   precision?: PrecisionIA;
   /** Criterios de evaluación con su porcentaje, tomados de las indicaciones del profesor. */
   criterios?: CriterioEvaluacion[];
@@ -467,6 +470,11 @@ export interface Entrega {
   /** Hora de la primera entrega; los reenvíos de los primeros minutos la conservan. */
   primeraEntregaEn?: string;
   evaluadaEn?: string;
+  /**
+   * Modelo y esfuerzo con que la IA evaluó la entrega la última vez; `respaldo` si Haiku no dio
+   * respuesta y se pasó a Sonnet 5.5 bajo.
+   */
+  modeloEvaluacion?: PrecisionIA & { respaldo?: boolean };
   /** Último error de evaluación, si lo hubo. */
   error?: string;
   /**
@@ -565,6 +573,8 @@ export interface AceptacionLegal {
 
 /** Motor de IA: Rápido (Haiku), Medio (Sonnet) o Preciso (Opus). */
 export type MotorIA = "rapido" | "medio" | "preciso";
+/** Uso de la IA con modelo propio en Configuración. */
+export type UsoModelo = "diseno" | "manuscrita" | "plataforma";
 /** Esfuerzo de razonamiento del motor. */
 export type EsfuerzoIA = "bajo" | "medio" | "alto";
 
@@ -582,10 +592,12 @@ export interface RangosCalificacion {
 
 export interface ConfiguracionProfesor {
   rangos?: RangosCalificacion;
-  /** Motor predeterminado para las actividades nuevas. */
+  /** Motor predeterminado anterior (una sola barra); ya no se usa para elegir el modelo. */
   motor?: MotorIA;
   /** Esfuerzo elegido para cada motor. */
   esfuerzos?: Partial<Record<MotorIA, EsfuerzoIA>>;
+  /** Modelo y esfuerzo de la IA para cada uso: diseño de actividades y evaluación manuscrita o en plataforma. */
+  modelos?: Partial<Record<UsoModelo, PrecisionIA>>;
   /** Idioma de la interfaz ("es", "en", "fr", "de", "ja", "pt" o "zh"). */
   idioma?: string;
   /** Versión del logo propio (fecha en que se subió); sin ella se usa el de iEureka-Grader. */

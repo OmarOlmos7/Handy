@@ -5,7 +5,6 @@ import { ErrorIA, generarActividad, generarVersiones, proponerRubrica } from "@/
 import { cantidadVersiones } from "@/lib/versiones";
 import { leerIntentos, leerMinutos } from "@/lib/intentos";
 import { guardarSubidos } from "@/lib/imagenes";
-import { precisionPara } from "@/lib/configuracion";
 import { profesorActual } from "@/lib/sesion";
 import type { Actividad } from "@/lib/tipos";
 import { leerFechas, type FechasActividad } from "@/lib/periodo";
@@ -77,7 +76,7 @@ export async function POST(req: Request) {
     // "Sin puntos": rúbrica sin puntaje (solo aciertos y elementos a corregir).
     sinPuntaje: form.get("escala") === "sin" || undefined,
     ...fechas,
-    precision: precisionPara(form.get("motor"), profesor.config, form.get("esfuerzo")),
+    // Sin precisión propia: se evalúa con la de Configuración para su formato (manuscrita o plataforma).
     // Ensayos, producciones escritas o análisis: no requieren solución.
     sinSolucion: form.get("sinSolucion") === "1" || undefined,
     estiloCorreccion: form.get("estiloCorreccion") === "subrayado" ? "subrayado" : "margen",
@@ -97,7 +96,7 @@ export async function POST(req: Request) {
     try {
       const generada = await generarActividad(
         { titulo, materia: grupo.materia, grupo: grupo.nombre, prompt: [prompt, temarioComoTexto(temario)].filter(Boolean).join("\n\n"), paginas: base.paginas, escala: base.escala, sinSolucion: base.sinSolucion, formato: base.formato },
-        { profesorId: profesor.id, actividadId: id, precision: base.precision, idioma: esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${prompt}`), variante },
+        { profesorId: profesor.id, actividadId: id, idioma: esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${prompt}`), variante },
       );
       Object.assign(base, {
         origen: "ia",
@@ -113,7 +112,6 @@ export async function POST(req: Request) {
         base.versiones = await generarVersiones(base, versiones, {
           profesorId: profesor.id,
           actividadId: id,
-          precision: base.precision,
           idioma: esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${prompt}`),
           variante,
         });
@@ -137,7 +135,7 @@ export async function POST(req: Request) {
           const { reactivos, criterios, recomendaciones } = await proponerRubrica(
             paraIA,
             { titulo, instrucciones, sinSolucion: true },
-            { profesorId: profesor.id, actividadId: id, precision: base.precision, idioma: esIdioma(idiomaElegido) ? idiomaElegido : undefined, variante },
+            { profesorId: profesor.id, actividadId: id, idioma: esIdioma(idiomaElegido) ? idiomaElegido : undefined, variante },
           );
           Object.assign(base, { reactivos, criterios, recomendaciones });
         } catch (e) {

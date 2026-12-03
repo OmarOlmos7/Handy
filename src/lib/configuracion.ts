@@ -1,6 +1,6 @@
 // Configuración personal del profesor: rangos de calificación para los reportes y
 // nivel de precisión de la IA (motor y esfuerzo). Funciones puras para poder probarlas.
-import type { ConfiguracionProfesor, EsfuerzoIA, MotorIA, PrecisionIA, RangosCalificacion } from "./tipos";
+import type { Actividad, ConfiguracionProfesor, EsfuerzoIA, MotorIA, PrecisionIA, RangosCalificacion, UsoModelo } from "./tipos";
 
 // ---------- Rangos de calificación (sobre 100) ----------
 
@@ -247,12 +247,104 @@ export function esEsfuerzo(x: unknown): x is EsfuerzoIA {
   return typeof x === "string" && (ESFUERZOS as string[]).includes(x);
 }
 
+// ---------- Modelo de IA por uso ----------
+
+/** Para qué se usa la IA: diseñar actividades, evaluar hojas manuscritas o evaluar en plataforma. */
+export const USOS_MODELO: UsoModelo[] = ["diseno", "manuscrita", "plataforma"];
+
+/**
+ * Modelo y esfuerzo de cada uso mientras el profesor no elija otro en Configuración (engrane):
+ * diseño con Sonnet 5.5 medio, evaluación manuscrita con Haiku 5.5 alto y en plataforma con Haiku 5.5 bajo.
+ */
+export const MODELOS_PREDETERMINADOS: Record<UsoModelo, PrecisionIA> = {
+  diseno: { motor: "medio", esfuerzo: "medio" },
+  manuscrita: { motor: "rapido", esfuerzo: "alto" },
+  plataforma: { motor: "rapido", esfuerzo: "bajo" },
+};
+
+/**
+ * Respaldo de la evaluación: si el modelo elegido es Haiku y no devuelve respuesta (falla, queda
+ * incompleta o no lee nada), o la actividad no tiene solución base, se evalúa con Sonnet 5.5 bajo.
+ */
+export const PRECISION_RESPALDO: PrecisionIA = { motor: "medio", esfuerzo: "bajo" };
+
+export function esPrecision(p: unknown): p is PrecisionIA {
+  return Boolean(p) && esMotor((p as PrecisionIA).motor) && esEsfuerzo((p as PrecisionIA).esfuerzo);
+}
+
+/** Precisión de un punto de la escala por su clave ("rapido-alto"); undefined si no existe. */
+export function precisionDeClave(clave: unknown): PrecisionIA | undefined {
+  return ESCALA.find((e) => e.clave === clave)?.precision;
+}
+
+/** Modelo de cada uso del profesor, con los predeterminados donde falte algo. */
+export function modelosDe(c: ConfiguracionProfesor | undefined): Record<UsoModelo, PrecisionIA> {
+  const guardados = c?.modelos ?? {};
+  return {
+    diseno: esPrecision(guardados.diseno) ? guardados.diseno : MODELOS_PREDETERMINADOS.diseno,
+    manuscrita: esPrecision(guardados.manuscrita) ? guardados.manuscrita : MODELOS_PREDETERMINADOS.manuscrita,
+    plataforma: esPrecision(guardados.plataforma) ? guardados.plataforma : MODELOS_PREDETERMINADOS.plataforma,
+  };
+}
+
+/** Uso de evaluación de una actividad según su formato. */
+export function usoEvaluacion(act: Pick<Actividad, "formato">): UsoModelo {
+  return act.formato === "plataforma" ? "plataforma" : "manuscrita";
+}
+
+/**
+ * Precisión con la que se evalúa una actividad: la elegida en esa actividad (solo vale para ella)
+ * o, si no tiene, la de Configuración para su formato (manuscrita o plataforma).
+ */
+export function precisionEvaluacion(act: Pick<Actividad, "formato" | "precision">, c: ConfiguracionProfesor | undefined): PrecisionIA {
+  return esPrecision(act.precision) ? act.precision : modelosDe(c)[usoEvaluacion(act)];
+}
+
+/**
+ * Lo que se guarda en la actividad al elegir un nivel en ella: si coincide con el de
+ * Configuración no se guarda (la actividad sigue a la configuración general).
+ */
+export function precisionPropia(elegida: PrecisionIA | undefined, act: Pick<Actividad, "formato">, c: ConfiguracionProfesor | undefined): PrecisionIA | undefined {
+  if (!esPrecision(elegida)) return undefined;
+  const general = modelosDe(c)[usoEvaluacion(act)];
+  return general.motor === elegida.motor && general.esfuerzo === elegida.esfuerzo ? undefined : { motor: elegida.motor, esfuerzo: elegida.esfuerzo };
+}
+
+/**
+ * Precisión con la que se empieza a evaluar: la de la actividad o la de Configuración. Si es Haiku
+ * y la actividad no tiene solución base (producciones escritas o reactivos sin respuesta), Haiku no
+ * tiene con qué comparar y se usa el respaldo (Sonnet 5.5 bajo).
+ */
+export function precisionInicialEvaluacion(
+  act: Pick<Actividad, "formato" | "precision" | "sinSolucion" | "reactivos">,
+  c: ConfiguracionProfesor | undefined,
+): PrecisionIA {
+  const p = precisionEvaluacion(act, c);
+  return !tieneSolucion(act) && hayRespaldo(p) ? PRECISION_RESPALDO : p;
+}
+
+/** true si la actividad tiene solución base: no es "sin solución" y todos sus reactivos traen respuesta. */
+export function tieneSolucion(act: Pick<Actividad, "sinSolucion" | "reactivos">): boolean {
+  return !act.sinSolucion && act.reactivos.every((r) => Boolean(r.respuesta?.trim()));
+}
+
+/** true si una evaluación con esta precisión puede pasar al respaldo (solo desde Haiku). */
+export function hayRespaldo(p: PrecisionIA): boolean {
+  return p.motor === "rapido";
+}
+
+/** Puntos de la escala más precisos que uno dado (para re-evaluar con un modelo superior). */
+export function puntosSuperiores(p: PrecisionIA): typeof ESCALA {
+  return ESCALA.slice(indiceEscala(p) + 1);
+}
+
 /** Configuración completa con los valores predeterminados donde falte algo. */
 export function configuracionDe(c: ConfiguracionProfesor | undefined) {
   return {
     rangos: c?.rangos ?? RANGOS_PREDETERMINADOS,
     motor: esMotor(c?.motor) ? c.motor : PRECISION_PROFESOR_PREDETERMINADA.motor,
     esfuerzos: { ...ESFUERZOS_PREDETERMINADOS, ...c?.esfuerzos },
+    modelos: modelosDe(c),
   };
 }
 

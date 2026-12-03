@@ -60,8 +60,7 @@ export async function PaginaAltaActividad({
             })}
           hoy={new Date().toISOString().slice(0, 10)}
           grupoInicial={grupo}
-          motorInicial={conf.motor}
-          esfuerzos={conf.esfuerzos}
+          modelos={conf.modelos}
           idiomaInicial={await idiomaPublico()}
           paisInicial={pais}
           etiquetasCurso={etiquetasPorGrupo(db.grupos, db.actividades)}

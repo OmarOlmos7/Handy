@@ -20,6 +20,7 @@ import asistencia from "./asistencia/es";
 import tableroAlumno from "./tablero-alumno/es";
 import analiticasAlumno from "./analiticas-alumno/es";
 import permisoArchivos from "./permiso-archivos/es";
+import modelosIA from "./modelos-ia/es";
 
 const es = {
   comun: {
@@ -485,6 +486,7 @@ const es = {
   tableroAlumno,
   analiticasAlumno,
   permisoArchivos,
+  modelosIA,
 };
 
 export default es;

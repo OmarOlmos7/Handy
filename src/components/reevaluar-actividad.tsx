@@ -6,7 +6,7 @@ import { useState } from "react";
 import { prepararReevaluacion } from "@/app/acciones";
 import { ESCALA, creditosPorPagina, indiceEscala, sumarCreditos } from "@/lib/configuracion";
 import { formato } from "@/lib/i18n/idiomas";
-import type { EsfuerzoIA, MotorIA } from "@/lib/tipos";
+import type { EsfuerzoIA, MotorIA, PrecisionIA } from "@/lib/tipos";
 import { DeslizadorPrecision } from "./precision-ia";
 import { useTextos } from "./proveedor-textos";
 import { Boton } from "./ui";
@@ -28,6 +28,7 @@ export function ReevaluarActividad({
   saldo,
   abiertoInicial = false,
   conRubricaAnterior = 0,
+  general,
 }: {
   actividadId: string;
   motor: MotorIA;
@@ -44,6 +45,8 @@ export function ReevaluarActividad({
   abiertoInicial?: boolean;
   /** Entregas evaluadas antes de la última reedición de la rúbrica. */
   conRubricaAnterior?: number;
+  /** Nivel de Configuración para el formato de la actividad. */
+  general?: PrecisionIA;
 }) {
   const router = useRouter();
   const tr = useTextos().t.profesor.reevaluar;
@@ -114,7 +117,7 @@ export function ReevaluarActividad({
         <form action={reevaluar} className="grid gap-5 border-t border-slate-100 px-5 py-5 lg:grid-cols-3">
           <div>
             <p className="mb-2 text-sm font-semibold text-slate-900">1. {tr.paso1}</p>
-            <DeslizadorPrecision inicial={motor} esfuerzos={esfuerzos} esfuerzoInicial={esfuerzoActual} onCambio={setElegido} />
+            <DeslizadorPrecision inicial={motor} esfuerzos={esfuerzos} esfuerzoInicial={esfuerzoActual} onCambio={setElegido} general={general} />
           </div>
 
           <div>
