@@ -67,13 +67,13 @@ export function EditorModeloCrear({ grupoId, disciplina: inicial, etapas: inicia
         </Boton>
       </div>
 
-      {/* Infografía del ciclo CREAR (imagen de Omar), centrada entre la plantilla y las etapas. */}
+      {/* Infografía del ciclo CREAR (imagen de Omar, versión pastel), centrada entre la plantilla y las etapas. */}
       <figure className="flex justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/crear/infografia-crear.webp"
+          src="/crear/infografia-crear-pastel.webp"
           alt={tc.infografia}
-          width={909}
+          width={907}
           height={947}
           loading="lazy"
           className="h-auto w-full max-w-md"
