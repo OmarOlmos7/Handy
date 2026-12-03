@@ -1,5 +1,5 @@
 import { leer, modificar } from "@/lib/almacen";
-import { creditosPorPagina, precisionPara, sumarCreditos } from "@/lib/configuracion";
+import { creditosPorPagina, modelosDe, sumarCreditos } from "@/lib/configuracion";
 import { saldoDe } from "@/lib/cuentas";
 import { ErrorIA } from "@/lib/ia";
 import { sugerirEvaluacionEtapa } from "@/lib/ia-proyecto";
@@ -12,8 +12,8 @@ import { profesorActual } from "@/lib/sesion";
 export const maxDuration = 300;
 
 /** Créditos de la sugerencia: una página por cada página que lee la IA (mínimo una). */
-function costo(paginas: number, config: Parameters<typeof precisionPara>[1]) {
-  return sumarCreditos(Math.max(1, paginas) * creditosPorPagina(precisionPara(undefined, config)));
+function costo(paginas: number, config: Parameters<typeof modelosDe>[0]) {
+  return sumarCreditos(Math.max(1, paginas) * creditosPorPagina(modelosDe(config).manuscrita));
 }
 
 // Sugerencia de evaluación con IA a partir de la evidencia de una etapa. La pide un evaluador y se
@@ -38,7 +38,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/proyectos/[id]/
   try {
     const sugerencia = await sugerirEvaluacionEtapa(
       { titulo: acceso.proyecto.titulo, etapa, material },
-      { profesorId: profesor.id, precision: precisionPara(undefined, profesor.config), idioma: esIdioma(acceso.proyecto.idioma) ? acceso.proyecto.idioma : undefined },
+      { profesorId: profesor.id, precision: modelosDe(profesor.config).manuscrita, idioma: esIdioma(acceso.proyecto.idioma) ? acceso.proyecto.idioma : undefined },
     );
     modificar((d) => {
       d.movimientos.unshift({

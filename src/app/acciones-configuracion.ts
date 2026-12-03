@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { modificar } from "@/lib/almacen";
-import { ESCALA, ESFUERZOS_PREDETERMINADOS, validarRangos } from "@/lib/configuracion";
+import { USOS_MODELO, precisionDeClave, validarRangos } from "@/lib/configuracion";
 import { hashContrasena, verificarContrasena } from "@/lib/cuentas";
 import { requerirProfesor } from "@/lib/sesion";
-import type { EsfuerzoIA, MotorIA } from "@/lib/tipos";
+import type { PrecisionIA, UsoModelo } from "@/lib/tipos";
 
 const RUTA = "/profesor/configuracion";
 
@@ -60,17 +60,22 @@ export async function guardarRangos(form: FormData) {
   volver("rangos", "ok", "rangosGuardados");
 }
 
-/** Punto predeterminado de la escala de precisión para las actividades nuevas (motor y esfuerzo). */
+/**
+ * Modelo y esfuerzo de la IA para cada uso: diseño de actividades, evaluación manuscrita y
+ * evaluación en plataforma. Se aplican a todas las actividades que no tengan un nivel propio.
+ */
 export async function guardarPrecision(form: FormData) {
   const yo = await requerirProfesor();
-  const punto = ESCALA.find((e) => e.clave === form.get("punto"));
-  if (!punto) volver("precision", "error", "eligePrecision");
-  const { motor } = punto.precision;
-  const esfuerzos = { ...ESFUERZOS_PREDETERMINADOS, [motor]: punto.precision.esfuerzo } as Record<MotorIA, EsfuerzoIA>;
+  const modelos: Partial<Record<UsoModelo, PrecisionIA>> = {};
+  for (const uso of USOS_MODELO) {
+    const p = precisionDeClave(form.get(`${uso}_punto`));
+    if (!p) volver("precision", "error", "eligePrecision");
+    modelos[uso] = p;
+  }
   modificar((db) => {
     const p = db.profesores.find((x) => x.id === yo.id);
-    if (p) p.config = { ...p.config, motor, esfuerzos };
+    if (p) p.config = { ...p.config, modelos };
   });
   revalidatePath("/profesor", "layout");
-  volver("precision", "ok", "precisionGuardada");
+  volver("precision", "ok", "modelosGuardados");
 }

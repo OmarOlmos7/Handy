@@ -19,6 +19,7 @@ import asistencia from "./asistencia/pt";
 import tableroAlumno from "./tablero-alumno/pt";
 import analiticasAlumno from "./analiticas-alumno/pt";
 import permisoArchivos from "./permiso-archivos/pt";
+import modelosIA from "./modelos-ia/pt";
 
 const pt: Diccionario = {
   comun: {
@@ -483,6 +484,7 @@ const pt: Diccionario = {
   tableroAlumno,
   analiticasAlumno,
   permisoArchivos,
+  modelosIA,
 };
 
 export default pt;

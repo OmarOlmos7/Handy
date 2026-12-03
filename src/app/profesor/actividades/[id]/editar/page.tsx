@@ -7,7 +7,7 @@ import { actividadDe, entregasDe, grupoDe } from "@/lib/almacen";
 import { aCampoFechaHora } from "@/lib/resultados";
 import { datosProfesor } from "@/lib/sesion";
 import { textos } from "@/lib/i18n/servidor";
-import { configuracionDe, ESCALA, indiceEscala } from "@/lib/configuracion";
+import { configuracionDe, ESCALA, indiceEscala, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
 import { etiquetasPorGrupo } from "@/lib/etiquetas";
 import { esPlataforma } from "@/lib/plataforma";
 import { formato } from "@/lib/i18n/idiomas";
@@ -29,7 +29,8 @@ export default async function Editar({ params }: PageProps<"/profesor/actividade
   const tiposSugeridos = [...(etiquetasPorGrupo(db.grupos, db.actividades)[grupo.id] ?? []), ...t.profesor.etiquetas.sugeridas].filter(
     (e, i, xs) => xs.findIndex((x) => x.toLowerCase() === e.toLowerCase()) === i,
   );
-  const precision = ESCALA[indiceEscala(actividad.precision)].precision;
+  // La de la actividad si se eligió en ella; si no, la de Configuración para su formato.
+  const precision = ESCALA[indiceEscala(precisionEvaluacion(actividad, profesor.config))].precision;
   const noCambia = formato(te.noCambia, {
     formato: esPlataforma(actividad) ? tn.enPlataforma : tn.manuscrita,
     curso: `${grupo.materia} · ${grupo.nombre}`,
@@ -54,6 +55,7 @@ export default async function Editar({ params }: PageProps<"/profesor/actividade
         materia={grupo.materia}
         asignaturaCurso={asignaturaDelCurso(db, grupo)?.id ?? ""}
         esfuerzos={configuracionDe(profesor.config).esfuerzos}
+        general={configuracionDe(profesor.config).modelos[usoEvaluacion(actividad)]}
         noCambia={noCambia}
         inicial={{
           titulo: actividad.titulo,

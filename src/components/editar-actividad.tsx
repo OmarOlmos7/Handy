@@ -6,7 +6,7 @@ import { FechasActividad } from "./fechas-actividad";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { modificarActividad } from "@/app/acciones";
-import type { EsfuerzoIA, EstiloCorreccion, MotorIA, TemarioActividad, TipoReactivo } from "@/lib/tipos";
+import type { EsfuerzoIA, EstiloCorreccion, MotorIA, PrecisionIA, TemarioActividad, TipoReactivo } from "@/lib/tipos";
 import { LARGO_ETIQUETA } from "@/lib/etiquetas";
 import { DeslizadorPrecision } from "./precision-ia";
 import { SelectorTemario, type AsignaturaParaAlta } from "./selector-temario";
@@ -34,6 +34,7 @@ export function EditarActividad({
   materia,
   asignaturaCurso,
   esfuerzos,
+  general,
   noCambia,
   inicial,
 }: {
@@ -50,6 +51,8 @@ export function EditarActividad({
   /** Asignatura enlazada al curso ("" = ninguna). */
   asignaturaCurso?: string;
   esfuerzos: Record<MotorIA, EsfuerzoIA>;
+  /** Nivel de Configuración para el formato de la actividad. */
+  general?: PrecisionIA;
   /** Lo que no se cambia al reeditar (formato, cómo se creó y curso), ya escrito. */
   noCambia: string;
   inicial: {
@@ -213,7 +216,7 @@ export function EditarActividad({
           }}
         />
         <OpcionEstilo estilo={estilo} onCambio={setEstilo} />
-        <DeslizadorPrecision inicial={inicial.motor} esfuerzoInicial={inicial.esfuerzo} esfuerzos={esfuerzos} />
+        <DeslizadorPrecision inicial={inicial.motor} esfuerzoInicial={inicial.esfuerzo} esfuerzos={esfuerzos} general={general} />
         {inicial.instruccionesAlumno && (
           <label className="block text-sm font-medium text-slate-700">
             {te.instrucciones}

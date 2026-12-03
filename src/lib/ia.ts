@@ -9,7 +9,7 @@ import { z } from "zod";
 import { leerAhora, modificar } from "./almacen";
 import { consumoDeRespuesta } from "./admin";
 import { esCerrado, incisosCerrado, puntosReactivoCerrado } from "./calificar";
-import { parametrosIA } from "./configuracion";
+import { modelosDe, parametrosIA, precisionEvaluacion } from "./configuracion";
 import { DOMINIOS_RECURSOS, extraerJson, limpiarRecursos } from "./recursos";
 import { REGLA_COTAS, svgSeguro } from "./svg";
 import { LINEAS_MAX } from "./cuadros-hoja";
@@ -151,12 +151,22 @@ export function indicacionIdioma(idioma: Idioma | undefined, variante?: string):
   );
 }
 
-/** Precisión de la llamada: la indicada o la de la actividad. */
-function precisionDe(uso: UsoIA): PrecisionIA | undefined {
+/** Llamadas que diseñan la actividad (generar, editar, resolver, rúbrica, instrucciones). */
+const TIPOS_DISENO: TipoConsumoIA[] = ["generar", "editar", "resolver", "rubrica", "instrucciones", "proyecto_rubrica"];
+
+/**
+ * Precisión de la llamada: la indicada; si no, para diseñar, la de "Diseño de actividades" del
+ * profesor y, para lo demás de una actividad, la de evaluación (la de la actividad o la de su formato).
+ */
+function precisionDe(uso: UsoIA, tipo: TipoConsumoIA): PrecisionIA | undefined {
   if (uso.precision) return uso.precision;
-  if (!uso.actividadId) return undefined;
   try {
-    return leerAhora().actividades.find((a) => a.id === uso.actividadId)?.precision;
+    const db = leerAhora();
+    const actividad = uso.actividadId ? db.actividades.find((a) => a.id === uso.actividadId) : undefined;
+    const profesorId = uso.profesorId ?? (actividad && db.grupos.find((g) => g.id === actividad.grupoId)?.profesorId);
+    const config = db.profesores.find((p) => p.id === profesorId)?.config;
+    if (TIPOS_DISENO.includes(tipo)) return profesorId ? modelosDe(config).diseno : undefined;
+    return actividad && precisionEvaluacion(actividad, config);
   } catch {
     return undefined;
   }
@@ -181,7 +191,7 @@ export async function pedir<T>(params: {
   contenido: Anthropic.Beta.BetaContentBlockParam[];
   esquema: z.ZodType<T>;
 }): Promise<T> {
-  const { modelo, esfuerzo } = parametrosIA(precisionDe(params.uso));
+  const { modelo, esfuerzo } = parametrosIA(precisionDe(params.uso, params.tipo));
   // Si un clasificador de seguridad rechaza la petición, la API la reintenta con otro modelo
   // (el motor Rápido no tiene ese respaldo).
   const respaldo = modelo.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
