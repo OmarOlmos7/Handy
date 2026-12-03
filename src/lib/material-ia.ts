@@ -2,6 +2,7 @@
 // para la IA: las imágenes y los PDF van como tales; Word, Excel y PowerPoint, como su texto;
 // el audio y el video no los lee la IA (solo se mencionan para que el profesor los revise).
 import "server-only";
+import { contenidoDeClase } from "./firma-archivo";
 import { leerArchivo } from "./almacen";
 import { claseDeArchivo, laIALee } from "./contenido";
 import { normalizarFoto } from "./imagenes";
@@ -62,6 +63,8 @@ export async function materialDeSubidos(archivos: File[], otros: string[]): Prom
       continue;
     }
     const datos = Buffer.from(await f.arrayBuffer());
+    // Lo que no es de verdad lo que dice su nombre no llega a la IA.
+    if (!contenidoDeClase(datos, clase)) continue;
     try {
       if (clase === "pdf") salida.imagenes.push({ base64: datos.toString("base64"), mediaType: "application/pdf" });
       else if (clase === "imagen") salida.imagenes.push({ base64: (await normalizarFoto(datos)).toString("base64"), mediaType: "image/jpeg" });

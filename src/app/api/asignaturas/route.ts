@@ -1,6 +1,7 @@
 import { modificar, slug } from "@/lib/almacen";
 import { LARGO_TEXTO_TEMARIO, limpiarUnidades, resumenTemario, temarioDeTexto } from "@/lib/asignaturas";
 import { textoDeDocx } from "@/lib/docx";
+import { contenidoDeClase, esPdf, esTextoPlano } from "@/lib/firma-archivo";
 import { ErrorIA, generarTemario, iaDisponible } from "@/lib/ia";
 import { esIdioma } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
@@ -41,13 +42,13 @@ export async function POST(req: Request) {
       if (archivo.size > MAX_ARCHIVO) return Response.json({ error: te.archivoGrande }, { status: 400 });
       const datos = Buffer.from(await archivo.arrayBuffer());
       const ext = archivo.name.toLowerCase().split(".").pop();
-      if (ext === "pdf" || archivo.type === "application/pdf") {
+      if (esPdf(datos)) {
         if (!iaDisponible()) return Response.json({ error: te.sinIA }, { status: 503 });
         const r = await generarTemario({ pdf: datos, nombre, nivel }, { profesorId: profesor.id });
         unidades = limpiarUnidades(r.unidades);
         nombre ||= r.nombre.trim();
         nivel ||= r.nivel.trim();
-      } else if (ext === "docx" || ext === "txt" || ext === "md" || archivo.type.startsWith("text/")) {
+      } else if ((ext === "docx" && contenidoDeClase(datos, "word")) || ((ext === "txt" || ext === "md") && esTextoPlano(datos))) {
         const texto = (ext === "docx" ? textoDeDocx(datos) : datos.toString("utf8"))?.slice(0, LARGO_TEXTO_TEMARIO);
         if (!texto?.trim()) return Response.json({ error: te.archivoInvalido }, { status: 400 });
         // El Word lo ordena la IA (suele traer objetivos, bibliografía…); el .txt, por código si se puede.

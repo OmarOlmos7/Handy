@@ -1,5 +1,6 @@
 "use client";
 
+import { ACEPTA_CAMARA, ACEPTA_FOTOS } from "@/lib/contenido";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -447,7 +448,7 @@ export function EntregarForm({
                 {tf.tomarFoto}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACEPTA_CAMARA}
                   capture="environment"
                   className="sr-only"
                   onChange={(e) => {
@@ -460,7 +461,7 @@ export function EntregarForm({
                 {tf.elegirGaleria}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACEPTA_FOTOS}
                   multiple
                   className="sr-only"
                   onChange={(e) => {

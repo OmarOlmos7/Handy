@@ -4,6 +4,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { esImagen } from "./firma-archivo";
 import { leerArchivo } from "./almacen";
 import type { ConfiguracionProfesor } from "./tipos";
 
@@ -24,7 +25,8 @@ export function srcLogo(config?: ConfiguracionProfesor) {
 
 /** Convierte la imagen subida en un PNG de tamaño moderado; conserva la transparencia. Falla si no es imagen. */
 export async function normalizarLogo(datos: Buffer): Promise<Buffer> {
-  const meta = await sharp(datos).metadata();
+  if (!esImagen(datos)) throw new Error("No es una imagen PNG, JPG, WebP o GIF");
+  const meta = await sharp(datos, { limitInputPixels: 80_000_000 }).metadata();
   if (!meta.width || !meta.height) throw new Error("Imagen sin medidas");
   return sharp(datos, { animated: false })
     .rotate()

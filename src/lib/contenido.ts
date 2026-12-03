@@ -46,15 +46,29 @@ export const MIME: Record<string, string> = {
   gif: "image/gif",
 };
 
-/** Valor del atributo accept de los campos de archivo (anexos y evidencia digital). */
+/**
+ * Valor del atributo accept de los campos de archivo (anexos y evidencia digital): solo las
+ * extensiones y tipos exactos que se aceptan, sin comodines como "image/*" (que dejarían pasar
+ * SVG, HEIC u otros formatos que no se revisan).
+ */
 export const ACEPTA_ARCHIVOS = [
   ...Object.values(EXTENSIONES)
     .flat()
     .map((e) => `.${e}`),
-  "audio/*",
-  "video/*",
-  "image/*",
+  ...new Set(Object.values(MIME)),
 ].join(",");
+
+/** Fotos de la galería o de los archivos: JPG, PNG, WebP o GIF. */
+export const ACEPTA_FOTOS = ".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif";
+
+/** Fotos o un PDF (hojas escaneadas, soluciones, procedimientos). */
+export const ACEPTA_FOTOS_PDF = `${ACEPTA_FOTOS},.pdf,application/pdf`;
+
+/**
+ * Campos que abren directo la cámara (capture): se deja "image/*" porque así lo esperan todos
+ * los teléfonos; la cámara siempre entrega una foto nueva y el servidor revisa su contenido.
+ */
+export const ACEPTA_CAMARA = "image/*";
 
 export function extension(nombre: string): string {
   const m = nombre.toLowerCase().match(/\.([a-z0-9]+)$/);

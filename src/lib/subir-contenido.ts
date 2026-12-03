@@ -3,6 +3,7 @@
 import "server-only";
 import { PDFDocument } from "pdf-lib";
 import { guardarArchivo } from "./almacen";
+import { contenidoDeClase } from "./firma-archivo";
 import { claseDeArchivo, extensionParaGuardar, laIALee, revisarArchivos } from "./contenido";
 import { normalizarFoto } from "./imagenes";
 import { prepararVistaPdf } from "./office-pdf";
@@ -35,6 +36,8 @@ export async function guardarArchivosContenido(
     const clase = claseDeArchivo(f.name, f.type)!;
     let datos: Buffer = Buffer.from(await f.arrayBuffer());
     let ext = extensionParaGuardar(f.name, clase);
+    // El contenido debe ser de verdad lo que dice su nombre (un .exe renombrado a .pdf no pasa).
+    if (!contenidoDeClase(datos, clase)) throw new ErrorArchivos("invalido", f.name);
     try {
       if (clase === "imagen") {
         datos = await normalizarFoto(datos);

@@ -1,5 +1,6 @@
 import { leer, rutaAbsoluta } from "@/lib/almacen";
 import { MAX_BYTES_ARCHIVO, claseDeArchivo } from "@/lib/contenido";
+import { contenidoDeClase } from "@/lib/firma-archivo";
 import { convertirAPdf, vistaPdfGuardada } from "@/lib/office-pdf";
 import { puedeVerArchivo } from "@/lib/permiso-archivo";
 import { alumnoActual, profesorActual } from "@/lib/sesion";
@@ -47,8 +48,10 @@ export async function POST(req: Request) {
   if (!(archivo instanceof File) || archivo.size === 0 || archivo.size > MAX_BYTES_ARCHIVO) return Response.json({ error: "Archivo no válido" }, { status: 400 });
   const clase = claseDeArchivo(archivo.name, archivo.type);
   if (!office(clase)) return Response.json({ error: "Sin vista en PDF" }, { status: 415 });
+  const datos = Buffer.from(await archivo.arrayBuffer());
+  if (!contenidoDeClase(datos, clase!)) return Response.json({ error: "Archivo no válido" }, { status: 400 });
   try {
-    return pdf(await convertirAPdf(Buffer.from(await archivo.arrayBuffer()), clase!), archivo.name);
+    return pdf(await convertirAPdf(datos, clase!), archivo.name);
   } catch (e) {
     console.error("Vista en PDF no disponible", e);
     return Response.json({ error: "Vista en PDF no disponible" }, { status: 503 });

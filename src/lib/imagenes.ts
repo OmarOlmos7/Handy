@@ -8,13 +8,29 @@ import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import type { ImagenParaIA } from "./ia";
 import { leerArchivo } from "./almacen";
+import { esImagen, esPdf } from "./firma-archivo";
+
+/** Tamaño máximo de una foto (las de celular pesan de 2 a 12 MB). */
+export const MAX_BYTES_FOTO = 30 * 1024 * 1024;
+/** Máximo de pixeles que se aceptan al leer una imagen (evita "bombas" que llenan la memoria). */
+const MAX_PIXELES = 80_000_000;
+
+/** El archivo no es lo que dice ser (por ejemplo, un programa o una página web llamada "foto.jpg"). */
+export class ErrorArchivoNoValido extends TypeError {
+  constructor() {
+    super("El archivo no es una imagen o un PDF válido");
+  }
+}
 
 /**
- * Normaliza una foto subida: respeta la orientación del celular, la reduce a
- * 1568 px por lado (lo que la IA aprovecha) y la guarda como JPEG.
+ * Normaliza una foto subida: revisa que de verdad sea una imagen (JPG, PNG, WebP o GIF, por su
+ * contenido y no por su nombre), respeta la orientación del celular, la reduce a 1568 px por
+ * lado (lo que la IA aprovecha) y la guarda como JPEG nuevo, sin los datos ocultos del original
+ * (ubicación GPS, modelo del teléfono, etc.).
  */
 export async function normalizarFoto(datos: Buffer): Promise<Buffer> {
-  return sharp(datos)
+  if (datos.length > MAX_BYTES_FOTO || !esImagen(datos)) throw new ErrorArchivoNoValido();
+  return sharp(datos, { limitInputPixels: MAX_PIXELES })
     .rotate()
     .resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 85 })
@@ -38,7 +54,8 @@ export async function guardarSubidos(
   const paraIA: ImagenParaIA[] = [];
   for (const [i, f] of archivos.entries()) {
     const datos = Buffer.from(await f.arrayBuffer());
-    if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
+    // Se decide por el contenido, no por el nombre: un PDF llamado "foto.jpg" sigue siendo PDF.
+    if (esPdf(datos)) {
       rutas.push(guardar(`${carpeta}/${i + 1}.pdf`, datos));
       paraIA.push({ base64: datos.toString("base64"), mediaType: "application/pdf" });
     } else {
@@ -71,6 +88,7 @@ export class ErrorPaginasPdf extends RangeError {
  * (poppler-utils, instalado en la imagen de Docker).
  */
 export async function pdfAImagenes(datos: Buffer): Promise<Buffer[]> {
+  if (!esPdf(datos)) throw new ErrorArchivoNoValido();
   const paginas = (await PDFDocument.load(datos, { ignoreEncryption: true })).getPageCount();
   if (paginas < 1) throw new Error("El PDF no tiene páginas");
   if (paginas > MAX_PAGINAS_ENTREGA) throw new ErrorPaginasPdf(paginas);
@@ -92,4 +110,9 @@ export async function pdfAImagenes(datos: Buffer): Promise<Buffer[]> {
   } finally {
     await fs.rm(carpeta, { recursive: true, force: true });
   }
+}
+
+/** Fotos JPG de un archivo subido: un PDF da una por página; una imagen, una. Decide por el contenido. */
+export async function fotosDeArchivo(datos: Buffer): Promise<Buffer[]> {
+  return esPdf(datos) ? pdfAImagenes(datos) : [await normalizarFoto(datos)];
 }

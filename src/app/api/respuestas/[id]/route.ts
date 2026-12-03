@@ -4,7 +4,7 @@ import { alumnoEnGrupo, normalizarCorreo, normalizarMatricula } from "@/lib/cuen
 import { evaluarYGuardar, marcarEnFila } from "@/lib/evaluacion";
 import { errorAlumno } from "@/lib/i18n/alumno";
 import { textos } from "@/lib/i18n/servidor";
-import { ErrorPaginasPdf, MAX_PAGINAS_ENTREGA, normalizarFoto, pdfAImagenes } from "@/lib/imagenes";
+import { ErrorPaginasPdf, MAX_PAGINAS_ENTREGA, fotosDeArchivo } from "@/lib/imagenes";
 import { aperturaEnvio, estadoEnvio } from "@/lib/periodo";
 import { MAX_ARCHIVOS_REACTIVO, creditosPlataforma, esPlataforma, limpiarRespuestas, versionDeAlumno } from "@/lib/plataforma";
 import { intentoDe, primeraVersion, puedeOtroIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
@@ -97,8 +97,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
     for (const f of archivos) {
       const datos = Buffer.from(await f.arrayBuffer());
       try {
-        if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) jpgs.push(...(await pdfAImagenes(datos)));
-        else jpgs.push(await normalizarFoto(datos));
+        jpgs.push(...(await fotosDeArchivo(datos)));
       } catch (e) {
         if (e instanceof ErrorPaginasPdf) return error("pdfPaginas", 400, { paginas: e.paginas, max: MAX_PAGINAS_ENTREGA });
         return error("archivoInvalido", 400, { n: r.numero });
