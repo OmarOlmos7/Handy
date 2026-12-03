@@ -361,3 +361,75 @@ export function hallazgos(a: Analiticas, tx: TextosCalculo = profesorEs.calculo)
   }
   return h;
 }
+
+/** Un tipo de actividad con sus calificaciones repartidas en los niveles de desempeño del profesor. */
+export interface NivelesTipo {
+  nombre: string;
+  /** Calificaciones que entran (alumno × actividad; lo no entregado cuenta como 0). */
+  total: number;
+  /** Actividades del tipo. */
+  actividades: number;
+  conteo: Record<NivelReporte, number>;
+  /** Porcentaje de cada nivel sobre el total del tipo (suma 100, redondeado). */
+  porcentaje: Record<NivelReporte, number>;
+  /** Porcentaje de calificaciones aprobatorias (≥ APROBATORIA). */
+  aprobacion: number;
+}
+
+/** Reparte porcentajes enteros que suman 100 (método del mayor residuo). */
+function porcentajesEnteros(conteo: Record<NivelReporte, number>, total: number): Record<NivelReporte, number> {
+  const claves: NivelReporte[] = ["superior", "alto", "medio", "bajo"];
+  const res: Record<NivelReporte, number> = { superior: 0, alto: 0, medio: 0, bajo: 0 };
+  if (!total) return res;
+  const exactos = claves.map((k) => ({ k, x: (conteo[k] / total) * 100 }));
+  for (const e of exactos) res[e.k] = Math.floor(e.x);
+  let falta = 100 - claves.reduce((s, k) => s + res[k], 0);
+  for (const e of [...exactos].sort((a, b) => (b.x - Math.floor(b.x)) - (a.x - Math.floor(a.x)))) {
+    if (falta <= 0) break;
+    res[e.k]++;
+    falta--;
+  }
+  return res;
+}
+
+/**
+ * Histograma apilado: por tipo de actividad, qué porcentaje de las calificaciones cae en cada
+ * nivel de desempeño (rangos de la configuración del profesor). Con `soloActividades`, solo
+ * cuentan esas actividades (por ejemplo, las de una unidad). Tipos ordenados por nombre.
+ */
+export function nivelesPorTipo(
+  a: Pick<Analiticas, "actividades" | "alumnos" | "rangos">,
+  soloActividades?: Set<string>,
+  sinEtiqueta: string = profesorEs.calculo.sinEtiqueta,
+  locale = "es",
+): NivelesTipo[] {
+  const tipoDe = new Map<string, string>();
+  const actividadesTipo = new Map<string, number>();
+  for (const s of a.actividades) {
+    if (soloActividades && !soloActividades.has(s.id)) continue;
+    const nombre = s.etiqueta ?? sinEtiqueta;
+    tipoDe.set(s.id, nombre);
+    actividadesTipo.set(nombre, (actividadesTipo.get(nombre) ?? 0) + 1);
+  }
+  const valores = new Map<string, number[]>();
+  for (const r of a.alumnos) {
+    for (const p of r.puntajes) {
+      const tipo = tipoDe.get(p.actividadId);
+      if (tipo === undefined) continue;
+      valores.set(tipo, [...(valores.get(tipo) ?? []), p.puntaje]);
+    }
+  }
+  return [...valores.entries()]
+    .map(([nombre, xs]) => {
+      const conteo = contarNiveles(xs, a.rangos);
+      return {
+        nombre,
+        total: xs.length,
+        actividades: actividadesTipo.get(nombre) ?? 0,
+        conteo,
+        porcentaje: porcentajesEnteros(conteo, xs.length),
+        aprobacion: porcentaje(xs.filter((x) => x >= APROBATORIA).length, xs.length),
+      };
+    })
+    .sort((x, y) => x.nombre.localeCompare(y.nombre, locale));
+}

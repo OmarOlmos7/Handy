@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BarrasH, COLORES_SERIE, Columnas, LeyendaDesempeno, Pastel, Radar, RadarSeries } from "@/components/graficas";
+import { BarrasH, Columnas, LeyendaDesempeno, Pastel, Radar } from "@/components/graficas";
+import { HistogramaNivelesTipo } from "@/components/histograma-niveles-tipo";
 import { DescargarReportePdf } from "@/components/descargar-reporte-pdf";
 import { Cifra, Seccion, TablaAlumnos, num, tonoPuntaje } from "@/components/tablero";
 import { Tarjeta, fechaLarga } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
-import { APROBATORIA, analiticasCurso } from "@/lib/analiticas";
-import { configuracionDe, rebanadasNiveles } from "@/lib/configuracion";
+import { APROBATORIA, analiticasCurso, nivelesPorTipo } from "@/lib/analiticas";
+import { NIVELES_REPORTE, configuracionDe, intervaloNivel, rebanadasNiveles } from "@/lib/configuracion";
+import { ahoraEnMexico } from "@/lib/asesorias";
+import { asignaturaDelCurso } from "@/lib/asignaturas";
+import { unidadDeActividad, unidadDeHoy } from "@/lib/linea-tiempo";
 import { colorDesempeno } from "@/lib/escala-color";
 import { nombreArchivoReporte, reporteGrupoPdf } from "@/lib/reporte-analiticas";
 import { datosProfesor } from "@/lib/sesion";
@@ -34,6 +38,20 @@ export default async function AnaliticasCurso({ params }: PageProps<"/profesor/g
   const niveles = { nombres: t.configuracion.niveles, a: ta.rangoA };
   const g = a.general;
   const hay = a.actividades.length > 0;
+  // Histograma apilado por tipo de actividad: todas las actividades y, con temario, por unidad.
+  const sinEtiqueta = t.profesor.calculo.sinEtiqueta;
+  const asignatura = asignaturaDelCurso(db, grupo);
+  const unidadesTemario = asignatura?.unidades ?? [];
+  const unidadesHisto = asignatura
+    ? unidadesTemario.map((u, i) => ({
+        nombre: u.nombre,
+        filas: nivelesPorTipo(a, new Set(actividades.filter((x) => unidadDeActividad(asignatura, x) === i).map((x) => x.id)), sinEtiqueta, locale),
+      }))
+    : [];
+  const hoy = ahoraEnMexico(new Date()).fecha;
+  const unidadHoy = unidadDeHoy(unidadesTemario.map((u) => u.nombre), grupo.inicio, grupo.fin, hoy);
+  const unidadInicial = unidadHoy ?? Math.max(0, unidadesHisto.findIndex((u) => u.filas.length > 0));
+  const nivelesHisto = NIVELES_REPORTE.map((n) => ({ clave: n.clave, color: n.color, nombre: `${niveles.nombres[n.clave]} (${intervaloNivel(n.clave, a.rangos, niveles.a)})` }));
 
   return (
     <>
@@ -118,33 +136,8 @@ export default async function AnaliticasCurso({ params }: PageProps<"/profesor/g
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Seccion
-              titulo={ta.radarTipo}
-              nota={`${formato(ta.radarTipoNota, { n: APROBATORIA })}${a.porTipo.length > COLORES_SERIE.length ? formato(ta.radarTipoMas, { n: COLORES_SERIE.length }) : ""}`}
-            >
-              <RadarSeries
-                aprobatoria={APROBATORIA}
-                ejes={[...ta.ejes]}
-                series={[...a.porTipo]
-                  .sort((x, y) => y.cantidad - x.cantidad)
-                  .slice(0, COLORES_SERIE.length)
-                  .sort((x, y) => x.nombre.localeCompare(y.nombre, locale))
-                  .map((tp, i) => ({
-                    nombre: tp.nombre,
-                    color: COLORES_SERIE[i],
-                    valores: [tp.promedio, tp.mediana, tp.aprobacion, tp.tasaEntrega, tp.promedioEntregadas],
-                  }))}
-              />
-            </Seccion>
             {a.temas.length >= 3 ? (
-              <Seccion
-                titulo={ta.aciertoTema}
-                nota={
-                  a.temas.length > 8
-                    ? ta.ochoTemas
-                    : ta.porcentajeTema
-                }
-              >
+              <Seccion titulo={ta.radarTema} nota={a.temas.length > 8 ? ta.ochoTemas : ta.porcentajeTema}>
                 <Radar aprobatoria={APROBATORIA} ejes={[...a.temas].reverse().slice(0, 8).map((x) => ({ nombre: x.nombre, valor: x.acierto }))} />
               </Seccion>
             ) : (
@@ -152,6 +145,27 @@ export default async function AnaliticasCurso({ params }: PageProps<"/profesor/g
                 <BarrasH aprobatoria={APROBATORIA} sufijo="%" filas={a.temasDebiles.map((t) => ({ nombre: t.nombre, valor: t.acierto }))} />
               </Seccion>
             )}
+            <Seccion titulo={ta.histoTipo} nota={ta.histoTipoNota}>
+              <HistogramaNivelesTipo
+                todas={nivelesPorTipo(a, undefined, sinEtiqueta, locale)}
+                unidades={unidadesHisto}
+                unidadInicial={unidadInicial}
+                niveles={nivelesHisto}
+                meta={APROBATORIA}
+                tx={{
+                  porUnidad: ta.porUnidad,
+                  todasActividades: ta.todasActividades,
+                  unidadSel: ta.unidadSel,
+                  meta: ta.meta,
+                  aprueba: ta.aprueba,
+                  ejeHisto: ta.ejeHisto,
+                  sinUnidad: ta.sinUnidad,
+                  sinDatos: ta.sinDatos,
+                  tramoHisto: ta.tramoHisto,
+                  mostrarHisto: ta.mostrarHisto,
+                }}
+              />
+            </Seccion>
             {a.porTipo.length >= 1 && (
               <Seccion titulo={ta.promedioTipo} nota={ta.lineaGris}>
                 <BarrasH

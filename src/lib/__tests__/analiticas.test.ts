@@ -131,3 +131,30 @@ describe("escala de color y conteos para gráficas", () => {
     expect(colorDesempeno(75)).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
+
+describe("niveles por tipo de actividad", () => {
+  it("reparte las calificaciones de cada tipo en los niveles y suma 100 %", async () => {
+    const { nivelesPorTipo } = await import("../analiticas");
+    const acts = [actividad("t1", "2026-09-01", "Tarea"), actividad("q1", "2026-09-02", "Quiz")];
+    const entregas = [
+      entrega("t1", "A1", 5, 5), // 100 superior
+      entrega("t1", "A2", 4, 4), // 80 medio
+      entrega("t1", "A3", 1, 1), // 20 bajo
+      entrega("q1", "A1", 5, 4), // 90 alto
+    ];
+    const a = analiticasCurso(grupo, acts, entregas);
+    const todos = nivelesPorTipo(a);
+    expect(todos.map((x) => x.nombre)).toEqual(["Quiz", "Tarea"]);
+    const tarea = todos.find((x) => x.nombre === "Tarea")!;
+    expect(tarea.total).toBe(3);
+    expect(tarea.conteo).toEqual({ bajo: 1, medio: 1, alto: 0, superior: 1 });
+    expect(Object.values(tarea.porcentaje).reduce((s, x) => s + x, 0)).toBe(100);
+    expect(tarea.aprobacion).toBe(67);
+    // Quiz: A2 y A3 no entregaron → cuentan como 0 (bajo).
+    const quiz = todos.find((x) => x.nombre === "Quiz")!;
+    expect(quiz.conteo).toEqual({ bajo: 2, medio: 0, alto: 1, superior: 0 });
+    // Solo las actividades indicadas.
+    expect(nivelesPorTipo(a, new Set(["q1"])).map((x) => x.nombre)).toEqual(["Quiz"]);
+    expect(nivelesPorTipo(a, new Set())).toEqual([]);
+  });
+});
