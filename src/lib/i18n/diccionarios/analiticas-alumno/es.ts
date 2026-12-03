@@ -36,6 +36,9 @@ const analiticasAlumno = {
     tipos: "Mi radar por tipo de actividad",
     tiposNota: "Promedio sobre 100 en cada tipo de actividad.",
     pocos: "El radar aparece con 3 o más temas evaluados. Mientras, revisa tus barras por tema abajo.",
+    unidades: "Mi radar por unidad",
+    unidadesNota: "Desempeño en cada unidad del curso, de 0 a 100 (promedio de tus actividades evaluadas). «—»: unidad sin evaluaciones aún.",
+    unidadesPocas: "El radar por unidad aparece cuando el curso tiene 3 o más unidades en su temario.",
   },
   frecuencia: {
     titulo: "Mi frecuencia de acceso",
@@ -88,6 +91,23 @@ const analiticasAlumno = {
       repaso: "Afianza lo que ya sabes con tarjetas de repaso.",
       repetir: "Tu práctica anterior no alcanzó el mínimo: intenta otra serie de ejercicios.",
     },
+  },
+  tiempo: {
+    semana: "Mi tiempo de actividad esta semana",
+    semanaNota: "De lunes a hoy: tiempo en cada actividad del curso y, al final, tu tiempo total en la plataforma.",
+    curso: "Mi tiempo acumulado en el curso",
+    cursoNota: "Desde el inicio del curso: tiempo en cada actividad y tu tiempo total en la plataforma.",
+    min: "{m} min",
+    h: "{h} h",
+    hMin: "{h} h {m} min",
+    otras: "Otras ({n})",
+    plataforma: "Total en plataforma",
+    enActividades: "En actividades",
+    sinActividades: "Aún no hay tiempo registrado en actividades de este periodo.",
+    periodo: "Tiempo del {desde} al {hasta}",
+    leyendaProfesor: "Actividad del profesor",
+    leyendaPropia: "Actividad propia",
+    leyendaPlataforma: "Plataforma (desde que entras hasta que sales, todos tus cursos)",
   },
 };
 

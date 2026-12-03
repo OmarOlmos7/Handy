@@ -21,6 +21,7 @@ import { esPlataforma, reactivosParaAlumno, versionDeAlumno } from "@/lib/plataf
 import { intentoDe, intentosDe, primeraVersion, puedeOtroIntento, reactivosUnIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
 import { alumnoActual, matriculaEnCurso, profesorActual } from "@/lib/sesion";
 import { CronometroActividad } from "@/components/cronometro-actividad";
+import { CronometroPlataforma } from "@/components/cronometro-plataforma";
 import { MaterialContenido } from "@/components/material-contenido";
 import { ReactivosWeb } from "@/components/hoja-actividad";
 import { IconoDescargar } from "@/components/iconos";
@@ -100,6 +101,8 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
       );
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+      {/* Esta página queda fuera del marco del alumno: aquí también cuenta su tiempo en la plataforma. */}
+      {alumno && <CronometroPlataforma />}
       {/* Con el logo propio del profesor en la ficha, el de iEureka-Grader queda arriba y pequeño. */}
       {logo !== LOGO_ORIGINAL && <Logo />}
       {/* Al inicio, la descarga de la actividad en PDF para imprimirla o trabajarla en digital

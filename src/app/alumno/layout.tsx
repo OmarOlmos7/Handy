@@ -1,5 +1,6 @@
 import { salirAlumno } from "@/app/acciones-cuenta";
 import { BarraApp } from "@/components/barra-app";
+import { CronometroPlataforma } from "@/components/cronometro-plataforma";
 import { leer } from "@/lib/almacen";
 import { sinLeerAlumno } from "@/lib/avisos";
 import { ahoraEnMexico } from "@/lib/asesorias";
@@ -22,6 +23,8 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
     : 0;
   return (
     <>
+      {/* Tiempo en la plataforma (solo con sesión): cuenta en cualquier página del alumno. */}
+      {alumno && <CronometroPlataforma />}
       <BarraApp
         enlaces={[
           // Homologado con el profesor: Panel primero y luego Herramientas, con su línea y rótulo.

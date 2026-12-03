@@ -122,6 +122,11 @@ const marco: typeof es = {
     sinSujetos: "该阶段还没有可评价的学生或小组。",
     evaluada: "已评价",
     volver: "返回项目活动",
+    todasEtapas: "所有阶段",
+    etapaActiva: "当前阶段",
+    vistaEtapas: "查看阶段",
+    mostrandoEtapa: "阶段 {n}：{nombre}",
+    pistaEtapa: "点击时间线上的阶段以打开其活动。",
   },
   temporizador: {
     titulo: "计时器",

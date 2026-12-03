@@ -122,6 +122,11 @@ const marco: typeof es = {
     sinSujetos: "この段階には評価する生徒やチームがまだいません。",
     evaluada: "評価済み",
     volver: "プロジェクト活動に戻る",
+    todasEtapas: "すべての段階",
+    etapaActiva: "進行中の段階",
+    vistaEtapas: "段階の表示",
+    mostrandoEtapa: "段階{n}：{nombre}",
+    pistaEtapa: "タイムラインの段階をクリックすると、その課題が開きます。",
   },
   temporizador: {
     titulo: "タイマー",

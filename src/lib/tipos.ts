@@ -758,6 +758,8 @@ export interface BaseDeDatos {
   tiempos?: TiempoActividad[];
   /** Visitas de cada alumno a las actividades de su curso, por día (frecuencia de acceso). */
   accesos?: AccesoActividad[];
+  /** Tiempo de cada alumno en la plataforma por día, sin importar la página (ver lib/tiempo-plataforma). */
+  tiempoPlataforma?: TiempoPlataforma[];
   /** Actividades que cada alumno se asignó a sí mismo (generadas con IA). */
   autoactividades?: Autoactividad[];
   /** Consultas al chat de Pascal (solo para el límite diario y el cobro: sin el texto). */
@@ -1361,6 +1363,18 @@ export interface AccesoActividad {
   /** Visitas por franja del día (hora del centro de México): mañana 6-12, tarde 12-19, noche 19-24,
    *  madrugada 0-6. Solo en registros desde que se agregó; los anteriores no la tienen. */
   franjas?: [number, number, number, number];
+}
+
+/**
+ * Tiempo de un alumno (su cuenta) en la plataforma en un día: desde que entra hasta que sale, en
+ * cualquier página, mientras la pestaña está visible y la usa. Solo el conteo de segundos.
+ */
+export interface TiempoPlataforma {
+  alumnoId: string;
+  /** AAAA-MM-DD en el centro de México. */
+  dia: string;
+  segundos: number;
+  ultima: string;
 }
 
 export interface TiempoActividad {

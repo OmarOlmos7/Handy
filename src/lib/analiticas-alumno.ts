@@ -2,6 +2,7 @@
 // de actividades autogestionadas. Todo lo calcula el código con sus calificaciones, su frecuencia de
 // acceso y sus autoasignadas; no se usa IA (no gasta créditos) y no sale ningún dato del alumno.
 import type { FrecuenciaAcceso } from "./accesos";
+import { agruparPorUnidad } from "./linea-tiempo";
 import { APROBATORIA } from "./analiticas";
 import type { Acierto, AnaliticasAlumnoCurso } from "./portal-alumno";
 import type { Autoactividad, TipoAutoactividad } from "./tipos";
@@ -171,4 +172,37 @@ export function hallazgosCurso(
   }
 
   return [...alertas, ...atencion, ...buenas, ...info].slice(0, max);
+}
+
+export interface DesempenoUnidad {
+  indice: number;
+  nombre: string;
+  /** Promedio sobre 100 de sus actividades evaluadas; null si aún no tiene. */
+  valor: number | null;
+  cantidad: number;
+}
+
+/**
+ * Desempeño del alumno en cada unidad del temario del curso (todas, en orden): promedio sobre 100 de
+ * las actividades evaluadas de la unidad. Las unidades sin evaluadas quedan sin valor.
+ */
+export function desempenoPorUnidad(
+  asignatura: { id: string; unidades: { nombre: string }[] },
+  actividades: { id: string; temario?: { asignaturaId: string; unidad: string } }[],
+  evaluadas: { id: string; sobre100: number }[],
+): DesempenoUnidad[] {
+  const nota = new Map(evaluadas.map((e) => [e.id, e.sobre100]));
+  const grupos = agruparPorUnidad(
+    asignatura,
+    actividades.filter((a) => nota.has(a.id)),
+  );
+  return asignatura.unidades.map((u, indice) => {
+    const notas = (grupos.find((g) => g.indice === indice)?.items ?? []).map((a) => nota.get(a.id)!);
+    return {
+      indice,
+      nombre: u.nombre,
+      valor: notas.length ? Math.round((notas.reduce((s, x) => s + x, 0) / notas.length) * 10) / 10 : null,
+      cantidad: notas.length,
+    };
+  });
 }

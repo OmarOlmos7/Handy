@@ -36,6 +36,9 @@ const analiticasAlumno: typeof es = {
     tipos: "課題の種類別レーダー",
     tiposNota: "課題の種類ごとの平均（100点満点）。",
     pocos: "レーダーは評価済みの単元が3つ以上で表示されます。下の単元別バーをご覧ください。",
+    unidades: "単元別レーダー",
+    unidadesNota: "コースの各単元の成績（0〜100、評価済み課題の平均）。「—」：まだ評価がない単元。",
+    unidadesPocas: "単元別レーダーは、シラバスに3つ以上の単元があると表示されます。",
   },
   frecuencia: {
     titulo: "アクセス頻度",
@@ -88,6 +91,23 @@ const analiticasAlumno: typeof es = {
       repaso: "暗記カードで知識を定着させましょう。",
       repetir: "前回の演習は基準に届きませんでした。別の演習に挑戦しましょう。",
     },
+  },
+  tiempo: {
+    semana: "今週の学習時間",
+    semanaNota: "月曜から今日まで：各課題の時間と、最後にプラットフォームの合計時間。",
+    curso: "コース全体の累計時間",
+    cursoNota: "コース開始から：各課題の時間とプラットフォームの合計時間。",
+    min: "{m}分",
+    h: "{h}時間",
+    hMin: "{h}時間{m}分",
+    otras: "その他（{n}）",
+    plataforma: "プラットフォーム合計",
+    enActividades: "課題",
+    sinActividades: "この期間の課題の時間はまだ記録されていません。",
+    periodo: "{desde}から{hasta}までの時間",
+    leyendaProfesor: "先生の課題",
+    leyendaPropia: "自分の課題",
+    leyendaPlataforma: "プラットフォーム（入ってから出るまで、全コース）",
   },
 };
 

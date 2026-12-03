@@ -122,6 +122,11 @@ const marco: typeof es = {
     sinSujetos: "Diese Etappe hat noch keine Lernenden oder Teams zum Bewerten.",
     evaluada: "Bewertet",
     volver: "Zurück zu Projektaktivitäten",
+    todasEtapas: "Alle Phasen",
+    etapaActiva: "Aktive Phase",
+    vistaEtapas: "Phasen anzeigen",
+    mostrandoEtapa: "Phase {n}: {nombre}",
+    pistaEtapa: "Klicke auf eine Phase der Zeitleiste, um ihre Aktivitäten zu öffnen.",
   },
   temporizador: {
     titulo: "Timer",

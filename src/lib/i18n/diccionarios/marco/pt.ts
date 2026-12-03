@@ -122,6 +122,11 @@ const marco: typeof es = {
     sinSujetos: "Esta etapa ainda não tem alunos ou equipes para avaliar.",
     evaluada: "Avaliada",
     volver: "Voltar para Atividades do projeto",
+    todasEtapas: "Todas as etapas",
+    etapaActiva: "Etapa ativa",
+    vistaEtapas: "Ver etapas",
+    mostrandoEtapa: "Etapa {n}: {nombre}",
+    pistaEtapa: "Clique em uma etapa da linha do tempo para abrir suas atividades.",
   },
   temporizador: {
     titulo: "Temporizador",

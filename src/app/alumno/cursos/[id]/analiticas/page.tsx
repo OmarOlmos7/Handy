@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { FrecuenciaSemanal, Hallazgos, Recomendaciones, TopTemas } from "@/components/analiticas-alumno";
+import { FrecuenciaSemanal, Hallazgos, HistogramaTiempoAlumno, Recomendaciones, TopTemas } from "@/components/analiticas-alumno";
 import { BarrasH, Columnas, LeyendaDesempeno, Radar } from "@/components/graficas";
 import { BotonMisActividades } from "@/components/vista-actividades";
 import { Cifra, Seccion, num, tonoPuntaje } from "@/components/tablero";
@@ -9,7 +9,8 @@ import { Encabezado, Tarjeta, fechaLarga } from "@/components/ui";
 import { YoVsGrupo } from "@/components/yo-vs-grupo";
 import { leer } from "@/lib/almacen";
 import { frecuenciaAcceso } from "@/lib/accesos";
-import { hallazgosCurso, recomendacionesAutoestudio, topTemas } from "@/lib/analiticas-alumno";
+import { desempenoPorUnidad, hallazgosCurso, recomendacionesAutoestudio, topTemas } from "@/lib/analiticas-alumno";
+import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { APROBATORIA } from "@/lib/analiticas";
 import { formatoCal } from "@/lib/estadisticas";
@@ -17,6 +18,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { MINIMO_COMPARACION, actividadesVisibles, analiticasAlumnoCurso, pendientesPorEntregar } from "@/lib/portal-alumno";
 import { alumnoActual } from "@/lib/sesion";
+import { tiempoCurso, tiempoSemana, type DatosTiempoAlumno } from "@/lib/tiempo-plataforma";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
@@ -52,6 +54,24 @@ export default async function AnaliticasCursoAlumno({ params }: PageProps<"/alum
   const hallazgos = hallazgosCurso(a, frecuencia, propias, pendientes);
   const { mejores, peores } = topTemas(a.temas, 5);
   const recomendaciones = recomendacionesAutoestudio(a.temas, propias);
+  // Tiempo de actividad: por actividad del curso (del profesor y propias) y total en la plataforma.
+  const datosTiempo: DatosTiempoAlumno = {
+    grupoId: grupo.id,
+    matricula,
+    alumnoId: alumno.id,
+    nombres: [
+      ...db.actividades.filter((x) => x.grupoId === grupo.id).map((x) => ({ id: x.id, nombre: x.titulo })),
+      ...propias.map((x) => ({ id: x.id, nombre: x.titulo, propia: true })),
+    ],
+    accesos: db.accesos ?? [],
+    tiempos: db.tiempos ?? [],
+    plataforma: db.tiempoPlataforma,
+  };
+  const tiempoDeSemana = tiempoSemana(datosTiempo, hoy);
+  const tiempoDelCurso = tiempoCurso(datosTiempo, hoy, grupo.inicio);
+  // Radar de desempeño por unidad: todas las unidades del temario del curso.
+  const asignatura = asignaturaDelCurso(db, grupo);
+  const porUnidad = asignatura ? desempenoPorUnidad(asignatura, db.actividades, a.evaluadas) : [];
   // Radares: por tema, por habilidad o por tipo de actividad (los que tengan 3 ejes o más).
   const radares = [
     { titulo: tm.radar.temas, nota: tm.radar.temasNota, ejes: a.temas.slice(0, 10).map((x) => ({ nombre: x.nombre, valor: x.acierto })) },
@@ -97,6 +117,20 @@ export default async function AnaliticasCursoAlumno({ params }: PageProps<"/alum
           {a.evaluadas.length > 0 && (
             <Seccion titulo={radares[0]?.titulo ?? tm.radar.temas} nota={radares[0]?.nota ?? tm.radar.temasNota}>
               {radares[0] ? <Radar ejes={radares[0].ejes} aprobatoria={APROBATORIA} /> : <p className="text-sm text-slate-500">{tm.radar.pocos}</p>}
+              {/* Debajo, en la misma tarjeta: el desempeño en todas las unidades del curso. */}
+              {porUnidad.length > 0 && (
+                <div className="mt-6 border-t border-slate-100 pt-5">
+                  <h3 className="text-base font-semibold text-slate-900">{tm.radar.unidades}</h3>
+                  <p className="mt-0.5 text-xs text-slate-500">{tm.radar.unidadesNota}</p>
+                  <div className="mt-4">
+                    {porUnidad.length >= 3 ? (
+                      <Radar aprobatoria={APROBATORIA} ejes={porUnidad.map((u) => ({ nombre: u.nombre, valor: u.valor ?? 0, sinDato: u.valor === null }))} />
+                    ) : (
+                      <p className="text-sm text-slate-500">{tm.radar.unidadesPocas}</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </Seccion>
           )}
           <Seccion titulo={`📅 ${tm.frecuencia.titulo}`} nota={tm.frecuencia.nota}>
@@ -118,6 +152,16 @@ export default async function AnaliticasCursoAlumno({ params }: PageProps<"/alum
         <Seccion titulo={`✨ ${tm.recomendaciones.titulo}`} nota={tm.recomendaciones.nota}>
           <Recomendaciones lista={recomendaciones} grupoId={grupo.id} hayTemas={a.temas.length > 0} t={t} />
         </Seccion>
+
+        {/* Tiempo de actividad: la semana actual a la izquierda y todo el curso a la derecha. */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Seccion titulo={`⏱️ ${tm.tiempo.semana}`} nota={tm.tiempo.semanaNota}>
+            <HistogramaTiempoAlumno h={tiempoDeSemana} t={t} locale={locale} />
+          </Seccion>
+          <Seccion titulo={`⏳ ${tm.tiempo.curso}`} nota={tm.tiempo.cursoNota}>
+            <HistogramaTiempoAlumno h={tiempoDelCurso} t={t} locale={locale} />
+          </Seccion>
+        </div>
 
         {a.evaluadas.length > 0 && (
           <>

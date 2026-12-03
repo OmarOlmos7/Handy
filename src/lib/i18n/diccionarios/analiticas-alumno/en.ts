@@ -36,6 +36,9 @@ const analiticasAlumno: typeof es = {
     tipos: "My radar by activity type",
     tiposNota: "Average out of 100 for each activity type.",
     pocos: "The radar appears with 3 or more graded topics. Meanwhile, check your topic bars below.",
+    unidades: "My radar by unit",
+    unidadesNota: "Performance in each unit of the class, 0 to 100 (average of your graded activities). “—”: unit not graded yet.",
+    unidadesPocas: "The unit radar appears when the class syllabus has 3 or more units.",
   },
   frecuencia: {
     titulo: "My access frequency",
@@ -88,6 +91,23 @@ const analiticasAlumno: typeof es = {
       repaso: "Lock in what you know with review flashcards.",
       repetir: "Your previous practice didn't reach the minimum: try another set of exercises.",
     },
+  },
+  tiempo: {
+    semana: "My activity time this week",
+    semanaNota: "Monday to today: time on each class activity and, at the end, your total time on the platform.",
+    curso: "My accumulated time in the class",
+    cursoNota: "Since the class started: time on each activity and your total time on the platform.",
+    min: "{m} min",
+    h: "{h} h",
+    hMin: "{h} h {m} min",
+    otras: "Others ({n})",
+    plataforma: "Total on platform",
+    enActividades: "On activities",
+    sinActividades: "No activity time recorded for this period yet.",
+    periodo: "Time from {desde} to {hasta}",
+    leyendaProfesor: "Teacher's activity",
+    leyendaPropia: "Your own activity",
+    leyendaPlataforma: "Platform (from sign-in to sign-out, all your classes)",
   },
 };
 
