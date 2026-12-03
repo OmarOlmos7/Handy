@@ -869,7 +869,8 @@ async function SeccionSolo({
   return (
     <section className={tarjetaTablero}>
       <h2 className="text-base font-semibold text-slate-900">{ts.tituloAlumno}</h2>
-      <p className="mb-4 text-sm text-slate-600">{ts.subtituloAlumno}</p>
+      <p className="text-sm text-slate-600">{ts.subtituloAlumno}</p>
+      <p className="mt-0.5 mb-4 text-xs text-slate-500">{ts.significado}</p>
       <p className="mb-2 text-xs font-medium text-slate-600">{vista === "alumno" ? ts.tuNivel : ts.nivelAlumno}</p>
       <EscaleraSolo nivel={yo.curso} abreviaturas={ab} nombres={nombres} descripciones={ts.descripciones} />
 

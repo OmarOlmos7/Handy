@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarraDistribucion, ChipSolo, EscaleraSolo, LeyendaSolo } from "@/components/solo";
+import { BarraDistribucion, ChipSolo, EscaleraSolo, NivelesSoloApilados } from "@/components/solo";
 import { tarjetaTablero } from "@/components/tablero-perfil";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { formato } from "@/lib/i18n/idiomas";
@@ -38,6 +38,7 @@ export async function TableroSoloGrupo({ db, completa, grupo }: { db: BaseDeDato
       <div className="mb-3">
         <h2 className="text-lg font-semibold text-slate-900">{ts.tituloGrupo}</h2>
         <p className="mt-0.5 text-sm text-slate-600">{ts.subtituloGrupo}</p>
+        <p className="mt-0.5 text-xs text-slate-500">{ts.significado}</p>
       </div>
       {tablero.curso.n === 0 ? (
         <p className={`${tarjetaTablero} text-sm text-slate-600`}>{ts.sinDatos}</p>
@@ -56,7 +57,7 @@ export async function TableroSoloGrupo({ db, completa, grupo }: { db: BaseDeDato
                 <p className="mb-1.5 text-xs font-medium text-slate-600">{ts.columnas.distribucion}</p>
                 <BarraDistribucion distribucion={tablero.curso.distribucion} abreviaturas={ab} texto={conteo} />
               </div>
-              <LeyendaSolo titulo={ts.leyenda} abreviaturas={ab} nombres={nombres} />
+              <NivelesSoloApilados titulo={ts.leyenda} nivel={tablero.curso.nivel} abreviaturas={ab} nombres={nombres} descripciones={ts.cognitivo} />
             </div>
           </section>
 

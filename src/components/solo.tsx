@@ -1,18 +1,11 @@
-// Piezas visuales de la taxonomía SOLO: un solo tono (azul tinta) de claro a oscuro según la
-// complejidad del nivel, siempre con la abreviatura escrita para no depender del color.
+// Piezas visuales de la taxonomía SOLO: cada nivel tiene su color propio (el de la escalera del
+// curso), siempre con la abreviatura escrita para no depender del color.
 import type { NivelSolo } from "@/lib/perfil/crear";
 import { NIVELES_SOLO, indiceSolo } from "@/lib/perfil/solo";
 
-/** Fondo y texto del nivel: escala secuencial de 8 pasos. */
-export function colorSolo(n: NivelSolo): { fondo: string; texto: string } {
-  const i = Math.max(0, indiceSolo(n));
-  // Del azul muy claro al azul tinta oscuro; el texto pasa a blanco solo donde el fondo es oscuro.
-  return { fondo: `color-mix(in srgb, #172a6b ${Math.round(6 + i * 13)}%, #dbe6fe)`, texto: i >= 4 ? "#ffffff" : "#172a6b" };
-}
-
 /**
- * Tonos pastel de cada nivel en la escalera: un color propio por nivel, claro mientras no se alcanza y
- * fuerte en los niveles ya logrados, para distinguir de un vistazo hasta dónde llega el alumno.
+ * Tonos pastel de cada nivel: claro mientras no se alcanza y fuerte en los niveles ya logrados (escalera),
+ * y el fuerte en etiquetas y barras para que el color del nivel sea el mismo en todo el tablero.
  */
 const PASTELES: [claro: string, fuerte: string, texto: string][] = [
   ["#f1f5f9", "#cbd5e1", "#334155"], // P
@@ -27,6 +20,11 @@ const PASTELES: [claro: string, fuerte: string, texto: string][] = [
 export function pastelSolo(n: NivelSolo, logrado: boolean): { fondo: string; texto: string } {
   const [claro, fuerte, texto] = PASTELES[Math.max(0, indiceSolo(n))] ?? PASTELES[0];
   return { fondo: logrado ? fuerte : claro, texto: logrado ? texto : "#64748b" };
+}
+
+/** Fondo y texto del nivel en etiquetas y barras: el mismo color de la escalera del curso. */
+export function colorSolo(n: NivelSolo): { fondo: string; texto: string } {
+  return pastelSolo(n, true);
 }
 
 /** Etiqueta del nivel con su abreviatura y nombre. */
@@ -45,7 +43,19 @@ export function ChipSolo({ nivel, abreviatura, nombre, soloAbreviatura = false, 
   );
 }
 
-/** Barra apilada con cuántos alumnos hay en cada nivel (con 2 px de separación entre tramos). */
+/** Porcentajes enteros que suman 100 (método del mayor residuo). */
+function porcentajes(distribucion: Record<NivelSolo, number>, total: number): Record<NivelSolo, number> {
+  const crudos = NIVELES_SOLO.map((n) => (distribucion[n] * 100) / total);
+  const p = crudos.map(Math.floor);
+  let falta = 100 - p.reduce((s, v) => s + v, 0);
+  for (const i of crudos.map((v, i) => i).sort((a, b) => crudos[b] - p[b] - (crudos[a] - p[a]))) {
+    if (falta-- <= 0) break;
+    p[i]++;
+  }
+  return Object.fromEntries(NIVELES_SOLO.map((n, i) => [n, p[i]])) as Record<NivelSolo, number>;
+}
+
+/** Barra apilada con el % de alumnos en cada nivel, cada tramo con el color de su nivel. */
 export function BarraDistribucion({
   distribucion,
   abreviaturas,
@@ -57,6 +67,7 @@ export function BarraDistribucion({
 }) {
   const total = NIVELES_SOLO.reduce((s, n) => s + distribucion[n], 0);
   if (!total) return <span className="text-xs text-slate-400">—</span>;
+  const pct = porcentajes(distribucion, total);
   return (
     <div className="flex h-6 w-full min-w-[9rem] gap-0.5 overflow-hidden rounded-md">
       {NIVELES_SOLO.filter((n) => distribucion[n] > 0).map((n) => {
@@ -65,11 +76,11 @@ export function BarraDistribucion({
         return (
           <span
             key={n}
-            title={texto(n, distribucion[n])}
-            className="flex items-center justify-center text-[11px] font-semibold"
+            title={`${texto(n, distribucion[n])} (${pct[n]}%)`}
+            className="flex items-center justify-center overflow-hidden text-[11px] font-semibold whitespace-nowrap tabular-nums"
             style={{ width: `${ancho}%`, backgroundColor: c.fondo, color: c.texto }}
           >
-            {ancho >= 12 ? `${abreviaturas[n]} ${distribucion[n]}` : ""}
+            {ancho >= 16 ? `${abreviaturas[n]} · ${pct[n]}%` : ancho >= 8 ? `${pct[n]}%` : ""}
           </span>
         );
       })}
@@ -77,18 +88,43 @@ export function BarraDistribucion({
   );
 }
 
-/** Leyenda de los 8 niveles. */
-export function LeyendaSolo({ titulo, abreviaturas, nombres }: { titulo: string; abreviaturas: Record<NivelSolo, string>; nombres: Record<NivelSolo, string> }) {
+/**
+ * Niveles SOLO apilados de abajo (preestructural) hacia arriba (abstracto extendido), cada uno con el
+ * color de la escalera y a la derecha una breve descripción del nivel cognitivo. Resalta el nivel actual.
+ */
+export function NivelesSoloApilados({
+  titulo,
+  nivel,
+  abreviaturas,
+  nombres,
+  descripciones,
+}: {
+  titulo: string;
+  nivel?: NivelSolo;
+  abreviaturas: Record<NivelSolo, string>;
+  nombres: Record<NivelSolo, string>;
+  descripciones: Record<NivelSolo, string>;
+}) {
   return (
     <div className="text-xs text-slate-600">
       <p className="mb-1.5 font-medium">{titulo}</p>
-      <ul className="flex flex-wrap gap-1.5">
-        {NIVELES_SOLO.map((n) => (
-          <li key={n}>
-            <ChipSolo nivel={n} abreviatura={abreviaturas[n]} nombre={nombres[n]} />
-          </li>
-        ))}
-      </ul>
+      <ol className="flex flex-col-reverse gap-1">
+        {NIVELES_SOLO.map((n) => {
+          const c = colorSolo(n);
+          const actual = n === nivel;
+          return (
+            <li key={n} className={`grid grid-cols-[2.25rem_minmax(0,1fr)] items-stretch gap-2 rounded-md ${actual ? "ring-2 ring-slate-900" : ""}`}>
+              <span className="flex items-center justify-center rounded-md text-[11px] font-bold" style={{ backgroundColor: c.fondo, color: c.texto }}>
+                {abreviaturas[n]}
+              </span>
+              <span className="py-0.5 leading-snug">
+                <span className="font-semibold text-slate-900 first-letter:uppercase">{nombres[n]}</span>
+                <span className="text-slate-600"> · {descripciones[n]}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
