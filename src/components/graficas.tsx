@@ -189,7 +189,8 @@ export function Pastel({
 }
 
 /** Gráfica de radar sobre 100 (3 o más ejes), con el anillo aprobatorio punteado. */
-export function Radar({ ejes, aprobatoria }: { ejes: { nombre: string; valor: number }[]; aprobatoria: number }) {
+/** Un eje con `sinDato` se dibuja en 0 sin punto y con «—» en lugar del valor. */
+export function Radar({ ejes, aprobatoria }: { ejes: { nombre: string; valor: number; sinDato?: boolean }[]; aprobatoria: number }) {
   const n = ejes.length;
   const c = 150;
   const r = 100;
@@ -199,10 +200,11 @@ export function Radar({ ejes, aprobatoria }: { ejes: { nombre: string; valor: nu
   };
   const poligono = (v: (i: number) => number) =>
     ejes.map((_, i) => punto(i, v(i)).map((x) => x.toFixed(1)).join(",")).join(" ");
-  const promedio = ejes.reduce((s, e) => s + e.valor, 0) / Math.max(1, n);
+  const conDato = ejes.filter((e) => !e.sinDato);
+  const promedio = conDato.reduce((s, e) => s + e.valor, 0) / Math.max(1, conDato.length);
   const color = colorDesempeno(promedio);
   return (
-    <svg viewBox="-70 -5 440 310" className="mx-auto h-auto w-full max-w-md" role="img" aria-label={ejes.map((e) => `${e.nombre}: ${num(e.valor)}`).join(", ")}>
+    <svg viewBox="-70 -5 440 310" className="mx-auto h-auto w-full max-w-md" role="img" aria-label={ejes.map((e) => `${e.nombre}: ${e.sinDato ? "—" : num(e.valor)}`).join(", ")}>
       {[25, 50, 75, 100].map((v) => (
         <polygon key={v} points={poligono(() => v)} fill="none" stroke="#e2e8f0" strokeWidth="1" />
       ))}
@@ -213,6 +215,7 @@ export function Radar({ ejes, aprobatoria }: { ejes: { nombre: string; valor: nu
       <polygon points={poligono(() => aprobatoria)} fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="4 3" />
       <polygon points={poligono((i) => ejes[i].valor)} fill={color} fillOpacity="0.22" stroke={color} strokeWidth="2" strokeLinejoin="round" />
       {ejes.map((e, i) => {
+        if (e.sinDato) return null;
         const [x, y] = punto(i, e.valor);
         return (
           <circle key={e.nombre} cx={x} cy={y} r="5" fill={colorDesempeno(e.valor)} stroke="#fff" strokeWidth="2">
@@ -224,10 +227,10 @@ export function Radar({ ejes, aprobatoria }: { ejes: { nombre: string; valor: nu
         const [x, y] = punto(i, 122);
         const anchor = Math.abs(x - c) < 8 ? "middle" : x > c ? "start" : "end";
         return (
-          <text key={e.nombre} x={x} y={y} textAnchor={anchor} dominantBaseline="middle" className="fill-slate-700 text-[10px]">
+          <text key={`${e.nombre}-${i}`} x={x} y={y} textAnchor={anchor} dominantBaseline="middle" className="fill-slate-700 text-[10px]">
             <tspan>{e.nombre.length > 24 ? `${e.nombre.slice(0, 23)}…` : e.nombre}</tspan>
-            <tspan x={x} dy="12" className="fill-slate-900 font-semibold">
-              {num(e.valor)}
+            <tspan x={x} dy="12" className={e.sinDato ? "fill-slate-400" : "fill-slate-900 font-semibold"}>
+              {e.sinDato ? "—" : num(e.valor)}
             </tspan>
           </text>
         );

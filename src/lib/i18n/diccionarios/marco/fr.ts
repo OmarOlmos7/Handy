@@ -122,6 +122,11 @@ const marco: typeof es = {
     sinSujetos: "Cette étape n’a pas encore d’élèves ou d’équipes à évaluer.",
     evaluada: "Évaluée",
     volver: "Retour aux activités du projet",
+    todasEtapas: "Toutes les étapes",
+    etapaActiva: "Étape active",
+    vistaEtapas: "Voir les étapes",
+    mostrandoEtapa: "Étape {n} : {nombre}",
+    pistaEtapa: "Clique sur une étape de la frise pour ouvrir ses activités.",
   },
   temporizador: {
     titulo: "Minuteur",

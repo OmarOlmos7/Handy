@@ -10,6 +10,7 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { formato } from "@/lib/i18n/idiomas";
 import { colorDesempeno } from "@/lib/escala-color";
 import { escalaEje, trazoCurva } from "@/lib/curva-suave";
+import type { HistogramaTiempo } from "@/lib/tiempo-plataforma";
 import { fechaLarga } from "./ui";
 
 const num = (n: number) => n.toLocaleString("es-MX", { maximumFractionDigits: 1 });
@@ -351,5 +352,88 @@ export function Recomendaciones({ lista, grupoId, hayTemas, t }: { lista: Recome
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Colores del histograma de tiempo: actividades del profesor, propias, "Otras" y la plataforma. */
+const COLOR_TIEMPO = { profesor: "#3b6ef6", propia: "#14b8a6", otras: "#94a3b8", plataforma: "#8b5cf6" };
+
+/** Tiempo como texto corto en el idioma del alumno: "45 min", "2 h 10 min". */
+function textoDuracion(segundos: number, tt: Diccionario["analiticasAlumno"]["tiempo"]) {
+  const min = Math.round(segundos / 60);
+  if (min < 60) return formato(tt.min, { m: min });
+  const h = Math.floor(min / 60);
+  return min % 60 ? formato(tt.hMin, { h, m: min % 60 }) : formato(tt.h, { h });
+}
+
+/**
+ * Histograma de tiempo: una columna por actividad (de más a menos tiempo, "Otras" junta el resto) y,
+ * separada al final, la columna del tiempo total en la plataforma en el mismo periodo.
+ */
+export function HistogramaTiempoAlumno({ h, t, locale }: { h: HistogramaTiempo; t: Diccionario; locale: string }) {
+  const tt = t.analiticasAlumno.tiempo;
+  const columnas = [
+    ...h.barras.map((b) => ({
+      clave: b.id,
+      nombre: b.id === "otras" ? formato(tt.otras, { n: b.juntas ?? 0 }) : b.nombre,
+      segundos: b.segundos,
+      color: b.id === "otras" ? COLOR_TIEMPO.otras : b.propia ? COLOR_TIEMPO.propia : COLOR_TIEMPO.profesor,
+      plataforma: false,
+    })),
+    { clave: "plataforma", nombre: tt.plataforma, segundos: h.plataforma, color: COLOR_TIEMPO.plataforma, plataforma: true },
+  ];
+  const tope = Math.max(60, ...columnas.map((c) => c.segundos));
+  const periodo = formato(tt.periodo, { desde: fechaLarga(h.desde, locale), hasta: fechaLarga(h.hasta, locale) });
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full bg-tinta-50 px-2.5 py-1 font-medium text-tinta-800">
+          {tt.enActividades}: <strong className="tabular-nums">{textoDuracion(h.actividades, tt)}</strong>
+        </span>
+        <span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-800">
+          {tt.plataforma}: <strong className="tabular-nums">{textoDuracion(h.plataforma, tt)}</strong>
+        </span>
+        <span className="px-1 py-1 text-slate-500">{periodo}</span>
+      </div>
+      {h.barras.length === 0 && <p className="mb-2 text-xs text-slate-500">{tt.sinActividades}</p>}
+      <div className="flex h-52 items-end gap-1.5 border-b border-slate-200 sm:gap-2" role="img" aria-label={periodo}>
+        {columnas.map((c) => (
+          <div
+            key={c.clave}
+            className={`group flex h-full min-w-0 flex-1 flex-col justify-end ${c.plataforma ? "ml-2 border-l border-dashed border-slate-300 pl-2 sm:ml-3 sm:pl-3" : ""}`}
+            title={`${c.nombre}: ${textoDuracion(c.segundos, tt)}`}
+          >
+            <span className="mb-1 text-center text-[10px] leading-tight font-semibold tabular-nums text-slate-700 sm:text-[11px]">{textoDuracion(c.segundos, tt)}</span>
+            <div
+              className="mx-auto w-full max-w-14 rounded-t-md transition-opacity group-hover:opacity-80"
+              style={{ height: `${Math.max(1, (c.segundos / tope) * 100)}%`, background: c.color }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-1.5 sm:gap-2">
+        {columnas.map((c) => (
+          <span
+            key={c.clave}
+            className={`line-clamp-2 min-w-0 flex-1 text-center text-[11px] leading-tight break-words ${c.plataforma ? "ml-2 pl-2 font-semibold text-violet-800 sm:ml-3 sm:pl-3" : "text-slate-500"}`}
+            title={c.nombre}
+          >
+            {c.nombre}
+          </span>
+        ))}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+        {[
+          [COLOR_TIEMPO.profesor, tt.leyendaProfesor],
+          [COLOR_TIEMPO.propia, tt.leyendaPropia],
+          [COLOR_TIEMPO.plataforma, tt.leyendaPlataforma],
+        ].map(([color, texto]) => (
+          <li key={texto} className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} aria-hidden />
+            {texto}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -36,6 +36,9 @@ const analiticasAlumno: typeof es = {
     tipos: "Mein Radar nach Aktivitätsart",
     tiposNota: "Durchschnitt von 100 je Aktivitätsart.",
     pocos: "Das Radar erscheint ab 3 bewerteten Themen. Sieh dir solange die Themenbalken unten an.",
+    unidades: "Mein Radar nach Einheit",
+    unidadesNota: "Leistung in jeder Kurseinheit, 0 bis 100 (Durchschnitt deiner bewerteten Aktivitäten). „—“: Einheit noch nicht bewertet.",
+    unidadesPocas: "Das Einheiten-Radar erscheint, wenn der Lehrplan 3 oder mehr Einheiten hat.",
   },
   frecuencia: {
     titulo: "Meine Zugriffshäufigkeit",
@@ -88,6 +91,23 @@ const analiticasAlumno: typeof es = {
       repaso: "Festige dein Wissen mit Lernkarten.",
       repetir: "Deine letzte Übung hat das Minimum nicht erreicht: versuche eine neue Aufgabenserie.",
     },
+  },
+  tiempo: {
+    semana: "Meine Aktivitätszeit diese Woche",
+    semanaNota: "Montag bis heute: Zeit pro Kursaktivität und am Ende deine Gesamtzeit auf der Plattform.",
+    curso: "Meine Gesamtzeit im Kurs",
+    cursoNota: "Seit Kursbeginn: Zeit pro Aktivität und deine Gesamtzeit auf der Plattform.",
+    min: "{m} Min.",
+    h: "{h} Std.",
+    hMin: "{h} Std. {m} Min.",
+    otras: "Weitere ({n})",
+    plataforma: "Gesamt auf der Plattform",
+    enActividades: "In Aktivitäten",
+    sinActividades: "Für diesen Zeitraum ist noch keine Aktivitätszeit erfasst.",
+    periodo: "Zeit vom {desde} bis {hasta}",
+    leyendaProfesor: "Aktivität der Lehrkraft",
+    leyendaPropia: "Eigene Aktivität",
+    leyendaPlataforma: "Plattform (von der Anmeldung bis zum Verlassen, alle Kurse)",
   },
 };
 

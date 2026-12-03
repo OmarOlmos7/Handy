@@ -124,6 +124,11 @@ const marco = {
     sinSujetos: "Esta etapa aún no tiene alumnos o equipos para evaluar.",
     evaluada: "Evaluada",
     volver: "Volver a Actividades proyecto",
+    todasEtapas: "Todas las etapas",
+    etapaActiva: "Etapa activa",
+    vistaEtapas: "Ver etapas",
+    mostrandoEtapa: "Etapa {n}: {nombre}",
+    pistaEtapa: "Da clic en una etapa de la línea de tiempo para abrir sus actividades.",
   },
   temporizador: {
     titulo: "Temporizador",

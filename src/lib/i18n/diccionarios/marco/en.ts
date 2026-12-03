@@ -122,6 +122,11 @@ const marco: typeof es = {
     sinSujetos: "This stage has no students or teams to assess yet.",
     evaluada: "Assessed",
     volver: "Back to Project activities",
+    todasEtapas: "All stages",
+    etapaActiva: "Active stage",
+    vistaEtapas: "View stages",
+    mostrandoEtapa: "Stage {n}: {nombre}",
+    pistaEtapa: "Click a stage on the timeline to open its activities.",
   },
   temporizador: {
     titulo: "Timer",

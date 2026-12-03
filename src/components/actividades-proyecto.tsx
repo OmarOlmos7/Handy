@@ -10,10 +10,10 @@ import { lineaTiempoProyecto, type EtapaEnTiempo } from "@/lib/linea-proyecto";
 import { colorProgreso } from "@/lib/mapa-temario";
 import { nivelesDe } from "@/lib/proyectos";
 import type { EtapaProyecto, Proyecto } from "@/lib/tipos";
-import { AbrirAlAncla } from "./abrir-al-ancla";
 import { CerrarEtapa } from "./cerrar-etapa";
 import { CuadrosEtapas, coloresEtapa } from "./cuadros-etapas";
 import { ICONOS_ETAPA } from "./ruta-proyecto";
+import { BarraEtapas, DetallesEtapa, SeleccionEtapas } from "./seleccion-etapas";
 import { BotonLink, Tarjeta, fechaLarga } from "./ui";
 
 export interface DatosProyectoCurso {
@@ -66,7 +66,6 @@ export function ActividadesProyecto({
   }
   return (
     <div className="space-y-8">
-      <AbrirAlAncla prefijo="etapa-curso-" />
       {datos.map((d, k) => (
         <UnProyecto key={d.proyecto.id} d={d} hoy={hoy} t={t} locale={locale} vista={vista} numero={datos.length > 1 ? formato(tp.nota, { n: k + 1, total: datos.length }) : undefined} />
       ))}
@@ -79,102 +78,104 @@ function UnProyecto({ d, hoy, t, locale, vista, numero }: { d: DatosProyectoCurs
   const tl = t.marco.lineaTiempo;
   const p = d.proyecto;
   const linea = lineaTiempoProyecto(p.etapas, hoy);
+  const indiceHoy = linea?.etapas.find((e) => e.estado === "en_curso")?.indice;
+  const enCursoHoy = indiceHoy === undefined ? undefined : p.etapas[indiceHoy]?.id;
   const corta = (iso: string) => fechaLarga(iso, locale);
   const textoAvance = vista === "alumno" ? tp.avanceAlumno : tp.avance;
   const estadoTexto = (e: EtapaEnTiempo | undefined) =>
     !e ? tl.pendiente : e.estado === "cerrada" ? tp.cerrada : e.estado === "cubierta" ? tp.cubierta : e.estado === "en_curso" ? tp.enCurso : tp.pendiente;
 
   return (
-    <section aria-labelledby={`proyecto-${p.id}`} className="space-y-4">
-      {/* Línea de tiempo del proyecto, con la misma tarjeta que la del curso. */}
-      <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-1">
-          <div className="min-w-0 flex-1">
-            {numero && <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{numero}</p>}
-            <h2 id={`proyecto-${p.id}`} className="text-base font-semibold text-slate-900">
-              🏆 {p.titulo}
-            </h2>
-            <p className="text-sm text-slate-500">
-              {tp.titulo}
-              {linea && ` · ${formato(tp.subtitulo, { inicio: corta(linea.inicio), fin: corta(linea.fin) })}`}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full px-2.5 py-1 text-xs font-medium text-white" style={{ background: colorProgreso(d.avanceTotal) }}>
-              {formato(textoAvance, { p: d.avanceTotal })}
-            </span>
-            {linea && (
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{formato(tl.transcurrido, { p: linea.transcurrido })}</span>
-            )}
-            {d.editar ? (
-              <BotonLink variante="verde" href={d.editar} className="px-3 py-1.5">
-                ✏️ {tp.editar}
-              </BotonLink>
-            ) : (
-              <Link href={d.abrir} className="text-xs font-medium text-tinta-700 hover:underline">
-                {tp.abrir} →
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {!linea ? (
-          <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">📅 {tp.sinFechas}</p>
-        ) : (
-          // Barra del periodo: un tramo por etapa, tan largo como lo que dura, y la marca de hoy.
-          <div className="relative mt-8 mb-5">
-            <div className="flex h-3 overflow-hidden rounded-full ring-1 ring-slate-200">
-              {linea.etapas.map((e) => (
-                <span
-                  key={e.indice}
-                  title={`${p.etapas[e.indice].nombre} · ${corta(e.desde)} – ${corta(e.hasta)}`}
-                  className="h-full border-r border-white last:border-r-0"
-                  style={{ flexGrow: e.dias, flexBasis: 0, background: colores(e, e.indice).fondo }}
-                />
-              ))}
+    // Las etapas abren como acordeón (una a la vez) y empiezan en la de hoy, si la hay.
+    <SeleccionEtapas activa={enCursoHoy}>
+      <section aria-labelledby={`proyecto-${p.id}`} className="space-y-4">
+        {/* Línea de tiempo del proyecto, con la misma tarjeta que la del curso. */}
+        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-1">
+            <div className="min-w-0 flex-1">
+              {numero && <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{numero}</p>}
+              <h2 id={`proyecto-${p.id}`} className="text-base font-semibold text-slate-900">
+                🏆 {p.titulo}
+              </h2>
+              <p className="text-sm text-slate-500">
+                {tp.titulo}
+                {linea && ` · ${formato(tp.subtitulo, { inicio: corta(linea.inicio), fin: corta(linea.fin) })}`}
+              </p>
             </div>
-            {linea.transcurrido > 0 && linea.transcurrido < 100 && (
-              <span className="absolute -top-6 flex -translate-x-1/2 flex-col items-center" style={{ left: `${linea.transcurrido}%` }}>
-                <span className="whitespace-nowrap rounded bg-slate-900 px-1.5 text-[10px] font-semibold text-white">{corta(hoy)}</span>
-                <span className="h-5 w-0.5 rounded bg-slate-900" />
+            <div className="flex items-center gap-2">
+              <span className="rounded-full px-2.5 py-1 text-xs font-medium text-white" style={{ background: colorProgreso(d.avanceTotal) }}>
+                {formato(textoAvance, { p: d.avanceTotal })}
               </span>
-            )}
-            <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-              <span>{corta(linea.inicio)}</span>
-              <span>{corta(linea.fin)}</span>
+              {linea && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{formato(tl.transcurrido, { p: linea.transcurrido })}</span>
+              )}
+              {d.editar ? (
+                <BotonLink variante="verde" href={d.editar} className="px-3 py-1.5">
+                  ✏️ {tp.editar}
+                </BotonLink>
+              ) : (
+                <Link href={d.abrir} className="text-xs font-medium text-tinta-700 hover:underline">
+                  {tp.abrir} →
+                </Link>
+              )}
             </div>
           </div>
-        )}
 
-        {/* Etapas como cuadros de color unidos por flechas, con la misma imagen que las unidades. */}
-        <CuadrosEtapas
-          t={t}
-          locale={locale}
-          textoAvance={textoAvance}
-          etapas={p.etapas.map((etapa, i) => ({
-            id: etapa.id,
-            nombre: etapa.nombre,
-            icono: ICONOS_ETAPA[etapa.tipo](),
-            tiempo: linea?.etapas[i],
-            avance: d.avance[i] ?? 0,
-            detalle: d.entregas[i]?.texto,
-            detalleListo: d.entregas[i]?.listo,
-            href: `#etapa-curso-${etapa.id}`,
-          }))}
-        />
-      </div>
+          {!linea ? (
+            <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">📅 {tp.sinFechas}</p>
+          ) : (
+            // Barra del periodo: un tramo por etapa, tan largo como lo que dura, y la marca de hoy.
+            <div className="relative mt-8 mb-5">
+              <div className="flex h-3 overflow-hidden rounded-full ring-1 ring-slate-200">
+                {linea.etapas.map((e) => (
+                  <span
+                    key={e.indice}
+                    title={`${p.etapas[e.indice].nombre} · ${corta(e.desde)} – ${corta(e.hasta)}`}
+                    className="h-full border-r border-white last:border-r-0"
+                    style={{ flexGrow: e.dias, flexBasis: 0, background: colores(e, e.indice).fondo }}
+                  />
+                ))}
+              </div>
+              {linea.transcurrido > 0 && linea.transcurrido < 100 && (
+                <span className="absolute -top-6 flex -translate-x-1/2 flex-col items-center" style={{ left: `${linea.transcurrido}%` }}>
+                  <span className="whitespace-nowrap rounded bg-slate-900 px-1.5 text-[10px] font-semibold text-white">{corta(hoy)}</span>
+                  <span className="h-5 w-0.5 rounded bg-slate-900" />
+                </span>
+              )}
+              <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+                <span>{corta(linea.inicio)}</span>
+                <span>{corta(linea.fin)}</span>
+              </div>
+            </div>
+          )}
 
-      {/* Actividades de cada entrega, una sección plegable por etapa (abierta la de hoy). */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 className="text-base font-semibold text-slate-800">{tp.porEntrega}</h3>
-          <p className="text-sm text-slate-500">{tp.pista}</p>
+          {/* Etapas como cuadros de color unidos por flechas, con la misma imagen que las unidades. */}
+          <CuadrosEtapas
+            t={t}
+            locale={locale}
+            textoAvance={textoAvance}
+            etapas={p.etapas.map((etapa, i) => ({
+              id: etapa.id,
+              nombre: etapa.nombre,
+              icono: ICONOS_ETAPA[etapa.tipo](),
+              tiempo: linea?.etapas[i],
+              avance: d.avance[i] ?? 0,
+              detalle: d.entregas[i]?.texto,
+              detalleListo: d.entregas[i]?.listo,
+              href: `#etapa-curso-${etapa.id}`,
+            }))}
+          />
         </div>
-        {p.etapas.map((etapa, i) => (
-          <SeccionEtapa key={etapa.id} etapa={etapa} i={i} e={linea?.etapas[i]} d={d} t={t} locale={locale} estado={estadoTexto(linea?.etapas[i])} />
-        ))}
-      </div>
-    </section>
+
+        {/* Actividades de cada entrega, una sección plegable por etapa (abierta la de hoy). */}
+        <div className="space-y-3">
+          <BarraEtapas titulo={tp.porEntrega} etapas={p.etapas.map((x) => ({ id: x.id, nombre: x.nombre }))} />
+          {p.etapas.map((etapa, i) => (
+            <SeccionEtapa key={etapa.id} etapa={etapa} i={i} e={linea?.etapas[i]} d={d} t={t} locale={locale} estado={estadoTexto(linea?.etapas[i])} />
+          ))}
+        </div>
+      </section>
+    </SeleccionEtapas>
   );
 }
 
@@ -192,7 +193,7 @@ function SeccionEtapa({ etapa, i, e, d, t, locale, estado }: { etapa: EtapaProye
       : [{ id: "", nombre: tp.evidencia, descripcion: etapa.instrucciones, listo: entregados?.includes("") }]
     : [{ id: "", nombre: tp.sinEvidencia, descripcion: etapa.instrucciones, listo: undefined }];
   return (
-    <details id={`etapa-curso-${etapa.id}`} open={e?.estado === "en_curso"} className="group scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+    <DetallesEtapa id={etapa.id} className="group scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="text-slate-400 transition group-open:rotate-90">
           ▸
@@ -244,7 +245,7 @@ function SeccionEtapa({ etapa, i, e, d, t, locale, estado }: { etapa: EtapaProye
         </div>
         {!d.rubrica && <RubricaEnLinea etapa={etapa} t={t} />}
       </div>
-    </details>
+    </DetallesEtapa>
   );
 }
 

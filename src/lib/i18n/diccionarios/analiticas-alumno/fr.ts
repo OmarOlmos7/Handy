@@ -36,6 +36,9 @@ const analiticasAlumno: typeof es = {
     tipos: "Mon radar par type d’activité",
     tiposNota: "Moyenne sur 100 par type d’activité.",
     pocos: "Le radar apparaît à partir de 3 thèmes évalués. En attendant, regarde tes barres par thème ci-dessous.",
+    unidades: "Mon radar par unité",
+    unidadesNota: "Performance dans chaque unité du cours, de 0 à 100 (moyenne de tes activités évaluées). « — » : unité pas encore évaluée.",
+    unidadesPocas: "Le radar par unité apparaît quand le programme du cours a 3 unités ou plus.",
   },
   frecuencia: {
     titulo: "Ma fréquence d’accès",
@@ -88,6 +91,23 @@ const analiticasAlumno: typeof es = {
       repaso: "Consolide tes acquis avec des cartes de révision.",
       repetir: "Ta pratique précédente n’a pas atteint le minimum : essaie une nouvelle série d’exercices.",
     },
+  },
+  tiempo: {
+    semana: "Mon temps d'activité cette semaine",
+    semanaNota: "Du lundi à aujourd'hui : temps passé sur chaque activité du cours et, à la fin, ton temps total sur la plateforme.",
+    curso: "Mon temps cumulé dans le cours",
+    cursoNota: "Depuis le début du cours : temps sur chaque activité et ton temps total sur la plateforme.",
+    min: "{m} min",
+    h: "{h} h",
+    hMin: "{h} h {m} min",
+    otras: "Autres ({n})",
+    plataforma: "Total sur la plateforme",
+    enActividades: "Sur les activités",
+    sinActividades: "Aucun temps d'activité enregistré pour cette période.",
+    periodo: "Temps du {desde} au {hasta}",
+    leyendaProfesor: "Activité du professeur",
+    leyendaPropia: "Activité personnelle",
+    leyendaPlataforma: "Plateforme (de la connexion à la déconnexion, tous tes cours)",
   },
 };
 

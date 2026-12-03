@@ -36,6 +36,9 @@ const analiticasAlumno: typeof es = {
     tipos: "我的活动类型雷达图",
     tiposNota: "各活动类型的平均分（满分 100）。",
     pocos: "有 3 个或以上已评分主题时显示雷达图。请先查看下方的主题条形图。",
+    unidades: "我的单元雷达图",
+    unidadesNota: "课程各单元的表现，0 到 100（已评分活动的平均）。“—”：该单元尚无评分。",
+    unidadesPocas: "课程大纲有 3 个或更多单元时显示单元雷达图。",
   },
   frecuencia: {
     titulo: "我的访问频率",
@@ -88,6 +91,23 @@ const analiticasAlumno: typeof es = {
       repaso: "用复习卡片巩固所学。",
       repetir: "上次练习未达到最低分：再试一组练习。",
     },
+  },
+  tiempo: {
+    semana: "本周学习时间",
+    semanaNota: "周一至今天：每个课程活动的时间，最后是平台总时间。",
+    curso: "课程累计时间",
+    cursoNota: "自课程开始：每个活动的时间和平台总时间。",
+    min: "{m} 分钟",
+    h: "{h} 小时",
+    hMin: "{h} 小时 {m} 分钟",
+    otras: "其他（{n}）",
+    plataforma: "平台总计",
+    enActividades: "活动中",
+    sinActividades: "本时段还没有活动时间记录。",
+    periodo: "{desde} 至 {hasta} 的时间",
+    leyendaProfesor: "老师的活动",
+    leyendaPropia: "自己的活动",
+    leyendaPlataforma: "平台（从进入到离开，所有课程）",
   },
 };
 
