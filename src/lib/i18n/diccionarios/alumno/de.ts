@@ -240,6 +240,7 @@ const alumno: Diccionario["alumno"] = {
     quedan: " (noch {t})",
     reemplazaAnterior: ". Die neue Abgabe ersetzt die vorherige.",
     nuevoEnvio: "Erneut senden",
+    volverLinea: "Zurück zur Zeitleiste des Kurses",
     yaEntregaste: "Du hast diese Aufgabe schon abgegeben",
     yaEvaluada:
       "und sie wurde bereits bewertet. Seit deiner Abgabe sind mehr als {n} Minuten vergangen, daher kannst du nicht mehr erneut senden. Wenn du sie ändern musst, bitte deine Lehrkraft, sie zu löschen.",

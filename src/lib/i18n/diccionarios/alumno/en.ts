@@ -240,6 +240,7 @@ const alumno: Diccionario["alumno"] = {
     quedan: " ({t} left)",
     reemplazaAnterior: ". The new submission replaces the previous one.",
     nuevoEnvio: "Send again",
+    volverLinea: "Back to the course timeline",
     yaEntregaste: "You already handed in this activity",
     yaEvaluada:
       "and it has already been graded. More than {n} minutes have passed since you handed it in, so it can no longer be resent. If you need to change it, ask your teacher to delete it.",

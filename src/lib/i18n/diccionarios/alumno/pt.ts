@@ -240,6 +240,7 @@ const alumno: Diccionario["alumno"] = {
     quedan: " (faltam {t})",
     reemplazaAnterior: ". O novo envio substitui o anterior.",
     nuevoEnvio: "Enviar de novo",
+    volverLinea: "Voltar à linha do tempo do curso",
     yaEntregaste: "Você já entregou esta atividade",
     yaEvaluada:
       "e ela já foi corrigida. Passaram-se mais de {n} minutos desde a sua entrega, então não é mais possível reenviar. Se precisar mudá-la, peça ao seu professor que a apague.",

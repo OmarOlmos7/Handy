@@ -240,6 +240,7 @@ const alumno: Diccionario["alumno"] = {
     quedan: "（残り {t}）",
     reemplazaAnterior: "。新しい提出は前回の提出を置き換えます。",
     nuevoEnvio: "再提出する",
+    volverLinea: "コースのタイムラインに戻る",
     yaEntregaste: "この課題はすでに提出済みです",
     yaEvaluada:
       "すでに採点も終わっています。提出から {n} 分以上たったため、再提出はできません。変更が必要な場合は、先生に削除を依頼してください。",

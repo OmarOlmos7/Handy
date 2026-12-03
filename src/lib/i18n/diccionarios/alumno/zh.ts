@@ -239,6 +239,7 @@ const alumno: Diccionario["alumno"] = {
     quedan: "（剩余 {t}）",
     reemplazaAnterior: "。新的提交会替换上一次提交。",
     nuevoEnvio: "重新提交",
+    volverLinea: "返回课程时间线",
     yaEntregaste: "你已经提交过这份作业",
     yaEvaluada: "并且已经批改完成。距离提交已超过 {n} 分钟，无法再重新提交。如需修改，请让老师删除它。",
     verMisActividades: "查看我的作业",

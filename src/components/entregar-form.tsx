@@ -61,6 +61,7 @@ export function EntregarForm({
   versiones,
   versionInicial,
   enHoja = false,
+  volverA,
 }: {
   actividadId: string;
   titulo: string;
@@ -80,6 +81,8 @@ export function EntregarForm({
   versionInicial?: string;
   /** Va dentro de una hoja (página de entrega): sin tarjetas propias, a todo el ancho de la hoja. */
   enHoja?: boolean;
+  /** Vista del curso del alumno (con su línea de tiempo), a donde regresa tras entregar. */
+  volverA?: string;
 }) {
   const caja = enHoja ? "" : "rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200";
   const cajaAviso = enHoja ? "py-2 text-center" : "rounded-xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200";
@@ -155,7 +158,8 @@ export function EntregarForm({
       if (j.primeraEntregaEn) setPrimera(j.primeraEntregaEn);
       setReenviando(false);
       setEstado("enviado");
-      if (modo === "nuevo") router.refresh();
+      // Refresca los datos del servidor para que la actividad ya no aparezca como pendiente.
+      if (modo !== "profesor") router.refresh();
     } catch (e) {
       setMensaje(e instanceof Error ? e.message : tf.noSePudo);
       setEstado("error");
@@ -192,7 +196,17 @@ export function EntregarForm({
             {tf.entregarOtra}
           </Boton>
         ) : (
-          plazoAbierto &&
+          <>
+          {volverA && (
+            // Navegación completa: la vista del curso se pide de nuevo al servidor y ya trae la entrega.
+            <a
+              href={volverA}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-tinta-600 px-4 py-3 text-sm font-semibold text-white hover:bg-tinta-700"
+            >
+              ← {tf.volverLinea}
+            </a>
+          )}
+          {plazoAbierto &&
           limite !== undefined && (
             <div className="mt-5 rounded-lg bg-aviso-suave p-4 text-left text-sm">
               <p className="font-medium text-aviso">{tf.incompletas}</p>
@@ -214,7 +228,8 @@ export function EntregarForm({
                 {tf.nuevoEnvio}
               </Boton>
             </div>
-          )
+          )}
+          </>
         )}
       </div>
     );
@@ -229,8 +244,8 @@ export function EntregarForm({
         <p className="mt-1 text-sm text-slate-600">
           {previa.paginas === 1 ? tf.recibida : formato(tf.recibidas, { n: previa.paginas })} {formato(tf.yaEvaluada, { n: MINUTOS_REENVIO })}
         </p>
-        <a href="/alumno" className="mt-4 inline-block text-sm font-medium text-tinta-700 underline">
-          {tf.verMisActividades}
+        <a href={volverA ?? "/alumno"} className="mt-4 inline-block text-sm font-medium text-tinta-700 underline">
+          {volverA ? tf.volverLinea : tf.verMisActividades}
         </a>
       </div>
     );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frecuenciaAcceso, lunesDeSemana, registrarAcceso, sumarSegundosAcceso } from "../accesos";
+import { franjaDeMinuto, frecuenciaAcceso, lunesDeSemana, registrarAcceso, sumarSegundosAcceso } from "../accesos";
 import { hallazgosCurso, recomendacionesAutoestudio, topTemas } from "../analiticas-alumno";
 import type { AnaliticasAlumnoCurso } from "../portal-alumno";
 import type { AccesoActividad, Autoactividad } from "../tipos";
@@ -98,5 +98,24 @@ describe("insights y recomendaciones", () => {
     const h = hallazgosCurso(a, f, [], 2, 10);
     expect(h[0].tono).toBe("alerta");
     expect(h.map((x) => x.clave)).toEqual(expect.arrayContaining(["bajoGrupo", "bajando", "peorTema", "entregaCompleta", "pendientes", "sinAutoestudio"]));
+  });
+});
+
+describe("franjas del día", () => {
+  it("cuenta cada visita en su franja (hora del centro de México) y las suma por día", () => {
+    const db: { accesos?: AccesoActividad[] } = {};
+    const c = { grupoId: "g", matricula: "A1", actividadId: "x" };
+    registrarAcceso(db, c, new Date("2026-12-02T15:00:00Z")); // 9:00 mañana
+    registrarAcceso(db, c, new Date("2026-12-02T20:00:00Z")); // 14:00 tarde
+    registrarAcceso(db, c, new Date("2026-12-03T03:00:00Z")); // 21:00 noche (día 2)
+    registrarAcceso(db, c, new Date("2026-12-03T08:00:00Z")); // 2:00 madrugada (día 3)
+    expect(franjaDeMinuto(5 * 60 + 59)).toBe(3);
+    expect(franjaDeMinuto(12 * 60)).toBe(1);
+    const f = frecuenciaAcceso(db.accesos!, "2026-12-03");
+    const dia2 = f.semana.find((d) => d.dia === "2026-12-02")!;
+    expect(dia2.veces).toBe(3);
+    expect(dia2.franjas).toEqual([1, 1, 1, 0]);
+    expect(f.semana.find((d) => d.dia === "2026-12-03")!.franjas).toEqual([0, 0, 0, 1]);
+    expect(f.historial.at(-1)!.dias).toHaveLength(7);
   });
 });
