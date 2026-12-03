@@ -120,6 +120,7 @@ const perfil: typeof es = {
     subtitulo: "Définis chaque étape dans ta discipline : éléments caractéristiques, processus, modèles de travail et preuves de la réussite attendue.",
     disciplina: "Modèle de la discipline",
     usarPlantilla: "Charger ce modèle",
+    infografia: "Infographie du modèle CREAR : Comprendre, Représenter, Stratégie, Appliquer, Résultat et Transfert, en cycle.",
     usarConfirma: "Remplacer ce que tu as écrit par le modèle ? Ce que tu as enregistré reste dans l’historique.",
     sinGuardar: "Proposition selon la matière du cours. Ajuste-la et enregistre-la.",
     version: "Version {v}, enregistrée le {f}.",

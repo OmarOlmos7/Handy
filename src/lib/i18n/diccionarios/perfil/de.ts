@@ -120,6 +120,7 @@ const perfil: typeof es = {
     subtitulo: "Lege fest, wie jede Phase in deinem Fach aussieht: typische Elemente, Prozesse, Arbeitsmodelle und Nachweise des erwarteten Erfolgs.",
     disciplina: "Fachvorlage",
     usarPlantilla: "Diese Vorlage laden",
+    infografia: "Infografik des CREAR-Modells: Verstehen, Darstellen, Strategie, Anwenden, Ergebnis und Transfer als Zyklus.",
     usarConfirma: "Deinen Text durch die Vorlage ersetzen? Was du gespeichert hast, bleibt im Verlauf.",
     sinGuardar: "Vorschlag nach dem Fach des Kurses. Passe ihn an und speichere ihn.",
     version: "Version {v}, gespeichert am {f}.",

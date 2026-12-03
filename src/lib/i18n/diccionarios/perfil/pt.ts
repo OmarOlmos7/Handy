@@ -120,6 +120,7 @@ const perfil: typeof es = {
     subtitulo: "Defina como cada etapa aparece na sua disciplina: elementos característicos, processos, modelos de trabalho e evidências do resultado esperado.",
     disciplina: "Modelo da disciplina",
     usarPlantilla: "Carregar este modelo",
+    infografia: "Infográfico do Modelo CREAR: Compreender, Representar, Estratégia, Aplicar, Resultado e Transferência, em ciclo.",
     usarConfirma: "Substituir o que você escreveu pelo modelo? O que você salvou antes fica no histórico.",
     sinGuardar: "Proposta segundo a matéria do curso. Ajuste e salve.",
     version: "Versão {v}, salva em {f}.",
