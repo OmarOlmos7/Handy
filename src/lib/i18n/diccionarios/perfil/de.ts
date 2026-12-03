@@ -110,6 +110,10 @@ const perfil: typeof es = {
     modeloSinGuardar: "Du hast das Modell noch nicht angepasst: Es gilt die Vorlage des Fachs.",
     modeloVersion: "Version {v}, gespeichert am {f}.",
     modeloBoton: "Modell anpassen",
+    botonModelo: "CREAR-Modell anpassen",
+    botonEtapas: "CREAR-Phase den Aktivitäten zuweisen",
+    botonReflexiones: "Lernreflexionen der Lehrkraft",
+    modeloResumen: "CREAR-Modell: {d} · {v}",
   },
   crear: {
     titulo: "CREAR-Modell des Kurses",
@@ -250,6 +254,10 @@ const perfil: typeof es = {
     error: "Speichern fehlgeschlagen. Versuche es erneut.",
   },
   seguimientoGrupo: {
+    histograma: "Durchschnittliche Leistung der Gruppe in jeder Phase, auf 100 %, mit den bewerteten Aktivitäten (letzter Versuch jeder Aktivität).",
+    actividadesEvaluadas: "{n} bewertete Akt.",
+    meta: "Ziel {n} %",
+    detalle: "Details pro Schüler",
     titulo: "Verlauf nach Stufe",
     subtitulo: "Durchschnittlicher Erfolg jeder Schülerin und jedes Schülers pro Stufe (letzter Versuch jeder Aufgabe).",
     actividades: "Aufgaben",
@@ -357,6 +365,8 @@ const perfil: typeof es = {
       areasComunes: "Häufigste Entwicklungsbereiche",
       nAlumnos: "{n} Lernende",
       sinAreas: "Niemand hat Phasen unter 70 %.",
+      horarioNota: "Jeder Balken ist der % der Versuche der Gruppe an diesem Tag; die Abschnitte sind Tageszeiten mit ihrer Häufigkeit (Anzahl der Versuche).",
+      horarioEje: "% der Versuche",
       horario: "Wann die Gruppe arbeitet",
     },
     reflexiones: {

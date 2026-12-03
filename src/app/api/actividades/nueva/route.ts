@@ -1,3 +1,4 @@
+import { paginasEstimadas } from "@/lib/cuadros-hoja";
 import { PDFDocument } from "pdf-lib";
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
 import { ErrorIA, generarActividad, generarVersiones, proponerRubrica } from "@/lib/ia";
@@ -66,7 +67,8 @@ export async function POST(req: Request) {
     titulo,
     descripcion: "",
     fechaAplicacion: fecha,
-    paginas: Math.max(1, Math.min(10, Number(form.get("paginas")) || 1)),
+    // Se recalcula por código con los reactivos generados (paginación automática).
+    paginas: 1,
     estado: "esperando_entregas",
     instrucciones,
     reactivos: [],
@@ -103,6 +105,7 @@ export async function POST(req: Request) {
         instruccionesAlumno: generada.instrucciones,
         criterios: generada.criterios,
         reactivos: generada.reactivos,
+        paginas: paginasEstimadas(generada.reactivos, generada.instrucciones),
       });
       // Versiones B, C…: los mismos reactivos con otros valores numéricos (no aplica a producciones escritas).
       const versiones = base.sinSolucion ? 1 : cantidadVersiones(form.get("versiones"));

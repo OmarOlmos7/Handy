@@ -12,6 +12,8 @@ import {
   FRANJAS,
   RANGOS_CALIFICACION,
   barrasHorario,
+  horarioPorcentual,
+  type EtapaGrupo,
   franjaDe,
   type ReporteAlumno,
   type UnidadTablero,
@@ -186,6 +188,150 @@ export function BarrasHorario({
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Eje vertical en % con líneas guía, para los histogramas del perfil del grupo. */
+function EjePorcentaje({ marcas, tope }: { marcas: number[]; tope: number }) {
+  return (
+    <>
+      {marcas.map((m) => (
+        <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-slate-100" style={{ bottom: `${(m / tope) * 100}%` }}>
+          <span className="absolute -left-9 -translate-y-1/2 text-[10px] tabular-nums text-slate-400">{m}%</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Seguimiento por etapa del grupo: una barra por etapa CREAR sobre una escala de 100 %, con la meta
+ * (70 %) punteada y abajo cuántas actividades evaluadas la evidencian.
+ */
+export function HistogramaEtapasGrupo({
+  etapas,
+  nombres,
+  meta = 70,
+  textoMeta,
+  textoActividades,
+  sinDatos,
+  ejeTitulo,
+}: {
+  etapas: EtapaGrupo[];
+  nombres: Record<EtapaCrear, { nombre: string }>;
+  meta?: number;
+  textoMeta: string;
+  textoActividades: (n: number) => string;
+  sinDatos: string;
+  ejeTitulo?: string;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <div className="min-w-[34rem] pl-10">
+        {ejeTitulo && <p className="-ml-10 mb-2 text-[11px] font-medium text-slate-500">{ejeTitulo}</p>}
+        <div className="relative h-64 border-b border-l border-slate-300">
+          <EjePorcentaje marcas={[0, 25, 50, 75, 100]} tope={100} />
+          <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-emerald-600/70" style={{ bottom: `${meta}%` }}>
+            <span className="absolute right-1 -translate-y-full pb-0.5 text-[10px] font-semibold text-emerald-700">{textoMeta}</span>
+          </div>
+          <div className="absolute inset-0 flex items-end gap-3 px-3 sm:gap-5">
+            {etapas.map((e) => (
+              <div key={e.etapa} className="flex h-full flex-1 flex-col items-center justify-end" title={`${nombres[e.etapa].nombre}: ${e.logro === null ? sinDatos : `${e.logro} %`} · ${textoActividades(e.actividades)}`}>
+                <span className={`mb-1 text-sm font-semibold tabular-nums ${e.logro === null ? "text-slate-400" : "text-slate-900"}`}>{e.logro === null ? "—" : `${e.logro}%`}</span>
+                <div
+                  className={`w-full max-w-20 rounded-t-md ${e.logro === null ? "" : e.logro >= meta ? "bg-emerald-500" : e.logro >= 50 ? "bg-amber-400" : "bg-red-500"}`}
+                  style={{ height: `${e.logro ?? 0}%` }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="mt-1.5 flex gap-3 px-3 sm:gap-5">
+          {etapas.map((e) => (
+            <div key={e.etapa} className="flex-1 text-center">
+              <p className={`text-xs font-medium ${e.logro === null ? "text-slate-400" : "text-slate-700"}`}>{nombres[e.etapa].nombre}</p>
+              <p className="text-[11px] text-slate-500 tabular-nums">{textoActividades(e.actividades)}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Cuándo trabaja el grupo": barras apiladas por día (lunes a domingo). El alto es el % de los
+ * intentos de la semana hechos ese día; cada tramo es una franja del día con su frecuencia dentro.
+ */
+export function HorarioApiladoGrupo({
+  celdas,
+  dias,
+  franjas,
+  texto,
+  ejeTitulo,
+}: {
+  celdas: number[][];
+  dias: string[];
+  franjas: Record<(typeof FRANJAS)[number], string>;
+  texto: (dia: string, franja: string, n: number) => string;
+  ejeTitulo: string;
+}) {
+  const { dias: porDia } = horarioPorcentual(celdas);
+  const maximo = Math.max(...porDia.map((d) => d.porcentaje));
+  // Tope del eje: el día más alto redondeado hacia arriba a decenas (de 10 a 100).
+  const tope = Math.min(100, Math.max(10, Math.ceil(maximo / 10) * 10));
+  const paso = tope <= 20 ? 5 : tope <= 50 ? 10 : 20;
+  const marcas = Array.from({ length: Math.floor(tope / paso) + 1 }, (_, i) => i * paso);
+  return (
+    <div className="overflow-x-auto">
+      <div className="min-w-[30rem] pl-10">
+        {ejeTitulo && <p className="-ml-10 mb-2 text-[11px] font-medium text-slate-500">{ejeTitulo}</p>}
+        <div className="relative h-64 border-b border-l border-slate-300">
+          <EjePorcentaje marcas={marcas} tope={tope} />
+          <div className="absolute inset-0 flex items-end gap-2 px-2 sm:gap-4">
+            {ORDEN_DIAS.map((d) => {
+              const dia = porDia[d];
+              return (
+                <div key={d} className="flex h-full flex-1 flex-col items-center justify-end">
+                  {dia.porcentaje > 0 && <span className="mb-1 text-xs font-semibold tabular-nums text-slate-800">{dia.porcentaje}%</span>}
+                  {dia.porcentaje > 0 && (
+                    <div className="flex w-full max-w-16 flex-col-reverse overflow-hidden rounded-t-md" style={{ height: `${(dia.porcentaje / tope) * 100}%` }}>
+                      {FRANJAS.map((f, j) => {
+                        const c = dia.franjas[j];
+                        return c.n > 0 ? (
+                          <div
+                            key={f}
+                            title={`${texto(dias[d], franjas[f], c.n)} · ${c.porcentaje} %`}
+                            className="flex min-h-[1.1rem] items-center justify-center border-t border-white/70 text-[10px] font-semibold text-slate-900 tabular-nums"
+                            style={{ flexGrow: Math.max(c.porcentaje, 1), flexBasis: 0, backgroundColor: COLOR_FRANJA[f] }}
+                          >
+                            {c.n}
+                          </div>
+                        ) : null;
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-1.5 flex gap-2 px-2 sm:gap-4">
+          {ORDEN_DIAS.map((d) => (
+            <span key={d} className="flex-1 text-center text-xs font-medium text-slate-600">
+              {dias[d]}
+            </span>
+          ))}
+        </div>
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+          {FRANJAS.map((f) => (
+            <li key={f} className="flex items-center gap-1.5 capitalize">
+              <span className="h-3 w-3 rounded" style={{ backgroundColor: COLOR_FRANJA[f] }} aria-hidden /> {franjas[f]}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

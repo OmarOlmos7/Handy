@@ -110,6 +110,10 @@ const perfil: typeof es = {
     modeloSinGuardar: "你还没有调整模型：目前使用学科模板。",
     modeloVersion: "第 {v} 版，保存于 {f}。",
     modeloBoton: "调整模型",
+    botonModelo: "自定义 CREAR 模型",
+    botonEtapas: "为活动分配 CREAR 阶段",
+    botonReflexiones: "教师学习反思",
+    modeloResumen: "CREAR 模型:{d} · {v}",
   },
   crear: {
     titulo: "课程的 CREAR 模型",
@@ -250,6 +254,10 @@ const perfil: typeof es = {
     error: "无法保存，请重试。",
   },
   seguimientoGrupo: {
+    histograma: "小组在每个阶段的平均达成度(以 100% 为尺度),以及已评估的活动(每项活动的最后一次尝试)。",
+    actividadesEvaluadas: "已评估 {n} 项",
+    meta: "目标 {n} %",
+    detalle: "按学生查看详情",
     titulo: "按阶段跟踪",
     subtitulo: "每位学生在每个阶段的平均达成度（每项作业的最后一次尝试）。",
     actividades: "作业",
@@ -357,6 +365,8 @@ const perfil: typeof es = {
       areasComunes: "最常见的待发展领域",
       nAlumnos: "{n} 名学生",
       sinAreas: "没有学生有低于 70 % 的阶段。",
+      horarioNota: "每根柱表示小组在当天完成的尝试所占百分比;各段为一天中的时段,内含其频次(尝试次数)。",
+      horarioEje: "尝试占比",
       horario: "班级的学习时间",
     },
     reflexiones: {

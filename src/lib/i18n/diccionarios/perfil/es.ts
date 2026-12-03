@@ -112,6 +112,10 @@ const perfil = {
     modeloSinGuardar: "Aún no adaptas el modelo: se usa la plantilla de la materia.",
     modeloVersion: "Versión {v}, guardada el {f}.",
     modeloBoton: "Adaptar el modelo",
+    botonModelo: "Personalizar Modelo CREAR",
+    botonEtapas: "Asignar Etapa CREAR Actividades",
+    botonReflexiones: "Reflexiones Aprendizaje Profesor",
+    modeloResumen: "Modelo CREAR: {d} · {v}",
   },
   crear: {
     titulo: "Modelo CREAR del curso",
@@ -252,6 +256,10 @@ const perfil = {
     error: "No se pudo guardar. Intenta de nuevo.",
   },
   seguimientoGrupo: {
+    histograma: "Logro promedio del grupo en cada etapa, sobre 100 %, con las actividades evaluadas (último intento de cada actividad).",
+    actividadesEvaluadas: "{n} act. evaluadas",
+    meta: "Meta {n} %",
+    detalle: "Detalle por alumno",
     titulo: "Seguimiento por etapa",
     subtitulo: "Logro promedio de cada alumno en cada etapa (último intento de cada actividad).",
     actividades: "Actividades",
@@ -359,6 +367,8 @@ const perfil = {
       areasComunes: "Áreas a desarrollar más comunes",
       nAlumnos: "{n} alumnos",
       sinAreas: "Ningún alumno tiene etapas abajo de 70 %.",
+      horarioNota: "Cada barra es el % de los intentos del grupo hechos ese día; los tramos son las franjas del día y dentro va su frecuencia (número de intentos).",
+      horarioEje: "% de los intentos",
       horario: "Cuándo trabaja el grupo",
     },
     reflexiones: {

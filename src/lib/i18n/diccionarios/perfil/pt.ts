@@ -110,6 +110,10 @@ const perfil: typeof es = {
     modeloSinGuardar: "Você ainda não adaptou o modelo: usa-se o modelo da matéria.",
     modeloVersion: "Versão {v}, salva em {f}.",
     modeloBoton: "Adaptar o modelo",
+    botonModelo: "Personalizar Modelo CREAR",
+    botonEtapas: "Atribuir Etapa CREAR às Atividades",
+    botonReflexiones: "Reflexões de Aprendizagem do Professor",
+    modeloResumen: "Modelo CREAR: {d} · {v}",
   },
   crear: {
     titulo: "Modelo CREAR do curso",
@@ -250,6 +254,10 @@ const perfil: typeof es = {
     error: "Não foi possível salvar. Tente de novo.",
   },
   seguimientoGrupo: {
+    histograma: "Desempenho médio do grupo em cada etapa, sobre 100 %, com as atividades avaliadas (última tentativa de cada atividade).",
+    actividadesEvaluadas: "{n} ativ. avaliadas",
+    meta: "Meta {n} %",
+    detalle: "Detalhe por aluno",
     titulo: "Acompanhamento por etapa",
     subtitulo: "Desempenho médio de cada aluno em cada etapa (última tentativa de cada atividade).",
     actividades: "Atividades",
@@ -357,6 +365,8 @@ const perfil: typeof es = {
       areasComunes: "Áreas a desenvolver mais comuns",
       nAlumnos: "{n} alunos",
       sinAreas: "Nenhum aluno tem etapas abaixo de 70 %.",
+      horarioNota: "Cada barra é a % das tentativas do grupo feitas nesse dia; os trechos são os períodos do dia, com sua frequência (número de tentativas).",
+      horarioEje: "% das tentativas",
       horario: "Quando a turma trabalha",
     },
     reflexiones: {

@@ -1200,6 +1200,8 @@ const profesor: Diccionario["profesor"] = {
     pagina: "{n} ページ中 {i} ページ",
   },
   deslizador: {
+    configurada: "AIは設定の精度レベル {m}(≈ {c})を使います。",
+    cambiar: "設定で変更",
     leyenda: "AIの精度と消費量",
     esfuerzo: "{m}、推論 {e}",
     resumen: "{m} · 推論 {e}",

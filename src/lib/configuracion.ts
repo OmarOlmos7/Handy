@@ -231,7 +231,13 @@ export function sumarCreditos(...cantidades: number[]): number {
 export const PRECISION_PREDETERMINADA: PrecisionIA = { motor: "medio", esfuerzo: "bajo" };
 
 /** Esfuerzo elegido para cada motor si el profesor no lo ha cambiado. */
-export const ESFUERZOS_PREDETERMINADOS: Record<MotorIA, EsfuerzoIA> = { rapido: "bajo", medio: "bajo", preciso: "medio" };
+export const ESFUERZOS_PREDETERMINADOS: Record<MotorIA, EsfuerzoIA> = { rapido: "alto", medio: "bajo", preciso: "medio" };
+
+/**
+ * Precisión de las actividades del profesor mientras no elija otra en Configuración (engrane):
+ * Haiku 5.5 con esfuerzo alto. Los cobros fijos (autoestudio, Pascal) siguen con PRECISION_PREDETERMINADA.
+ */
+export const PRECISION_PROFESOR_PREDETERMINADA: PrecisionIA = { motor: "rapido", esfuerzo: "alto" };
 
 export function esMotor(x: unknown): x is MotorIA {
   return typeof x === "string" && (MOTORES as string[]).includes(x);
@@ -245,7 +251,7 @@ export function esEsfuerzo(x: unknown): x is EsfuerzoIA {
 export function configuracionDe(c: ConfiguracionProfesor | undefined) {
   return {
     rangos: c?.rangos ?? RANGOS_PREDETERMINADOS,
-    motor: esMotor(c?.motor) ? c.motor : PRECISION_PREDETERMINADA.motor,
+    motor: esMotor(c?.motor) ? c.motor : PRECISION_PROFESOR_PREDETERMINADA.motor,
     esfuerzos: { ...ESFUERZOS_PREDETERMINADOS, ...c?.esfuerzos },
   };
 }
