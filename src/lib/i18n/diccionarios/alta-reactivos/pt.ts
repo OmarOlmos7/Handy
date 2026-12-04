@@ -14,7 +14,8 @@ const altaReactivos: typeof es = {
     "numerica": "Numérica (só resultado)",
     "numerica_desarrollo": "Numérica com desenvolvimento",
     "texto": "Texto escrito",
-    "carga_archivo": "Envio de arquivo"
+    "carga_archivo": "Envio de arquivo",
+    "grabacion_voz": "Gravação de voz"
   },
   "califica": "Quem avalia os arquivos?",
   "calificaIA": "IA",
@@ -34,6 +35,22 @@ const altaReactivos: typeof es = {
   "apagado": "Desligado",
   "hojaArchivo": "Responda esta questão com um arquivo: anexe-o ao entregar sua atividade.",
   "hojaArchivoPlataforma": "Responda esta questão anexando um arquivo no app.",
+  "voz": {
+    "ayudaAlta": "Você ouve e avalia cada gravação de voz: o áudio não vai para a IA.",
+    "hoja": "Responda esta questão gravando sua voz: ao entregar, use o gravador do app.",
+    "hojaPlataforma": "Responda esta questão gravando sua voz com o microfone.",
+    "grabar": "Gravar",
+    "detener": "Parar",
+    "regrabar": "Gravar de novo",
+    "eliminar": "Remover gravação",
+    "grabando": "Gravando…",
+    "lista": "Gravação pronta",
+    "subirAudio": "ou envie um arquivo de áudio",
+    "permiso": "O navegador vai pedir permissão para usar o microfone. Só o seu professor ouve a gravação; ela não vai para a IA.",
+    "sinMicrofono": "Não foi possível usar o microfone. Verifique a permissão do navegador ou envie um arquivo de áudio.",
+    "sinSoporte": "Este navegador não consegue gravar. Envie um arquivo de áudio.",
+    "maximo": "Máximo de {n} minutos."
+  },
   "archivosTitulo": "Arquivos das questões",
   "archivosAyuda": "PDF, Word, Excel, PowerPoint, imagem, áudio ou vídeo. Até {n} arquivos por questão.",
   "archivoReactivo": "Questão {n}",

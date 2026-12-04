@@ -14,7 +14,8 @@ const altaReactivos: typeof es = {
     "numerica": "Numérique (résultat seul)",
     "numerica_desarrollo": "Numérique avec démarche",
     "texto": "Texte rédigé",
-    "carga_archivo": "Dépôt de fichier"
+    "carga_archivo": "Dépôt de fichier",
+    "grabacion_voz": "Enregistrement vocal"
   },
   "califica": "Qui note les fichiers ?",
   "calificaIA": "IA",
@@ -34,6 +35,22 @@ const altaReactivos: typeof es = {
   "apagado": "Désactivé",
   "hojaArchivo": "Réponds à cette question avec un fichier : joins-le en remettant ton activité.",
   "hojaArchivoPlataforma": "Réponds à cette question en joignant un fichier dans l’application.",
+  "voz": {
+    "ayudaAlta": "Tu écoutes et notes chaque enregistrement vocal : l’audio n’est pas envoyé à l’IA.",
+    "hoja": "Réponds à cette question en enregistrant ta voix : utilise l’enregistreur de l’application lors de la remise.",
+    "hojaPlataforma": "Réponds à cette question en enregistrant ta voix avec le micro.",
+    "grabar": "Enregistrer",
+    "detener": "Arrêter",
+    "regrabar": "Enregistrer à nouveau",
+    "eliminar": "Supprimer l’enregistrement",
+    "grabando": "Enregistrement…",
+    "lista": "Enregistrement prêt",
+    "subirAudio": "ou dépose un fichier audio",
+    "permiso": "Le navigateur te demandera l’autorisation d’utiliser le micro. Seul ton enseignant écoute l’enregistrement ; il n’est pas envoyé à l’IA.",
+    "sinMicrofono": "Impossible d’utiliser le micro. Vérifie l’autorisation du navigateur ou dépose un fichier audio.",
+    "sinSoporte": "Ce navigateur ne peut pas enregistrer. Dépose un fichier audio.",
+    "maximo": "{n} minutes maximum."
+  },
   "archivosTitulo": "Fichiers des questions",
   "archivosAyuda": "PDF, Word, Excel, PowerPoint, image, audio ou vidéo. Jusqu’à {n} fichiers par question.",
   "archivoReactivo": "Question {n}",

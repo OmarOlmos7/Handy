@@ -13,6 +13,7 @@ import { ZONA_HORARIA } from "@/lib/resultados";
 import { AceptarAvisos } from "./aceptar-avisos";
 import { useTextos } from "./proveedor-textos";
 import { Boton } from "./ui";
+import { GrabadoraVoz } from "./grabadora-voz";
 
 /** Entrega anterior del alumno en esta actividad (para ofrecer el reenvío). */
 export interface EntregaPrevia {
@@ -67,6 +68,7 @@ export function EntregarForm({
   volverA,
   permite = { archivo: true, foto: true },
   reactivosArchivo = [],
+  reactivosVoz = [],
   enEquipo = false,
   integrantesIniciales = "",
 }: {
@@ -94,6 +96,8 @@ export function EntregarForm({
   permite?: { archivo: boolean; foto: boolean };
   /** Números de los reactivos de carga de archivo: cada uno lleva su propio archivo anexo. */
   reactivosArchivo?: number[];
+  /** De esos, los que se responden grabando la voz (grabadora en lugar del selector de archivos). */
+  reactivosVoz?: number[];
   /** Actividad en equipo: se piden las matrículas o correos de los compañeros. */
   enEquipo?: boolean;
   /** Compañeros de la entrega anterior (al reenviar). */
@@ -548,7 +552,14 @@ export function EntregarForm({
           <p className={enHoja ? "text-[15px] font-semibold text-slate-900" : "text-sm font-medium text-slate-700"}>📎 {t.altaReactivos.archivosTitulo}</p>
           <p className="mt-1 text-xs text-slate-500">{formato(t.altaReactivos.archivosAyuda, { n: MAX_EVIDENCIAS })}</p>
           <ul className="mt-3 space-y-3">
-            {reactivosArchivo.map((n) => (
+            {reactivosArchivo.map((n) =>
+              reactivosVoz.includes(n) ? (
+                <li key={n}>
+                  <span className="mb-2 block text-sm font-semibold text-slate-800">🎙️ {formato(t.altaReactivos.archivoReactivo, { n })}</span>
+                  <GrabadoraVoz numero={n} archivo={anexos[n]?.[0] ?? null} onArchivo={(f) => setAnexos((a) => ({ ...a, [n]: f ? [f] : [] }))} />
+                  {!(anexos[n] ?? []).length && <p className="mt-1 text-xs text-aviso">{formato(t.altaReactivos.faltaArchivo, { n })}</p>}
+                </li>
+              ) : (
               <li key={n} className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-slate-800">{formato(t.altaReactivos.archivoReactivo, { n })}</span>
@@ -582,7 +593,8 @@ export function EntregarForm({
                   <p className="mt-1 text-xs text-aviso">{formato(t.altaReactivos.faltaArchivo, { n })}</p>
                 )}
               </li>
-            ))}
+              ),
+            )}
           </ul>
         </div>
       )}

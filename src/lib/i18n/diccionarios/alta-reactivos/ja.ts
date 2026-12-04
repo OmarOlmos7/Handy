@@ -14,7 +14,8 @@ const altaReactivos: typeof es = {
     "numerica": "数値（答えのみ）",
     "numerica_desarrollo": "数値（途中式あり）",
     "texto": "記述",
-    "carga_archivo": "ファイル提出"
+    "carga_archivo": "ファイル提出",
+    "grabacion_voz": "音声録音"
   },
   "califica": "ファイルの採点者",
   "calificaIA": "AI",
@@ -34,6 +35,22 @@ const altaReactivos: typeof es = {
   "apagado": "オフ",
   "hojaArchivo": "この問題はファイルで答えます。課題の提出時に添付してください。",
   "hojaArchivoPlataforma": "この問題はアプリでファイルを添付して答えます。",
+  "voz": {
+    "ayudaAlta": "音声録音はあなたが聞いて採点します。音声はAIに送られません。",
+    "hoja": "この問題は声を録音して答えます。提出時にアプリの録音機能を使ってください。",
+    "hojaPlataforma": "この問題はマイクで声を録音して答えます。",
+    "grabar": "録音",
+    "detener": "停止",
+    "regrabar": "録音し直す",
+    "eliminar": "録音を削除",
+    "grabando": "録音中…",
+    "lista": "録音完了",
+    "subirAudio": "または音声ファイルを提出",
+    "permiso": "ブラウザがマイクの使用許可を求めます。録音を聞くのは先生だけで、AIには送られません。",
+    "sinMicrofono": "マイクを使用できませんでした。ブラウザの許可を確認するか、音声ファイルを提出してください。",
+    "sinSoporte": "このブラウザでは録音できません。音声ファイルを提出してください。",
+    "maximo": "最大{n}分。"
+  },
   "archivosTitulo": "問題のファイル",
   "archivosAyuda": "PDF、Word、Excel、PowerPoint、画像、音声、動画。1問につき{n}ファイルまで。",
   "archivoReactivo": "問題{n}",

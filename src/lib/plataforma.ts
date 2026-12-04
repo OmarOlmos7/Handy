@@ -34,8 +34,9 @@ export function leerFormato(v: unknown): FormatoActividad {
 }
 
 /** true si el reactivo es de carga de archivo y la actividad pide que esos archivos los califique el profesor. */
-export function loCalificaProfesor(act: Pick<Actividad, "archivosCalifica">, r: Pick<Reactivo, "tipo">) {
-  return r.tipo === "carga_archivo" && act.archivosCalifica === "profesor";
+export function loCalificaProfesor(act: Pick<Actividad, "archivosCalifica">, r: Pick<Reactivo, "tipo" | "grabacion">) {
+  // La grabación de voz siempre la escucha y califica el profesor.
+  return r.tipo === "carga_archivo" && (act.archivosCalifica === "profesor" || Boolean(r.grabacion));
 }
 
 /** true si el reactivo lo califica la IA (respuesta escrita o desarrollo con archivo). */
@@ -195,6 +196,8 @@ export interface ReactivoAlumno {
   ilustracion?: string;
   ubicacionIlustracion?: "derecha" | "abajo";
   lineas?: number;
+  /** Se responde grabando la voz. */
+  grabacion?: boolean;
 }
 
 export function reactivosParaAlumno(act: Pick<Actividad, "reactivos">): ReactivoAlumno[] {
@@ -210,5 +213,6 @@ export function reactivosParaAlumno(act: Pick<Actividad, "reactivos">): Reactivo
     ilustracion: r.ilustracion,
     ubicacionIlustracion: r.ubicacionIlustracion,
     lineas: r.lineas,
+    grabacion: r.grabacion,
   }));
 }

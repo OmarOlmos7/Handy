@@ -57,6 +57,7 @@ export function SubmenuTiposQuiz({
       className={`rounded-full px-3 py-1 text-sm ring-1 transition ${activo ? "bg-tinta-600 text-white ring-tinta-600" : "bg-white text-slate-700 ring-slate-300 hover:ring-slate-400"}`}
     >
       {clave === "carga_archivo" && <span aria-hidden>📎 </span>}
+      {clave === "grabacion_voz" && <span aria-hidden>🎙️ </span>}
       {texto}
     </button>
   );
@@ -84,6 +85,7 @@ export function SubmenuTiposQuiz({
           className="mt-4 w-fit max-w-[22rem]"
         />
       )}
+      {tipos.includes("grabacion_voz") && <p className="mt-3 text-xs text-slate-600">🎙️ {ta.voz.ayudaAlta}</p>}
     </fieldset>
   );
 }

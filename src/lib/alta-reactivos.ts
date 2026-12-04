@@ -7,7 +7,7 @@
 import type { Actividad, FormatoActividad, Reactivo, TipoEjercicio } from "./tipos";
 
 /** Tipos de reactivo que se eligen en Quiz y Examen, en el orden de los chips. */
-export type TipoQuiz = Exclude<TipoEjercicio, "manuscrito"> | "carga_archivo";
+export type TipoQuiz = Exclude<TipoEjercicio, "manuscrito"> | "carga_archivo" | "grabacion_voz";
 
 export const TIPOS_QUIZ: TipoQuiz[] = [
   "opcion",
@@ -20,6 +20,7 @@ export const TIPOS_QUIZ: TipoQuiz[] = [
   "numerica_desarrollo",
   "texto",
   "carga_archivo",
+  "grabacion_voz",
 ];
 
 /** Largo máximo de las instrucciones para la actividad que escribe el profesor. */
@@ -82,6 +83,10 @@ const PISTAS: Record<TipoQuiz, { hoja: string; plataforma: string }> = {
   carga_archivo: {
     hoja: "carga de archivo: el alumno anexa un archivo al entregar (carga_archivo)",
     plataforma: "carga de archivo: el alumno anexa un archivo en la app (carga_archivo)",
+  },
+  grabacion_voz: {
+    hoja: "grabación de voz: el alumno responde grabando su voz al entregar, por ejemplo para leer en voz alta, pronunciar o explicar oralmente (grabacion_voz)",
+    plataforma: "grabación de voz: el alumno responde grabando su voz en la app, por ejemplo para leer en voz alta, pronunciar o explicar oralmente (grabacion_voz)",
   },
 };
 
@@ -156,6 +161,7 @@ export function permiteEntrega(act: Pick<Actividad, "entregaPermite">): EntregaP
 
 /** Reactivos que se responden anexando un archivo. */
 export function reactivosConArchivo(act: Pick<Actividad, "reactivos">): Reactivo[] {
+  // Incluye los de grabación de voz: el audio se guarda como el archivo del reactivo.
   return act.reactivos.filter((r) => r.tipo === "carga_archivo");
 }
 

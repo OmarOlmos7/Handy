@@ -9,7 +9,9 @@ import {
   renglonesInstrucciones,
   permiteEntrega,
   pistaTiposQuiz,
+  reactivosConArchivo,
 } from "../alta-reactivos";
+import { extensionGrabacion } from "../contenido";
 import { esCerrado, puntosReactivoCerrado } from "../calificar";
 import { creditosPlataforma, loCalificaProfesor } from "../plataforma";
 import type { Actividad, Reactivo } from "../tipos";
@@ -70,6 +72,27 @@ describe("reactivo de carga de archivo", () => {
     expect(creditosPlataforma(act, [{ numero: 1, archivos: ["a.pdf"], paginas: 2 }])).toBe(0);
     const conIA = { reactivos: [r] } as Actividad;
     expect(creditosPlataforma(conIA, [{ numero: 1, archivos: ["a.pdf"], paginas: 2 }])).toBeGreaterThan(0);
+  });
+});
+
+describe("reactivo de grabación de voz", () => {
+  const voz: Reactivo = { numero: 2, tipo: "carga_archivo", grabacion: true, enunciado: "Lee el poema en voz alta", respuesta: "", puntos: 10, tema: "t", habilidad: "h", pagina: 1 };
+  it("se elige como tipo de Quiz y la IA recibe la pista", () => {
+    expect(leerTiposQuiz(JSON.stringify(["grabacion_voz", "opcion"]))).toEqual(["opcion", "grabacion_voz"]);
+    expect(pistaTiposQuiz(["grabacion_voz"], "plataforma")).toContain("grabacion_voz");
+  });
+  it("siempre lo califica el profesor y no cuesta créditos (el audio no va a la IA)", () => {
+    const act = { reactivos: [voz] } as Actividad;
+    expect(loCalificaProfesor(act, voz)).toBe(true);
+    expect(creditosPlataforma(act, [{ numero: 2, archivos: ["grabacion-r2.weba"] }])).toBe(0);
+  });
+  it("se entrega como el archivo del reactivo", () => {
+    expect(reactivosConArchivo({ reactivos: [voz] }).map((r) => r.numero)).toEqual([2]);
+  });
+  it("guarda la grabación con la extensión de su formato", () => {
+    expect(extensionGrabacion("audio/webm;codecs=opus")).toBe("weba");
+    expect(extensionGrabacion("audio/mp4")).toBe("m4a");
+    expect(extensionGrabacion("audio/ogg;codecs=opus")).toBe("ogg");
   });
 });
 

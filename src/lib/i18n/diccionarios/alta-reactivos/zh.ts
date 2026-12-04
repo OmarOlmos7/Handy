@@ -14,7 +14,8 @@ const altaReactivos: typeof es = {
     "numerica": "数值题（只写结果）",
     "numerica_desarrollo": "数值题（含过程）",
     "texto": "文字作答",
-    "carga_archivo": "上传文件"
+    "carga_archivo": "上传文件",
+    "grabacion_voz": "语音录制"
   },
   "califica": "谁来评分文件？",
   "calificaIA": "AI",
@@ -34,6 +35,22 @@ const altaReactivos: typeof es = {
   "apagado": "关",
   "hojaArchivo": "用文件回答此题：提交活动时附上文件。",
   "hojaArchivoPlataforma": "在应用中附上文件来回答此题。",
+  "voz": {
+    "ayudaAlta": "每段语音录音由你收听并评分：音频不会发送给 AI。",
+    "hoja": "用录音回答此题：提交时使用应用中的录音功能。",
+    "hojaPlataforma": "用麦克风录下你的声音来回答此题。",
+    "grabar": "录音",
+    "detener": "停止",
+    "regrabar": "重新录音",
+    "eliminar": "删除录音",
+    "grabando": "正在录音…",
+    "lista": "录音完成",
+    "subirAudio": "或上传音频文件",
+    "permiso": "浏览器会请求使用麦克风的权限。只有你的老师会听录音，录音不会发送给 AI。",
+    "sinMicrofono": "无法使用麦克风。请检查浏览器权限或上传音频文件。",
+    "sinSoporte": "此浏览器无法录音。请上传音频文件。",
+    "maximo": "最长 {n} 分钟。"
+  },
   "archivosTitulo": "题目的文件",
   "archivosAyuda": "PDF、Word、Excel、PowerPoint、图片、音频或视频。每题最多 {n} 个文件。",
   "archivoReactivo": "第 {n} 题",

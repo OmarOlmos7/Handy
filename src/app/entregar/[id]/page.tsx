@@ -107,6 +107,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
             versiones={actividad.versiones?.length ? letrasVersiones(actividad) : undefined}
             permite={permiteEntrega(actividad)}
             reactivosArchivo={reactivosConArchivo(actividad).map((r) => r.numero)}
+            reactivosVoz={reactivosConArchivo(actividad).filter((r) => r.grabacion).map((r) => r.numero)}
             enEquipo={esEnEquipo(actividad)}
             integrantesIniciales={integrantesPrevios}
             versionInicial={versionValida(actividad, v) ?? (actividad.versiones?.length ? (entrega?.version ?? "A") : undefined)}
