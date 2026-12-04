@@ -17,6 +17,7 @@ import type { AsesoriaVista, EstadoVista } from "@/lib/asesorias-vista";
 import type { EntregaCalendario } from "@/lib/agenda-hoy";
 import { horaCampo } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
+import { colorDe, coloresPorMateria } from "@/lib/colores";
 import type { ClaseHorario } from "@/lib/tipos";
 import { Basculante } from "./basculante";
 import { BotonIcono, IconoCalendario, IconoEngrane } from "./iconos";
@@ -285,7 +286,7 @@ function Detalle({ a }: { a: AsesoriaVista }) {
   );
 }
 
-function Encabezado({ a, mostrarCurso }: { a: AsesoriaVista; mostrarCurso?: boolean }) {
+function Encabezado({ a, mostrarCurso, color }: { a: AsesoriaVista; mostrarCurso?: boolean; color?: string }) {
   const ta = useTextos().t.asesorias;
   const tf = ta.ficha;
   return (
@@ -298,7 +299,9 @@ function Encabezado({ a, mostrarCurso }: { a: AsesoriaVista; mostrarCurso?: bool
           {a.alumno && <span className="font-medium">{a.alumno} · </span>}
           <span className="text-slate-500">{tf.tema}:</span> {a.tema}
         </p>
-        {mostrarCurso && a.curso && <p className="text-xs text-slate-500">{a.curso}</p>}
+        {mostrarCurso && a.curso && (
+          <p className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${colorDe(color)?.suave ?? "bg-slate-100 text-slate-600"}`}>{a.curso}</p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {a.recordatorio && a.estado === "agendada" && <span className="text-xs text-slate-500">🔔 {tf.recordatorio}</span>}
@@ -310,7 +313,18 @@ function Encabezado({ a, mostrarCurso }: { a: AsesoriaVista; mostrarCurso?: bool
 }
 
 /** Ficha de una asesoría para el profesor: detalle, registro de lo revisado y cancelar. */
-export function FichaAsesoriaProfesor({ a, mostrarCurso, abierta = false }: { a: AsesoriaVista; mostrarCurso?: boolean; abierta?: boolean }) {
+export function FichaAsesoriaProfesor({
+  a,
+  mostrarCurso,
+  abierta = false,
+  color = coloresPorMateria([a]).get(a.grupoId),
+}: {
+  a: AsesoriaVista;
+  mostrarCurso?: boolean;
+  abierta?: boolean;
+  /** Clave del color del curso (franja izquierda y etiqueta del curso). */
+  color?: string;
+}) {
   const router = useRouter();
   const ta = useTextos().t.asesorias;
   const tr = ta.registrar;
@@ -348,8 +362,12 @@ export function FichaAsesoriaProfesor({ a, mostrarCurso, abierta = false }: { a:
   }
 
   return (
-    <li id={`asesoria-${a.id}`} className={`rounded-xl bg-white p-4 shadow-sm ring-1 ${a.estadoVista === "porRegistrar" ? "ring-aviso/40" : "ring-slate-200"} ${pendiente ? "opacity-60" : ""}`}>
-      <Encabezado a={a} mostrarCurso={mostrarCurso} />
+    <li
+      id={`asesoria-${a.id}`}
+      className={`relative min-w-0 overflow-hidden rounded-xl bg-white p-4 pl-5 shadow-sm ring-1 ${a.estadoVista === "porRegistrar" ? "ring-aviso/40" : "ring-slate-200"} ${pendiente ? "opacity-60" : ""}`}
+    >
+      <span className={`absolute inset-y-0 left-0 w-1.5 ${colorDe(color)?.franja ?? "bg-slate-300"}`} aria-hidden />
+      <Encabezado a={a} mostrarCurso={mostrarCurso} color={color} />
       {a.conflicto && <p className="mt-2 rounded-md bg-aviso-suave px-2 py-1 text-xs text-aviso">⚠️ {ta.profesor.conflicto}</p>}
       {a.canceladaPor && <p className="mt-1 text-xs text-slate-500">{a.canceladaPor === "alumno" ? ta.ficha.canceladaAlumno : ta.ficha.canceladaProfesor}</p>}
       <Detalle a={a} />
@@ -427,6 +445,8 @@ export function BitacoraAsesorias({ asesorias, abrir, mostrarCurso = false }: { 
     otras: (a) => a.estado === "cancelada" || a.estado === "no_asistio",
   };
   // Las próximas de la más cercana a la más lejana; el resto, la más reciente primero.
+  // Un color por materia, calculado con todas (no cambia al filtrar).
+  const colores = coloresPorMateria(asesorias);
   const lista = asesorias.filter(pasa[filtro]).sort((a, b) => (filtro === "proximas" ? 1 : -1) * (a.fecha.localeCompare(b.fecha) || a.inicio - b.inicio));
   return (
     <div>
@@ -448,9 +468,9 @@ export function BitacoraAsesorias({ asesorias, abrir, mostrarCurso = false }: { 
       {lista.length === 0 ? (
         <p className="rounded-xl bg-white px-5 py-4 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{asesorias.length ? tc.vacioFiltro : tc.sinAsesorias}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid items-start gap-3 md:grid-cols-2">
           {lista.map((a) => (
-            <FichaAsesoriaProfesor key={a.id} a={a} abierta={a.id === abrir} mostrarCurso={mostrarCurso} />
+            <FichaAsesoriaProfesor key={a.id} a={a} abierta={a.id === abrir} mostrarCurso={mostrarCurso} color={colores.get(a.grupoId)} />
           ))}
         </ul>
       )}

@@ -10,13 +10,16 @@ import { NIVELES_CONOCIMIENTO, colorRuta } from "@/lib/ruta-aprendizaje";
 import type { NivelConocimiento } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
 
-/** Tono de cada opción, de avanzado (verde) a "no tengo idea" (rojo). */
+/**
+ * Color de cada opción (pedido de Omar): Avanzado azul, Bueno verde, Básico amarillo, Requiero
+ * apoyo naranja y No tengo idea rojo. Sin elegir va en tono suave; la elegida, en tono intenso.
+ */
 const TONO: Record<NivelConocimiento, string> = {
-  avanzado: "peer-checked:bg-emerald-600 peer-checked:ring-emerald-600",
-  bueno: "peer-checked:bg-teal-600 peer-checked:ring-teal-600",
-  basico: "peer-checked:bg-sky-600 peer-checked:ring-sky-600",
-  apoyo: "peer-checked:bg-orange-500 peer-checked:ring-orange-500",
-  sin_idea: "peer-checked:bg-rose-600 peer-checked:ring-rose-600",
+  avanzado: "bg-blue-50 text-blue-800 ring-blue-300 hover:bg-blue-100 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:ring-blue-700",
+  bueno: "bg-emerald-50 text-emerald-800 ring-emerald-300 hover:bg-emerald-100 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:ring-emerald-700",
+  basico: "bg-amber-50 text-amber-800 ring-amber-300 hover:bg-amber-100 peer-checked:bg-amber-400 peer-checked:text-amber-950 peer-checked:ring-amber-500",
+  apoyo: "bg-orange-50 text-orange-800 ring-orange-300 hover:bg-orange-100 peer-checked:bg-orange-500 peer-checked:text-white peer-checked:ring-orange-600",
+  sin_idea: "bg-red-50 text-red-800 ring-red-300 hover:bg-red-100 peer-checked:bg-red-600 peer-checked:text-white peer-checked:ring-red-700",
 };
 
 export function ValoracionInicial({
@@ -76,7 +79,7 @@ export function ValoracionInicial({
                   className="peer sr-only"
                 />
                 <span
-                  className={`block rounded-xl bg-white px-2 py-2 text-center text-sm font-medium text-slate-700 ring-1 ring-slate-300 transition peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tinta-500 hover:ring-slate-400 ${TONO[n]}`}
+                  className={`block rounded-xl px-2 py-2 text-center text-sm font-medium ring-1 transition peer-checked:font-semibold peer-checked:shadow-md peer-checked:ring-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tinta-500 ${TONO[n]}`}
                 >
                   {tv.niveles[n]}
                 </span>

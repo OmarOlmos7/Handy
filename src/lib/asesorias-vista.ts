@@ -10,6 +10,10 @@ export interface AsesoriaVista {
   id: string;
   grupoId: string;
   curso: string;
+  /** Materia del curso (para darle un color distintivo). */
+  materia: string;
+  /** Color que el profesor eligió para la tarjeta del curso, si eligió uno. */
+  color?: string;
   /** Nombre del alumno (solo en la vista del profesor). */
   alumno?: string;
   fecha: string;
@@ -62,6 +66,8 @@ export function vistaAsesoria(
     id: a.id,
     grupoId: a.grupoId,
     curso: c.grupo ? `${c.grupo.materia} · ${c.grupo.nombre}` : "",
+    materia: c.grupo?.materia ?? "",
+    ...(c.grupo?.color ? { color: c.grupo.color } : {}),
     ...(c.paraProfesor ? { alumno: c.grupo?.alumnos.find((x) => x.matricula === a.matricula)?.nombre ?? a.matricula } : {}),
     fecha: a.fecha,
     dia: diaLargoLocal(a.fecha, c.locale),
