@@ -6,7 +6,7 @@ import { grupoDe } from "@/lib/almacen";
 import { perfilActivo } from "@/lib/banderas";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { modeloDelCurso } from "@/lib/perfil/crear";
+import { modeloDelCurso, plantillasDe } from "@/lib/perfil/crear";
 import { datosProfesor } from "@/lib/sesion";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** El profesor adapta el Modelo CREAR a la disciplina de su curso. */
 export default async function ModeloCrear({ params }: PageProps<"/profesor/grupos/[id]/perfil/modelo">) {
   const { id } = await params;
-  const { db } = await datosProfesor();
+  const { db, profesor } = await datosProfesor();
   if (!perfilActivo()) notFound();
   const grupo = grupoDe(db, id);
   if (!grupo) notFound();
@@ -44,7 +44,12 @@ export default async function ModeloCrear({ params }: PageProps<"/profesor/grupo
         }
       />
       <div className="mx-auto max-w-5xl">
-        <EditorModeloCrear grupoId={grupo.id} disciplina={modelo.disciplina} etapas={modelo.etapas} />
+        <EditorModeloCrear
+          grupoId={grupo.id}
+          disciplina={modelo.disciplina}
+          etapas={modelo.etapas}
+          propias={plantillasDe(db.plantillasCrear, profesor.id).map((p) => ({ id: p.id, nombre: p.nombre, etapas: p.etapas }))}
+        />
       </div>
     </>
   );
