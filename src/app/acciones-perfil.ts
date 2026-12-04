@@ -2,6 +2,7 @@
 
 // Perfil de aprendizaje (Modelo CREAR), etapa 1. Todo queda detrás de la bandera perfil_cognitivo:
 // con la bandera apagada estas acciones no hacen nada.
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { textos } from "@/lib/i18n/servidor";
@@ -14,7 +15,7 @@ import { leer, modificar } from "@/lib/almacen";
 import { alumnoEnGrupo } from "@/lib/cuentas";
 import { perfilActivo } from "@/lib/banderas";
 import { conConsentimiento, nuevoConsentimiento, retirarConsentimiento, tieneConsentimiento } from "@/lib/perfil/consentimiento";
-import { esDisciplina, guardarModelo, limpiarEtapas } from "@/lib/perfil/crear";
+import { clavePropia, disciplinaValida, guardarModelo, guardarPlantillaPropia, limpiarEtapas, limpiarNombrePlantilla, plantillasDe } from "@/lib/perfil/crear";
 import { finesDeCursos } from "@/lib/perfil/diagnostico-inicial";
 import { limpiarEnsayos, momentoPendiente, resumirStroop, semestreDe } from "@/lib/perfil/stroop";
 import { alumnoActual, requerirProfesor } from "@/lib/sesion";
@@ -97,18 +98,36 @@ export async function guardarStroop(grupoId: string | undefined, entrada: { ensa
 }
 
 /** El profesor guarda el Modelo CREAR adaptado a la disciplina de su curso. */
-export async function guardarModeloCrear(grupoId: string, disciplina: string, etapas: unknown): Promise<{ ok: true; version: number; cambio: boolean } | { error: string }> {
+/**
+ * Guarda el modelo CREAR del curso. Con `nuevaPlantilla` (opción "Nuevo" del selector) las etapas
+ * quedan además como plantilla propia del profesor con ese nombre, y el curso queda enlazado a ella.
+ */
+export async function guardarModeloCrear(
+  grupoId: string,
+  disciplina: string,
+  etapas: unknown,
+  nuevaPlantilla?: string,
+): Promise<{ ok: true; version: number; cambio: boolean; disciplina: string } | { error: string }> {
   if (!perfilActivo()) return { error: "noDisponible" };
   const profesor = await requerirProfesor();
   const db = await leer();
   const grupo = db.grupos.find((g) => g.id === grupoId);
   if (!grupo || grupo.profesorId !== profesor.id) return { error: "noEncontrado" };
-  if (!esDisciplina(disciplina)) return { error: "disciplina" };
-  const limpias = limpiarEtapas(etapas, disciplina);
+  const propias = plantillasDe(db.plantillasCrear, profesor.id);
+  if (!disciplinaValida(disciplina, propias)) return { error: "disciplina" };
+  const nombre = nuevaPlantilla === undefined ? "" : limpiarNombrePlantilla(nuevaPlantilla);
+  if (nuevaPlantilla !== undefined && !nombre) return { error: "nombre" };
+  const limpias = limpiarEtapas(etapas, disciplina, propias);
   const r = modificar((d) => {
-    const g = guardarModelo(d.modelosCrear, grupoId, disciplina, limpias);
+    let clave = disciplina;
+    if (nombre) {
+      const p = guardarPlantillaPropia(d.plantillasCrear, profesor.id, nombre, limpias, () => randomUUID().replace(/-/g, "").slice(0, 12));
+      d.plantillasCrear = p.lista;
+      clave = clavePropia(p.plantilla);
+    }
+    const g = guardarModelo(d.modelosCrear, grupoId, clave, limpias);
     d.modelosCrear = g.lista;
-    return { cambio: g.cambio, version: g.lista.find((m) => m.grupoId === grupoId)?.version ?? 0 };
+    return { cambio: g.cambio || Boolean(nombre), version: g.lista.find((m) => m.grupoId === grupoId)?.version ?? 0, disciplina: clave };
   });
   revalidatePath(`/profesor/grupos/${grupoId}`, "layout");
   return { ok: true, ...r };

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { guardarEtapasActividad } from "@/app/acciones-perfil";
 import { Boton } from "@/components/ui";
+import { COLOR_ETAPA } from "@/lib/perfil/crear";
 import type { EtapaCrear } from "@/lib/tipos";
 
 export interface ElementoEtapa {
@@ -48,26 +49,31 @@ export function EditorEtapasActividad({
   const [estado, setEstado] = useState<"" | "guardado" | "error">("");
   const [guardando, iniciar] = useTransition();
 
-  const selector = (el: ElementoEtapa, cambiar: (e: EtapaCrear | undefined) => void) => (
-    <select
-      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm sm:w-60"
-      value={el.etapa ?? ""}
-      onChange={(ev) => {
-        setEstado("");
-        cambiar((ev.target.value || undefined) as EtapaCrear | undefined);
-      }}
-      aria-label={el.etiqueta}
-    >
-      <option value="">
-        {t.sugerida.replace("{etapa}", nombres[el.sugerida])}
-      </option>
-      {etapas.map((e) => (
-        <option key={e} value={e}>
-          {nombres[e]}
+  // Cada selector toma el color de su etapa en la infografía CREAR; la sugerida va con borde punteado.
+  const selector = (el: ElementoEtapa, cambiar: (e: EtapaCrear | undefined) => void) => {
+    const color = COLOR_ETAPA[el.etapa ?? el.sugerida];
+    return (
+      <select
+        className={`w-full rounded-lg border-2 px-2 py-1.5 text-sm font-medium sm:w-60 ${el.etapa ? "" : "border-dashed"}`}
+        style={{ background: color.fondo, borderColor: color.fuerte, color: color.fuerte }}
+        value={el.etapa ?? ""}
+        onChange={(ev) => {
+          setEstado("");
+          cambiar((ev.target.value || undefined) as EtapaCrear | undefined);
+        }}
+        aria-label={el.etiqueta}
+      >
+        <option value="" style={{ background: "#fff", color: "#334155" }}>
+          {t.sugerida.replace("{etapa}", nombres[el.sugerida])}
         </option>
-      ))}
-    </select>
-  );
+        {etapas.map((e) => (
+          <option key={e} value={e} style={{ background: COLOR_ETAPA[e].fondo, color: COLOR_ETAPA[e].fuerte }}>
+            {nombres[e]}
+          </option>
+        ))}
+      </select>
+    );
+  };
 
   const fila = (el: ElementoEtapa, cambiar: (e: EtapaCrear | undefined) => void, sangria = false) => (
     <div className={`flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between ${sangria ? "pl-4 sm:pl-6" : ""}`}>

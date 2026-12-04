@@ -800,6 +800,8 @@ export interface BaseDeDatos {
   stroop?: AplicacionStroop[];
   /** Modelo CREAR adaptado por el profesor a la disciplina de cada curso. */
   modelosCrear?: ModeloCrearCurso[];
+  /** Plantillas CREAR con nombre que guardó cada profesor para usarlas en sus cursos. */
+  plantillasCrear?: PlantillaCrearProfesor[];
   /** Cada intento del alumno en una actividad o en sus casos equivalentes (ver lib/perfil/intentos). */
   intentosPerfil?: IntentoActividad[];
   /** Movimientos de la bolsa de créditos de cada alumno (ver lib/perfil/bolsa). */
@@ -1490,6 +1492,16 @@ export interface ModeloCrearCurso {
   actualizadoEn: string;
   /** Versiones anteriores, la más reciente al final. */
   anteriores?: { version: number; disciplina: string; etapas: Record<EtapaCrear, DefinicionEtapaCrear>; actualizadoEn: string }[];
+}
+
+/** Plantilla del Modelo CREAR que el profesor guardó con nombre propio ("Nuevo" en el selector). */
+export interface PlantillaCrearProfesor {
+  id: string;
+  profesorId: string;
+  nombre: string;
+  etapas: Record<EtapaCrear, DefinicionEtapaCrear>;
+  creadaEn: string;
+  actualizadaEn: string;
 }
 
 /** De dónde viene un intento: la entrega de la actividad o un caso equivalente. */

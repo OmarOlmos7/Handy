@@ -76,7 +76,7 @@ export default async function ReflexionesProfesor({ params }: PageProps<"/profes
                 <p className="mb-2 text-xs font-medium text-slate-600">
                   {conDatos && b.logro.calificacion !== null ? formato(tr.logroUnidad, { c: b.logro.calificacion, n: b.logro.alumnos }) : tr.sinLogro}
                 </p>
-                {conDatos && <EtapasLogro porEtapa={b.logro.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} compacto unaColumna />}
+                {conDatos && <EtapasLogro porEtapa={b.logro.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} compacto unaColumna colores referencia={tp.crear.referencia50} />}
               </div>
             </section>
           );

@@ -2,7 +2,7 @@
 // casos nuevos. Cada etapa se asocia a un nivel de la taxonomía SOLO y a un proceso de Bloom
 // revisada. El profesor adapta el modelo a la disciplina de su curso partiendo de una plantilla.
 // Funciones puras.
-import type { DefinicionEtapaCrear, EtapaCrear, ModeloCrearCurso } from "../tipos";
+import type { DefinicionEtapaCrear, EtapaCrear, ModeloCrearCurso, PlantillaCrearProfesor } from "../tipos";
 
 export const ETAPAS_CREAR: readonly EtapaCrear[] = ["comprender", "representar", "estrategia", "aplicar", "resultado", "transferencia"];
 
@@ -147,8 +147,8 @@ export function modeloDelCurso(lista: ModeloCrearCurso[] | undefined, grupo: { i
 }
 
 /** Etapas con el texto limpio y recortado; un campo vacío toma el de la plantilla. */
-export function limpiarEtapas(etapas: unknown, disciplina: string): Plantilla {
-  const base = plantilla(disciplina);
+export function limpiarEtapas(etapas: unknown, disciplina: string, propias: PlantillaCrearProfesor[] = []): Plantilla {
+  const base = plantillaDe(disciplina, propias);
   const entrada = (etapas && typeof etapas === "object" ? etapas : {}) as Record<string, Record<string, unknown> | undefined>;
   return Object.fromEntries(
     ETAPAS_CREAR.map((e) => [
@@ -180,4 +180,70 @@ export function guardarModelo(
   const anteriores = actual ? [...(actual.anteriores ?? []), { version: actual.version, disciplina: actual.disciplina, etapas: actual.etapas, actualizadoEn: actual.actualizadoEn }].slice(-20) : [];
   const nuevo: ModeloCrearCurso = { grupoId, disciplina, etapas, version: (actual?.version ?? 0) + 1, actualizadoEn: ahora.toISOString(), ...(anteriores.length ? { anteriores } : {}) };
   return { lista: [...(lista ?? []).filter((m) => m.grupoId !== grupoId), nuevo], cambio: true };
+}
+
+/**
+ * Colores de cada etapa, tomados de la infografía CREAR (public/crear/infografia-crear-pastel.webp):
+ * `fondo` es el pastel de la rebanada, `fuerte` el del arco y el texto, `barra` un tono medio que se
+ * distingue sobre blanco en las gráficas.
+ */
+export const COLOR_ETAPA: Record<EtapaCrear, { fondo: string; fuerte: string; barra: string }> = {
+  comprender: { fondo: "#e4e4e7", fuerte: "#3f3f46", barra: "#a1a1aa" },
+  representar: { fondo: "#fcd9b8", fuerte: "#9a3412", barra: "#f4a96b" },
+  estrategia: { fondo: "#e3cff2", fuerte: "#6b21a8", barra: "#b48ad8" },
+  aplicar: { fondo: "#cdeacb", fuerte: "#166534", barra: "#6cc070" },
+  resultado: { fondo: "#fdf0b2", fuerte: "#b45309", barra: "#f2c94c" },
+  transferencia: { fondo: "#f7c6da", fuerte: "#9d174d", barra: "#e486ae" },
+};
+
+/** Prefijo de las plantillas que guarda el profesor ("propia:<id>") frente a las de la app. */
+export const PREFIJO_PROPIA = "propia:";
+export const LARGO_NOMBRE_PLANTILLA = 60;
+
+/** Plantillas propias de un profesor, por nombre. */
+export const plantillasDe = (lista: PlantillaCrearProfesor[] | undefined, profesorId: string) =>
+  (lista ?? []).filter((p) => p.profesorId === profesorId).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+/** Clave de una plantilla propia, para el selector y para `ModeloCrearCurso.disciplina`. */
+export const clavePropia = (p: { id: string }) => `${PREFIJO_PROPIA}${p.id}`;
+
+/** ¿La clave es una plantilla de la app o una propia de este profesor? */
+export function disciplinaValida(clave: unknown, propias: PlantillaCrearProfesor[]): clave is string {
+  return esDisciplina(clave) || (typeof clave === "string" && propias.some((p) => clavePropia(p) === clave));
+}
+
+/** Etapas de una plantilla de la app o propia (copia); si no existe, la general. */
+export function plantillaDe(clave: string, propias: PlantillaCrearProfesor[] = []): Plantilla {
+  const propia = propias.find((p) => clavePropia(p) === clave);
+  if (propia) return Object.fromEntries(ETAPAS_CREAR.map((e) => [e, { ...propia.etapas[e] }])) as Plantilla;
+  return plantilla(clave);
+}
+
+/** Nombre a mostrar de una plantilla: el que puso el profesor o el de la app. */
+export function nombrePlantilla(clave: string, propias: PlantillaCrearProfesor[], nombres: Record<string, string>): string {
+  return propias.find((p) => clavePropia(p) === clave)?.nombre ?? nombres[clave] ?? nombres.general ?? clave;
+}
+
+/** Nombre limpio para una plantilla nueva ("" si no sirve). */
+export const limpiarNombrePlantilla = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, LARGO_NOMBRE_PLANTILLA) : "");
+
+/**
+ * Guarda las etapas como plantilla propia con ese nombre. Si el profesor ya tiene una con el mismo
+ * nombre (sin distinguir mayúsculas), la reemplaza; si no, crea otra.
+ */
+export function guardarPlantillaPropia(
+  lista: PlantillaCrearProfesor[] | undefined,
+  profesorId: string,
+  nombre: string,
+  etapas: Plantilla,
+  nuevoId: () => string,
+  ahora = new Date(),
+): { lista: PlantillaCrearProfesor[]; plantilla: PlantillaCrearProfesor } {
+  const todas = lista ?? [];
+  const igual = todas.find((p) => p.profesorId === profesorId && p.nombre.toLocaleLowerCase("es") === nombre.toLocaleLowerCase("es"));
+  const fecha = ahora.toISOString();
+  const plantilla: PlantillaCrearProfesor = igual
+    ? { ...igual, nombre, etapas, actualizadaEn: fecha }
+    : { id: nuevoId(), profesorId, nombre, etapas, creadaEn: fecha, actualizadaEn: fecha };
+  return { lista: [...todas.filter((p) => p.id !== plantilla.id), plantilla], plantilla };
 }

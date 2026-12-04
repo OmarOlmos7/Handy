@@ -6,7 +6,7 @@ import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { perfilActivo } from "@/lib/banderas";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { modeloDelCurso } from "@/lib/perfil/crear";
+import { modeloDelCurso, nombrePlantilla } from "@/lib/perfil/crear";
 import { datosPerfilGrupo, filasDiagnostico, resumenGrupo } from "@/lib/perfil/diagnostico-inicial";
 import { datosProfesor } from "@/lib/sesion";
 import type { AplicacionStroop } from "@/lib/tipos";
@@ -100,7 +100,7 @@ export default async function PerfilGrupo({ params }: PageProps<"/profesor/grupo
         </div>
         <p className="mt-2 text-xs text-slate-500 sm:text-right">
           {formato(tp.modeloResumen, {
-            d: t.perfil.crear.disciplinas[modelo.disciplina as keyof typeof t.perfil.crear.disciplinas],
+            d: nombrePlantilla(modelo.disciplina, db.plantillasCrear ?? [], t.perfil.crear.disciplinas),
             v: modelo.guardado ? formato(tp.modeloVersion, { v: modelo.version, f: fecha(modelo.actualizadoEn) }) : tp.modeloSinGuardar,
           })}
         </p>
