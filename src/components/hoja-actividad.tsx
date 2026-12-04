@@ -18,6 +18,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { respuestaMat } from "@/lib/notacion";
 import { altoAbierto, altoDesarrollo } from "@/lib/cuadros-hoja";
+import { InstruccionesActividad } from "./instrucciones-actividad";
 import { COLORES_GRAFICA, GraficaSolucion } from "./grafica-solucion";
 
 type TextosHoja = Diccionario["profesor"]["hojaImpresa"];
@@ -59,7 +60,28 @@ function Cuadro({ alto, crecer = false, children }: { alto: number; crecer?: boo
 /** Tinta de la solución propuesta: azul, con la misma tipografía de la hoja. */
 const TINTA = "text-[#1d43c9]";
 
-function CuerpoReactivo({ r, solucion, th }: { r: Reactivo; solucion: boolean; th: TextosHoja }) {
+/** Reactivo de carga de archivo: un recuadro punteado que le recuerda al alumno anexar su archivo. */
+function AvisoArchivo({ texto }: { texto: string }) {
+  return (
+    <p className="sin-cortar mt-3 flex items-center gap-3 rounded-xl border-[1.5px] border-dashed border-slate-400 px-4 py-3 text-[14px] font-medium text-slate-700">
+      <span className="text-xl" aria-hidden>
+        📎
+      </span>
+      {texto}
+    </p>
+  );
+}
+
+function CuerpoReactivo({ r, solucion, th, textoArchivo = "" }: { r: Reactivo; solucion: boolean; th: TextosHoja; textoArchivo?: string }) {
+  if (r.tipo === "carga_archivo") {
+    return solucion && r.respuesta.trim() ? (
+      <div className={`mt-3 whitespace-pre-line rounded-xl border border-slate-300 p-4 text-[14.5px] leading-relaxed ${TINTA}`}>
+        <TextoMat texto={r.respuesta} negritas="font-semibold" />
+      </div>
+    ) : (
+      <AvisoArchivo texto={textoArchivo} />
+    );
+  }
   if (r.tipo === "opcion_multiple" && r.opciones?.length) {
     const correcta = solucion && r.respuesta.trim() ? letraDe(r.respuesta) : undefined;
     return (
@@ -278,6 +300,8 @@ export async function HojaActividad({
 
       <div className="mt-5 border-t-[3px] border-slate-800" />
 
+      <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} className="mt-4" />
+
       <section className="sin-cortar mt-4">
         <ol className="grid grid-cols-2 gap-x-10 gap-y-1.5 text-[14px] leading-snug text-slate-700">
           {instrucciones.map((ins, i) => (
@@ -337,7 +361,7 @@ export async function HojaActividad({
               <img src={svgUrl(r.ilustracion)} alt="" className="sin-cortar mx-auto mt-3 block h-[200px] w-[320px] rounded-lg border border-slate-200 bg-white p-1.5" />
             )}
             <div>
-              <CuerpoReactivo r={r} solucion={solucion} th={th} />
+              <CuerpoReactivo r={r} solucion={solucion} th={th} textoArchivo={t.altaReactivos.hojaArchivo} />
             </div>
           </li>
         ))}
@@ -431,6 +455,7 @@ export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
           {((r.tipo === "opcion_multiple" && r.opciones?.length) ||
             r.tipo === "verdadero_falso" ||
             ((r.tipo === "relacion_columnas" || r.tipo === "parentesis") && (r.columnaA?.length || r.columnaB?.length))) && <CuerpoReactivo r={r} solucion={false} th={th} />}
+          {r.tipo === "carga_archivo" && <AvisoArchivo texto={t.altaReactivos.hojaArchivo} />}
         </li>
       ))}
     </ol>

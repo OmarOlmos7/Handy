@@ -122,6 +122,12 @@ export function RevisionAlumno({
           grupoTexto={grupoTexto}
           modoProfesor
         />
+        {/* Reactivos de carga de archivo: los archivos que anexó el alumno, con el previsualizador. */}
+        {entrega.respuestas?.some((x) => x.archivos?.length) && (
+          <div className="mt-5">
+            <RespuestasEntrega actividad={{ ...actividad, reactivos: actividad.reactivos.filter((r) => r.tipo === "carga_archivo") }} entrega={entrega} t={t} puntaje={!actividad.sinPuntaje} />
+          </div>
+        )}
       </div>
       )}
 

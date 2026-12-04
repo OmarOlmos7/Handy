@@ -42,6 +42,7 @@ export function paginasEstimadas(
     if (r.columnaA?.length || r.columnaB?.length) alto += Math.max(r.columnaA?.length ?? 0, r.columnaB?.length ?? 0) * 28;
     if (r.tipo === "desarrollo") alto += altoDesarrollo(r);
     else if (r.tipo === "abierto") alto += altoAbierto(r);
+    else if (r.tipo === "carga_archivo") alto += 64;
     else if (!r.opciones?.length && !r.columnaA?.length) alto += 40;
     // Dibujo abajo del enunciado: más grande; a la derecha casi no agrega alto salvo en textos cortos.
     if (r.ilustracion) alto = r.ubicacionIlustracion === "abajo" ? alto + 260 : Math.max(alto, 200);

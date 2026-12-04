@@ -365,6 +365,7 @@ const profesor: Diccionario["profesor"] = {
     parentesis: "Completar com a letra",
     desarrollo: "Problema com desenvolvimento",
     abierto: "Aberta",
+    carga_archivo: "Envio de arquivo",
   },
   asignaturas: {
     vistaTabla: "Tabela",
@@ -796,6 +797,7 @@ const profesor: Diccionario["profesor"] = {
       parentesis: "Completar com a letra",
       desarrollo: "Problema com desenvolvimento",
       abierto: "Resposta aberta",
+      carga_archivo: "Envio de arquivo",
     },
     identificacion: "1. Dados da entrega",
     nombre: "Nome",
@@ -1103,6 +1105,7 @@ const profesor: Diccionario["profesor"] = {
     tipoOrden: "Ordem sequencial",
     tipoRelacionImagenes: "Associação com imagens",
     tipoSeleccionImagenes: "Seleção de imagens",
+    tipoCargaArchivo: "Envio de arquivo",
     tituloGrupo: "Análises de aprendizagem da turma",
     tituloActividad: "Análises da atividade",
     materia: "Disciplina",

@@ -14,7 +14,10 @@ export type TipoReactivo =
   | "si_no"
   | "orden"
   | "relacion_imagenes"
-  | "seleccion_imagenes";
+  | "seleccion_imagenes"
+  // El alumno anexa un archivo (documento, presentación, hoja de cálculo, imagen, audio o video)
+  // que califica la IA o el profesor (`Actividad.archivosCalifica`).
+  | "carga_archivo";
 
 /**
  * Cómo responde el alumno: "manuscrita" (hoja impresa que entrega con fotos, lo de siempre) o
@@ -243,6 +246,18 @@ export interface Actividad {
   contenido?: ContenidoActividad;
   /** Instrucciones para el alumno que van impresas en la hoja. */
   instruccionesAlumno?: string[];
+  /**
+   * "Instrucciones para la actividad" que escribe el profesor en el alta: se imprimen después del
+   * nombre y la matrícula del alumno (hoja, PDF y ficha web), con la tipografía de la actividad.
+   */
+  instruccionesActividad?: string;
+  /**
+   * Tarea, Actividad y Ensayo: qué permite la entrega del alumno (cargar un archivo PDF, tomar
+   * foto de su hoja). Sin valor, ambas.
+   */
+  entregaPermite?: { archivo: boolean; foto: boolean };
+  /** Quién califica los reactivos de carga de archivo: la IA (sin valor) o el profesor. */
+  archivosCalifica?: "profesor";
   /** Escaneo de la actividad en blanco (rutas relativas a la carpeta de datos). */
   archivos?: string[];
   /** Condiciones que dio el profesor para que la IA resolviera la actividad. */

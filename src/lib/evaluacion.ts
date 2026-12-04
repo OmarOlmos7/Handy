@@ -8,12 +8,12 @@ import { creditosPorPagina, precisionInicialEvaluacion, sumarCreditos } from "./
 import { SinSaldoRespaldo, conRespaldo, sinRespuestaIA } from "./respaldo-ia";
 import { actividadDeVersion } from "./versiones";
 import { saldoDe } from "./cuentas";
-import { ErrorIA, buscarRecursos, evaluarEntrega, evaluarRespuestasPlataforma, recomendarEstudio, temasDe } from "./ia";
+import { ErrorIA, buscarRecursos, evaluarEntrega, type ArchivoReactivoIA, evaluarRespuestasPlataforma, recomendarEstudio, temasDe } from "./ia";
 import { imagenesParaIA } from "./imagenes";
 import { diccionarioDe } from "./i18n/diccionario";
 import { idiomaDeActividad } from "./i18n/detectar";
-import { calificarSinIA, creditosPlataforma, esPlataforma } from "./plataforma";
-import type { Actividad, Entrega, Grupo, PrecisionIA, Reactivo } from "./tipos";
+import { calificarSinIA, creditosPlataforma, esPlataforma, loCalificaProfesor } from "./plataforma";
+import type { Actividad, Entrega, Grupo, PrecisionIA, Reactivo, ResultadoReactivo } from "./tipos";
 import { esEvidenciaDigital } from "./contenido";
 import { perfilActivo } from "./banderas";
 import { registrarIntentoEntrega } from "./perfil/intentos";
@@ -62,40 +62,68 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
     if (reevaluar ? entrega.estado === "sin_entregar" : entrega.estado !== "entregada") return { ok: true };
     return evaluarPlataforma(actividad, grupo, entrega, reevaluar, precision);
   }
-  if (!entrega?.imagenes?.length) return { ok: false, error: "Esta entrega no tiene fotos", status: 400 };
+  // Manuscrita: fotos de las hojas y, en los reactivos de carga de archivo, los archivos anexos.
+  const conArchivos = (entrega?.respuestas ?? []).filter((x) => x.archivos?.length);
+  if (!entrega || (!entrega.imagenes?.length && !conArchivos.length)) return { ok: false, error: "Esta entrega no tiene fotos", status: 400 };
   if (reevaluar ? entrega.estado === "sin_entregar" : entrega.estado !== "entregada") return { ok: true };
-  const paginas = entrega.imagenes.length;
+  const version = actividadDeVersion(actividad, entrega.version);
+  const tc = diccionarioDe(idiomaDeActividad(actividad) ?? "es").contenido;
+  // Carga de archivo que califica el profesor: no va a la IA y la entrega espera su revisión.
+  const manuales: ResultadoReactivo[] = version.reactivos
+    .filter((r) => loCalificaProfesor(actividad, r))
+    .map((r) => ({ numero: r.numero, puntosObtenidos: 0, respuestaLeida: tc.evidenciaArchivo, confianza: "baja", comentario: tc.revisionArchivo }));
+  const paraIA = { ...version, reactivos: version.reactivos.filter((r) => !loCalificaProfesor(actividad, r)) };
+  const archivos: ArchivoReactivoIA[] = [];
+  for (const x of conArchivos) {
+    const r = paraIA.reactivos.find((y) => y.numero === x.numero && y.tipo === "carga_archivo");
+    if (!r) continue;
+    const material = await materialParaIA(x.archivos!.map((ruta) => ({ ruta })));
+    if (hayQueLeer(material)) archivos.push({ numero: r.numero, material });
+  }
+  const paginas = (entrega.imagenes?.length ?? 0) + archivos.reduce((s, x) => s + (conArchivos.find((y) => y.numero === x.numero)?.paginas ?? 1), 0);
   const config = db.profesores.find((p) => p.id === grupo.profesorId)?.config;
   const inicial = precision ?? precisionInicialEvaluacion(actividad, config);
   const costoDe = (p: PrecisionIA) => sumarCreditos(paginas * creditosPorPagina(p));
-  if (!grupo.profesorId || saldoDe(db, grupo.profesorId) < costoDe(inicial)) {
+  const conIA = paraIA.reactivos.length > 0;
+  if (conIA && (!grupo.profesorId || saldoDe(db, grupo.profesorId) < costoDe(inicial))) {
     const error = SIN_SALDO;
     marcar(actividadId, matricula, { evaluandoDesde: undefined, error });
     return { ok: false, error, status: 402 };
   }
   const nombre = grupo.alumnos.find((a) => a.matricula === matricula)?.nombre ?? matricula;
-  const imagenes = entrega.imagenes;
+  const imagenes = entrega.imagenes ?? [];
   marcar(actividadId, matricula, { evaluandoDesde: new Date().toISOString(), error: undefined });
 
   try {
     // A la IA solo van las fotos y la rúbrica: nunca el nombre ni la matrícula.
     // Cada alumno se evalúa con el texto y la solución de su versión; la rúbrica es la misma.
     const profesorId = grupo.profesorId;
-    const usada = await conRespaldo(
-      inicial,
-      (p) => evaluarEntrega(actividadDeVersion(actividad, entrega.version), imagenesParaIA(imagenes), { profesorId, actividadId, precision: p }),
-      (r) => sinRespuestaIA(r.resultados),
-      (p) => saldoDe(leerAhora(), profesorId) >= costoDe(p),
-    );
-    const evaluacion = usada.resultado;
-    const costo = costoDe(usada.precision);
+    const usada = conIA
+      ? await conRespaldo(
+          inicial,
+          (p) => evaluarEntrega(paraIA, imagenesParaIA(imagenes), { profesorId: profesorId!, actividadId, precision: p }, archivos),
+          (r) => sinRespuestaIA(r.resultados),
+          (p) => saldoDe(leerAhora(), profesorId!) >= costoDe(p),
+        )
+      : undefined;
+    const evaluacion = usada
+      ? { ...usada.resultado, resultados: [...usada.resultado.resultados, ...manuales].sort((a, b) => a.numero - b.numero) }
+      : { resultados: manuales, positivos: [], mejoras: [] };
+    const costo = usada ? costoDe(usada.precision) : 0;
     modificar((d) => {
       const e = d.entregas.find((x) => x.actividadId === actividadId && x.matricula === matricula);
       // Si el alumno volvió a entregar mientras se evaluaba, no se pisa su entrega nueva.
       if (!e || (!reevaluar && e.estado !== "entregada") || e.imagenes?.join() !== imagenes.join()) return;
       // Se libera al alumno en cuanto se evalúa (respetando la fecha de visualización de la actividad);
       // el profesor puede corregirla después y el reporte del alumno se actualiza.
-      Object.assign(e, evaluacion, { estado: "aprobada", evaluadaEn: new Date().toISOString(), error: undefined, evaluandoDesde: undefined, modeloEvaluacion: modeloUsado(usada) });
+      // Con archivos que califica el profesor, la entrega espera su revisión antes de liberarse.
+      Object.assign(e, evaluacion, {
+        estado: manuales.length ? "evaluada" : "aprobada",
+        evaluadaEn: new Date().toISOString(),
+        error: undefined,
+        evaluandoDesde: undefined,
+        modeloEvaluacion: usada ? modeloUsado(usada) : undefined,
+      });
       // Al re-evaluar, la calificación escrita a mano deja paso a la nueva evaluación.
       if (reevaluar) e.calificacionManual = undefined;
       // Una entrega nueva es el intento más reciente: deja de contar el caso equivalente anterior.
@@ -103,14 +131,16 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
       // Perfil CREAR: cada evaluación queda como intento (con su logro por etapa, tiempo y hora).
       const actual = d.actividades.find((x) => x.id === actividadId);
       if (perfilActivo() && actual) registrarIntentoEntrega(d, actual, e);
-      d.movimientos.unshift({
-        profesorId: grupo.profesorId,
-        fecha: new Date().toISOString().slice(0, 10),
-        concepto: `${reevaluar ? "Re-evaluación" : "Evaluación"} · ${actividad.titulo} · ${nombre}`,
-        cantidad: -costo,
-      });
+      if (costo > 0) {
+        d.movimientos.unshift({
+          profesorId: grupo.profesorId,
+          fecha: new Date().toISOString().slice(0, 10),
+          concepto: `${reevaluar ? "Re-evaluación" : "Evaluación"} · ${actividad.titulo} · ${nombre}`,
+          cantidad: -costo,
+        });
+      }
     });
-    await generarEstudio(actividadId, matricula);
+    if (conIA) await generarEstudio(actividadId, matricula);
     return { ok: true };
   } catch (e) {
     if (e instanceof SinSaldoRespaldo) {
@@ -148,12 +178,19 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
   const materiales = new Map<number, MaterialParaIA>();
   let paraIA: Reactivo[] = pendientes;
   let manuales = 0;
-  if (esEvidenciaDigital(actividad)) {
+  const digital = esEvidenciaDigital(actividad);
+  if (digital || pendientes.some((r) => r.tipo === "carga_archivo")) {
     const tc = diccionarioDe(idiomaDeActividad(actividad) ?? "es").contenido;
     paraIA = [];
     for (const r of pendientes) {
       const resp = respuestas.find((x) => x.numero === r.numero);
-      if (!resp?.archivos?.length) {
+      // Carga de archivo que califica el profesor: espera su revisión, sin pasar por la IA.
+      if (loCalificaProfesor(actividad, r)) {
+        manuales++;
+        resultados.push({ numero: r.numero, puntosObtenidos: 0, respuestaLeida: tc.evidenciaArchivo, confianza: "baja", comentario: tc.revisionArchivo });
+        continue;
+      }
+      if (!resp?.archivos?.length || (!digital && r.tipo !== "carga_archivo")) {
         paraIA.push(r);
         continue;
       }

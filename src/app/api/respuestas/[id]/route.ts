@@ -83,7 +83,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
   // Excel, PowerPoint, imágenes, audio o video) para verlos con el previsualizador.
   const digital = esEvidenciaDigital(actividad);
   const evidencias = new Map<number, File[]>();
-  for (const r of digital ? suya.reactivos.filter((x) => x.tipo === "desarrollo" || x.tipo === "abierto") : []) {
+  // Carga de archivo: igual que la evidencia digital, el archivo se guarda tal cual.
+  for (const r of suya.reactivos.filter((x) => x.tipo === "carga_archivo" || (digital && (x.tipo === "desarrollo" || x.tipo === "abierto")))) {
     const archivos = form.getAll(`archivo-${r.numero}`).filter((f): f is File => f instanceof File && f.size > 0);
     const problema = revisarArchivos(archivos, MAX_EVIDENCIAS);
     if (problema?.error === "cantidad") return error("maxArchivos", 400, { max: MAX_EVIDENCIAS });

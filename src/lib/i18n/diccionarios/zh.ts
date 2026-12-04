@@ -19,6 +19,7 @@ import asistencia from "./asistencia/zh";
 import tableroAlumno from "./tablero-alumno/zh";
 import analiticasAlumno from "./analiticas-alumno/zh";
 import permisoArchivos from "./permiso-archivos/zh";
+import altaReactivos from "./alta-reactivos/zh";
 import modelosIA from "./modelos-ia/zh";
 
 const zh: Diccionario = {
@@ -464,6 +465,7 @@ const zh: Diccionario = {
   tableroAlumno,
   analiticasAlumno,
   permisoArchivos,
+  altaReactivos,
   modelosIA,
 };
 

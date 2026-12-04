@@ -365,6 +365,7 @@ const profesor: Diccionario["profesor"] = {
     parentesis: "Fill in the letter",
     desarrollo: "Worked problem",
     abierto: "Open-ended",
+    carga_archivo: "File upload",
   },
   asignaturas: {
     vistaTabla: "Table",
@@ -796,6 +797,7 @@ const profesor: Diccionario["profesor"] = {
       parentesis: "Fill in the letter",
       desarrollo: "Worked problem",
       abierto: "Open answer",
+      carga_archivo: "File upload",
     },
     identificacion: "1. Submission details",
     nombre: "Name",
@@ -1103,6 +1105,7 @@ const profesor: Diccionario["profesor"] = {
     tipoOrden: "Sequence order",
     tipoRelacionImagenes: "Match with images",
     tipoSeleccionImagenes: "Image selection",
+    tipoCargaArchivo: "File upload",
     tituloGrupo: "Class learning analytics",
     tituloActividad: "Activity analytics",
     materia: "Subject",

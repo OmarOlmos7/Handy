@@ -365,6 +365,7 @@ const profesor: Diccionario["profesor"] = {
     parentesis: "Lettre à placer",
     desarrollo: "Problème rédigé",
     abierto: "Ouverte",
+    carga_archivo: "Dépôt de fichier",
   },
   asignaturas: {
     vistaTabla: "Tableau",
@@ -796,6 +797,7 @@ const profesor: Diccionario["profesor"] = {
       parentesis: "Lettre à placer",
       desarrollo: "Problème rédigé",
       abierto: "Réponse ouverte",
+      carga_archivo: "Dépôt de fichier",
     },
     identificacion: "1. Informations sur le rendu",
     nombre: "Nom",
@@ -1103,6 +1105,7 @@ const profesor: Diccionario["profesor"] = {
     tipoOrden: "Ordre séquentiel",
     tipoRelacionImagenes: "Association avec images",
     tipoSeleccionImagenes: "Sélection d’images",
+    tipoCargaArchivo: "Dépôt de fichier",
     tituloGrupo: "Analyses d’apprentissage de la classe",
     tituloActividad: "Analyses de l’activité",
     materia: "Matière",

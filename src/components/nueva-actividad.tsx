@@ -19,6 +19,8 @@ import { BarraTipos } from "./chips-tipo";
 import { SelectorIdiomaActividad } from "./selector-idioma-actividad";
 import { MAX_ANEXOS, ACEPTA_FOTOS_PDF } from "@/lib/contenido";
 import { esEtiquetaContenido, esEtiquetaProyecto } from "@/lib/iconos-tipo";
+import { LARGO_INSTRUCCIONES_ACTIVIDAD, TIPOS_QUIZ, esEtiquetaEntrega, esEtiquetaQuiz, type TipoQuiz } from "@/lib/alta-reactivos";
+import { Interruptor } from "./interruptor";
 
 type Modo = "ia" | "escaneada";
 type Formato = "manuscrita" | "plataforma";
@@ -79,6 +81,13 @@ export function NuevaActividad({
   const [entregaContenido, setEntregaContenido] = useState<"manuscrita" | "digital">("manuscrita");
   const [instruccionesAlumno, setInstruccionesAlumno] = useState("");
   const errorArchivos = useErrorArchivos();
+  // Quiz y Examen: tipos de reactivo (vacío = mézclalos) y quién califica los de carga de archivo.
+  const ta = t.altaReactivos;
+  const [tiposQuiz, setTiposQuiz] = useState<TipoQuiz[]>([]);
+  const [archivosCalifica, setArchivosCalifica] = useState<"ia" | "profesor">("ia");
+  // Tarea, Actividad y Ensayo: lo que permite la entrega del alumno (ambos encendidos por omisión).
+  const [permiteArchivo, setPermiteArchivo] = useState(true);
+  const [permiteFoto, setPermiteFoto] = useState(true);
   const formRef = useRef<HTMLFormElement>(null);
 
   if (grupos.length === 0) {
@@ -134,6 +143,14 @@ export function NuevaActividad({
     }
     datos.set("modo", modo);
     datos.set("formato", formatoAct);
+    if (esQuiz && modo === "ia") {
+      datos.set("tiposReactivo", JSON.stringify(tiposQuiz));
+      if (tiposQuiz.includes("carga_archivo")) datos.set("archivosCalifica", archivosCalifica);
+    }
+    if (esEntrega) {
+      datos.set("permiteArchivo", permiteArchivo ? "1" : "0");
+      datos.set("permiteFoto", permiteFoto ? "1" : "0");
+    }
     datos.set("sinSolucion", sinSolucion ? "1" : "");
     datos.delete("solucion");
     datos.set("estiloCorreccion", estilo);
@@ -154,6 +171,21 @@ export function NuevaActividad({
   }
 
   const tm = t.profesor.modalidad;
+  const esQuiz = !esContenido && esEtiquetaQuiz(etiqueta);
+  const esEntrega = !esContenido && esEtiquetaEntrega(etiqueta);
+  // Chip del submenú de Quiz y Examen (mismo estilo que los tipos de ejercicio del alumno).
+  const chip = (activo: boolean, texto: string, onClick: () => void, clave: string) => (
+    <button
+      key={clave}
+      type="button"
+      aria-pressed={activo}
+      onClick={onClick}
+      className={`rounded-full px-3 py-1 text-sm ring-1 transition ${activo ? "bg-tinta-600 text-white ring-tinta-600" : "bg-white text-slate-700 ring-slate-300 hover:ring-slate-400"}`}
+    >
+      {clave === "carga_archivo" && <span aria-hidden>📎 </span>}
+      {texto}
+    </button>
+  );
   const grupoActual = grupos.find((g) => g.id === grupoSel);
   // Tarjetas compactas para elegir cómo se arma la hoja manuscrita: con IA o escaneada.
   const opcion = (valor: Modo, titulo: string, texto: string, icono: string) => (
@@ -335,6 +367,36 @@ export function NuevaActividad({
           ayuda={tn.tipoActividadTexto}
         />
 
+        {/* Quiz y Examen: enseguida, el submenú con los tipos de reactivo (como en el autoestudio del alumno). */}
+        {esQuiz && modo === "ia" && (
+          <fieldset className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+            <legend className="sr-only">{ta.tiposReactivo}</legend>
+            <p className="text-sm font-medium text-slate-700" aria-hidden>
+              {ta.tiposReactivo}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {chip(tiposQuiz.length === 0, ta.mezclar, () => setTiposQuiz([]), "mezclar")}
+              {TIPOS_QUIZ.map((x) =>
+                chip(tiposQuiz.includes(x), ta.tipos[x], () => setTiposQuiz((ts) => (ts.includes(x) ? ts.filter((y) => y !== x) : TIPOS_QUIZ.filter((y) => y === x || ts.includes(y)))), x),
+              )}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">{formato(ta.tiposAyuda, { tipo: etiqueta.trim() })}</p>
+            {tiposQuiz.includes("carga_archivo") && (
+              <Basculante
+                etiqueta={`📎 ${ta.califica}`}
+                valor={archivosCalifica}
+                onCambio={setArchivosCalifica}
+                opciones={[
+                  { valor: "ia", texto: ta.calificaIA, icono: "✨" },
+                  { valor: "profesor", texto: ta.calificaProfesor, icono: "👩‍🏫" },
+                ]}
+                ayuda={archivosCalifica === "ia" ? ta.calificaIAAyuda : ta.calificaProfesorAyuda}
+                className="mt-4 w-fit max-w-[22rem]"
+              />
+            )}
+          </fieldset>
+        )}
+
         {esContenido ? (
           <>
             {modoEspecial("📎", tc.modoTitulo, tc.modoTexto)}
@@ -380,6 +442,18 @@ export function NuevaActividad({
                     )}
                   </span>
                 </label>
+                {/* Instrucciones para la actividad: se imprimen después del nombre y la matrícula. */}
+                <label className="block text-sm font-bold text-slate-900">
+                  {ta.instruccionesTitulo}
+                  <textarea
+                    name="instruccionesActividad"
+                    rows={3}
+                    maxLength={LARGO_INSTRUCCIONES_ACTIVIDAD}
+                    className={`${campo} font-normal`}
+                    placeholder={ta.instruccionesEjemplo}
+                  />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">{ta.instruccionesAyuda}</span>
+                </label>
               </>
             ) : (
               <label className="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 hover:border-tinta-500 hover:bg-tinta-50">
@@ -397,6 +471,34 @@ export function NuevaActividad({
               </label>
             )}
           </>
+        )}
+
+        {/* Tarea, Actividad y Ensayo: qué puede usar el alumno al entregar (al menos una opción). */}
+        {esEntrega && (
+          <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+            <p className="text-sm font-medium text-slate-700">{ta.entregaTitulo}</p>
+            <div className="mt-2 flex flex-wrap gap-x-8 gap-y-3">
+              <Interruptor
+                etiqueta={`📎 ${ta.cargaArchivo}`}
+                ayuda={ta.cargaArchivoAyuda}
+                activo={permiteArchivo}
+                onCambio={setPermiteArchivo}
+                deshabilitado={permiteArchivo && !permiteFoto}
+                textoSi={ta.encendido}
+                textoNo={ta.apagado}
+              />
+              <Interruptor
+                etiqueta={`📷 ${ta.tomarFoto}`}
+                ayuda={ta.tomarFotoAyuda}
+                activo={permiteFoto}
+                onCambio={setPermiteFoto}
+                deshabilitado={permiteFoto && !permiteArchivo}
+                textoSi={ta.encendido}
+                textoNo={ta.apagado}
+              />
+            </div>
+            <p className="mt-2 text-xs text-slate-500">{ta.entregaAyuda}</p>
+          </div>
         )}
 
         {/* f) En la misma línea: requiere solución, cómo se señalan los comentarios y la escala. */}

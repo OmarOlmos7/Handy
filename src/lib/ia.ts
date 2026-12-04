@@ -220,7 +220,7 @@ export async function pedir<T>(params: {
 
 // ---------- Rúbrica a partir de la solución del profesor ----------
 
-const TIPOS = ["verdadero_falso", "opcion_multiple", "relacion_columnas", "parentesis", "desarrollo", "abierto"] as const;
+const TIPOS = ["verdadero_falso", "opcion_multiple", "relacion_columnas", "parentesis", "desarrollo", "abierto", "carga_archivo"] as const;
 /** Tipos de una actividad en plataforma (el alumno responde en la app). */
 const TIPOS_PLATAFORMA_IA = [
   "opcion_multiple",
@@ -234,6 +234,7 @@ const TIPOS_PLATAFORMA_IA = [
   "relacion_imagenes",
   "seleccion_imagenes",
   "desarrollo",
+  "carga_archivo",
 ] as const;
 const TIPOS_TODOS = [...TIPOS, "seleccion_multiple", "numerica", "si_no", "orden", "relacion_imagenes", "seleccion_imagenes"] as const;
 
@@ -403,7 +404,7 @@ Reglas:
 - Respeta exactamente lo que pide el profesor: cantidad y tipo de reactivos, temas y puntos. Si indica los puntos de cada reactivo, úsalos tal cual aunque el total no coincida con la escala. Si no indica puntos o da porcentajes, reparte los puntos para que el total sea igual a la escala de calificación indicada (100 o 10), salvo que pida otro total.
 - instrucciones: exactamente 3 instrucciones breves para el alumno (máximo 20 palabras cada una), en imperativo. Marca con **doble asterisco** las palabras clave (por ejemplo "Resuelve en orden: **datos** con unidades → **ecuaciones** → **desarrollo** → **respuesta** en recuadro."). Incluye cómo responder cada tipo de reactivo que uses, unidades y redondeo si aplica. No menciones puntos ni porcentajes (la hoja ya los muestra) ni la instrucción de escanear el QR.
 - criterios: cómo se evalúa cada problema, con porcentajes que sumen 100. reactivos: los números de los reactivos que califica cada criterio; lista vacía si aplica a todos. Usa los que indique el profesor; si no indica y hay problemas de desarrollo, propón algo como Datos 5 %, Ecuaciones 15 %, Desarrollo 60 %, Respuesta 20 %. Si solo hay reactivos cerrados, lista vacía. descripcion: qué se evalúa, breve.
-- tipo: verdadero_falso, opcion_multiple, relacion_columnas, parentesis (relación con letras entre paréntesis), desarrollo (problemas con procedimiento) o abierto (explicación, ensayo, dibujo).
+- tipo: verdadero_falso, opcion_multiple, relacion_columnas, parentesis (relación con letras entre paréntesis), desarrollo (problemas con procedimiento), abierto (explicación, ensayo, dibujo) o carga_archivo (el alumno responde anexando un archivo al entregar: documento, presentación, hoja de cálculo, imagen, audio o video; úsalo SOLO si el profesor lo pide). En carga_archivo, el enunciado dice con claridad qué archivo entregar y qué debe contener; lineas 0.
 - enunciado: el texto completo del reactivo, listo para imprimirse. No incluyas las opciones dentro del enunciado. Nunca escribas los puntos ni la ponderación dentro del enunciado: la hoja los muestra aparte. Si un problema tiene varias preguntas, escribe primero el planteamiento con sus datos y al final los incisos en orden: "a) … b) … c) …". Sé eficiente con las palabras: si los incisos comparten el verbo, escríbelo una sola vez antes de los incisos y no lo repitas (por ejemplo "Calcula: a) El momento de inercia del disco. b) El torque respecto al eje. c) La aceleración angular."). Sé conciso: planteamientos de máximo 45 palabras y hasta 3 incisos por problema, salvo que el profesor pida otra cosa. La actividad debe caber en las páginas tamaño carta indicadas (cada problema de desarrollo ocupa casi media página).
 - opciones: solo para opción múltiple, de 3 a 5 opciones con su letra, como "a) 9.8 m/s²". Para los demás tipos, lista vacía.
 - columnaA y columnaB: solo para relación de columnas y paréntesis. columnaA numerada ("1. Inercia"), columnaB con letras ("a) Resistencia de un cuerpo a cambiar su movimiento"); mezcla el orden de columnaB. El alumno escribe la letra de columnaB junto a cada elemento de columnaA. Para los demás, listas vacías.
@@ -435,6 +436,7 @@ Reglas:
   · relacion_imagenes: columnaA numerada con conceptos y en imagenes de 3 a 6 dibujos que se identifican con letras (a, b, c… en ese orden), mezclados respecto a columnaA.
   · seleccion_imagenes: el enunciado pide elegir la o las imágenes que cumplen algo; imagenes: de 3 a 6 dibujos (a, b, c…), con una o más correctas.
   · desarrollo: un problema con procedimiento que el alumno resuelve a mano y sube como foto o archivo. lineas: 0.
+  · carga_archivo: el alumno responde anexando un archivo (documento, presentación, hoja de cálculo, imagen, audio o video). Úsalo SOLO si el profesor lo pide. El enunciado dice con claridad qué archivo entregar y qué debe contener. lineas: 0.
 - Para los tipos que no los usan, opciones, columnaA, columnaB e imagenes van como listas vacías y tolerancia 0.
 - imagenes: cada una es un dibujo en SVG (un solo elemento <svg> con xmlns="http://www.w3.org/2000/svg" y viewBox="0 0 160 120"), solo figuras simples (line, rect, circle, ellipse, path, polygon, polyline, text), colores sobrios y trazos claros; sin imágenes externas, scripts ni enlaces. No escribas dentro del dibujo el nombre de lo que representa si eso revela la respuesta. descripcion: qué muestra el dibujo, breve (la usa la IA para preparar la solución; el alumno no la ve). ${REGLA_COTAS}
 - ilustracion (dibujo de apoyo del enunciado) y ubicacionIlustracion: igual que en una hoja: solo si el profesor la pide; si no, cadena vacía y "derecha".
@@ -515,7 +517,7 @@ function normalizarGenerada(
       .filter((c) => c.nombre.trim() && c.porcentaje > 0)
       .map(normalizarCriterio),
     reactivos: salida.reactivos.map((r, i) => {
-      const cerrado = r.tipo !== "desarrollo" && r.tipo !== "abierto";
+      const cerrado = r.tipo !== "desarrollo" && r.tipo !== "abierto" && r.tipo !== "carga_archivo";
       const anterior = anteriores.find((x) => x.numero === i + 1);
       // "conservar" deja las imágenes que ya tenía el reactivo (al editar).
       const imagenes =
@@ -537,7 +539,7 @@ function normalizarGenerada(
         opciones: CON_OPCIONES.includes(r.tipo) ? lista(r.opciones) : undefined,
         columnaA: lista(r.columnaA),
         columnaB: lista(r.columnaB),
-        lineas: cerrado || (plataforma && r.tipo === "desarrollo") ? 0 : Math.max(3, Math.min(LINEAS_MAX, r.lineas || (r.tipo === "desarrollo" ? 12 : 6))),
+        lineas: cerrado || r.tipo === "carga_archivo" || (plataforma && r.tipo === "desarrollo") ? 0 : Math.max(3, Math.min(LINEAS_MAX, r.lineas || (r.tipo === "desarrollo" ? 12 : 6))),
         imagenes: conImagenes && imagenes?.length ? imagenes.slice(0, 8) : undefined,
         tolerancia: r.tipo === "numerica" && r.tolerancia && r.tolerancia > 0 ? r.tolerancia : undefined,
         // Al editar, "conservar" deja el dibujo que ya tenía el reactivo con ese número.
@@ -831,6 +833,7 @@ Además:
 - Para desarrollo, escribe en solucionPasos el procedimiento completo, una línea por paso, con unidades.
 - En solucionPasos escribe las expresiones en LaTeX entre $…$ (por ejemplo "$u = x^2,\\ du = 2x\\,dx$"). En respuesta de desarrollo escribe el resultado final también en LaTeX entre $…$, con notación de libro: exponentes con ^{…}, fracciones con \\dfrac, funciones como \\sen, \\cos o \\ln, raíces con \\sqrt y unidades con \\text (por ejemplo "$q'(x) = x(3x - 1)^{4}(21x - 2)$", "$\\dfrac{1}{2}(e - 1) \\approx 0.86$", "$a = 9.8\\ \\text{m/s}^{2}$"). Nunca escribas ^ ni / sueltos fuera de LaTeX. Si hay incisos, "a) $…$ b) $…$" con las letras fuera de LaTeX.
 - Para abiertos, en respuesta pon los criterios que debe cumplir una buena respuesta y un ejemplo breve.
+- Para carga_archivo (el alumno anexa un archivo), en respuesta pon qué debe contener el archivo y los criterios con que se revisa; sin pasos.
 - Respeta el número, el tipo y los puntos de cada reactivo tal como vienen. Si la actividad viene en imágenes, léela de ahí.
 - pagina e y: si la actividad viene como texto, usa pagina 1 e y 0.
 - Sigue las condiciones que dé el profesor para resolverla (nivel de detalle, método, cifras significativas, etc.).
@@ -971,7 +974,7 @@ function rubricaParaIA(act: Actividad) {
     pasos: r.pasos?.map((p) => p.nombre),
     solucionDelProfesor: r.solucionPasos,
     // Solo los criterios que califican este reactivo (los de otros ejercicios no cuentan).
-    criterios: r.tipo === "abierto" ? criteriosDelReactivo(act, r.numero).map(({ criterio: c }) => `${c.nombre}${c.porcentaje ? ` (${c.porcentaje} %)` : ""}: ${c.descripcion}`) : undefined,
+    criterios: r.tipo === "abierto" || r.tipo === "carga_archivo" ? criteriosDelReactivo(act, r.numero).map(({ criterio: c }) => `${c.nombre}${c.porcentaje ? ` (${c.porcentaje} %)` : ""}: ${c.descripcion}`) : undefined,
   }));
 }
 
@@ -990,14 +993,33 @@ const NOTA_EVAL_SIN_PUNTAJE = `
 
 RÚBRICA SIN PUNTAJE: el alumno no recibe calificación; solo se identifican aciertos y se marcan elementos a corregir. Asigna los puntos completos del reactivo si está bien y 0 si hay algo que corregir; el comentario dice qué corregir.`;
 
-export async function evaluarEntrega(act: Actividad, imagenes: ImagenParaIA[], uso: UsoIA): Promise<EvaluacionAlumno> {
+/** Archivo que anexó el alumno para un reactivo de carga de archivo (entrega manuscrita). */
+export interface ArchivoReactivoIA {
+  numero: number;
+  material: MaterialParaIA;
+}
+
+export async function evaluarEntrega(act: Actividad, imagenes: ImagenParaIA[], uso: UsoIA, archivos: ArchivoReactivoIA[] = []): Promise<EvaluacionAlumno> {
   const fijos = diccionarioDe(idiomaDe({ ...uso, actividadId: uso.actividadId ?? act.id }) ?? "es").alumno.correccion;
   const salida = await pedir({
     tipo: "evaluacion",
     uso,
     system: `${SISTEMA_EVALUACION}${act.sinSolucion ? NOTA_EVAL_SIN_SOLUCION : ""}${act.sinPuntaje ? NOTA_EVAL_SIN_PUNTAJE : ""}\n\nEstilo de corrección: ${act.estiloCorreccion === "subrayado" ? "subrayado" : "margen"}\nActividad: ${act.titulo}\nIndicaciones del profesor: ${act.instrucciones?.trim() || "ninguna"}${criteriosParaIA(act)}\nRúbrica:\n${JSON.stringify(rubricaParaIA(act), null, 1)}`,
     esquema: EsquemaEvaluacion,
-    contenido: [...bloquesImagen(imagenes, "Hoja del alumno"), { type: "text", text: "Evalúa esta entrega con la rúbrica." }],
+    contenido: [
+      ...bloquesImagen(imagenes, "Hoja del alumno"),
+      // Reactivos de carga de archivo: no están en las hojas; se evalúan con el archivo que anexó.
+      ...archivos.flatMap((x): Anthropic.Beta.BetaContentBlockParam[] => [
+        { type: "text", text: `Reactivo ${x.numero} (carga de archivo): el alumno anexó este archivo al entregar; evalúalo con la rúbrica de ese reactivo. En pagina, y, x usa 1, 0.5, 0.5.` },
+        ...bloquesMaterial(x.material, `Reactivo ${x.numero}`),
+      ]),
+      {
+        type: "text",
+        text: act.reactivos.some((r) => r.tipo === "carga_archivo")
+          ? "Los reactivos de carga de archivo no están escritos en las hojas: si no recibiste su archivo, respuestaLeida vacía, 0 puntos y confianza alta. Evalúa esta entrega con la rúbrica."
+          : "Evalúa esta entrega con la rúbrica.",
+      },
+    ],
   });
 
   const resultados = act.reactivos.map((r): ResultadoReactivo => {
@@ -1024,7 +1046,7 @@ export async function evaluarEntrega(act: Actividad, imagenes: ImagenParaIA[], u
       });
       const fraccion = r.pasos.reduce((s, p, i) => s + p.peso * pasos![i], 0);
       puntos = cuartos(fraccion * r.puntos);
-    } else if (r.tipo === "abierto" && criteriosDelReactivo(act, r.numero).length && ia.criterios.length) {
+    } else if ((r.tipo === "abierto" || r.tipo === "carga_archivo") && criteriosDelReactivo(act, r.numero).length && ia.criterios.length) {
       // Abiertos con criterios: los puntos salen de lo que cumple cada criterio del reactivo y su
       // porcentaje. La IA responde en el orden de los criterios del reactivo; se guardan alineados
       // con la lista completa de la actividad (los de otros reactivos quedan en 0 y no cuentan).
@@ -1192,7 +1214,7 @@ export async function evaluarRespuestasPlataforma(act: Actividad, respuestas: Re
           return v >= 0.75 ? 1 : v >= 0.25 ? 0.5 : 0;
         });
         puntos = cuartos(r.pasos.reduce((s, p, i) => s + p.peso * pasos![i], 0) * r.puntos);
-      } else if (r.tipo === "abierto" && criteriosDelReactivo(act, r.numero).length && ia.criterios.length) {
+      } else if ((r.tipo === "abierto" || r.tipo === "carga_archivo") && criteriosDelReactivo(act, r.numero).length && ia.criterios.length) {
         const valores = (act.criterios ?? []).map(() => 0);
         criteriosDelReactivo(act, r.numero).forEach(({ indice }, j) => {
           const v = ia.criterios[j] ?? 0;

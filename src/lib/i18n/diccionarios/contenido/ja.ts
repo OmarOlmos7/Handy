@@ -68,6 +68,8 @@ const contenido: typeof es = {
   },
   revisionManual: "音声・動画の提出物：先生が確認して採点します。",
   evidenciaAudioVideo: "音声・動画",
+  evidenciaArchivo: "添付ファイル",
+  revisionArchivo: "このファイルは先生が確認して採点します。",
   criteriosBase: [
     { nombre: "指示の遂行", porcentaje: 40, descripcion: "指示されたことをすべて行っている。" },
     { nombre: "教材の理解", porcentaje: 40, descripcion: "課題の教材を理解していることを示している。" },

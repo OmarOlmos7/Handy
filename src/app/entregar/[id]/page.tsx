@@ -26,6 +26,7 @@ import { MaterialContenido } from "@/components/material-contenido";
 import { ReactivosWeb } from "@/components/hoja-actividad";
 import { IconoDescargar } from "@/components/iconos";
 import { esEvidenciaDigital } from "@/lib/contenido";
+import { permiteEntrega, reactivosConArchivo } from "@/lib/alta-reactivos";
 
 // Página pública del QR. El alumno entra con su correo y clave de acceso (o crea su cuenta
 // aquí la primera vez) y la entrega queda en el curso del profesor dueño de la actividad.
@@ -89,6 +90,8 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
             matriculaInicial={typeof m === "string" ? m : undefined}
             nombreInicial={typeof n === "string" ? n : undefined}
             versiones={actividad.versiones?.length ? letrasVersiones(actividad) : undefined}
+            permite={permiteEntrega(actividad)}
+            reactivosArchivo={reactivosConArchivo(actividad).map((r) => r.numero)}
             versionInicial={versionValida(actividad, v) ?? (actividad.versiones?.length ? (entrega?.version ?? "A") : undefined)}
             previa={
               entrega && primera
@@ -190,6 +193,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           evidenciaDigital={esEvidenciaDigital(actividad)}
           limiteMinutos={actividad.tiempoMinutos}
           intento={intentosDe(actividad) > 1 ? { n: 1, total: intentosDe(actividad) } : undefined}
+          permite={permiteEntrega(actividad)}
         />
       );
     }
@@ -259,6 +263,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           limiteMinutos={actividad.tiempoMinutos}
           intento={total > 1 ? { n: numero, total } : undefined}
           nuevoIntento={nuevo}
+          permite={permiteEntrega(actividad)}
           fijos={conFijos ? reactivosUnIntento(actividad) : undefined}
         />
         {matricula && <CronometroActividad actividadId={id} />}
