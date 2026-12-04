@@ -6,6 +6,8 @@ import { PermisoArchivos } from "@/components/permiso-archivos";
 import { ProveedorTextos } from "@/components/proveedor-textos";
 import { esAdmin } from "@/lib/admin";
 import { mantenimiento } from "@/lib/archivo";
+import { pendientesPorReanudar } from "@/lib/espera-creditos";
+import { reanudarEvaluaciones } from "@/lib/reanudar-evaluaciones";
 import { srcLogo } from "@/lib/logo";
 import { LECTOR_PROFESOR, sinLeerPara } from "@/lib/avisos";
 import { ahoraEnMexico } from "@/lib/asesorias";
@@ -25,6 +27,8 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
   const nuevosCalendario = invitacionesNuevas(db.eventosCalendario ?? [], { tipo: "profesor", id: profesor.id }, hoy) + asesoriasNuevas(db.asesorias ?? [], profesor.id, hoy);
   // Archiva fotos y borra lo vencido sin frenar la página (como máximo cada 10 minutos).
   after(() => mantenimiento().catch((e) => console.error("Mantenimiento", e)));
+  // Evaluaciones detenidas por falta de créditos: si ya hay saldo, se terminan solas.
+  if (pendientesPorReanudar(db).has(profesor.id)) after(() => reanudarEvaluaciones(profesor.id).catch((e) => console.error("[evaluaciones] Reanudar", e)));
   return (
     <ProveedorTextos valor={{ idioma, t, locale }}>
       <IdiomaDocumento idioma={idioma} alSalir={await idiomaPublico()} />

@@ -2,11 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { leer, modificar } from "@/lib/almacen";
 import { grupoPorCodigo } from "@/lib/cuentas";
 import { textos } from "@/lib/i18n/servidor";
 import { confirmarPago, crearLicencia, ErrorDeLicencia, esIdLicencia, normalizarLlave } from "@/lib/licencias";
 import { crearPreferencia, mercadoPagoConfigurado, pagosDemo } from "@/lib/mercadopago";
+import { reanudarEvaluaciones } from "@/lib/reanudar-evaluaciones";
 import { urlBase } from "@/lib/qr";
 import { alumnoActual } from "@/lib/sesion";
 import type { Licencia } from "@/lib/tipos";
@@ -68,6 +70,7 @@ export async function simularPago(form: FormData) {
     const l = (db.licencias ?? []).find((x) => x.llave === llave && x.alumnoId === cuenta.id);
     if (l) confirmarPago(db, llave, { proveedor: "demo", pagoId: `demo-${Date.now()}`, monto: l.precio });
   });
+  after(() => reanudarEvaluaciones().catch((e) => console.error("[evaluaciones] Reanudar", e)));
   revalidatePath("/alumno", "layout");
   redirect(`/alumno/licencias/${llave}`);
 }

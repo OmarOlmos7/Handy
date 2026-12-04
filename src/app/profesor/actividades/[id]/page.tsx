@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import { actividadDe, entregasDe, estadoActividad, grupoDe, leer } from "@/lib/almacen";
 import { evaluandoAhora } from "@/lib/evaluacion";
+import { enEsperaDeCreditos } from "@/lib/espera-creditos";
 import { datosProfesor } from "@/lib/sesion";
 import { calificacion, calificada, escalaDe, formatoCal } from "@/lib/estadisticas";
 import { configuracionDe, esPrecision, porcentajeAltasBajas, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
@@ -47,6 +48,8 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
   const recibidas = entregas.filter((e) => e.estado !== "sin_entregar");
   const liberadas = entregas.filter((e) => e.estado === "aprobada");
   const evaluando = entregas.filter((e) => e.estado === "entregada" && evaluandoAhora(e.evaluandoDesde));
+  // Detenidas por falta de créditos: se reanudan solas en cuanto el profesor vuelve a tener saldo.
+  const enEspera = entregas.filter((e) => enEsperaDeCreditos(e) && !evaluandoAhora(e.evaluandoDesde));
   // Las entregas se evalúan solas; el botón queda para reintentar las que fallaron.
   const porEvaluar = entregas.filter((e) => e.estado === "entregada" && e.imagenes?.length && !evaluandoAhora(e.evaluandoDesde));
   const bajaConfianza = entregas.reduce((s, e) => s + e.resultados.filter((r) => r.confianza === "baja").length, 0);
@@ -146,6 +149,15 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
       />
       <ConFlujo vista={5} db={db} actividad={actividad}>
       <AutoActualizar activo={evaluando.length > 0} />
+
+      {enEspera.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200">
+          <p>{enEspera.length > 1 ? formato(ta.esperaCreditosN, { n: enEspera.length }) : ta.esperaCreditos1}</p>
+          <Link href="/profesor/configuracion#creditos" className="font-medium underline">
+            {ta.verCreditos}
+          </Link>
+        </div>
+      )}
 
       {actividad.rubricaConfirmada && (
         <p className="mb-4 rounded-lg bg-tinta-50 px-4 py-2.5 text-sm text-tinta-900">
@@ -277,10 +289,12 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
                   <td className="px-4 py-3">
                     {e.estado === "entregada" && evaluandoAhora(e.evaluandoDesde) ? (
                       <Insignia tono="azul">{ta.evaluandoIA}</Insignia>
+                    ) : enEsperaDeCreditos(e) ? (
+                      <Insignia tono="ambar">{ta.esperaInsignia}</Insignia>
                     ) : (
                       <InsigniaEntrega estado={e.estado} />
                     )}
-                    {e.error && <p className="mt-1 max-w-48 text-xs text-error">{e.error}</p>}
+                    {e.error && !enEsperaDeCreditos(e) && <p className="mt-1 max-w-48 text-xs text-error">{e.error}</p>}
                   </td>
                   <td className="px-4 py-3 text-slate-600">{e.paginasRecibidas || "—"}</td>
                   <td className={`px-4 py-3 font-semibold ${evaluada ? colorCalificacion(cal, escalaDe(actividad)) : "text-slate-400"}`}>

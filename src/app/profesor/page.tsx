@@ -19,6 +19,7 @@ import { diaLargoLocal } from "@/lib/asesorias-vista";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { paisDeIp } from "@/lib/clima-servidor";
 import { proyectosComoEvaluador } from "@/lib/proyectos-servidor";
+import { esperaCreditosDe } from "@/lib/espera-creditos";
 
 /** Fecha AAAA-MM-DD del día siguiente. */
 function diaSiguiente(fecha: string) {
@@ -42,6 +43,9 @@ export default async function PanelProfesor() {
   const ta = t.archivados;
   const actividadesDeGrupo = (id: string) => db.actividades.filter((a) => a.grupoId === id);
   const porRevisar = db.actividades.filter((a) => estadoActividad(db, a) === "en_revision");
+  // Evaluaciones detenidas por falta de créditos (se reanudan solas al recargar saldo).
+  const enEspera = esperaCreditosDe(db, profesor.id);
+  const tac = t.profesor.actividad;
   // Proyectos de otros profesores donde me invitaron a evaluar.
   const comoEvaluador = proyectosComoEvaluador(await leer(), profesor.id);
   const tpr = t.proyecto;
@@ -71,6 +75,27 @@ export default async function PanelProfesor() {
             : tp.sinPendientes
         }
       />
+
+      {enEspera.length > 0 && (
+        <div className="mb-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          <p className="font-semibold">{tac.esperaTitulo}</p>
+          <ul className="mt-1 list-disc pl-5">
+            {enEspera.map((x) => (
+              <li key={x.actividadId}>
+                <Link href={`/profesor/actividades/${x.actividadId}`} className="underline">
+                  {formato(tac.esperaActividad, { titulo: x.titulo, n: x.n })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1">
+            {tac.esperaReanuda}{" "}
+            <Link href="/profesor/configuracion#creditos" className="font-medium underline">
+              {tac.verCreditos}
+            </Link>
+          </p>
+        </div>
+      )}
 
       {/* Los cursos al centro; a la derecha (arriba en pantallas angostas), lo que toca hoy. */}
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
