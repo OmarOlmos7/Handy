@@ -275,7 +275,21 @@ export async function HojaActividad({
               </p>
             </div>
           </div>
-          {/* Individual: Nombre y Matrícula. En equipo, "Nombres" va en su propio renglón, abajo. */}
+          {/* En equipo: "Nombres" debajo del logo con dos líneas hasta el cuadro de calificación; la
+              segunda queda alineada con el borde inferior del cuadro. */}
+          {actividad.enEquipo && (
+            <div className="mt-auto pt-4 text-[15px] font-semibold text-slate-800">
+              <div className="flex items-end gap-2">
+                {t.altaReactivos.equipo.nombres}
+                <span className={`mb-1 flex-1 border-b border-slate-400 text-[15px] ${TINTA}`}>{solucion ? th.solucionPropuesta : ""}</span>
+              </div>
+              <div className="flex items-end gap-2" aria-hidden>
+                <span className="invisible">{t.altaReactivos.equipo.nombres}</span>
+                <span className="mt-6 flex-1 border-b border-slate-400" />
+              </div>
+            </div>
+          )}
+          {/* Individual: Nombre y Matrícula. */}
           {!actividad.enEquipo && (
             <div className="mt-auto flex items-end gap-6 pt-5 text-[15px] font-semibold text-slate-800">
               <span className="flex flex-[3] items-end gap-2">
@@ -302,15 +316,6 @@ export async function HojaActividad({
           </div>
         )}
       </header>
-
-      {/* Actividad en equipo: "Nombres" con una línea continua hasta el borde derecho del cuadro de
-          calificación (el QR queda fuera). */}
-      {actividad.enEquipo && (
-        <div className="sin-cortar mt-4 flex items-end gap-2 text-[15px] font-semibold text-slate-800" style={qrSrc ? { marginRight: 124 } : undefined}>
-          {t.altaReactivos.equipo.nombres}
-          <span className={`mb-1 flex-1 border-b border-slate-400 text-[15px] ${TINTA}`}>{solucion ? th.solucionPropuesta : ""}</span>
-        </div>
-      )}
 
       {/* Entre el encabezado y la línea: la fecha y hora del alta y de la entrega, y la modalidad. */}
       <FechasEncabezado actividad={actividad} t={t} locale={locale} className="sin-cortar mt-3" />
