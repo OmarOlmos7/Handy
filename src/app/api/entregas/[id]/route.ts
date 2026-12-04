@@ -13,7 +13,11 @@ import { ErrorPaginasPdf, MAX_PAGINAS_ENTREGA, normalizarFoto, pdfAImagenes } fr
 import { permisoReenvio, primeraEntrega } from "@/lib/reenvio";
 import { licenciasObligatorias, tieneAcceso } from "@/lib/licencias";
 import { alumnoActual, iniciarSesionAlumno, profesorActual } from "@/lib/sesion";
-import type { Alumno } from "@/lib/tipos";
+import type { Alumno, RespuestaPlataforma } from "@/lib/tipos";
+import { permiteEntrega, reactivosConArchivo } from "@/lib/alta-reactivos";
+import { MAX_EVIDENCIAS, revisarArchivos } from "@/lib/contenido";
+import { guardarArchivosContenido } from "@/lib/subir-contenido";
+import { formato } from "@/lib/i18n/idiomas";
 
 export const maxDuration = 300;
 
@@ -38,7 +42,20 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
   const fotos = form.getAll("fotos").filter((f): f is File => f instanceof File && f.size > 0);
   const pdf = form.get("pdf");
   const archivoPdf = pdf instanceof File && pdf.size > 0 ? pdf : undefined;
-  if (!archivoPdf && fotos.length === 0) return error("sinArchivos");
+  // Reactivos de carga de archivo: el alumno anexa su archivo (documento, imagen, audio o video).
+  const errorDe = (texto: string, status = 400) => Response.json({ error: texto }, { status });
+  const porReactivo = new Map<number, File[]>();
+  for (const r of reactivosConArchivo(actividad)) {
+    const archivos = form.getAll(`archivo-${r.numero}`).filter((f): f is File => f instanceof File && f.size > 0);
+    if (!archivos.length) continue;
+    if (revisarArchivos(archivos, MAX_EVIDENCIAS)) return errorDe(formato(t.altaReactivos.errores.archivo, { n: r.numero }));
+    porReactivo.set(r.numero, archivos);
+  }
+  if (!archivoPdf && fotos.length === 0 && porReactivo.size === 0) return error("sinArchivos");
+  // Tarea, Actividad y Ensayo: el profesor puede dejar solo la foto o solo el PDF.
+  const permite = permiteEntrega(actividad);
+  if (fotos.length && !permite.foto) return errorDe(t.altaReactivos.errores.sinFoto);
+  if (archivoPdf && !permite.archivo) return errorDe(t.altaReactivos.errores.sinPdf);
   if (fotos.length > MAX_PAGINAS_ENTREGA) return error("maxPaginas", 400, { n: MAX_PAGINAS_ENTREGA });
   if (archivoPdf && archivoPdf.size > 40 * 1024 * 1024) return error("pdfPesado");
 
@@ -127,6 +144,16 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
   }
   borrarCarpeta(carpeta);
   const imagenes = jpgs.map((jpg, i) => guardarArchivo(`${carpeta}/${sello}-p${i + 1}.jpg`, jpg));
+  const respuestas: RespuestaPlataforma[] = [];
+  for (const [numero, archivos] of porReactivo) {
+    try {
+      const { anexos, paginasIA } = await guardarArchivosContenido(archivos, carpeta, MAX_EVIDENCIAS, `${sello}-r${numero}-`);
+      respuestas.push({ numero, archivos: anexos.map((a) => a.ruta), paginas: paginasIA, nombres: anexos.map((a) => a.nombre) });
+    } catch {
+      borrarCarpeta(carpeta);
+      return errorDe(formato(t.altaReactivos.errores.archivo, { n: numero }));
+    }
+  }
 
   const ahora = new Date().toISOString();
   modificar((d) => {
@@ -141,6 +168,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
       estado: "entregada",
       paginasRecibidas: imagenes.length,
       imagenes,
+      ...(respuestas.length ? { respuestas } : {}),
       version: versionValida(actividad, form.get("version")),
       resultados: [],
       positivos: [],

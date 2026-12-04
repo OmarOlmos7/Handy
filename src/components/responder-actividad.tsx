@@ -187,14 +187,18 @@ function Reactivo({
   archivos,
   onCambiar,
   onArchivos,
+  permite = { archivo: true, foto: true },
 }: {
   r: ReactivoAlumno;
   valor: Respuesta;
   archivos: File[];
   onCambiar: (v: Respuesta) => void;
   onArchivos: (f: File[]) => void;
+  /** Tarea, Actividad y Ensayo: si el desarrollo admite tomar foto y elegir archivo. */
+  permite?: { archivo: boolean; foto: boolean };
 }) {
-  const tr = useTextos().t.alumno.responder;
+  const { t } = useTextos();
+  const tr = t.alumno.responder;
   const sel = valor.seleccion ?? [];
   const letrasB = (r.columnaB ?? []).map((o, i) => letraDeOpcion(o, i));
   const letrasImg = (r.imagenes ?? []).map((_, i) => letra(i));
@@ -352,11 +356,20 @@ function Reactivo({
           </div>
         </>
       );
+    case "carga_archivo":
+      // Carga de archivo: el alumno anexa su archivo (documento, imagen, audio o video).
+      return (
+        <div>
+          <p className="mb-2 text-xs font-medium text-slate-600">📎 {t.altaReactivos.hojaArchivoPlataforma}</p>
+          <Evidencia archivos={archivos} onArchivos={onArchivos} />
+        </div>
+      );
     case "desarrollo":
       return (
         <div>
           <p className="mb-2 text-xs text-slate-500">{tr.archivo}</p>
           <div className="flex flex-wrap gap-2">
+            {permite.foto && (
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-tinta-600 px-3 py-2 text-sm font-medium text-white hover:bg-tinta-700">
               📷 {tr.tomarFoto}
               <input
@@ -367,6 +380,8 @@ function Reactivo({
                 onChange={(e) => onArchivos([...archivos, ...Array.from(e.target.files ?? [])].slice(0, MAX_ARCHIVOS_REACTIVO))}
               />
             </label>
+            )}
+            {permite.archivo && (
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
               📎 {tr.elegirArchivo}
               <input
@@ -377,6 +392,7 @@ function Reactivo({
                 onChange={(e) => onArchivos([...archivos, ...Array.from(e.target.files ?? [])].slice(0, MAX_ARCHIVOS_REACTIVO))}
               />
             </label>
+            )}
           </div>
           {archivos.length > 0 && (
             <ul className="mt-3 space-y-1">
@@ -400,7 +416,7 @@ function Reactivo({
 /** true si el alumno ya contestó el reactivo (el orden siempre cuenta como contestado). */
 function contestado(r: ReactivoAlumno, v: Respuesta | undefined, archivos: File[] | undefined) {
   if (r.tipo === "orden") return true;
-  if (r.tipo === "desarrollo") return Boolean(archivos?.length);
+  if (r.tipo === "desarrollo" || r.tipo === "carga_archivo") return Boolean(archivos?.length);
   if (r.tipo === "abierto" || r.tipo === "numerica") return Boolean(v?.texto?.trim());
   return Boolean(v?.seleccion?.some((x) => x));
 }
@@ -416,6 +432,7 @@ export function ResponderActividad({
   intento,
   nuevoIntento,
   fijos,
+  permite,
 }: {
   actividadId: string;
   reactivos: ReactivoAlumno[];
@@ -433,6 +450,8 @@ export function ResponderActividad({
   nuevoIntento?: boolean;
   /** Reactivos de un solo intento (falso/verdadero y sí/no) que conservan la primera respuesta. */
   fijos?: number[];
+  /** Tarea, Actividad y Ensayo: lo que admite el desarrollo (tomar foto, elegir archivo). */
+  permite?: { archivo: boolean; foto: boolean };
 }) {
   const { t } = useTextos();
   const tr = t.alumno.responder;
@@ -450,8 +469,10 @@ export function ResponderActividad({
     enviar(true);
   });
   async function enviar(forzado = false) {
-    if (evidenciaDigital) {
-      const problema = Object.values(archivos).map((fs) => errorArchivos(fs, MAX_EVIDENCIAS)).find(Boolean);
+    // Evidencia digital y carga de archivo: se revisan cantidad, clase y tamaño antes de subir.
+    const conEvidencia = evidenciaDigital ? Object.values(archivos) : reactivos.filter((r) => r.tipo === "carga_archivo").map((r) => archivos[r.numero] ?? []);
+    if (conEvidencia.length) {
+      const problema = conEvidencia.map((fs) => errorArchivos(fs, MAX_EVIDENCIAS)).find(Boolean);
       if (problema) {
         setEstado("error");
         setMensaje(problema);
@@ -581,6 +602,7 @@ export function ResponderActividad({
               archivos={archivos[r.numero] ?? []}
               onCambiar={(v) => setRespuestas((x) => ({ ...x, [r.numero]: v }))}
               onArchivos={(f) => setArchivos((x) => ({ ...x, [r.numero]: f }))}
+              permite={permite}
             />
           </div>
         </section>

@@ -216,7 +216,7 @@ export function RubricaEditor({
                   </label>
                 </div>
                 <label className="mt-3 block text-xs font-medium text-slate-500">
-                  {r.tipo === "abierto" ? tr.criterios : r.tipo === "desarrollo" ? tr.resultadoFinal : tr.respuestaCorrecta}
+                  {r.tipo === "abierto" || r.tipo === "carga_archivo" ? tr.criterios : r.tipo === "desarrollo" ? tr.resultadoFinal : tr.respuestaCorrecta}
                   <TextoAjustable unaLinea value={r.respuesta} onChange={(e) => cambiar(r.numero, { respuesta: e.target.value })} className={entrada} />
                 </label>
                 {r.pasos && (

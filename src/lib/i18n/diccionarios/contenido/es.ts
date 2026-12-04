@@ -69,6 +69,8 @@ const contenido = {
   },
   revisionManual: "Evidencia en audio o video: tu profesor la revisa y califica.",
   evidenciaAudioVideo: "Audio o video",
+  evidenciaArchivo: "Archivo anexo",
+  revisionArchivo: "Tu profesor revisa y califica este archivo.",
   criteriosBase: [
     { nombre: "Cumplimiento de las instrucciones", porcentaje: 40, descripcion: "Realiza todo lo que piden las instrucciones." },
     { nombre: "Comprensión del material", porcentaje: 40, descripcion: "Demuestra que comprendió el material de la actividad." },

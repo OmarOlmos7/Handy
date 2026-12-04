@@ -68,6 +68,8 @@ const contenido: typeof es = {
   },
   revisionManual: "Preuve audio ou vidéo : ton enseignant la révise et la note.",
   evidenciaAudioVideo: "Audio ou vidéo",
+  evidenciaArchivo: "Fichier joint",
+  revisionArchivo: "Ton professeur examine et note ce fichier.",
   criteriosBase: [
     { nombre: "Respect des consignes", porcentaje: 40, descripcion: "Fait tout ce que demandent les consignes." },
     { nombre: "Compréhension du matériel", porcentaje: 40, descripcion: "Montre qu'il a compris le matériel de l'activité." },

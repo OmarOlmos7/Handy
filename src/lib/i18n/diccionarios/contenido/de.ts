@@ -68,6 +68,8 @@ const contenido: typeof es = {
   },
   revisionManual: "Audio- oder Videonachweis: deine Lehrkraft prüft und bewertet ihn.",
   evidenciaAudioVideo: "Audio oder Video",
+  evidenciaArchivo: "Angehängte Datei",
+  revisionArchivo: "Deine Lehrkraft prüft und bewertet diese Datei.",
   criteriosBase: [
     { nombre: "Befolgen der Anweisungen", porcentaje: 40, descripcion: "Erledigt alles, was die Anweisungen verlangen." },
     { nombre: "Verständnis des Materials", porcentaje: 40, descripcion: "Zeigt, dass das Material verstanden wurde." },

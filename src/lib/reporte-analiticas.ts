@@ -320,6 +320,7 @@ export function nombreTipoReactivo(tipo: string, tx: TextosReportePdf = profesor
     orden: tx.tipoOrden,
     relacion_imagenes: tx.tipoRelacionImagenes,
     seleccion_imagenes: tx.tipoSeleccionImagenes,
+    carga_archivo: tx.tipoCargaArchivo,
   };
   return nombres[tipo] ?? tipo;
 }

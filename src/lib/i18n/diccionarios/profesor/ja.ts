@@ -365,6 +365,7 @@ const profesor: Diccionario["profesor"] = {
     parentesis: "記号記入",
     desarrollo: "記述式（計算）",
     abierto: "自由記述",
+    carga_archivo: "ファイル提出",
   },
   asignaturas: {
     vistaTabla: "表",
@@ -796,6 +797,7 @@ const profesor: Diccionario["profesor"] = {
       parentesis: "記号記入",
       desarrollo: "記述式（計算）",
       abierto: "自由記述",
+      carga_archivo: "ファイル提出",
     },
     identificacion: "1. 提出の情報",
     nombre: "氏名",
@@ -1103,6 +1105,7 @@ const profesor: Diccionario["profesor"] = {
     tipoOrden: "並べ替え",
     tipoRelacionImagenes: "画像との対応付け",
     tipoSeleccionImagenes: "画像選択",
+    tipoCargaArchivo: "ファイル提出",
     tituloGrupo: "クラスの学習分析",
     tituloActividad: "課題の分析",
     materia: "教科",

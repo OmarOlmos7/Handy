@@ -22,6 +22,7 @@ export const TIPOS_EN_PLATAFORMA: TipoReactivo[] = [
   "relacion_imagenes",
   "seleccion_imagenes",
   "desarrollo",
+  "carga_archivo",
 ];
 
 export function esPlataforma(act: Pick<Actividad, "formato">): boolean {
@@ -30,6 +31,11 @@ export function esPlataforma(act: Pick<Actividad, "formato">): boolean {
 
 export function leerFormato(v: unknown): FormatoActividad {
   return v === "plataforma" ? "plataforma" : "manuscrita";
+}
+
+/** true si el reactivo es de carga de archivo y la actividad pide que esos archivos los califique el profesor. */
+export function loCalificaProfesor(act: Pick<Actividad, "archivosCalifica">, r: Pick<Reactivo, "tipo">) {
+  return r.tipo === "carga_archivo" && act.archivosCalifica === "profesor";
 }
 
 /** true si el reactivo lo califica la IA (respuesta escrita o desarrollo con archivo). */
@@ -126,7 +132,7 @@ export function calificarSinIA(
  * página y todas las respuestas escritas juntas, como una más. Los cerrados no cuestan.
  */
 export function creditosPlataforma(act: Actividad, respuestas: RespuestaPlataforma[], precision?: PrecisionIA): number {
-  const paraIA = act.reactivos.filter((r) => vaALaIA(r) && contestado(r, respuestas.find((x) => x.numero === r.numero)));
+  const paraIA = act.reactivos.filter((r) => vaALaIA(r) && !loCalificaProfesor(act, r) && contestado(r, respuestas.find((x) => x.numero === r.numero)));
   const conArchivos = (r: Reactivo) => Boolean(respuestas.find((x) => x.numero === r.numero)?.archivos?.length);
   // Cada archivo o foto cuenta como una página; en la evidencia digital, las páginas que lee la IA
   // (un PDF sus páginas; el audio y el video no cuentan).

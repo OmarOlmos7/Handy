@@ -68,6 +68,8 @@ const contenido: typeof es = {
   },
   revisionManual: "Evidência em áudio ou vídeo: seu professor revisa e avalia.",
   evidenciaAudioVideo: "Áudio ou vídeo",
+  evidenciaArchivo: "Arquivo anexado",
+  revisionArchivo: "Seu professor revisa e avalia este arquivo.",
   criteriosBase: [
     { nombre: "Cumprimento das instruções", porcentaje: 40, descripcion: "Faz tudo o que as instruções pedem." },
     { nombre: "Compreensão do material", porcentaje: 40, descripcion: "Demonstra que compreendeu o material da atividade." },

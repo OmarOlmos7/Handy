@@ -1,6 +1,7 @@
 "use client";
 
-import { ACEPTA_CAMARA, ACEPTA_FOTOS } from "@/lib/contenido";
+import { ACEPTA_ARCHIVOS, ACEPTA_CAMARA, ACEPTA_FOTOS, MAX_EVIDENCIAS } from "@/lib/contenido";
+import { useErrorArchivos } from "./alta-contenido";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -63,6 +64,8 @@ export function EntregarForm({
   versionInicial,
   enHoja = false,
   volverA,
+  permite = { archivo: true, foto: true },
+  reactivosArchivo = [],
 }: {
   actividadId: string;
   titulo: string;
@@ -84,6 +87,10 @@ export function EntregarForm({
   enHoja?: boolean;
   /** Vista del curso del alumno (con su línea de tiempo), a donde regresa tras entregar. */
   volverA?: string;
+  /** Tarea, Actividad y Ensayo: si se puede tomar foto y cargar el PDF (el profesor apaga uno). */
+  permite?: { archivo: boolean; foto: boolean };
+  /** Números de los reactivos de carga de archivo: cada uno lleva su propio archivo anexo. */
+  reactivosArchivo?: number[];
 }) {
   const caja = enHoja ? "" : "rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200";
   const cajaAviso = enHoja ? "py-2 text-center" : "rounded-xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200";
@@ -107,7 +114,11 @@ export function EntregarForm({
       (cuenta === "entrar" || (matricula.trim().length >= 3 && nombre.trim().length >= 3 && acepta)));
   const router = useRouter();
   const [paginas, setPaginas] = useState<Pagina[]>([]);
-  const [tipo, setTipo] = useState<"foto" | "pdf">("foto");
+  const [tipo, setTipo] = useState<"foto" | "pdf">(permite.foto ? "foto" : "pdf");
+  // Archivos de los reactivos de carga de archivo (documento, imagen, audio o video).
+  const [anexos, setAnexos] = useState<Record<number, File[]>>({});
+  const errorArchivos = useErrorArchivos();
+  const conAnexos = reactivosArchivo.some((n) => anexos[n]?.length);
   const [pdf, setPdf] = useState<File | null>(null);
   // Primera entrega del alumno: fija el plazo de reenvío (los reenvíos no lo alargan).
   const [primera, setPrimera] = useState<string | undefined>(previa?.primeraEntregaEn);
@@ -115,7 +126,7 @@ export function EntregarForm({
   const limite = primera && modo !== "profesor" ? Date.parse(primera) + MINUTOS_REENVIO * 60_000 : undefined;
   const faltan = useFaltan(limite);
   const plazoAbierto = faltan === null ? limite !== undefined : faltan > 0;
-  const listo = tipo === "pdf" ? Boolean(pdf) : paginas.length > 0;
+  const listo = (tipo === "pdf" ? Boolean(pdf) : paginas.length > 0) || conAnexos;
   const [estado, setEstado] = useState<"editando" | "enviando" | "enviado" | "error">("editando");
   const [mensaje, setMensaje] = useState("");
 
@@ -136,6 +147,12 @@ export function EntregarForm({
   }
 
   async function enviar() {
+    const problema = reactivosArchivo.map((n) => errorArchivos(anexos[n] ?? [], MAX_EVIDENCIAS)).find(Boolean);
+    if (problema) {
+      setMensaje(problema);
+      setEstado("error");
+      return;
+    }
     setEstado("enviando");
     const datos = new FormData();
     datos.append("modo", modo === "nuevo" ? cuenta : modo);
@@ -147,6 +164,7 @@ export function EntregarForm({
     if (versiones?.length) datos.append("version", version);
     if (tipo === "pdf" && pdf) datos.append("pdf", pdf);
     else paginas.forEach((p) => datos.append("fotos", p.archivo));
+    for (const n of reactivosArchivo) (anexos[n] ?? []).forEach((f) => datos.append(`archivo-${n}`, f));
     try {
       const r = await fetch(`/api/entregas/${actividadId}`, { method: "POST", body: datos });
       const j = await r.json();
@@ -189,6 +207,7 @@ export function EntregarForm({
             onClick={() => {
               setPaginas([]);
               setPdf(null);
+              setAnexos({});
               setMatricula(matriculaInicial ?? "");
               setNombre(nombreInicial ?? "");
               setEstado("editando");
@@ -222,6 +241,7 @@ export function EntregarForm({
                 onClick={() => {
                   setPaginas([]);
                   setPdf(null);
+                  setAnexos({});
                   setReenviando(true);
                   setEstado("editando");
                 }}
@@ -377,6 +397,7 @@ export function EntregarForm({
             <p className="mt-1 text-xs text-slate-500">{t.alumno.entregar.versionAyuda}</p>
           </fieldset>
         )}
+        {permite.foto && permite.archivo && (
         <div
           className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm"
           role="radiogroup"
@@ -401,6 +422,7 @@ export function EntregarForm({
             </button>
           ))}
         </div>
+        )}
         {tipo === "pdf" ? (
           <>
             <p className="mt-3 text-xs text-slate-500">
@@ -511,6 +533,50 @@ export function EntregarForm({
           </>
         )}
       </div>
+
+      {reactivosArchivo.length > 0 && (
+        <div className={enHoja ? "border-t border-slate-200 pt-5" : caja}>
+          <p className={enHoja ? "text-[15px] font-semibold text-slate-900" : "text-sm font-medium text-slate-700"}>📎 {t.altaReactivos.archivosTitulo}</p>
+          <p className="mt-1 text-xs text-slate-500">{formato(t.altaReactivos.archivosAyuda, { n: MAX_EVIDENCIAS })}</p>
+          <ul className="mt-3 space-y-3">
+            {reactivosArchivo.map((n) => (
+              <li key={n} className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-slate-800">{formato(t.altaReactivos.archivoReactivo, { n })}</span>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-tinta-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-tinta-700">
+                    {t.altaReactivos.elegirArchivo}
+                    <input
+                      type="file"
+                      accept={ACEPTA_ARCHIVOS}
+                      multiple
+                      className="sr-only"
+                      onChange={(e) => {
+                        const nuevos = Array.from(e.target.files ?? []);
+                        setAnexos((a) => ({ ...a, [n]: [...(a[n] ?? []), ...nuevos].slice(0, MAX_EVIDENCIAS) }));
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                {(anexos[n] ?? []).length > 0 ? (
+                  <ul className="mt-2 space-y-1">
+                    {(anexos[n] ?? []).map((f, i) => (
+                      <li key={i} className="flex items-center justify-between gap-2 rounded-md bg-white px-3 py-1.5 text-sm ring-1 ring-slate-200">
+                        <span className="truncate">{f.name}</span>
+                        <button type="button" onClick={() => setAnexos((a) => ({ ...a, [n]: (a[n] ?? []).filter((_, j) => j !== i) }))} className="text-xs font-medium text-error hover:underline">
+                          {t.altaReactivos.quitar}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-xs text-aviso">{formato(t.altaReactivos.faltaArchivo, { n })}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {estado === "error" && <p className="rounded-lg bg-error-suave p-3 text-sm text-error">{mensaje}</p>}
       <Boton className="w-full py-3 text-base" onClick={enviar} disabled={!datosListos || !listo || estado === "enviando"}>

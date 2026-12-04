@@ -88,7 +88,7 @@ export function palabrasNumeradas(s: string, limpia = true): Map<number, string>
  */
 export function puntosReactivoCerrado(r: Reactivo, leida: string): number | null {
   if (!leida.trim()) {
-    return r.tipo === "desarrollo" || r.tipo === "abierto" ? null : 0;
+    return r.tipo === "desarrollo" || r.tipo === "abierto" || r.tipo === "carga_archivo" ? null : 0;
   }
   // Elegir la palabra correcta en cada renglón: se compara la palabra completa, no su inicial.
   const clavePalabras = esCerrado(r) && !esDePlataforma(r.tipo) ? palabrasNumeradas(r.respuesta) : null;
@@ -103,7 +103,7 @@ export function puntosReactivoCerrado(r: Reactivo, leida: string): number | null
 /** Calificación por letra (opción, V/F, relación, paréntesis). Antes también se usaba para palabras. */
 export function puntosCerradoPorLetra(r: Reactivo, leida: string): number | null {
   if (!leida.trim()) {
-    return r.tipo === "desarrollo" || r.tipo === "abierto" ? null : 0;
+    return r.tipo === "desarrollo" || r.tipo === "abierto" || r.tipo === "carga_archivo" ? null : 0;
   }
   switch (r.tipo) {
     case "verdadero_falso":
@@ -153,7 +153,7 @@ export function puntosCerradoPorLetra(r: Reactivo, leida: string): number | null
 }
 
 export function esCerrado(r: Pick<Reactivo, "tipo">) {
-  return r.tipo !== "desarrollo" && r.tipo !== "abierto";
+  return r.tipo !== "desarrollo" && r.tipo !== "abierto" && r.tipo !== "carga_archivo";
 }
 
 export interface IncisoCerrado {
@@ -170,7 +170,7 @@ export interface IncisoCerrado {
  * `puntosReactivoCerrado`.
  */
 export function incisosCerrado(r: Pick<Reactivo, "tipo" | "respuesta">, leida: string): IncisoCerrado[] {
-  const clavePalabras = r.tipo !== "desarrollo" && r.tipo !== "abierto" ? palabrasNumeradas(r.respuesta) : null;
+  const clavePalabras = esCerrado(r) ? palabrasNumeradas(r.respuesta) : null;
   if (clavePalabras) {
     const alumno = (leida.trim() && palabrasNumeradas(leida)) || new Map<number, string>();
     return [...clavePalabras]

@@ -360,6 +360,7 @@ const profesor: Diccionario["profesor"] = {
     parentesis: "填字母",
     desarrollo: "解答题",
     abierto: "开放题",
+    carga_archivo: "上传文件",
   },
   asignaturas: {
     vistaTabla: "表格",
@@ -787,6 +788,7 @@ const profesor: Diccionario["profesor"] = {
       parentesis: "填字母",
       desarrollo: "解答题",
       abierto: "开放题",
+      carga_archivo: "上传文件",
     },
     identificacion: "1. 提交信息",
     nombre: "姓名",
@@ -1092,6 +1094,7 @@ const profesor: Diccionario["profesor"] = {
     tipoOrden: "排序题",
     tipoRelacionImagenes: "图片连线",
     tipoSeleccionImagenes: "图片选择",
+    tipoCargaArchivo: "上传文件",
     tituloGrupo: "班级学习分析",
     tituloActividad: "作业分析",
     materia: "科目",

@@ -68,6 +68,8 @@ const contenido: typeof es = {
   },
   revisionManual: "音频或视频作业：由老师审阅并评分。",
   evidenciaAudioVideo: "音频或视频",
+  evidenciaArchivo: "附件",
+  revisionArchivo: "老师会查看并评分这个文件。",
   criteriosBase: [
     { nombre: "完成说明要求", porcentaje: 40, descripcion: "完成说明中要求的所有内容。" },
     { nombre: "对资料的理解", porcentaje: 40, descripcion: "表现出理解了活动资料。" },

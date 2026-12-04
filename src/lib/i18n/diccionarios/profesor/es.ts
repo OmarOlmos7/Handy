@@ -363,6 +363,7 @@ const profesor = {
     parentesis: "Paréntesis",
     desarrollo: "Desarrollo",
     abierto: "Abierto",
+    carga_archivo: "Carga de archivo",
   },
   asignaturas: {
     vistaTabla: "Tabla",
@@ -794,6 +795,7 @@ const profesor = {
       parentesis: "Paréntesis",
       desarrollo: "Desarrollo",
       abierto: "Respuesta abierta",
+      carga_archivo: "Carga de archivo",
     },
     identificacion: "1. Datos de la entrega",
     nombre: "Nombre",
@@ -1101,6 +1103,7 @@ const profesor = {
     tipoOrden: "Orden secuencial",
     tipoRelacionImagenes: "Relación con imágenes",
     tipoSeleccionImagenes: "Selección de imágenes",
+    tipoCargaArchivo: "Carga de archivo",
     tituloGrupo: "Analíticas de aprendizaje del grupo",
     tituloActividad: "Analíticas de la actividad",
     materia: "Materia",

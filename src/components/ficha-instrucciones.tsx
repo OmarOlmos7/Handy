@@ -10,7 +10,9 @@ import { formato } from "@/lib/i18n/idiomas";
 import { conPuntaje } from "@/lib/modalidad";
 import { esPlataforma } from "@/lib/plataforma";
 import { esEvidenciaDigital } from "@/lib/contenido";
+import { permiteEntrega } from "@/lib/alta-reactivos";
 import { TextoMat } from "./texto-mat";
+import { InstruccionesActividad } from "./instrucciones-actividad";
 import { fechaLarga } from "./ui";
 import { escalaDe } from "@/lib/estadisticas";
 
@@ -115,6 +117,9 @@ export function modalidadEntrega(actividad: Actividad, t: Diccionario): { icono:
     return esEvidenciaDigital(actividad) ? { icono: "💻", texto: tf.digital } : { icono: "✍️", texto: tf.manuscrita };
   }
   if (esPlataforma(actividad)) return { icono: "💻", texto: tf.enPlataforma };
+  // Tarea, Actividad y Ensayo con una sola forma de entregar: foto de las hojas o archivo PDF.
+  const permite = permiteEntrega(actividad);
+  if (!permite.foto || !permite.archivo) return { icono: "✍️", texto: `${tf.impresa} · ${permite.foto ? t.altaReactivos.soloFoto : t.altaReactivos.soloArchivo}` };
   return { icono: "✍️", texto: tf.impresa };
 }
 
@@ -191,6 +196,8 @@ export function FichaInstrucciones({
       </header>
 
       <div className="mt-4 border-t-[3px] border-slate-800 sm:mt-5" />
+
+      <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} className="mt-4" />
 
       {instrucciones.length > 0 && (
         <ol className="mt-4 grid gap-x-10 gap-y-2.5 text-[15px] leading-snug text-slate-700 sm:grid-cols-2">

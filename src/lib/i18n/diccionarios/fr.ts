@@ -19,6 +19,7 @@ import asistencia from "./asistencia/fr";
 import tableroAlumno from "./tablero-alumno/fr";
 import analiticasAlumno from "./analiticas-alumno/fr";
 import permisoArchivos from "./permiso-archivos/fr";
+import altaReactivos from "./alta-reactivos/fr";
 import modelosIA from "./modelos-ia/fr";
 
 const fr: Diccionario = {
@@ -484,6 +485,7 @@ const fr: Diccionario = {
   tableroAlumno,
   analiticasAlumno,
   permisoArchivos,
+  altaReactivos,
   modelosIA,
 };
 

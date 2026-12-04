@@ -18,6 +18,7 @@ import { leerTemarioActividad, temarioComoTexto } from "@/lib/asignaturas";
 import { MAX_ANEXOS, leerEntregaContenido, reactivoContenido, renglonesInstrucciones } from "@/lib/contenido";
 import { ErrorArchivos, guardarArchivosContenido } from "@/lib/subir-contenido";
 import { diccionarioDe } from "@/lib/i18n/diccionario";
+import { esEtiquetaQuiz, leerArchivosCalifica, leerEntregaPermite, leerInstruccionesActividad, leerTiposQuiz, pistaTiposQuiz } from "@/lib/alta-reactivos";
 
 export const maxDuration = 300;
 
@@ -89,6 +90,8 @@ export async function POST(req: Request) {
     etiqueta: limpiarEtiqueta(form.get("etiqueta")),
     formato: formato === "plataforma" ? "plataforma" : undefined,
     temario,
+    // Tarea, Actividad y Ensayo: lo que permite la entrega (cargar PDF, tomar foto).
+    entregaPermite: modo === "contenido" ? undefined : leerEntregaPermite(limpiarEtiqueta(form.get("etiqueta")), form.get("permiteArchivo"), form.get("permiteFoto")),
     // En plataforma: timer de actividad (minutos) y número de intentos.
     ...(formato === "plataforma" && modo === "ia" ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
   };
@@ -96,18 +99,31 @@ export async function POST(req: Request) {
   if (modo === "ia") {
     const prompt = String(form.get("prompt") ?? "").trim().slice(0, 4000);
     if (prompt.length < 10) return Response.json({ error: "Describe la actividad: tipo de reactivos, ponderaciones y temas" }, { status: 400 });
+    // Quiz y Examen: tipos de reactivo elegidos en el submenú (vacío = la IA los combina).
+    const tiposQuiz = esEtiquetaQuiz(base.etiqueta) ? leerTiposQuiz(form.get("tiposReactivo")) : [];
+    // Instrucciones para la actividad: se imprimen tal cual; la IA las conoce para no repetirlas.
+    const instruccionesActividad = leerInstruccionesActividad(form.get("instruccionesActividad"));
+    const contexto = [
+      prompt,
+      pistaTiposQuiz(tiposQuiz, base.formato ?? "manuscrita"),
+      instruccionesActividad ? `Instrucciones para la actividad que escribió el profesor (ya van impresas en la hoja después del nombre del alumno; no las repitas en tus instrucciones):\n${instruccionesActividad}` : "",
+      temarioComoTexto(temario),
+    ];
     try {
       const generada = await generarActividad(
-        { titulo, materia: grupo.materia, grupo: grupo.nombre, prompt: [prompt, temarioComoTexto(temario)].filter(Boolean).join("\n\n"), paginas: base.paginas, escala: base.escala, sinSolucion: base.sinSolucion, formato: base.formato },
+        { titulo, materia: grupo.materia, grupo: grupo.nombre, prompt: contexto.filter(Boolean).join("\n\n"), paginas: base.paginas, escala: base.escala, sinSolucion: base.sinSolucion, formato: base.formato },
         { profesorId: profesor.id, actividadId: id, precision: base.precisionDiseno, idioma: esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${prompt}`), variante },
       );
       Object.assign(base, {
         origen: "ia",
         prompt,
+        instruccionesActividad,
+        // Quién califica los reactivos de carga de archivo (sin valor, la IA).
+        archivosCalifica: generada.reactivos.some((r) => r.tipo === "carga_archivo") ? leerArchivosCalifica(form.get("archivosCalifica")) : undefined,
         instruccionesAlumno: generada.instrucciones,
         criterios: generada.criterios,
         reactivos: generada.reactivos,
-        paginas: paginasEstimadas(generada.reactivos, generada.instrucciones),
+        paginas: paginasEstimadas(generada.reactivos, [...generada.instrucciones, ...(instruccionesActividad ? [instruccionesActividad] : [])]),
       });
       // Versiones B, C…: los mismos reactivos con otros valores numéricos (no aplica a producciones escritas).
       const versiones = base.sinSolucion ? 1 : cantidadVersiones(form.get("versiones"));

@@ -365,6 +365,7 @@ const profesor: Diccionario["profesor"] = {
     parentesis: "Buchstaben eintragen",
     desarrollo: "Rechenaufgabe",
     abierto: "Offen",
+    carga_archivo: "Datei-Upload",
   },
   asignaturas: {
     vistaTabla: "Tabelle",
@@ -796,6 +797,7 @@ const profesor: Diccionario["profesor"] = {
       parentesis: "Buchstaben eintragen",
       desarrollo: "Rechenaufgabe",
       abierto: "Offene Antwort",
+      carga_archivo: "Datei-Upload",
     },
     identificacion: "1. Angaben zur Abgabe",
     nombre: "Name",
@@ -1103,6 +1105,7 @@ const profesor: Diccionario["profesor"] = {
     tipoOrden: "Reihenfolge",
     tipoRelacionImagenes: "Bildzuordnung",
     tipoSeleccionImagenes: "Bildauswahl",
+    tipoCargaArchivo: "Datei-Upload",
     tituloGrupo: "Lernanalysen der Klasse",
     tituloActividad: "Analysen der Aufgabe",
     materia: "Fach",

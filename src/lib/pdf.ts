@@ -12,7 +12,7 @@ import alumnoEs from "./i18n/diccionarios/alumno/es";
 import { formato } from "./i18n/idiomas";
 import { leerFuenteCjk } from "./pdf-fuente-cjk";
 import { fuentesPdf, renglones } from "./pdf-fuentes";
-import { pdfEstudio } from "./pdf-estudio";
+import { pdfEstudio, pdfResumen, pdfSolucion } from "./pdf-estudio";
 import { recursosParaTemas } from "./recursos";
 import { fechaHoraLarga } from "./resultados";
 import { esCerrado, incisosCerrado } from "./calificar";
@@ -473,7 +473,17 @@ export async function pdfRetroalimentacion(
     await dibujarHojas(doc, actividad, entrega, normal, negrita, calTexto, tx);
   }
 
+  /** Agrega al documento las páginas de un PDF impreso con KaTeX. */
+  const agregar = async (bytes: Uint8Array) => {
+    const otro = await PDFDocument.load(bytes);
+    for (const pag of await doc.copyPages(otro, otro.getPageIndices())) doc.addPage(pag);
+  };
+
   // ---- 3. Resumen del desempeño: aspectos positivos y de mejora, y puntos por reactivo ----
+  // Con Chromium, las fórmulas salen con KaTeX (calidad LaTeX); si no, en texto simple.
+  const resumen = await pdfResumen(actividad, entrega, puntaje, tx);
+  if (resumen) await agregar(resumen);
+  else {
   p = doc.addPage([CARTA.ancho, CARTA.alto]);
   y = CARTA.alto - 56;
   texto(tx.retroRubrica, 48, 13, negrita);
@@ -511,6 +521,7 @@ export async function pdfRetroalimentacion(
     }
     nuevaLinea(4);
   }
+  }
 
   // ---- 4. Recomendaciones de estudio (con fórmulas de KaTeX si hay Chromium; si no, en texto) ----
   if (entrega.estudio) {
@@ -524,7 +535,10 @@ export async function pdfRetroalimentacion(
   }
 
   // ---- 5. Solución de cada reactivo, al final ----
-  if (actividad.reactivos.some((r) => r.respuesta.trim() || r.solucionPasos?.length)) {
+  const conSolucion = actividad.reactivos.some((r) => r.respuesta.trim() || r.solucionPasos?.length);
+  const solucionKatex = conSolucion ? await pdfSolucion(actividad, entrega.version, tx) : undefined;
+  if (solucionKatex) await agregar(solucionKatex);
+  else if (conSolucion) {
     p = doc.addPage([CARTA.ancho, CARTA.alto]);
     y = CARTA.alto - 56;
     texto(tx.solucion, 48, 13, negrita);

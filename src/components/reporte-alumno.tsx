@@ -131,6 +131,12 @@ export async function ReporteAlumno({
             />
           ))}
         </div>
+        {/* Reactivos de carga de archivo: los archivos que anexó, con su calificación y comentario. */}
+        {entrega.respuestas?.some((x) => x.archivos?.length) && (
+          <div className="mt-4">
+            <RespuestasEntrega actividad={{ ...actividad, reactivos: actividad.reactivos.filter((r) => r.tipo === "carga_archivo") }} entrega={entrega} t={t} puntaje={puntaje} />
+          </div>
+        )}
         <div className="mt-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
           <h3 className="text-xs font-medium text-slate-500">{puntaje ? tr.puntosReactivo : tr.aciertosReactivo}</h3>
           <ul className="mt-2 flex flex-wrap gap-2 text-sm">
