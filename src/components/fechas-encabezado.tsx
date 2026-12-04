@@ -33,3 +33,19 @@ export function FechasEncabezado({
     </p>
   );
 }
+
+/**
+ * Modalidad de la actividad (Individual o Equipo) con ícono y contorno, con el mismo estilo que el
+ * tipo de entrega de la ficha.
+ */
+export function ModalidadActividad({ actividad, t, className = "" }: { actividad: Pick<Actividad, "enEquipo">; t: Diccionario; className?: string }) {
+  const ta = t.altaReactivos;
+  return (
+    <p className={`flex flex-wrap items-center gap-2 text-[13px] ${className}`}>
+      <span className="mr-1 font-bold text-slate-900">{ta.modalidad}:</span>
+      <span className="rounded-full bg-white px-3 py-0.5 font-medium text-tinta-700 ring-1 ring-tinta-200">
+        {actividad.enEquipo ? `👥 ${ta.equipo.opcion}` : `👤 ${ta.individual}`}
+      </span>
+    </p>
+  );
+}

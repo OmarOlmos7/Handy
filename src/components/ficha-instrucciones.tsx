@@ -10,10 +10,10 @@ import { formato } from "@/lib/i18n/idiomas";
 import { conPuntaje } from "@/lib/modalidad";
 import { esPlataforma } from "@/lib/plataforma";
 import { esEvidenciaDigital } from "@/lib/contenido";
-import { permiteEntrega } from "@/lib/alta-reactivos";
+import { palabrasClave, permiteEntrega } from "@/lib/alta-reactivos";
 import { TextoMat } from "./texto-mat";
 import { InstruccionesActividad } from "./instrucciones-actividad";
-import { FechasEncabezado } from "./fechas-encabezado";
+import { FechasEncabezado, ModalidadActividad } from "./fechas-encabezado";
 import { fechaLarga } from "./ui";
 import { escalaDe } from "@/lib/estadisticas";
 
@@ -167,46 +167,53 @@ export function FichaInstrucciones({
     fechaLarga(actividad.fechaAplicacion, locale),
     // Una actividad de contenido con una sola evidencia no tiene "reactivos" que contar.
     actividad.contenido ? (conPuntaje(actividad) && total > 0 ? formato(tf.puntos, { p: total }) : "") : formato(conPuntaje(actividad) ? th.resumen : th.resumenSinPuntos, { n, p: total }),
-    // Actividad en equipo: un integrante entrega por todos.
-    actividad.enEquipo ? `👥 ${t.altaReactivos.equipo.enEquipo}` : "",
   ].filter(Boolean);
   const modalidad = modalidadEntrega(actividad, t);
 
   return (
     <article className={`ficha-instrucciones ${HOJA}`}>
-      <header className="flex items-start gap-4 sm:gap-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} alt="" className="h-12 w-auto max-w-[6rem] shrink-0 object-contain sm:h-[74px] sm:max-w-[10rem]" />
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[0.2em] text-tinta-600 sm:text-xs sm:tracking-[0.3em]">
-            <span className="min-w-0 break-words">{curso}</span>
-            {version && (
-              <span className="rounded-md bg-slate-900 px-2 py-0.5 text-[12px] tracking-[0.15em] text-white">{formato(t.comun.version, { v: version })}</span>
-            )}
-          </p>
-          <h1 className="mt-1 break-words text-2xl font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-[28px]">{actividad.titulo}</h1>
-          {datos.length > 0 && <p className="mt-1.5 text-sm text-slate-500">{datos.join(" · ")}</p>}
+      {/* Encabezado: a la izquierda el logo, el título y, debajo, la modalidad (centrada en el espacio
+          libre junto al QR) y las fechas de alta y cierre; a la derecha el QR. La línea queda a medio
+          renglón del QR. */}
+      <header className="flex items-stretch gap-4 sm:gap-5">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-start gap-4 sm:gap-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logo} alt="" className="h-12 w-auto max-w-[6rem] shrink-0 object-contain sm:h-[74px] sm:max-w-[10rem]" />
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[0.2em] text-tinta-600 sm:text-xs sm:tracking-[0.3em]">
+                <span className="min-w-0 break-words">{curso}</span>
+                {version && (
+                  <span className="rounded-md bg-slate-900 px-2 py-0.5 text-[12px] tracking-[0.15em] text-white">{formato(t.comun.version, { v: version })}</span>
+                )}
+              </p>
+              <h1 className="mt-1 break-words text-2xl font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-[28px]">{actividad.titulo}</h1>
+              {datos.length > 0 && <p className="mt-1.5 text-sm text-slate-500">{datos.join(" · ")}</p>}
+            </div>
+          </div>
+          <div className="mt-auto pt-3">
+            <ModalidadActividad actividad={actividad} t={t} className="justify-center" />
+            {/* Fecha y hora del alta y del cierre de la entrega. */}
+            <FechasEncabezado actividad={actividad} t={t} locale={locale} className="mt-2" />
+          </div>
         </div>
         {qrSrc && (
           <div
-            className={`w-[104px] shrink-0 flex-col items-center justify-center rounded-xl border border-slate-200 p-2 sm:w-[130px] ${qrEnCelular ? "flex" : "hidden sm:flex"}`}
+            className={`w-[84px] shrink-0 flex-col items-center justify-center self-start rounded-xl border border-slate-200 p-1.5 sm:w-[104px] ${qrEnCelular ? "flex" : "hidden sm:flex"}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrSrc} alt={th.altQr} className="h-[84px] w-[84px] sm:h-[100px] sm:w-[100px]" />
-            <span className="mt-0.5 text-center text-[10px] font-semibold leading-tight text-slate-500">{th.escanea}</span>
+            <img src={qrSrc} alt={th.altQr} className="h-[67px] w-[67px] sm:h-[80px] sm:w-[80px]" />
+            <span className="mt-0.5 text-center text-[9px] font-semibold leading-tight text-slate-500">{th.escanea}</span>
           </div>
         )}
       </header>
 
-      {/* Entre el encabezado y la línea: fecha y hora del alta y del cierre de la entrega. */}
-      <FechasEncabezado actividad={actividad} t={t} locale={locale} className="mt-3" />
-
       <div className="mt-3 border-t-[3px] border-slate-800" />
 
-      <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} className="mt-4" />
+      <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} claves={palabrasClave(actividad)} className="mt-4" />
 
       {instrucciones.length > 0 && (
-        <ol className="mt-4 grid gap-x-10 gap-y-2.5 text-[15px] leading-snug text-slate-700 sm:grid-cols-2">
+        <ol className="mt-4 grid gap-x-10 gap-y-2.5 text-justify text-[15px] leading-snug text-slate-700 [hyphens:auto] sm:grid-cols-2">
           {instrucciones.map((ins, i) => (
             <li key={i} className="flex min-w-0 gap-2.5">
               <span className="w-4 shrink-0 text-right font-bold text-tinta-600">{i + 1}</span>

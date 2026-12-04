@@ -19,7 +19,8 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { respuestaMat } from "@/lib/notacion";
 import { altoAbierto, altoDesarrollo } from "@/lib/cuadros-hoja";
 import { InstruccionesActividad } from "./instrucciones-actividad";
-import { FechasEncabezado } from "./fechas-encabezado";
+import { palabrasClave } from "@/lib/alta-reactivos";
+import { FechasEncabezado, ModalidadActividad } from "./fechas-encabezado";
 import { COLORES_GRAFICA, GraficaSolucion } from "./grafica-solucion";
 
 type TextosHoja = Diccionario["profesor"]["hojaImpresa"];
@@ -291,23 +292,26 @@ export async function HojaActividad({
           </div>
         )}
         {qrSrc && (
-          <div className="flex w-[130px] shrink-0 flex-col items-center justify-center rounded-xl border border-slate-200 p-2">
+          <div className="flex w-[104px] shrink-0 flex-col items-center justify-center self-start rounded-xl border border-slate-200 p-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrSrc} alt={th.altQr} className="h-[100px] w-[100px]" />
+            <img src={qrSrc} alt={th.altQr} className="h-[80px] w-[80px]" />
             <span className="mt-0.5 text-center text-[10px] font-semibold leading-tight text-slate-500">{th.escanea}</span>
           </div>
         )}
       </header>
 
-      {/* Entre el encabezado y la línea: fecha y hora del alta y del cierre de la entrega. */}
-      <FechasEncabezado actividad={actividad} t={t} locale={locale} className="sin-cortar mt-3" />
+      {/* Entre el encabezado y la línea: la modalidad (centrada) y la fecha y hora del alta y del cierre. */}
+      <div className="sin-cortar mt-3">
+        <ModalidadActividad actividad={actividad} t={t} className="justify-center" />
+        <FechasEncabezado actividad={actividad} t={t} locale={locale} className="mt-1.5" />
+      </div>
 
       <div className="mt-3 border-t-[3px] border-slate-800" />
 
-      <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} className="mt-4" />
+      <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} claves={palabrasClave(actividad)} className="mt-4" />
 
       <section className="sin-cortar mt-4">
-        <ol className="grid grid-cols-2 gap-x-10 gap-y-1.5 text-[14px] leading-snug text-slate-700">
+        <ol className="grid grid-cols-2 gap-x-10 gap-y-1.5 text-justify text-[14px] leading-snug text-slate-700 [hyphens:auto]">
           {instrucciones.map((ins, i) => (
             <li key={i} className="flex gap-2">
               <span className="font-bold text-tinta-600">{i + 1}</span>
