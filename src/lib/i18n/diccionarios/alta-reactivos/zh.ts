@@ -49,6 +49,7 @@ const altaReactivos: typeof es = {
     "individualAyuda": "每位学生各自提交并获得自己的成绩。",
     "equipoAyuda": "由一名成员代表全组提交，并填写组员的学号或邮箱；成绩和评语适用于全组。",
     "titulo": "小组成员",
+    "nombres": "姓名",
     "ayuda": "填写组员的学号或邮箱（不含你自己），用逗号或换行分隔。成绩和评语将适用于全组。",
     "ejemplo": "A01234567, ana@mail.com",
     "enEquipo": "小组",
@@ -74,7 +75,8 @@ const altaReactivos: typeof es = {
     "modalidadFija": "已有提交：活动形式不能再更改。"
   },
   "fechaAlta": "创建",
-  "fechaCierre": "提交截止",
+  "fechaCierre": "提交",
+  "modalidadCorta": "形式",
   "sinCierre": "无截止日期",
   "errores": {
     "sinFoto": "此活动不接收照片：请提交 PDF 文件。",

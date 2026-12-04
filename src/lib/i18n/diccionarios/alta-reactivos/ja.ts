@@ -49,6 +49,7 @@ const altaReactivos: typeof es = {
     "individualAyuda": "各生徒が提出し、それぞれ成績を受け取ります。",
     "equipoAyuda": "代表者が全員分を提出し、メンバーの学籍番号かメールを入力します。成績とコメントはチーム全員に適用されます。",
     "titulo": "チームのメンバー",
+    "nombres": "氏名",
     "ayuda": "メンバーの学籍番号かメール（自分のものは除く）をカンマか改行で区切って入力してください。成績とコメントはチーム全員に適用されます。",
     "ejemplo": "A01234567, ana@mail.com",
     "enEquipo": "チーム",
@@ -74,7 +75,8 @@ const altaReactivos: typeof es = {
     "modalidadFija": "すでに提出があるため、取り組み方は変更できません。"
   },
   "fechaAlta": "作成",
-  "fechaCierre": "提出締切",
+  "fechaCierre": "提出",
+  "modalidadCorta": "形式",
   "sinCierre": "締切なし",
   "errores": {
     "sinFoto": "この課題は写真を受け付けません。PDFファイルを提出してください。",

@@ -49,6 +49,7 @@ const altaReactivos: typeof es = {
     "individualAyuda": "Chaque élève rend son travail et reçoit sa propre note.",
     "equipoAyuda": "Un membre rend le travail pour tous et saisit les matricules ou courriels de ses coéquipiers ; la note et les commentaires s'appliquent à toute l'équipe.",
     "titulo": "Membres de l'équipe",
+    "nombres": "Noms",
     "ayuda": "Saisis les matricules ou courriels de tes coéquipiers (pas le tien), séparés par des virgules ou sur des lignes. La note et les commentaires seront pour toute l'équipe.",
     "ejemplo": "A01234567, ana@mail.com",
     "enEquipo": "En équipe",
@@ -74,7 +75,8 @@ const altaReactivos: typeof es = {
     "modalidadFija": "Il y a déjà des rendus : la modalité ne change plus."
   },
   "fechaAlta": "Création",
-  "fechaCierre": "Clôture des rendus",
+  "fechaCierre": "Rendu",
+  "modalidadCorta": "Modalité",
   "sinCierre": "sans date de clôture",
   "errores": {
     "sinFoto": "Cette activité n’accepte pas de photos : remets ton fichier PDF.",

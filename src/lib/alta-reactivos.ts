@@ -167,3 +167,74 @@ export function archivosLosCalificaProfesor(act: Pick<Actividad, "archivosCalifi
 export function leerArchivosCalifica(v: unknown): "profesor" | undefined {
   return v === "profesor" ? "profesor" : undefined;
 }
+
+// ---------- Palabras clave en negritas (instrucciones para la actividad) ----------
+
+/** Palabras que nunca se resaltan (artículos, preposiciones y otras muy comunes). */
+const VACIAS = new Set(
+  "a al ante bajo cada como con contra cual de del desde donde durante e el ella ellas ellos en entre era es esa ese esta este esto estos estas fue ha hay la las le les lo los mas mi mis muy ni no nos o os otra otro para pero por que se si sin sobre su sus tal tambien te tiene todo toda todos todas tu tus un una uno unos unas y ya yo".split(" "),
+);
+
+/** Palabras que suelen ser clave en unas instrucciones aunque no estén en el título ni en la rúbrica. */
+const CLAVES_COMUNES = ["pdf", "word", "excel", "powerpoint", "portada", "indice", "referencias", "fuentes", "creditos", "individual", "equipo", "pluma", "lapiz", "minutos", "procedimiento", "resultado", "unidades", "ortografia", "evidencia"];
+
+const sinAcentos = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Palabras clave de una actividad: las de su título, sus criterios y los temas de sus reactivos. */
+export function palabrasClave(act: Pick<Actividad, "titulo" | "criterios" | "reactivos">): string[] {
+  const fuentes = [act.titulo, ...(act.criterios ?? []).map((c) => c.nombre), ...act.reactivos.map((r) => r.tema)];
+  const claves = new Set<string>(CLAVES_COMUNES);
+  for (const f of fuentes) {
+    for (const p of (f ?? "").split(/[^\p{L}\p{N}]+/u)) {
+      const n = sinAcentos(p);
+      // Palabras de 5 letras o más, o claves cortas con número o mayúsculas (2D, 3D, PDF, MRU).
+      if ((n.length >= 5 && !VACIAS.has(n)) || (/\d/.test(p) && /\p{L}/u.test(p)) || (p.length >= 2 && p === p.toUpperCase() && /\p{L}/u.test(p))) claves.add(n);
+    }
+  }
+  return [...claves];
+}
+
+/** true si dos palabras (sin acentos) son la misma o variantes (simbología/simbologías, fotografía/fotográficos). */
+function mismaRaiz(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length < 5 || b.length < 5) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i >= Math.max(5, Math.min(a.length, b.length) - 2);
+}
+
+/** Primera palabra de un renglón que parece verbo de instrucción (Investigarás, Escribe, Ubica…). */
+function esVerboInicial(p: string): boolean {
+  const n = sinAcentos(p);
+  return n.length >= 4 && !VACIAS.has(n) && /^\p{L}+$/u.test(p) && /(as|es|is|ar|er|ir|a|e)$/.test(n);
+}
+
+/**
+ * Resalta en negritas (**palabra**) las palabras clave de las instrucciones del profesor: el verbo
+ * con que empieza cada renglón y las palabras del título, la rúbrica y los temas de la actividad.
+ * Si el profesor ya marcó negritas con **, se respeta lo que escribió. Las fórmulas ($…$) no se tocan.
+ */
+export function resaltarClaves(texto: string, claves: string[]): string {
+  if (!texto || texto.includes("**")) return texto;
+  return texto
+    .split("\n")
+    .map((renglon) =>
+      renglon
+        .split(/(\$[^$]*\$)/)
+        .map((tramo, k) => {
+          if (tramo.startsWith("$")) return tramo;
+          let primera = k === 0;
+          return tramo.replace(/[\p{L}\p{N}]+/gu, (p, pos: number) => {
+            const inicial = primera && renglon.slice(0, pos).trim() === "";
+            primera = false;
+            const n = sinAcentos(p);
+            const clave = !VACIAS.has(n) && claves.some((c) => (c.length < 5 ? n === c : mismaRaiz(n, c)));
+            return (inicial && esVerboInicial(p)) || clave ? `**${p}**` : p;
+          });
+        })
+        .join("")
+        // Dos palabras clave seguidas quedan en una sola negrita (sin cruzar renglones).
+        .replace(/\*\*([ \t]+)\*\*/g, "$1"),
+    )
+    .join("\n");
+}
