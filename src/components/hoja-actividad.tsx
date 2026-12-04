@@ -20,7 +20,7 @@ import { respuestaMat } from "@/lib/notacion";
 import { altoAbierto, altoDesarrollo } from "@/lib/cuadros-hoja";
 import { InstruccionesActividad } from "./instrucciones-actividad";
 import { palabrasClave } from "@/lib/alta-reactivos";
-import { FechasEncabezado, ModalidadActividad } from "./fechas-encabezado";
+import { FechasEncabezado } from "./fechas-encabezado";
 import { COLORES_GRAFICA, GraficaSolucion } from "./grafica-solucion";
 
 type TextosHoja = Diccionario["profesor"]["hojaImpresa"];
@@ -275,15 +275,18 @@ export async function HojaActividad({
               </p>
             </div>
           </div>
-          <div className="mt-auto flex items-end gap-6 pt-5 text-[15px] font-semibold text-slate-800">
-            <span className="flex flex-[3] items-end gap-2">
-              {th.nombre}{" "}
-              <span className={`mb-1 flex-1 border-b border-slate-400 text-[15px] ${TINTA}`}>{solucion ? th.solucionPropuesta : ""}</span>
-            </span>
-            <span className="flex flex-[2] items-end gap-2">
-              {th.matricula} <span className="mb-1 flex-1 border-b border-slate-400" />
-            </span>
-          </div>
+          {/* Individual: Nombre y Matrícula. En equipo, "Nombres" va en su propio renglón, abajo. */}
+          {!actividad.enEquipo && (
+            <div className="mt-auto flex items-end gap-6 pt-5 text-[15px] font-semibold text-slate-800">
+              <span className="flex flex-[3] items-end gap-2">
+                {th.nombre}{" "}
+                <span className={`mb-1 flex-1 border-b border-slate-400 text-[15px] ${TINTA}`}>{solucion ? th.solucionPropuesta : ""}</span>
+              </span>
+              <span className="flex flex-[2] items-end gap-2">
+                {th.matricula} <span className="mb-1 flex-1 border-b border-slate-400" />
+              </span>
+            </div>
+          )}
         </div>
         {conPuntaje(actividad) && (
           <div className="flex w-[130px] shrink-0 flex-col justify-between rounded-xl border-[1.5px] border-slate-800 px-3 py-2">
@@ -300,11 +303,17 @@ export async function HojaActividad({
         )}
       </header>
 
-      {/* Entre el encabezado y la línea: la modalidad (centrada) y la fecha y hora del alta y del cierre. */}
-      <div className="sin-cortar mt-3">
-        <ModalidadActividad actividad={actividad} t={t} className="justify-center" />
-        <FechasEncabezado actividad={actividad} t={t} locale={locale} className="mt-1.5" />
-      </div>
+      {/* Actividad en equipo: "Nombres" con una línea continua hasta el borde derecho del cuadro de
+          calificación (el QR queda fuera). */}
+      {actividad.enEquipo && (
+        <div className="sin-cortar mt-4 flex items-end gap-2 text-[15px] font-semibold text-slate-800" style={qrSrc ? { marginRight: 124 } : undefined}>
+          {t.altaReactivos.equipo.nombres}
+          <span className={`mb-1 flex-1 border-b border-slate-400 text-[15px] ${TINTA}`}>{solucion ? th.solucionPropuesta : ""}</span>
+        </div>
+      )}
+
+      {/* Entre el encabezado y la línea: la fecha y hora del alta y de la entrega, y la modalidad. */}
+      <FechasEncabezado actividad={actividad} t={t} locale={locale} className="sin-cortar mt-3" />
 
       <div className="mt-3 border-t-[3px] border-slate-800" />
 

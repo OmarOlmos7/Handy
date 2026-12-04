@@ -53,6 +53,7 @@ const altaReactivos = {
     individualAyuda: "Cada alumno entrega y recibe su propia calificación.",
     equipoAyuda: "Un integrante entrega por todos y escribe las matrículas o correos de sus compañeros; la calificación y los comentarios se aplican a todo el equipo.",
     titulo: "Integrantes del equipo",
+    nombres: "Nombres",
     ayuda: "Escribe las matrículas o correos de tus compañeros (sin la tuya), separados por comas o en renglones. La calificación y los comentarios serán para todo el equipo.",
     ejemplo: "A01234567, ana@correo.com",
     enEquipo: "En equipo",
@@ -80,7 +81,8 @@ const altaReactivos = {
   },
   /** Fechas en el encabezado de la hoja y de la ficha. */
   fechaAlta: "Alta",
-  fechaCierre: "Cierre de entrega",
+  fechaCierre: "Entrega",
+  modalidadCorta: "Modalidad",
   sinCierre: "sin fecha de cierre",
   errores: {
     sinFoto: "Esta actividad no recibe fotos: entrega tu archivo PDF.",

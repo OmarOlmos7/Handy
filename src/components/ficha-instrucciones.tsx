@@ -13,7 +13,7 @@ import { esEvidenciaDigital } from "@/lib/contenido";
 import { palabrasClave, permiteEntrega } from "@/lib/alta-reactivos";
 import { TextoMat } from "./texto-mat";
 import { InstruccionesActividad } from "./instrucciones-actividad";
-import { FechasEncabezado, ModalidadActividad } from "./fechas-encabezado";
+import { FechasEncabezado } from "./fechas-encabezado";
 import { fechaLarga } from "./ui";
 import { escalaDe } from "@/lib/estadisticas";
 
@@ -172,9 +172,8 @@ export function FichaInstrucciones({
 
   return (
     <article className={`ficha-instrucciones ${HOJA}`}>
-      {/* Encabezado: a la izquierda el logo, el título y, debajo, la modalidad (centrada en el espacio
-          libre junto al QR) y las fechas de alta y cierre; a la derecha el QR. La línea queda a medio
-          renglón del QR. */}
+      {/* Encabezado: a la izquierda el logo, el título y, debajo, las fechas de alta y entrega con la
+          modalidad; a la derecha el QR. */}
       <header className="flex items-stretch gap-4 sm:gap-5">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start gap-4 sm:gap-5">
@@ -191,11 +190,8 @@ export function FichaInstrucciones({
               {datos.length > 0 && <p className="mt-1.5 text-sm text-slate-500">{datos.join(" · ")}</p>}
             </div>
           </div>
-          <div className="mt-auto pt-3">
-            <ModalidadActividad actividad={actividad} t={t} className="justify-center" />
-            {/* Fecha y hora del alta y del cierre de la entrega. */}
-            <FechasEncabezado actividad={actividad} t={t} locale={locale} className="mt-2" />
-          </div>
+          {/* Fecha y hora del alta y de la entrega, y la modalidad. */}
+          <FechasEncabezado actividad={actividad} t={t} locale={locale} className="mt-auto pt-3" />
         </div>
         {qrSrc && (
           <div

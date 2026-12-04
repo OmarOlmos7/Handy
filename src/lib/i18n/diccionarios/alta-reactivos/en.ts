@@ -49,6 +49,7 @@ const altaReactivos: typeof es = {
     "individualAyuda": "Each student submits and gets their own grade.",
     "equipoAyuda": "One member submits for everyone and enters their teammates' student IDs or emails; the grade and comments apply to the whole team.",
     "titulo": "Team members",
+    "nombres": "Names",
     "ayuda": "Enter your teammates' student IDs or emails (not yours), separated by commas or on separate lines. The grade and comments will apply to the whole team.",
     "ejemplo": "A01234567, ana@mail.com",
     "enEquipo": "Team",
@@ -74,7 +75,8 @@ const altaReactivos: typeof es = {
     "modalidadFija": "There are submissions already: the mode can no longer change."
   },
   "fechaAlta": "Created",
-  "fechaCierre": "Submission closes",
+  "fechaCierre": "Due",
+  "modalidadCorta": "Mode",
   "sinCierre": "no closing date",
   "errores": {
     "sinFoto": "This activity does not accept photos: submit your PDF file.",

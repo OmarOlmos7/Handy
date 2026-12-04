@@ -1,5 +1,5 @@
 // Fechas en el encabezado de la hoja y de la ficha de instrucciones, entre el logo y la línea
-// separadora: alta de la actividad (fecha y hora) y cierre de la entrega (fecha y hora).
+// separadora: alta de la actividad (fecha y hora), entrega (fecha y hora de cierre) y modalidad.
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { fechaHoraLarga } from "@/lib/resultados";
 import { fechaLarga } from "./ui";
@@ -11,7 +11,7 @@ export function FechasEncabezado({
   locale,
   className = "",
 }: {
-  actividad: Pick<Actividad, "creadaEn" | "fechaAplicacion" | "envioHasta">;
+  actividad: Pick<Actividad, "creadaEn" | "fechaAplicacion" | "envioHasta" | "enEquipo">;
   t: Diccionario;
   locale?: string;
   className?: string;
@@ -30,22 +30,14 @@ export function FechasEncabezado({
         <span aria-hidden>⏰ </span>
         <strong className="font-semibold text-slate-800">{ta.fechaCierre}:</strong> {cierre}
       </span>
-    </p>
-  );
-}
-
-/**
- * Modalidad de la actividad (Individual o Equipo) con ícono y contorno, con el mismo estilo que el
- * tipo de entrega de la ficha.
- */
-export function ModalidadActividad({ actividad, t, className = "" }: { actividad: Pick<Actividad, "enEquipo">; t: Diccionario; className?: string }) {
-  const ta = t.altaReactivos;
-  return (
-    <p className={`flex flex-wrap items-center gap-2 text-[13px] ${className}`}>
-      <span className="mr-1 font-bold text-slate-900">{ta.modalidad}:</span>
-      <span className="rounded-full bg-white px-3 py-0.5 font-medium text-tinta-700 ring-1 ring-tinta-200">
-        {actividad.enEquipo ? `👥 ${ta.equipo.opcion}` : `👤 ${ta.individual}`}
+      {/* A la derecha de la entrega: la modalidad (Individual o Equipo) con su contorno. */}
+      <span className="inline-flex items-center gap-1.5">
+        <strong className="font-semibold text-slate-800">{ta.modalidadCorta}:</strong>
+        <span className="rounded-full bg-white px-2.5 py-px font-medium text-tinta-700 ring-1 ring-tinta-200">
+          {actividad.enEquipo ? `👥 ${ta.equipo.opcion}` : `👤 ${ta.individual}`}
+        </span>
       </span>
     </p>
   );
 }
+

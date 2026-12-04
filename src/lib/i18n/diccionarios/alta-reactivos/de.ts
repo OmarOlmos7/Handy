@@ -49,6 +49,7 @@ const altaReactivos: typeof es = {
     "individualAyuda": "Jede Schülerin und jeder Schüler gibt selbst ab und erhält eine eigene Note.",
     "equipoAyuda": "Ein Mitglied gibt für alle ab und trägt die Matrikelnummern oder E-Mails der Teammitglieder ein; Note und Kommentare gelten für das ganze Team.",
     "titulo": "Teammitglieder",
+    "nombres": "Namen",
     "ayuda": "Trage die Matrikelnummern oder E-Mails deiner Teammitglieder ein (nicht deine), durch Kommas oder Zeilen getrennt. Note und Kommentare gelten für das ganze Team.",
     "ejemplo": "A01234567, ana@mail.com",
     "enEquipo": "Im Team",
@@ -74,7 +75,8 @@ const altaReactivos: typeof es = {
     "modalidadFija": "Es gibt bereits Abgaben: die Arbeitsform lässt sich nicht mehr ändern."
   },
   "fechaAlta": "Angelegt",
-  "fechaCierre": "Abgabeschluss",
+  "fechaCierre": "Abgabe",
+  "modalidadCorta": "Arbeitsform",
   "sinCierre": "ohne Abgabeschluss",
   "errores": {
     "sinFoto": "Diese Aufgabe nimmt keine Fotos an: Gib deine PDF-Datei ab.",

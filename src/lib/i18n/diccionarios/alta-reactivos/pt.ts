@@ -49,6 +49,7 @@ const altaReactivos: typeof es = {
     "individualAyuda": "Cada aluno entrega e recebe sua própria nota.",
     "equipoAyuda": "Um integrante entrega por todos e escreve as matrículas ou e-mails dos colegas; a nota e os comentários valem para toda a equipe.",
     "titulo": "Integrantes da equipe",
+    "nombres": "Nomes",
     "ayuda": "Escreva as matrículas ou e-mails dos seus colegas (sem a sua), separados por vírgulas ou em linhas. A nota e os comentários serão para toda a equipe.",
     "ejemplo": "A01234567, ana@email.com",
     "enEquipo": "Em equipe",
@@ -74,7 +75,8 @@ const altaReactivos: typeof es = {
     "modalidadFija": "Já há entregas: a modalidade não muda mais."
   },
   "fechaAlta": "Criação",
-  "fechaCierre": "Encerramento da entrega",
+  "fechaCierre": "Entrega",
+  "modalidadCorta": "Modalidade",
   "sinCierre": "sem data de encerramento",
   "errores": {
     "sinFoto": "Esta atividade não recebe fotos: entregue seu arquivo PDF.",
