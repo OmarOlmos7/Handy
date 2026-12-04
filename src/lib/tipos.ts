@@ -258,6 +258,15 @@ export interface Actividad {
   entregaPermite?: { archivo: boolean; foto: boolean };
   /** Quién califica los reactivos de carga de archivo: la IA (sin valor) o el profesor. */
   archivosCalifica?: "profesor";
+  /** Quiz y Examen: tipos de reactivo elegidos en el alta (sin valor, la IA los combina). */
+  tiposReactivo?: string[];
+  /**
+   * Modalidad "Equipo": un integrante entrega por todos con las matrículas o correos de sus
+   * compañeros, y la calificación y los comentarios se aplican a todos. Sin valor, individual.
+   */
+  enEquipo?: boolean;
+  /** Fecha y hora (ISO) del alta de la actividad; las anteriores a este campo no la tienen. */
+  creadaEn?: string;
   /** Escaneo de la actividad en blanco (rutas relativas a la carpeta de datos). */
   archivos?: string[];
   /** Condiciones que dio el profesor para que la IA resolviera la actividad. */
@@ -512,6 +521,10 @@ export interface Entrega {
   pdf?: string;
   /** Cuándo se archivó la entrega (fotos borradas, queda solo el PDF). */
   archivadaEn?: string;
+  /** Actividad en equipo, entrega principal: matrículas de los compañeros (sin el que entregó). */
+  equipo?: string[];
+  /** Actividad en equipo, copia de un compañero: matrícula de quien entregó por el equipo. */
+  equipoDe?: string;
 }
 
 export interface VideoSugerido {

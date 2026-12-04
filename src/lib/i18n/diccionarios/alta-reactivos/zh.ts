@@ -42,6 +42,40 @@ const altaReactivos: typeof es = {
   "faltaArchivo": "请附上第 {n} 题的文件。",
   "soloFoto": "作业页照片",
   "soloArchivo": "PDF 文件",
+  "modalidad": "活动形式",
+  "individual": "个人",
+  "equipo": {
+    "opcion": "小组",
+    "individualAyuda": "每位学生各自提交并获得自己的成绩。",
+    "equipoAyuda": "由一名成员代表全组提交，并填写组员的学号或邮箱；成绩和评语适用于全组。",
+    "titulo": "小组成员",
+    "ayuda": "填写组员的学号或邮箱（不含你自己），用逗号或换行分隔。成绩和评语将适用于全组。",
+    "ejemplo": "A01234567, ana@mail.com",
+    "enEquipo": "小组",
+    "integrantes": "小组：{lista}",
+    "entregoPor": "小组提交：由 {nombre} 发送。",
+    "errores": {
+      "maximo": "最多可以填写 {n} 名组员。",
+      "desconocidos": "课程中找不到：{lista}。请检查学号或邮箱。",
+      "yaEntregaron": "已单独或随其他小组提交：{lista}。",
+      "tuMismo": "不要填写你自己的学号或邮箱，只填组员的。",
+      "yaEntregoEquipo": "你的小组已经提交了此活动（由 {nombre} 发送）。"
+    }
+  },
+  "editar": {
+    "opcionesAlta": "创建选项",
+    "promptTitulo": "你需要什么活动？（原始提示）",
+    "promptAyuda": "这是你创建活动时写的内容。修改后打开「重新生成」，AI 会重新制作作业单。",
+    "sinPrompt": "此活动创建于保存提示之前：请写下提示以便重新生成。",
+    "regenerar": "保存时用 AI 重新生成作业单",
+    "regenerarAyuda": "AI 会用这个提示重新生成题目、说明和评分标准（不消耗点数）。之前的作业单会保留，可以撤销。",
+    "regenerarFijo": "已有提交：作业单不能再重新生成。",
+    "regenerando": "正在用 AI 生成新的作业单…",
+    "modalidadFija": "已有提交：活动形式不能再更改。"
+  },
+  "fechaAlta": "创建",
+  "fechaCierre": "提交截止",
+  "sinCierre": "无截止日期",
   "errores": {
     "sinFoto": "此活动不接收照片：请提交 PDF 文件。",
     "sinPdf": "此活动不接收 PDF：请拍摄作业页。",

@@ -27,6 +27,7 @@ import { ReactivosWeb } from "@/components/hoja-actividad";
 import { IconoDescargar } from "@/components/iconos";
 import { esEvidenciaDigital } from "@/lib/contenido";
 import { permiteEntrega, reactivosConArchivo } from "@/lib/alta-reactivos";
+import { esEnEquipo } from "@/lib/equipos-actividad";
 
 // Página pública del QR. El alumno entra con su correo y clave de acceso (o crea su cuenta
 // aquí la primera vez) y la entrega queda en el curso del profesor dueño de la actividad.
@@ -59,7 +60,21 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
     ? (versionValida(actividad, v) ?? entrega?.version ?? (alumno ? versionDeAlumno(actividad, grupo, matricula ?? alumno.matricula) : undefined) ?? "A")
     : undefined;
   const conProblemas = !esPlataforma(actividad) && !actividad.contenido && actividad.reactivos.length > 0;
-  const vistaEntrega = actividad.entregasSuspendidas && !comoProfesor ? (
+  // Actividad en equipo: quién entregó por el equipo (si fue un compañero) y los compañeros anotados.
+  const nombreDe = (mat: string) => grupo.alumnos.find((a) => a.matricula === mat)?.nombre || mat;
+  const entregoPor = entrega?.equipoDe && !comoProfesor ? nombreDe(entrega.equipoDe) : undefined;
+  const integrantesPrevios = (entrega?.equipo ?? []).join(", ");
+  const vistaEntrega = entregoPor ? (
+        <div className="space-y-3 rounded-xl bg-emerald-50 px-4 py-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
+          <p className="font-semibold">👥 {formato(t.altaReactivos.equipo.entregoPor, { nombre: entregoPor })}</p>
+          <p>{formato(t.altaReactivos.equipo.integrantes, { lista: [entrega!.equipoDe!, ...(db.entregas.find((e) => e.actividadId === id && e.matricula === entrega!.equipoDe)?.equipo ?? [])].map(nombreDe).join(", ") })}</p>
+          {(entrega!.estado === "evaluada" || entrega!.estado === "aprobada") && (
+            <Link href={`/alumno/reporte/${id}`} className="inline-block rounded-lg bg-tinta-600 px-4 py-2 font-semibold text-white hover:bg-tinta-700">
+              {t.alumno.responder.verRetro}
+            </Link>
+          )}
+        </div>
+      ) : actividad.entregasSuspendidas && !comoProfesor ? (
         <p className="rounded-xl bg-error-suave px-4 py-4 text-sm font-medium text-error">{t.alumno.entregar.suspendidas}</p>
       ) : recepcion === "proximo" && !comoProfesor ? (
         <p className="rounded-xl bg-tinta-50 px-4 py-4 text-sm font-medium text-tinta-700 ring-1 ring-tinta-200">
@@ -92,6 +107,8 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
             versiones={actividad.versiones?.length ? letrasVersiones(actividad) : undefined}
             permite={permiteEntrega(actividad)}
             reactivosArchivo={reactivosConArchivo(actividad).map((r) => r.numero)}
+            enEquipo={esEnEquipo(actividad)}
+            integrantesIniciales={integrantesPrevios}
             versionInicial={versionValida(actividad, v) ?? (actividad.versiones?.length ? (entrega?.version ?? "A") : undefined)}
             previa={
               entrega && primera
@@ -194,6 +211,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           limiteMinutos={actividad.tiempoMinutos}
           intento={intentosDe(actividad) > 1 ? { n: 1, total: intentosDe(actividad) } : undefined}
           permite={permiteEntrega(actividad)}
+          enEquipo={esEnEquipo(actividad)}
         />
       );
     }
@@ -264,6 +282,8 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           intento={total > 1 ? { n: numero, total } : undefined}
           nuevoIntento={nuevo}
           permite={permiteEntrega(actividad)}
+          enEquipo={esEnEquipo(actividad)}
+          integrantesIniciales={integrantesPrevios}
           fijos={conFijos ? reactivosUnIntento(actividad) : undefined}
         />
         {matricula && <CronometroActividad actividadId={id} />}

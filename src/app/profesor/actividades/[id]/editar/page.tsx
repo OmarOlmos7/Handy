@@ -11,6 +11,7 @@ import { configuracionDe, ESCALA, indiceEscala, precisionEvaluacion, usoEvaluaci
 import { etiquetasPorGrupo } from "@/lib/etiquetas";
 import { esPlataforma } from "@/lib/plataforma";
 import { formato } from "@/lib/i18n/idiomas";
+import { leerTiposQuiz, permiteEntrega } from "@/lib/alta-reactivos";
 
 /**
  * Reeditar una actividad ya creada con las opciones de su alta (se llega con "Editar actividad" en
@@ -74,6 +75,19 @@ export default async function Editar({ params }: PageProps<"/profesor/actividade
           temario: actividad.temario,
           motor: precision.motor,
           esfuerzo: precision.esfuerzo,
+          // Opciones del alta que también se editan.
+          origenIA: actividad.origen === "ia",
+          plataforma: esPlataforma(actividad),
+          contenido: Boolean(actividad.contenido),
+          prompt: actividad.prompt ?? "",
+          tiposReactivo: leerTiposQuiz(JSON.stringify(actividad.tiposReactivo ?? [])),
+          archivosCalifica: actividad.archivosCalifica === "profesor" ? "profesor" : "ia",
+          instruccionesActividad: actividad.instruccionesActividad ?? "",
+          permite: permiteEntrega(actividad),
+          modalidad: actividad.enEquipo ? "equipo" : "individual",
+          tiempo: actividad.tiempoMinutos ?? 0,
+          intentos: actividad.intentos ?? 1,
+          versiones: (actividad.versiones?.length ?? 0) + 1,
           reactivos: actividad.reactivos.map((r) => ({
             numero: r.numero,
             tipo: r.tipo,

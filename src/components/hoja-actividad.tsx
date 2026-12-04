@@ -19,6 +19,7 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { respuestaMat } from "@/lib/notacion";
 import { altoAbierto, altoDesarrollo } from "@/lib/cuadros-hoja";
 import { InstruccionesActividad } from "./instrucciones-actividad";
+import { FechasEncabezado } from "./fechas-encabezado";
 import { COLORES_GRAFICA, GraficaSolucion } from "./grafica-solucion";
 
 type TextosHoja = Diccionario["profesor"]["hojaImpresa"];
@@ -298,7 +299,10 @@ export async function HojaActividad({
         )}
       </header>
 
-      <div className="mt-5 border-t-[3px] border-slate-800" />
+      {/* Entre el encabezado y la línea: fecha y hora del alta y del cierre de la entrega. */}
+      <FechasEncabezado actividad={actividad} t={t} locale={locale} className="sin-cortar mt-3" />
+
+      <div className="mt-3 border-t-[3px] border-slate-800" />
 
       <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} className="mt-4" />
 

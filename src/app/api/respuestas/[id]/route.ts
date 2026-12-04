@@ -15,6 +15,7 @@ import type { Alumno, RespuestaPlataforma } from "@/lib/tipos";
 import { actividadDeVersion } from "@/lib/versiones";
 import { MAX_EVIDENCIAS, esEvidenciaDigital, revisarArchivos } from "@/lib/contenido";
 import { guardarArchivosContenido } from "@/lib/subir-contenido";
+import { revisarEquipo } from "@/lib/equipo-entrega";
 
 export const maxDuration = 300;
 
@@ -53,6 +54,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
 
   const previa = db.entregas.find((e) => e.actividadId === id && e.matricula === alumno.matricula);
   const form = await req.formData();
+  // Actividad en equipo: si ya entregó un compañero por el equipo, el alumno no entrega aparte.
+  const equipo = revisarEquipo(db, grupo, actividad, alumno.matricula, previa, form.get("integrantes"), t);
+  if ("error" in equipo) return Response.json({ error: equipo.error }, { status: 409 });
   // En plataforma la calificación es inmediata: una vez calificada ya no se cambia (vería las
   // respuestas correctas y podría reenviar). El profesor puede borrarla para permitir otra. Si la
   // actividad tiene más de un intento, el alumno puede empezar otro con la siguiente versión.
@@ -145,10 +149,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
     const enGrupo = g?.alumnos.find((a) => a.matricula === alumno.matricula);
     if (g && !enGrupo) g.alumnos.push(alumno);
     if (enGrupo && correoNuevo) enGrupo.correo = correoNuevo;
+    for (const n of equipo.nuevos) if (g && !g.alumnos.some((a) => a.matricula === n.matricula)) g.alumnos.push(n);
     d.entregas = d.entregas.filter((e) => !(e.actividadId === id && e.matricula === alumno.matricula));
     d.entregas.push({
       actividadId: id,
       matricula: alumno.matricula,
+      ...(equipo.matriculas.length ? { equipo: equipo.matriculas } : {}),
       estado: "entregada",
       paginasRecibidas: paginas,
       respuestas: finales,

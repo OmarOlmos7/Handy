@@ -129,7 +129,15 @@ export default async function Entregas({ params, searchParams }: PageProps<"/pro
                 const entrego = e.estado !== "sin_entregar";
                 return (
                   <tr key={e.matricula} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium">{nombre(e.matricula)}</td>
+                    <td className="px-4 py-3 font-medium">
+                      {nombre(e.matricula)}
+                      {/* Actividad en equipo: quién entregó por el equipo o con quiénes entregó. */}
+                      {"equipoDe" in e && e.equipoDe ? (
+                        <span className="mt-0.5 block text-xs font-normal text-slate-500">👥 {formato(t.altaReactivos.equipo.entregoPor, { nombre: nombre(e.equipoDe) })}</span>
+                      ) : "equipo" in e && e.equipo?.length ? (
+                        <span className="mt-0.5 block text-xs font-normal text-slate-500">👥 {formato(t.altaReactivos.equipo.integrantes, { lista: e.equipo.map(nombre).join(", ") })}</span>
+                      ) : null}
+                    </td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-600">{e.matricula}</td>
                     <td className="px-4 py-3">{entrego ? <Insignia tono="verde">{te.entrego}</Insignia> : <Insignia>{t.profesor.estados.entrega.sin_entregar}</Insignia>}</td>
                     <td className="px-4 py-3 text-slate-600">{e.paginasRecibidas || "—"}</td>

@@ -42,6 +42,40 @@ const altaReactivos: typeof es = {
   "faltaArchivo": "Anexe o arquivo da questão {n}.",
   "soloFoto": "Foto das suas folhas",
   "soloArchivo": "Arquivo PDF",
+  "modalidad": "Modalidade da atividade",
+  "individual": "Individual",
+  "equipo": {
+    "opcion": "Equipe",
+    "individualAyuda": "Cada aluno entrega e recebe sua própria nota.",
+    "equipoAyuda": "Um integrante entrega por todos e escreve as matrículas ou e-mails dos colegas; a nota e os comentários valem para toda a equipe.",
+    "titulo": "Integrantes da equipe",
+    "ayuda": "Escreva as matrículas ou e-mails dos seus colegas (sem a sua), separados por vírgulas ou em linhas. A nota e os comentários serão para toda a equipe.",
+    "ejemplo": "A01234567, ana@email.com",
+    "enEquipo": "Em equipe",
+    "integrantes": "Equipe: {lista}",
+    "entregoPor": "Entrega em equipe: enviada por {nombre}.",
+    "errores": {
+      "maximo": "Você pode anotar até {n} colegas.",
+      "desconocidos": "Não encontramos no curso: {lista}. Confira a matrícula ou o e-mail.",
+      "yaEntregaron": "Já entregaram sozinhos ou com outra equipe: {lista}.",
+      "tuMismo": "Não escreva sua própria matrícula ou e-mail, só os dos colegas.",
+      "yaEntregoEquipo": "Sua equipe já entregou esta atividade (enviada por {nombre})."
+    }
+  },
+  "editar": {
+    "opcionesAlta": "Opções de criação",
+    "promptTitulo": "Que atividade você precisa? (prompt original)",
+    "promptAyuda": "É o que você escreveu ao criar a atividade. Altere e ligue «Gerar de novo» para a IA montar a folha novamente.",
+    "sinPrompt": "Esta atividade foi criada antes de o prompt ser salvo: escreva-o para poder gerá-la de novo.",
+    "regenerar": "Gerar a folha de novo com IA ao salvar",
+    "regenerarAyuda": "A IA refaz as questões, as instruções e a rubrica com este prompt (sem consumir créditos). A folha anterior fica salva para desfazer.",
+    "regenerarFijo": "Já há entregas: a folha não pode mais ser gerada de novo.",
+    "regenerando": "Gerando a nova folha com IA…",
+    "modalidadFija": "Já há entregas: a modalidade não muda mais."
+  },
+  "fechaAlta": "Criação",
+  "fechaCierre": "Encerramento da entrega",
+  "sinCierre": "sem data de encerramento",
   "errores": {
     "sinFoto": "Esta atividade não recebe fotos: entregue seu arquivo PDF.",
     "sinPdf": "Esta atividade não recebe arquivos PDF: tire foto das suas folhas.",

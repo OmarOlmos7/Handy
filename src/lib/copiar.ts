@@ -63,6 +63,8 @@ export function copiaDeActividad(act: Actividad, nuevoId: string, grupoId: strin
   copia.grupoId = grupoId;
   copia.titulo = titulo;
   copia.estado = "esperando_entregas";
+  // La copia es un alta nueva: su fecha y hora de alta son las de ahora.
+  copia.creadaEn = new Date().toISOString();
   // Lo que solo tiene sentido con entregas ya evaluadas, o para deshacer una edición de la original.
   delete copia.rubricaEditadaEn;
   delete copia.hojaAnterior;

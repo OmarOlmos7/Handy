@@ -9,6 +9,7 @@ import { sumarCreditos } from "./configuracion";
 import { asignarTipos } from "./admin";
 import { migrar } from "./cuentas";
 import { semilla } from "./datos-ejemplo";
+import { sincronizarEquipos } from "./equipos-actividad";
 import type { Actividad, BaseDeDatos, Entrega, EstadoActividad, Grupo } from "./tipos";
 
 export const CARPETA_DATOS = path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data"));
@@ -57,6 +58,8 @@ export function leerAhora(): BaseDeDatos {
 export function modificar<T>(cambio: (db: BaseDeDatos) => T): T {
   const db = leerDisco();
   const resultado = cambio(db);
+  // Actividades en equipo: las copias de los compañeros quedan iguales a la entrega principal.
+  sincronizarEquipos(db);
   escribirDisco(db);
   return resultado;
 }

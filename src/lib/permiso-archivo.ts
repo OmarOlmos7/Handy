@@ -25,6 +25,11 @@ export async function puedeVerArchivo(db: BaseDeDatos, ruta: string[]): Promise<
     const entrega = db.entregas.find((e) => e.actividadId === actividadId && e.matricula === matricula);
     if (entrega?.estado === "aprobada" && resultadosDisponibles(actividad)) return "si";
   }
+  // Actividad en equipo: los compañeros ven los archivos que entregó quien envió por el equipo.
+  if (tipo === "entregas" && matricula && enCurso && enCurso !== matricula) {
+    const copia = db.entregas.find((e) => e.actividadId === actividadId && e.matricula === enCurso && e.equipoDe === matricula);
+    if (copia?.estado === "aprobada" && resultadosDisponibles(actividad)) return "si";
+  }
   return "no";
 }
 

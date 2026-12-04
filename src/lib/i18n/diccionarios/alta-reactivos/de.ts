@@ -42,6 +42,40 @@ const altaReactivos: typeof es = {
   "faltaArchivo": "Hänge die Datei für Aufgabe {n} an.",
   "soloFoto": "Foto deiner Seiten",
   "soloArchivo": "PDF-Datei",
+  "modalidad": "Arbeitsform",
+  "individual": "Einzeln",
+  "equipo": {
+    "opcion": "Team",
+    "individualAyuda": "Jede Schülerin und jeder Schüler gibt selbst ab und erhält eine eigene Note.",
+    "equipoAyuda": "Ein Mitglied gibt für alle ab und trägt die Matrikelnummern oder E-Mails der Teammitglieder ein; Note und Kommentare gelten für das ganze Team.",
+    "titulo": "Teammitglieder",
+    "ayuda": "Trage die Matrikelnummern oder E-Mails deiner Teammitglieder ein (nicht deine), durch Kommas oder Zeilen getrennt. Note und Kommentare gelten für das ganze Team.",
+    "ejemplo": "A01234567, ana@mail.com",
+    "enEquipo": "Im Team",
+    "integrantes": "Team: {lista}",
+    "entregoPor": "Teamabgabe: gesendet von {nombre}.",
+    "errores": {
+      "maximo": "Du kannst bis zu {n} Teammitglieder eintragen.",
+      "desconocidos": "Im Kurs nicht gefunden: {lista}. Prüfe Matrikelnummer oder E-Mail.",
+      "yaEntregaron": "Haben schon allein oder mit einem anderen Team abgegeben: {lista}.",
+      "tuMismo": "Trage nicht deine eigene Matrikelnummer oder E-Mail ein, nur die deiner Teammitglieder.",
+      "yaEntregoEquipo": "Dein Team hat diese Aufgabe schon abgegeben (gesendet von {nombre})."
+    }
+  },
+  "editar": {
+    "opcionesAlta": "Optionen beim Anlegen",
+    "promptTitulo": "Welche Aufgabe brauchst du? (ursprünglicher Prompt)",
+    "promptAyuda": "Das hast du beim Anlegen der Aufgabe geschrieben. Ändere es und schalte «Neu erzeugen» ein, damit die KI das Blatt neu erstellt.",
+    "sinPrompt": "Diese Aufgabe wurde angelegt, bevor Prompts gespeichert wurden: schreibe ihn, um sie neu erzeugen zu können.",
+    "regenerar": "Blatt beim Speichern mit KI neu erzeugen",
+    "regenerarAyuda": "Die KI erstellt Fragen, Anweisungen und Bewertungsraster mit diesem Prompt neu (ohne Credits). Das vorherige Blatt bleibt zum Rückgängigmachen erhalten.",
+    "regenerarFijo": "Es gibt bereits Abgaben: das Blatt kann nicht mehr neu erzeugt werden.",
+    "regenerando": "Neues Blatt wird mit KI erzeugt…",
+    "modalidadFija": "Es gibt bereits Abgaben: die Arbeitsform lässt sich nicht mehr ändern."
+  },
+  "fechaAlta": "Angelegt",
+  "fechaCierre": "Abgabeschluss",
+  "sinCierre": "ohne Abgabeschluss",
   "errores": {
     "sinFoto": "Diese Aufgabe nimmt keine Fotos an: Gib deine PDF-Datei ab.",
     "sinPdf": "Diese Aufgabe nimmt keine PDF-Dateien an: Fotografiere deine Seiten.",

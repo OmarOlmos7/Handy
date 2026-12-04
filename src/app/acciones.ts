@@ -7,6 +7,9 @@ import { after } from "next/server";
 import { actividadDe, borrarCarpeta, modificar, slug } from "@/lib/almacen";
 import { esDelProfesor, normalizarMatricula, nuevoCodigoCurso } from "@/lib/cuentas";
 import { entregasPorEvaluar, evaluarVarias, marcarEnFila } from "@/lib/evaluacion";
+import { entregaPrincipal, matriculaPrincipal } from "@/lib/equipos-actividad";
+import { leerIntentos, leerMinutos } from "@/lib/intentos";
+import { esEtiquetaQuiz, leerArchivosCalifica, leerEntregaPermite, leerInstruccionesActividad, leerTiposQuiz } from "@/lib/alta-reactivos";
 import { COLORES } from "@/lib/colores";
 import { esMotor, precisionDeClave, precisionPara, precisionPropia } from "@/lib/configuracion";
 import { requerirProfesor } from "@/lib/sesion";
@@ -117,7 +120,9 @@ export async function guardarRevision(
   aprobar: boolean,
 ) {
   await enActividadPropia(actividadId, (db) => {
-    const e = db.entregas.find((x) => x.actividadId === actividadId && x.matricula === matricula);
+    // En equipo, el cambio va a la entrega principal y de ahí a todo el equipo.
+    const m = matriculaPrincipal(db.entregas, actividadId, matricula);
+    const e = db.entregas.find((x) => x.actividadId === actividadId && x.matricula === m);
     if (!e) throw new Error("Entrega no encontrada");
     // Si cambian los puntos, la calificación vuelve a salir de ellos y se descarta el ajuste del cuaderno.
     const puntosCambiaron = cambios.resultados.some(
@@ -237,7 +242,9 @@ export async function borrarActividad(actividadId: string) {
 export async function borrarEntrega(actividadId: string, matricula: string) {
   const m = normalizarMatricula(matricula);
   const borrada = await enActividadPropia(actividadId, (db) => {
-    const entrega = db.entregas.find((e) => e.actividadId === actividadId && normalizarMatricula(e.matricula) === m);
+    const propia = db.entregas.find((e) => e.actividadId === actividadId && normalizarMatricula(e.matricula) === m);
+    // En equipo se borra la entrega principal (y con ella las copias de los compañeros).
+    const entrega = entregaPrincipal(db.entregas, propia);
     if (entrega) db.entregas = db.entregas.filter((e) => e !== entrega);
     return entrega;
   });
@@ -297,7 +304,7 @@ export async function cambiarCalificacion(actividadId: string, matricula: string
   await enActividadPropia(actividadId, (db) => {
     const a = actividadDe(db, actividadId)!;
     const escala = a.escala === 100 ? 100 : 10;
-    let e = db.entregas.find((x) => x.actividadId === actividadId && x.matricula === matricula);
+    let e = db.entregas.find((x) => x.actividadId === actividadId && x.matricula === matriculaPrincipal(db.entregas, actividadId, matricula));
     if (valor === null) {
       if (e) delete e.calificacionManual;
       return;
@@ -337,6 +344,16 @@ export interface CambiosActividad {
   motor?: string;
   esfuerzo?: string;
   reactivos: { numero: number; enunciado: string; tema: string; puntos: number; opciones?: string[] }[];
+  /** Opciones del alta que también se editan (sin valor, se deja lo que tenía). */
+  prompt?: string;
+  instruccionesActividad?: string;
+  tiposReactivo?: string[];
+  archivosCalifica?: string;
+  permiteArchivo?: boolean;
+  permiteFoto?: boolean;
+  modalidad?: string;
+  tiempoMinutos?: number;
+  intentos?: number;
 }
 
 /** true si ya llegó al menos una entrega de alumno de la actividad. */
@@ -382,6 +399,27 @@ export async function modificarActividad(actividadId: string, c: CambiosActivida
     }
     // El nivel elegido aquí solo vale para esta actividad; igual al de Configuración, la sigue.
     if (esMotor(c.motor)) a.precision = precisionPropia(precisionPara(c.motor, profesor.config, c.esfuerzo), a, profesor.config);
+    // Opciones del alta: prompt original, tipos de reactivo, instrucciones, entrega y modalidad.
+    if (c.prompt !== undefined && a.origen === "ia") {
+      const prompt = c.prompt.trim().slice(0, 4000);
+      if (prompt.length >= 10) a.prompt = prompt;
+    }
+    if (c.tiposReactivo !== undefined) {
+      const tipos = esEtiquetaQuiz(a.etiqueta) ? leerTiposQuiz(JSON.stringify(c.tiposReactivo)) : [];
+      a.tiposReactivo = tipos.length ? tipos : undefined;
+    }
+    if (c.archivosCalifica !== undefined) a.archivosCalifica = a.reactivos.some((r) => r.tipo === "carga_archivo") || a.tiposReactivo?.includes("carga_archivo") ? leerArchivosCalifica(c.archivosCalifica) : undefined;
+    // Las instrucciones para la actividad son texto impreso: con entregas quedan fijas.
+    if (c.instruccionesActividad !== undefined && !conEntregas) a.instruccionesActividad = leerInstruccionesActividad(c.instruccionesActividad);
+    if (c.permiteArchivo !== undefined || c.permiteFoto !== undefined) {
+      a.entregaPermite = a.contenido ? undefined : leerEntregaPermite(a.etiqueta, c.permiteArchivo === false ? "0" : "1", c.permiteFoto === false ? "0" : "1");
+    }
+    // La modalidad no cambia con entregas (las que llegaron ya son individuales o de equipo).
+    if (c.modalidad !== undefined && !conEntregas) a.enEquipo = c.modalidad === "equipo" || undefined;
+    if (a.formato === "plataforma" && a.origen === "ia") {
+      if (c.tiempoMinutos !== undefined) a.tiempoMinutos = leerMinutos(c.tiempoMinutos);
+      if (c.intentos !== undefined && !conEntregas) a.intentos = leerIntentos(c.intentos);
+    }
     if (c.instruccionesAlumno && a.origen === "ia" && !conEntregas) {
       a.instruccionesAlumno = c.instruccionesAlumno.map((x) => x.trim()).filter(Boolean).slice(0, 6);
     }

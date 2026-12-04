@@ -14,6 +14,12 @@ import { IDIOMAS, NOMBRE_IDIOMA, formato, type Idioma } from "@/lib/i18n/idiomas
 import { OpcionEstilo, OpcionSolucion } from "./opcion-solucion";
 import { useTextos } from "./proveedor-textos";
 import { Boton, BotonLink, campo } from "./ui";
+import { Basculante } from "./basculante";
+import { Interruptor } from "./interruptor";
+import { CampoInstruccionesActividad, OpcionModalidad, OpcionesEntrega, SubmenuTiposQuiz, type Modalidad } from "./opciones-alta";
+import { esEtiquetaEntrega, esEtiquetaQuiz, type TipoQuiz } from "@/lib/alta-reactivos";
+import { MAX_INTENTOS, MAX_MINUTOS } from "@/lib/intentos";
+import { letraVersion } from "@/lib/versiones";
 
 interface ReactivoEditable {
   numero: number;
@@ -73,6 +79,19 @@ export function EditarActividad({
     motor: MotorIA;
     esfuerzo: EsfuerzoIA;
     reactivos: ReactivoEditable[];
+    /** Opciones del alta que también se editan. */
+    origenIA?: boolean;
+    plataforma?: boolean;
+    contenido?: boolean;
+    prompt?: string;
+    tiposReactivo?: TipoQuiz[];
+    archivosCalifica?: "ia" | "profesor";
+    instruccionesActividad?: string;
+    permite?: { archivo: boolean; foto: boolean };
+    modalidad?: Modalidad;
+    tiempo?: number;
+    intentos?: number;
+    versiones?: number;
   };
 }) {
   const router = useRouter();
@@ -88,6 +107,27 @@ export function EditarActividad({
   const fijo = recibidas > 0;
   const [error, setError] = useState("");
   const [guardando, iniciar] = useTransition();
+  const [aviso, setAviso] = useState("");
+  // Opciones del alta (las mismas de "Nueva actividad").
+  const ta = t.altaReactivos;
+  const [modalidad, setModalidad] = useState<Modalidad>(inicial.modalidad ?? "individual");
+  const [tiposQuiz, setTiposQuiz] = useState<TipoQuiz[]>(inicial.tiposReactivo ?? []);
+  const [archivosCalifica, setArchivosCalifica] = useState<"ia" | "profesor">(inicial.archivosCalifica ?? "ia");
+  const [permiteArchivo, setPermiteArchivo] = useState(inicial.permite?.archivo ?? true);
+  const [permiteFoto, setPermiteFoto] = useState(inicial.permite?.foto ?? true);
+  const [prompt, setPrompt] = useState(inicial.prompt ?? "");
+  const [tiempo, setTiempo] = useState(inicial.tiempo ?? 0);
+  const [intentos, setIntentos] = useState(inicial.intentos ?? 1);
+  const [versiones, setVersiones] = useState(inicial.versiones ?? 1);
+  // Volver a generar la hoja con IA: se enciende solo al cambiar el prompt o los tipos de reactivo.
+  const [regenerar, setRegenerar] = useState(false);
+  const puedeRegenerar = Boolean(inicial.origenIA) && !fijo;
+  const esQuiz = !inicial.contenido && esEtiquetaQuiz(etiqueta);
+  const esEntrega = !inicial.contenido && esEtiquetaEntrega(etiqueta);
+  const cambiarTipos = (tipos: TipoQuiz[]) => {
+    setTiposQuiz(tipos);
+    if (puedeRegenerar && prompt.trim().length >= 10) setRegenerar(true);
+  };
 
   const cambiar = (numero: number, cambio: Partial<ReactivoEditable>) =>
     setReactivos((rs) => rs.map((r) => (r.numero === numero ? { ...r, ...cambio } : r)));
@@ -129,7 +169,27 @@ export function EditarActividad({
           motor: String(d.get("motor") ?? ""),
           esfuerzo: String(d.get("esfuerzo") ?? ""),
           reactivos,
+          prompt: inicial.origenIA ? prompt : undefined,
+          instruccionesActividad: inicial.origenIA ? String(d.get("instruccionesActividad") ?? "") : undefined,
+          tiposReactivo: esQuiz ? tiposQuiz : [],
+          archivosCalifica,
+          permiteArchivo: esEntrega ? permiteArchivo : true,
+          permiteFoto: esEntrega ? permiteFoto : true,
+          modalidad,
+          tiempoMinutos: inicial.plataforma ? tiempo : undefined,
+          intentos: inicial.plataforma ? intentos : undefined,
         });
+        // Con el prompt guardado, la IA arma la hoja de nuevo (la anterior queda para deshacer).
+        if (regenerar && puedeRegenerar) {
+          setAviso(ta.editar.regenerando);
+          const r = await fetch(`/api/actividades/${id}/regenerar`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ versiones: sinSolucion ? 1 : versiones }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error ?? te.noSeGuardo);
+        }
         router.push(`/profesor/actividades/${id}/hoja`);
         router.refresh();
       } catch (err) {
@@ -191,7 +251,110 @@ export function EditarActividad({
           </datalist>
           <ChipsTipo tipos={tiposSugeridos} valor={etiqueta} onCambiar={setEtiqueta} />
         </div>
+        {/* Quiz y Examen: los mismos tipos de reactivo del alta. */}
+        {esQuiz && inicial.origenIA && (
+          <SubmenuTiposQuiz etiqueta={etiqueta} tipos={tiposQuiz} onTipos={cambiarTipos} califica={archivosCalifica} onCalifica={setArchivosCalifica} />
+        )}
+        {/* Modalidad: individual o en equipo (fija cuando ya hay entregas). */}
+        <div>
+          {fijo ? (
+            <p className="text-sm text-slate-700">
+              <span className="font-medium">{ta.modalidad}:</span> {modalidad === "equipo" ? `👥 ${ta.equipo.opcion}` : `👤 ${ta.individual}`}
+              <span className="mt-0.5 block text-xs text-slate-500">{ta.editar.modalidadFija}</span>
+            </p>
+          ) : (
+            <OpcionModalidad valor={modalidad} onCambio={setModalidad} />
+          )}
+        </div>
+        {/* En plataforma: timer e intentos, como en el alta. */}
+        {inicial.plataforma && inicial.origenIA && (
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-4 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            <Basculante
+              etiqueta={`⏱️ ${tn.tiempo}`}
+              valor={[0, 15, 30, 45, 60].includes(tiempo) ? String(tiempo) : "otro"}
+              onCambio={(v) => setTiempo(v === "otro" ? (tiempo && ![15, 30, 45, 60].includes(tiempo) ? tiempo : 90) : Number(v))}
+              opciones={[
+                { valor: "0", texto: tn.tiempoSin },
+                ...["15", "30", "45", "60"].map((n) => ({ valor: n, texto: `${n}′` })),
+                { valor: "otro", texto: tn.versionesOtro },
+              ]}
+              ayuda={tiempo ? formato(tn.tiempoElegido, { n: tiempo }) : tn.tiempoAyuda}
+              className="w-fit max-w-full"
+            />
+            {tiempo > 0 && ![15, 30, 45, 60].includes(tiempo) && (
+              <label className="flex items-center gap-2 self-center text-xs font-medium text-slate-600">
+                {tn.tiempoMinutos}
+                <input
+                  type="number"
+                  min={1}
+                  max={MAX_MINUTOS}
+                  value={tiempo}
+                  onChange={(e) => setTiempo(Math.max(1, Math.min(MAX_MINUTOS, Math.round(Number(e.target.value)) || 1)))}
+                  className="w-20 rounded-md border border-slate-300 px-2 py-1 text-sm"
+                />
+              </label>
+            )}
+            {!fijo && (
+              <Basculante
+                etiqueta={`🔁 ${tn.intentos}`}
+                valor={String(intentos)}
+                onCambio={(v) => setIntentos(Number(v))}
+                opciones={Array.from({ length: MAX_INTENTOS }, (_, k) => ({ valor: String(k + 1), texto: String(k + 1) }))}
+                ayuda={intentos === 1 ? tn.intentosUno : versiones > 1 ? tn.intentosVersiones : tn.intentosSinVersiones}
+                className="w-fit max-w-full"
+              />
+            )}
+          </div>
+        )}
         <SelectorTemario asignaturas={asignaturas} materia={materia} asignaturaCurso={asignaturaCurso} inicial={inicial.temario} />
+        {/* Prompt original del alta: se puede cambiar y volver a generar la hoja con IA. */}
+        {inicial.origenIA && (
+          <div className="space-y-3 rounded-xl bg-tinta-50/60 p-4 ring-1 ring-tinta-200">
+            <label className="block text-sm font-bold text-slate-900">
+              {ta.editar.promptTitulo}
+              <textarea
+                rows={7}
+                value={prompt}
+                readOnly={fijo}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  if (puedeRegenerar && e.target.value.trim().length >= 10) setRegenerar(e.target.value.trim() !== (inicial.prompt ?? "").trim() || regenerar);
+                }}
+                className={`${campo} font-normal ${fijo ? "bg-slate-50 text-slate-500" : ""}`}
+                placeholder={inicial.plataforma ? tn.ejemploPromptPlataforma : tn.ejemploPrompt}
+              />
+              <span className="mt-1 block text-xs font-normal text-slate-500">{inicial.prompt ? ta.editar.promptAyuda : ta.editar.sinPrompt}</span>
+            </label>
+            {puedeRegenerar ? (
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                <Interruptor
+                  etiqueta={`✨ ${ta.editar.regenerar}`}
+                  ayuda={ta.editar.regenerarAyuda}
+                  activo={regenerar}
+                  onCambio={setRegenerar}
+                  deshabilitado={prompt.trim().length < 10}
+                  textoSi={ta.encendido}
+                  textoNo={ta.apagado}
+                />
+                {regenerar && !sinSolucion && (
+                  <Basculante
+                    etiqueta={tn.numeroVersiones}
+                    valor={String(Math.min(versiones, 4))}
+                    onCambio={(v) => setVersiones(Number(v))}
+                    opciones={["1", "2", "3", "4"].map((n) => ({ valor: n, texto: n }))}
+                    ayuda={versiones > 1 ? formato(tn.versionesLetras, { l: Array.from({ length: versiones }, (_, k) => letraVersion(k)).join(", ") }) : tn.versionesAyuda}
+                    className="w-fit max-w-[17rem]"
+                  />
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">{ta.editar.regenerarFijo}</p>
+            )}
+            <CampoInstruccionesActividad inicial={inicial.instruccionesActividad} soloLectura={fijo} />
+          </div>
+        )}
+        {/* Tarea, Actividad y Ensayo: qué puede usar el alumno al entregar. */}
+        {esEntrega && <OpcionesEntrega archivo={permiteArchivo} foto={permiteFoto} onArchivo={setPermiteArchivo} onFoto={setPermiteFoto} />}
         <FechasActividad inicial={inicial} />
         <fieldset>
           <legend className="text-sm font-medium text-slate-700">{tn.calificarSobre}</legend>
@@ -277,6 +440,11 @@ export function EditarActividad({
         </div>
       )}
 
+      {guardando && aviso && (
+        <p className="rounded-lg bg-tinta-50 p-3 text-sm text-tinta-700" role="status">
+          {aviso}
+        </p>
+      )}
       {error && <p className="rounded-lg bg-error-suave p-3 text-sm text-error">{error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-3">
         <BotonLink href={`/profesor/actividades/${id}/hoja`} variante="secundario">
