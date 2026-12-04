@@ -25,6 +25,30 @@ export function colorDe(clave: string | undefined): ColorTarjeta | undefined {
   return COLORES.find((c) => c.clave === clave);
 }
 
+/**
+ * Color de cada curso para distinguirlos en una lista (p. ej. la bitácora de asesorías): el que
+ * el profesor eligió en la tarjeta; los demás reciben, por materia en orden alfabético, un color de
+ * la paleta que nadie use aún (misma materia, mismo color). Devuelve id del grupo → clave.
+ */
+export function coloresPorMateria(cursos: { grupoId: string; materia: string; color?: string }[]): Map<string, string> {
+  const res = new Map<string, string>();
+  const usados = new Set<string>();
+  for (const c of cursos) {
+    const propio = colorDe(c.color)?.clave;
+    if (propio && !res.has(c.grupoId)) {
+      res.set(c.grupoId, propio);
+      usados.add(propio);
+    }
+  }
+  const paleta = COLORES.filter((c) => c.clave !== "gris").map((c) => c.clave);
+  const libres = [...paleta.filter((c) => !usados.has(c)), ...paleta.filter((c) => usados.has(c))];
+  const clave = (m: string) => m.trim().toLocaleLowerCase("es");
+  const materias = [...new Set(cursos.filter((c) => !res.has(c.grupoId)).map((c) => clave(c.materia)))].sort((x, y) => x.localeCompare(y, "es"));
+  const deMateria = new Map(materias.map((m, i) => [m, libres[i % libres.length]]));
+  for (const c of cursos) if (!res.has(c.grupoId)) res.set(c.grupoId, deMateria.get(clave(c.materia))!);
+  return res;
+}
+
 /** Etiquetas sugeridas para agrupar actividades; el profesor puede escribir otra. */
 export const ETIQUETAS = ["Tarea", "Actividad", "Quiz", "Examen", "Ensayo"];
 
