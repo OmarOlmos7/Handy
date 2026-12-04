@@ -193,3 +193,11 @@ export function unirEnUnReactivo(base: Reactivo, nuevos: Reactivo[]): Reactivo {
     habilidad: nuevos[0].habilidad || base.habilidad,
   };
 }
+
+/** Extensión del archivo según el tipo que grabó el navegador. */
+export function extensionGrabacion(mime: string): string {
+  const base = mime.split(";")[0].trim().toLowerCase();
+  if (base === "audio/mp4" || base === "audio/aac") return "m4a";
+  if (base === "audio/ogg") return "ogg";
+  return "weba";
+}

@@ -14,7 +14,8 @@ const altaReactivos: typeof es = {
     "numerica": "Numerisch (nur Ergebnis)",
     "numerica_desarrollo": "Numerisch mit Rechenweg",
     "texto": "Freitext",
-    "carga_archivo": "Datei-Upload"
+    "carga_archivo": "Datei-Upload",
+    "grabacion_voz": "Sprachaufnahme"
   },
   "califica": "Wer bewertet die Dateien?",
   "calificaIA": "KI",
@@ -34,6 +35,22 @@ const altaReactivos: typeof es = {
   "apagado": "Aus",
   "hojaArchivo": "Beantworte diese Aufgabe mit einer Datei: Hänge sie bei der Abgabe an.",
   "hojaArchivoPlataforma": "Beantworte diese Aufgabe, indem du in der App eine Datei anhängst.",
+  "voz": {
+    "ayudaAlta": "Du hörst und bewertest jede Sprachaufnahme: Das Audio geht nicht an die KI.",
+    "hoja": "Beantworte diese Aufgabe mit einer Sprachaufnahme: Nutze bei der Abgabe den Rekorder der App.",
+    "hojaPlataforma": "Beantworte diese Aufgabe, indem du deine Stimme mit dem Mikrofon aufnimmst.",
+    "grabar": "Aufnehmen",
+    "detener": "Stopp",
+    "regrabar": "Neu aufnehmen",
+    "eliminar": "Aufnahme entfernen",
+    "grabando": "Aufnahme läuft…",
+    "lista": "Aufnahme bereit",
+    "subirAudio": "oder lade eine Audiodatei hoch",
+    "permiso": "Der Browser fragt nach der Erlaubnis, das Mikrofon zu nutzen. Nur deine Lehrkraft hört die Aufnahme; sie geht nicht an die KI.",
+    "sinMicrofono": "Das Mikrofon konnte nicht genutzt werden. Prüfe die Browser-Erlaubnis oder lade eine Audiodatei hoch.",
+    "sinSoporte": "Dieser Browser kann nicht aufnehmen. Lade eine Audiodatei hoch.",
+    "maximo": "Höchstens {n} Minuten."
+  },
   "archivosTitulo": "Dateien zu den Aufgaben",
   "archivosAyuda": "PDF, Word, Excel, PowerPoint, Bild, Audio oder Video. Bis zu {n} Dateien pro Aufgabe.",
   "archivoReactivo": "Aufgabe {n}",

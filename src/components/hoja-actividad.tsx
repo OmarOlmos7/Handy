@@ -62,26 +62,26 @@ function Cuadro({ alto, crecer = false, children }: { alto: number; crecer?: boo
 /** Tinta de la solución propuesta: azul, con la misma tipografía de la hoja. */
 const TINTA = "text-[#1d43c9]";
 
-/** Reactivo de carga de archivo: un recuadro punteado que le recuerda al alumno anexar su archivo. */
-function AvisoArchivo({ texto }: { texto: string }) {
+/** Reactivo de carga de archivo (o de grabación de voz): un recuadro punteado que le recuerda al alumno anexar su archivo o grabarse. */
+function AvisoArchivo({ texto, voz = false }: { texto: string; voz?: boolean }) {
   return (
     <p className="sin-cortar mt-3 flex items-center gap-3 rounded-xl border-[1.5px] border-dashed border-slate-400 px-4 py-3 text-[14px] font-medium text-slate-700">
       <span className="text-xl" aria-hidden>
-        📎
+        {voz ? "🎙️" : "📎"}
       </span>
       {texto}
     </p>
   );
 }
 
-function CuerpoReactivo({ r, solucion, th, textoArchivo = "" }: { r: Reactivo; solucion: boolean; th: TextosHoja; textoArchivo?: string }) {
+function CuerpoReactivo({ r, solucion, th, textoArchivo = "", textoVoz = "" }: { r: Reactivo; solucion: boolean; th: TextosHoja; textoArchivo?: string; textoVoz?: string }) {
   if (r.tipo === "carga_archivo") {
     return solucion && r.respuesta.trim() ? (
       <div className={`mt-3 whitespace-pre-line rounded-xl border border-slate-300 p-4 text-[14.5px] leading-relaxed ${TINTA}`}>
         <TextoMat texto={r.respuesta} negritas="font-semibold" />
       </div>
     ) : (
-      <AvisoArchivo texto={textoArchivo} />
+      <AvisoArchivo texto={r.grabacion ? textoVoz : textoArchivo} voz={r.grabacion} />
     );
   }
   if (r.tipo === "opcion_multiple" && r.opciones?.length) {
@@ -383,7 +383,7 @@ export async function HojaActividad({
               <img src={svgUrl(r.ilustracion)} alt="" className="sin-cortar mx-auto mt-3 block h-[200px] w-[320px] rounded-lg border border-slate-200 bg-white p-1.5" />
             )}
             <div>
-              <CuerpoReactivo r={r} solucion={solucion} th={th} textoArchivo={t.altaReactivos.hojaArchivo} />
+              <CuerpoReactivo r={r} solucion={solucion} th={th} textoArchivo={t.altaReactivos.hojaArchivo} textoVoz={t.altaReactivos.voz.hoja} />
             </div>
           </li>
         ))}
@@ -477,7 +477,7 @@ export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
           {((r.tipo === "opcion_multiple" && r.opciones?.length) ||
             r.tipo === "verdadero_falso" ||
             ((r.tipo === "relacion_columnas" || r.tipo === "parentesis") && (r.columnaA?.length || r.columnaB?.length))) && <CuerpoReactivo r={r} solucion={false} th={th} />}
-          {r.tipo === "carga_archivo" && <AvisoArchivo texto={t.altaReactivos.hojaArchivo} />}
+          {r.tipo === "carga_archivo" && <AvisoArchivo texto={r.grabacion ? t.altaReactivos.voz.hoja : t.altaReactivos.hojaArchivo} voz={r.grabacion} />}
         </li>
       ))}
     </ol>

@@ -14,7 +14,8 @@ const altaReactivos: typeof es = {
     "numerica": "Numeric (result only)",
     "numerica_desarrollo": "Numeric with work shown",
     "texto": "Written text",
-    "carga_archivo": "File upload"
+    "carga_archivo": "File upload",
+    "grabacion_voz": "Voice recording"
   },
   "califica": "Who grades the files?",
   "calificaIA": "AI",
@@ -34,6 +35,22 @@ const altaReactivos: typeof es = {
   "apagado": "Off",
   "hojaArchivo": "Answer this question with a file: attach it when you submit your activity.",
   "hojaArchivoPlataforma": "Answer this question by attaching a file in the app.",
+  "voz": {
+    "ayudaAlta": "You listen to and grade each voice recording: the audio is not sent to the AI.",
+    "hoja": "Answer this question by recording your voice: use the app's recorder when you submit.",
+    "hojaPlataforma": "Answer this question by recording your voice with the microphone.",
+    "grabar": "Record",
+    "detener": "Stop",
+    "regrabar": "Record again",
+    "eliminar": "Remove recording",
+    "grabando": "Recording…",
+    "lista": "Recording ready",
+    "subirAudio": "or upload an audio file",
+    "permiso": "Your browser will ask for permission to use the microphone. Only your teacher listens to the recording; it is not sent to the AI.",
+    "sinMicrofono": "The microphone could not be used. Check the browser permission or upload an audio file.",
+    "sinSoporte": "This browser cannot record. Upload an audio file.",
+    "maximo": "Up to {n} minutes."
+  },
   "archivosTitulo": "Files for the questions",
   "archivosAyuda": "PDF, Word, Excel, PowerPoint, image, audio or video. Up to {n} files per question.",
   "archivoReactivo": "Question {n}",

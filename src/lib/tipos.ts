@@ -95,6 +95,11 @@ export interface Reactivo {
   tolerancia?: number;
   /** Etapa del Modelo CREAR que evidencia el reactivo (la fija el profesor; sin valor, la sugiere el código). */
   etapaCrear?: EtapaCrear;
+  /**
+   * Carga de archivo que se responde grabando la voz (grabadora del navegador). La califica el
+   * profesor: el audio no va a la IA.
+   */
+  grabacion?: boolean;
 }
 
 export interface Alumno {

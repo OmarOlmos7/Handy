@@ -12,6 +12,7 @@ import { TextoMat } from "./texto-mat";
 import { Boton } from "./ui";
 import { ACEPTA_ARCHIVOS, MAX_BYTES_ARCHIVO, MAX_EVIDENCIAS, claseDeArchivo, ACEPTA_CAMARA, ACEPTA_FOTOS_PDF } from "@/lib/contenido";
 import { useErrorArchivos } from "./alta-contenido";
+import { GrabadoraVoz } from "./grabadora-voz";
 import { VisorArchivos } from "./visor-archivos";
 import { textoReloj } from "./temporizador";
 
@@ -357,6 +358,14 @@ function Reactivo({
         </>
       );
     case "carga_archivo":
+      // Grabación de voz: el alumno graba con el micrófono (o sube un audio); la califica el profesor.
+      if (r.grabacion)
+        return (
+          <div>
+            <p className="mb-2 text-xs font-medium text-slate-600">🎙️ {t.altaReactivos.voz.hojaPlataforma}</p>
+            <GrabadoraVoz numero={r.numero} archivo={archivos[0] ?? null} onArchivo={(f) => onArchivos(f ? [f] : [])} />
+          </div>
+        );
       // Carga de archivo: el alumno anexa su archivo (documento, imagen, audio o video).
       return (
         <div>

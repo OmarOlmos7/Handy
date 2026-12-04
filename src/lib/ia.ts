@@ -235,7 +235,10 @@ const TIPOS_PLATAFORMA_IA = [
   "seleccion_imagenes",
   "desarrollo",
   "carga_archivo",
+  "grabacion_voz",
 ] as const;
+/** Tipos que puede proponer la IA en una hoja: los de la rúbrica más la grabación de voz. */
+const TIPOS_HOJA_IA = [...TIPOS, "grabacion_voz"] as const;
 const TIPOS_TODOS = [...TIPOS, "seleccion_multiple", "numerica", "si_no", "orden", "relacion_imagenes", "seleccion_imagenes"] as const;
 
 /** Formato de la clave de los reactivos en plataforma (para resolver y verificar). */
@@ -345,7 +348,7 @@ function normalizarRubrica(salida: z.infer<typeof EsquemaRubrica>): PropuestaRub
 export function unirConHoja(anteriores: Reactivo[], nuevos: Reactivo[]): Reactivo[] {
   return nuevos.map((r) => {
     const a = anteriores.find((x) => x.numero === r.numero);
-    return a ? { ...r, opciones: a.opciones, columnaA: a.columnaA, columnaB: a.columnaB, lineas: a.lineas, ilustracion: a.ilustracion } : r;
+    return a ? { ...r, opciones: a.opciones, columnaA: a.columnaA, columnaB: a.columnaB, lineas: a.lineas, ilustracion: a.ilustracion, grabacion: a.grabacion } : r;
   });
 }
 
@@ -358,7 +361,7 @@ const EsquemaActividad = z.object({
   reactivos: z.array(
     z.object({
       numero: z.number().int(),
-      tipo: z.enum(TIPOS),
+      tipo: z.enum(TIPOS_HOJA_IA),
       enunciado: z.string(),
       opciones: z.array(z.string()),
       columnaA: z.array(z.string()),
@@ -404,7 +407,7 @@ Reglas:
 - Respeta exactamente lo que pide el profesor: cantidad y tipo de reactivos, temas y puntos. Si indica los puntos de cada reactivo, úsalos tal cual aunque el total no coincida con la escala. Si no indica puntos o da porcentajes, reparte los puntos para que el total sea igual a la escala de calificación indicada (100 o 10), salvo que pida otro total.
 - instrucciones: exactamente 3 instrucciones breves para el alumno (máximo 20 palabras cada una), en imperativo. Marca con **doble asterisco** las palabras clave (por ejemplo "Resuelve en orden: **datos** con unidades → **ecuaciones** → **desarrollo** → **respuesta** en recuadro."). Incluye cómo responder cada tipo de reactivo que uses, unidades y redondeo si aplica. No menciones puntos ni porcentajes (la hoja ya los muestra) ni la instrucción de escanear el QR.
 - criterios: cómo se evalúa cada problema, con porcentajes que sumen 100. reactivos: los números de los reactivos que califica cada criterio; lista vacía si aplica a todos. Usa los que indique el profesor; si no indica y hay problemas de desarrollo, propón algo como Datos 5 %, Ecuaciones 15 %, Desarrollo 60 %, Respuesta 20 %. Si solo hay reactivos cerrados, lista vacía. descripcion: qué se evalúa, breve.
-- tipo: verdadero_falso, opcion_multiple, relacion_columnas, parentesis (relación con letras entre paréntesis), desarrollo (problemas con procedimiento), abierto (explicación, ensayo, dibujo) o carga_archivo (el alumno responde anexando un archivo al entregar: documento, presentación, hoja de cálculo, imagen, audio o video; úsalo SOLO si el profesor lo pide). En carga_archivo, el enunciado dice con claridad qué archivo entregar y qué debe contener; lineas 0.
+- tipo: verdadero_falso, opcion_multiple, relacion_columnas, parentesis (relación con letras entre paréntesis), desarrollo (problemas con procedimiento), abierto (explicación, ensayo, dibujo) carga_archivo (el alumno responde anexando un archivo al entregar: documento, presentación, hoja de cálculo, imagen, audio o video; úsalo SOLO si el profesor lo pide) o grabacion_voz (el alumno responde grabando su voz al entregar: leer en voz alta, pronunciar, explicar oralmente; úsalo SOLO si el profesor lo pide). En carga_archivo, el enunciado dice con claridad qué archivo entregar y qué debe contener; en grabacion_voz, qué debe decir o leer el alumno y cuánto debe durar aproximadamente; en ambos, lineas 0.
 - enunciado: el texto completo del reactivo, listo para imprimirse. No incluyas las opciones dentro del enunciado. Nunca escribas los puntos ni la ponderación dentro del enunciado: la hoja los muestra aparte. Si un problema tiene varias preguntas, escribe primero el planteamiento con sus datos y al final los incisos en orden: "a) … b) … c) …". Sé eficiente con las palabras: si los incisos comparten el verbo, escríbelo una sola vez antes de los incisos y no lo repitas (por ejemplo "Calcula: a) El momento de inercia del disco. b) El torque respecto al eje. c) La aceleración angular."). Sé conciso: planteamientos de máximo 45 palabras y hasta 3 incisos por problema, salvo que el profesor pida otra cosa. La actividad debe caber en las páginas tamaño carta indicadas (cada problema de desarrollo ocupa casi media página).
 - opciones: solo para opción múltiple, de 3 a 5 opciones con su letra, como "a) 9.8 m/s²". Para los demás tipos, lista vacía.
 - columnaA y columnaB: solo para relación de columnas y paréntesis. columnaA numerada ("1. Inercia"), columnaB con letras ("a) Resistencia de un cuerpo a cambiar su movimiento"); mezcla el orden de columnaB. El alumno escribe la letra de columnaB junto a cada elemento de columnaA. Para los demás, listas vacías.
@@ -437,6 +440,7 @@ Reglas:
   · seleccion_imagenes: el enunciado pide elegir la o las imágenes que cumplen algo; imagenes: de 3 a 6 dibujos (a, b, c…), con una o más correctas.
   · desarrollo: un problema con procedimiento que el alumno resuelve a mano y sube como foto o archivo. lineas: 0.
   · carga_archivo: el alumno responde anexando un archivo (documento, presentación, hoja de cálculo, imagen, audio o video). Úsalo SOLO si el profesor lo pide. El enunciado dice con claridad qué archivo entregar y qué debe contener. lineas: 0.
+  · grabacion_voz: el alumno responde grabando su voz con el micrófono (leer en voz alta, pronunciar, explicar oralmente). Úsalo SOLO si el profesor lo pide. El enunciado dice qué debe decir o leer y cuánto debe durar aproximadamente. lineas: 0.
 - Para los tipos que no los usan, opciones, columnaA, columnaB e imagenes van como listas vacías y tolerancia 0.
 - imagenes: cada una es un dibujo en SVG (un solo elemento <svg> con xmlns="http://www.w3.org/2000/svg" y viewBox="0 0 160 120"), solo figuras simples (line, rect, circle, ellipse, path, polygon, polyline, text), colores sobrios y trazos claros; sin imágenes externas, scripts ni enlaces. No escribas dentro del dibujo el nombre de lo que representa si eso revela la respuesta. descripcion: qué muestra el dibujo, breve (la usa la IA para preparar la solución; el alumno no la ve). ${REGLA_COTAS}
 - ilustracion (dibujo de apoyo del enunciado) y ubicacionIlustracion: igual que en una hoja: solo si el profesor la pide; si no, cadena vacía y "derecha".
@@ -492,7 +496,8 @@ export async function generarActividad(
 }
 
 type ReactivoGenerado = Omit<z.infer<typeof EsquemaActividad>["reactivos"][number], "tipo"> & {
-  tipo: TipoReactivo;
+  /** grabacion_voz se guarda como carga_archivo con `grabacion`. */
+  tipo: TipoReactivo | "grabacion_voz";
   imagenes?: { svg: string; descripcion: string }[];
   tolerancia?: number;
 };
@@ -516,7 +521,10 @@ function normalizarGenerada(
     criterios: salida.criterios
       .filter((c) => c.nombre.trim() && c.porcentaje > 0)
       .map(normalizarCriterio),
-    reactivos: salida.reactivos.map((r, i) => {
+    reactivos: salida.reactivos.map((generado, i) => {
+      // La grabación de voz es una carga de archivo (el audio) que se responde con la grabadora.
+      const voz = generado.tipo === "grabacion_voz";
+      const r = { ...generado, tipo: voz ? "carga_archivo" : (generado.tipo as TipoReactivo) };
       const cerrado = r.tipo !== "desarrollo" && r.tipo !== "abierto" && r.tipo !== "carga_archivo";
       const anterior = anteriores.find((x) => x.numero === i + 1);
       // "conservar" deja las imágenes que ya tenía el reactivo (al editar).
@@ -548,6 +556,7 @@ function normalizarGenerada(
             ? anteriores.find((x) => x.numero === i + 1)?.ilustracion
             : svgSeguro(r.ilustracion),
         ubicacionIlustracion: r.ubicacionIlustracion === "abajo" ? "abajo" : undefined,
+        grabacion: voz || undefined,
       };
     }),
   };
@@ -575,7 +584,7 @@ export async function editarActividad(act: Actividad, peticion: string, uso: Uso
         ? { imagenes: (r.imagenes ?? []).map((im, i) => ({ svg: "(dibujo)", descripcion: `${String.fromCharCode(97 + i)}) ${im.descripcion}` })), tolerancia: r.tolerancia ?? 0 }
         : {}),
       numero: r.numero,
-      tipo: r.tipo,
+      tipo: r.grabacion ? "grabacion_voz" : r.tipo,
       enunciado: r.enunciado,
       opciones: r.opciones ?? [],
       columnaA: r.columnaA ?? [],
