@@ -2,6 +2,7 @@
 // (y al confirmar la rúbrica); el profesor también puede reintentarla a mano.
 // Cobra al profesor dueño del curso los créditos por página del nivel de precisión de la actividad.
 import "server-only";
+import { matriculaPrincipal } from "./equipos-actividad";
 import { conResultadosFijos } from "./intentos";
 import { actividadDe, grupoDe, leerAhora, modificar } from "./almacen";
 import { creditosPorPagina, precisionInicialEvaluacion, sumarCreditos } from "./configuracion";
@@ -331,7 +332,8 @@ export async function generarEstudio(actividadId: string, matricula: string): Pr
 
 /** Evalúa una entrega. Las evaluaciones se forman en fila y corren una a la vez. */
 export function evaluarYGuardar(actividadId: string, matricula: string, reevaluar = false, precision?: PrecisionIA): Promise<ResultadoEvaluacion> {
-  const turno = cola.then(() => evaluarAhora(actividadId, matricula, reevaluar, precision));
+  // Actividad en equipo: la copia de un compañero no se evalúa aparte; se evalúa la principal.
+  const turno = cola.then(() => evaluarAhora(actividadId, matriculaPrincipal(leerAhora().entregas, actividadId, matricula), reevaluar, precision));
   cola = turno.catch(() => undefined);
   return turno;
 }
@@ -352,7 +354,7 @@ export function marcarEnFila(actividadId: string, matriculas: string[], enFila =
 /** Entregas con fotos que esperan evaluación y no están ya en curso. */
 export function entregasPorEvaluar(actividadId: string): string[] {
   return leerAhora()
-    .entregas.filter((e) => e.actividadId === actividadId && e.estado === "entregada" && (e.imagenes?.length || e.respuestas) && !evaluandoAhora(e.evaluandoDesde))
+    .entregas.filter((e) => e.actividadId === actividadId && !e.equipoDe && e.estado === "entregada" && (e.imagenes?.length || e.respuestas) && !evaluandoAhora(e.evaluandoDesde))
     .map((e) => e.matricula);
 }
 

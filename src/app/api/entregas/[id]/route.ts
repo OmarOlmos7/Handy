@@ -18,6 +18,7 @@ import { permiteEntrega, reactivosConArchivo } from "@/lib/alta-reactivos";
 import { MAX_EVIDENCIAS, revisarArchivos } from "@/lib/contenido";
 import { guardarArchivosContenido } from "@/lib/subir-contenido";
 import { formato } from "@/lib/i18n/idiomas";
+import { revisarEquipo } from "@/lib/equipo-entrega";
 
 export const maxDuration = 300;
 
@@ -119,6 +120,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
   }
 
   const previa = db.entregas.find((e) => e.actividadId === id && e.matricula === alumno.matricula);
+  // Actividad en equipo: si ya entregó un compañero por el equipo, el alumno no entrega aparte.
+  const equipo = revisarEquipo(db, grupo, actividad, alumno.matricula, previa, form.get("integrantes"), t, comoProfesor);
+  if ("error" in equipo) return errorDe(equipo.error, 409);
   const permiso = permisoReenvio(previa, comoProfesor);
   if (!permiso.ok) return error(permiso.error, 409);
 
@@ -161,10 +165,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
     const enGrupo = g?.alumnos.find((a) => a.matricula === alumno.matricula);
     if (g && !enGrupo) g.alumnos.push(alumno);
     if (enGrupo && correoNuevo) enGrupo.correo = correoNuevo;
+    // Compañeros con cuenta que aún no estaban en la lista del curso.
+    for (const n of equipo.nuevos) if (g && !g.alumnos.some((a) => a.matricula === n.matricula)) g.alumnos.push(n);
     d.entregas = d.entregas.filter((e) => !(e.actividadId === id && e.matricula === alumno.matricula));
     d.entregas.push({
       actividadId: id,
       matricula: alumno.matricula,
+      ...(equipo.matriculas.length ? { equipo: equipo.matriculas } : {}),
       estado: "entregada",
       paginasRecibidas: imagenes.length,
       imagenes,

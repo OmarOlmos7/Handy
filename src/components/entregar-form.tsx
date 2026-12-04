@@ -1,5 +1,6 @@
 "use client";
 
+import { CampoIntegrantes } from "./campo-integrantes";
 import { ACEPTA_ARCHIVOS, ACEPTA_CAMARA, ACEPTA_FOTOS, MAX_EVIDENCIAS } from "@/lib/contenido";
 import { useErrorArchivos } from "./alta-contenido";
 import Link from "next/link";
@@ -66,6 +67,8 @@ export function EntregarForm({
   volverA,
   permite = { archivo: true, foto: true },
   reactivosArchivo = [],
+  enEquipo = false,
+  integrantesIniciales = "",
 }: {
   actividadId: string;
   titulo: string;
@@ -91,6 +94,10 @@ export function EntregarForm({
   permite?: { archivo: boolean; foto: boolean };
   /** Números de los reactivos de carga de archivo: cada uno lleva su propio archivo anexo. */
   reactivosArchivo?: number[];
+  /** Actividad en equipo: se piden las matrículas o correos de los compañeros. */
+  enEquipo?: boolean;
+  /** Compañeros de la entrega anterior (al reenviar). */
+  integrantesIniciales?: string;
 }) {
   const caja = enHoja ? "" : "rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200";
   const cajaAviso = enHoja ? "py-2 text-center" : "rounded-xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200";
@@ -120,6 +127,7 @@ export function EntregarForm({
   const errorArchivos = useErrorArchivos();
   const conAnexos = reactivosArchivo.some((n) => anexos[n]?.length);
   const [pdf, setPdf] = useState<File | null>(null);
+  const [integrantes, setIntegrantes] = useState(integrantesIniciales);
   // Primera entrega del alumno: fija el plazo de reenvío (los reenvíos no lo alargan).
   const [primera, setPrimera] = useState<string | undefined>(previa?.primeraEntregaEn);
   const [reenviando, setReenviando] = useState(false);
@@ -165,6 +173,7 @@ export function EntregarForm({
     if (tipo === "pdf" && pdf) datos.append("pdf", pdf);
     else paginas.forEach((p) => datos.append("fotos", p.archivo));
     for (const n of reactivosArchivo) (anexos[n] ?? []).forEach((f) => datos.append(`archivo-${n}`, f));
+    if (enEquipo) datos.append("integrantes", integrantes);
     try {
       const r = await fetch(`/api/entregas/${actividadId}`, { method: "POST", body: datos });
       const j = await r.json();
@@ -577,6 +586,8 @@ export function EntregarForm({
           </ul>
         </div>
       )}
+
+      {enEquipo && modo !== "profesor" && <CampoIntegrantes valor={integrantes} onCambio={setIntegrantes} />}
 
       {estado === "error" && <p className="rounded-lg bg-error-suave p-3 text-sm text-error">{mensaje}</p>}
       <Boton className="w-full py-3 text-base" onClick={enviar} disabled={!datosListos || !listo || estado === "enviando"}>

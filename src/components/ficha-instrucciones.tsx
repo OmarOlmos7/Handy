@@ -13,6 +13,7 @@ import { esEvidenciaDigital } from "@/lib/contenido";
 import { permiteEntrega } from "@/lib/alta-reactivos";
 import { TextoMat } from "./texto-mat";
 import { InstruccionesActividad } from "./instrucciones-actividad";
+import { FechasEncabezado } from "./fechas-encabezado";
 import { fechaLarga } from "./ui";
 import { escalaDe } from "@/lib/estadisticas";
 
@@ -166,6 +167,8 @@ export function FichaInstrucciones({
     fechaLarga(actividad.fechaAplicacion, locale),
     // Una actividad de contenido con una sola evidencia no tiene "reactivos" que contar.
     actividad.contenido ? (conPuntaje(actividad) && total > 0 ? formato(tf.puntos, { p: total }) : "") : formato(conPuntaje(actividad) ? th.resumen : th.resumenSinPuntos, { n, p: total }),
+    // Actividad en equipo: un integrante entrega por todos.
+    actividad.enEquipo ? `👥 ${t.altaReactivos.equipo.enEquipo}` : "",
   ].filter(Boolean);
   const modalidad = modalidadEntrega(actividad, t);
 
@@ -195,7 +198,10 @@ export function FichaInstrucciones({
         )}
       </header>
 
-      <div className="mt-4 border-t-[3px] border-slate-800 sm:mt-5" />
+      {/* Entre el encabezado y la línea: fecha y hora del alta y del cierre de la entrega. */}
+      <FechasEncabezado actividad={actividad} t={t} locale={locale} className="mt-3" />
+
+      <div className="mt-3 border-t-[3px] border-slate-800" />
 
       <InstruccionesActividad texto={actividad.instruccionesActividad} titulo={t.altaReactivos.instruccionesTitulo} className="mt-4" />
 

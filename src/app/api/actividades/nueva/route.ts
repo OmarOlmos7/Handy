@@ -68,6 +68,8 @@ export async function POST(req: Request) {
     titulo,
     descripcion: "",
     fechaAplicacion: fecha,
+    // Fecha y hora del alta: se imprime en el encabezado junto al cierre de la entrega.
+    creadaEn: new Date().toISOString(),
     // Se recalcula por código con los reactivos generados (paginación automática).
     paginas: 1,
     estado: "esperando_entregas",
@@ -90,6 +92,8 @@ export async function POST(req: Request) {
     etiqueta: limpiarEtiqueta(form.get("etiqueta")),
     formato: formato === "plataforma" ? "plataforma" : undefined,
     temario,
+    // Modalidad: individual (sin valor) o en equipo.
+    enEquipo: form.get("modalidad") === "equipo" || undefined,
     // Tarea, Actividad y Ensayo: lo que permite la entrega (cargar PDF, tomar foto).
     entregaPermite: modo === "contenido" ? undefined : leerEntregaPermite(limpiarEtiqueta(form.get("etiqueta")), form.get("permiteArchivo"), form.get("permiteFoto")),
     // En plataforma: timer de actividad (minutos) y número de intentos.
@@ -118,6 +122,8 @@ export async function POST(req: Request) {
         origen: "ia",
         prompt,
         instruccionesActividad,
+        // Se guardan para volver a mostrarlos (y regenerar) en "Editar actividad".
+        tiposReactivo: tiposQuiz.length ? tiposQuiz : undefined,
         // Quién califica los reactivos de carga de archivo (sin valor, la IA).
         archivosCalifica: generada.reactivos.some((r) => r.tipo === "carga_archivo") ? leerArchivosCalifica(form.get("archivosCalifica")) : undefined,
         instruccionesAlumno: generada.instrucciones,

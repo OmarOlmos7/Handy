@@ -45,6 +45,43 @@ const altaReactivos = {
   faltaArchivo: "Anexa el archivo del reactivo {n}.",
   soloFoto: "Foto de tus hojas",
   soloArchivo: "Archivo PDF",
+  /** Modalidad de la actividad en el alta. */
+  modalidad: "Modalidad de la actividad",
+  individual: "Individual",
+  equipo: {
+    opcion: "Equipo",
+    individualAyuda: "Cada alumno entrega y recibe su propia calificación.",
+    equipoAyuda: "Un integrante entrega por todos y escribe las matrículas o correos de sus compañeros; la calificación y los comentarios se aplican a todo el equipo.",
+    titulo: "Integrantes del equipo",
+    ayuda: "Escribe las matrículas o correos de tus compañeros (sin la tuya), separados por comas o en renglones. La calificación y los comentarios serán para todo el equipo.",
+    ejemplo: "A01234567, ana@correo.com",
+    enEquipo: "En equipo",
+    integrantes: "Equipo: {lista}",
+    entregoPor: "Entrega en equipo: la envió {nombre}.",
+    errores: {
+      maximo: "Puedes anotar hasta {n} compañeros.",
+      desconocidos: "No encontramos en el curso a: {lista}. Revisa la matrícula o el correo.",
+      yaEntregaron: "Ya entregaron por su cuenta o con otro equipo: {lista}.",
+      tuMismo: "No escribas tu propia matrícula o correo, solo los de tus compañeros.",
+      yaEntregoEquipo: "Tu equipo ya entregó esta actividad (la envió {nombre}).",
+    },
+  },
+  /** Editar actividad: las mismas opciones del alta y el prompt original. */
+  editar: {
+    opcionesAlta: "Opciones del alta",
+    promptTitulo: "¿Qué actividad requieres? (prompt original)",
+    promptAyuda: "Es lo que escribiste al dar de alta la actividad. Cámbialo y enciende «Volver a generar» para que la IA arme la hoja de nuevo.",
+    sinPrompt: "Esta actividad se creó antes de que se guardara el prompt: escríbelo para poder volver a generarla.",
+    regenerar: "Volver a generar la hoja con IA al guardar",
+    regenerarAyuda: "La IA arma de nuevo los reactivos, las instrucciones y la rúbrica con este prompt (no consume créditos). La hoja anterior queda guardada para deshacer.",
+    regenerarFijo: "Ya hay entregas: la hoja no se puede volver a generar.",
+    regenerando: "Generando la hoja nueva con IA…",
+    modalidadFija: "Ya hay entregas: la modalidad ya no se cambia.",
+  },
+  /** Fechas en el encabezado de la hoja y de la ficha. */
+  fechaAlta: "Alta",
+  fechaCierre: "Cierre de entrega",
+  sinCierre: "sin fecha de cierre",
   errores: {
     sinFoto: "Esta actividad no recibe fotos: entrega tu archivo PDF.",
     sinPdf: "Esta actividad no recibe archivos PDF: toma la foto de tus hojas.",

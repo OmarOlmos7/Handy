@@ -1,7 +1,7 @@
 "use client";
-
 // El alumno responde una actividad en plataforma desde su computadora o celular: elige, escribe,
 // ordena, relaciona y sube la foto de sus desarrollos. Lo mismo sirve de vista previa al profesor.
+import { CampoIntegrantes } from "./campo-integrantes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -433,6 +433,8 @@ export function ResponderActividad({
   nuevoIntento,
   fijos,
   permite,
+  enEquipo = false,
+  integrantesIniciales = "",
 }: {
   actividadId: string;
   reactivos: ReactivoAlumno[];
@@ -452,9 +454,14 @@ export function ResponderActividad({
   fijos?: number[];
   /** Tarea, Actividad y Ensayo: lo que admite el desarrollo (tomar foto, elegir archivo). */
   permite?: { archivo: boolean; foto: boolean };
+  /** Actividad en equipo: se piden las matrículas o correos de los compañeros. */
+  enEquipo?: boolean;
+  /** Compañeros del intento anterior. */
+  integrantesIniciales?: string;
 }) {
   const { t } = useTextos();
   const tr = t.alumno.responder;
+  const [integrantes, setIntegrantes] = useState(integrantesIniciales);
   const router = useRouter();
   const [respuestas, setRespuestas] = useState<Record<number, Respuesta>>({});
   const [archivos, setArchivos] = useState<Record<number, File[]>>({});
@@ -492,6 +499,7 @@ export function ResponderActividad({
     });
     datos.set("respuestas", JSON.stringify(lista));
     for (const [n, fs] of Object.entries(archivos)) fs.forEach((f) => datos.append(`archivo-${n}`, f));
+    if (enEquipo) datos.set("integrantes", integrantes);
     setEstado("enviando");
     setMensaje("");
     try {
@@ -607,6 +615,7 @@ export function ResponderActividad({
           </div>
         </section>
       ))}
+      {enEquipo && <CampoIntegrantes valor={integrantes} onCambio={setIntegrantes} />}
       {!vistaPrevia && (
         <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">
           {mensaje && <p className="mb-2 text-sm text-error">{mensaje}</p>}

@@ -6,6 +6,7 @@ import {
   leerInstruccionesActividad,
   leerTiposQuiz,
   parrafosInstrucciones,
+  renglonesInstrucciones,
   permiteEntrega,
   pistaTiposQuiz,
 } from "../alta-reactivos";
@@ -69,5 +70,13 @@ describe("reactivo de carga de archivo", () => {
     expect(creditosPlataforma(act, [{ numero: 1, archivos: ["a.pdf"], paginas: 2 }])).toBe(0);
     const conIA = { reactivos: [r] } as Actividad;
     expect(creditosPlataforma(conIA, [{ numero: 1, archivos: ["a.pdf"], paginas: 2 }])).toBeGreaterThan(0);
+  });
+});
+
+describe("renglonesInstrucciones", () => {
+  it("respeta cada salto de línea y deja un solo renglón en blanco entre bloques", () => {
+    expect(renglonesInstrucciones("Uno\nDos\n\n\nTres\n")).toEqual(["Uno", "Dos", "", "Tres"]);
+    expect(renglonesInstrucciones("\n  \nSolo")).toEqual(["Solo"]);
+    expect(renglonesInstrucciones(undefined)).toEqual([]);
   });
 });

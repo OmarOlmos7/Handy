@@ -42,6 +42,40 @@ const altaReactivos: typeof es = {
   "faltaArchivo": "Joins le fichier de la question {n}.",
   "soloFoto": "Photo de tes pages",
   "soloArchivo": "Fichier PDF",
+  "modalidad": "Modalité de l'activité",
+  "individual": "Individuelle",
+  "equipo": {
+    "opcion": "En équipe",
+    "individualAyuda": "Chaque élève rend son travail et reçoit sa propre note.",
+    "equipoAyuda": "Un membre rend le travail pour tous et saisit les matricules ou courriels de ses coéquipiers ; la note et les commentaires s'appliquent à toute l'équipe.",
+    "titulo": "Membres de l'équipe",
+    "ayuda": "Saisis les matricules ou courriels de tes coéquipiers (pas le tien), séparés par des virgules ou sur des lignes. La note et les commentaires seront pour toute l'équipe.",
+    "ejemplo": "A01234567, ana@mail.com",
+    "enEquipo": "En équipe",
+    "integrantes": "Équipe : {lista}",
+    "entregoPor": "Rendu en équipe : envoyé par {nombre}.",
+    "errores": {
+      "maximo": "Tu peux ajouter jusqu'à {n} coéquipiers.",
+      "desconocidos": "Introuvables dans le cours : {lista}. Vérifie le matricule ou le courriel.",
+      "yaEntregaron": "Ont déjà rendu seuls ou avec une autre équipe : {lista}.",
+      "tuMismo": "N'écris pas ton propre matricule ou courriel, seulement ceux de tes coéquipiers.",
+      "yaEntregoEquipo": "Ton équipe a déjà rendu cette activité (envoyée par {nombre})."
+    }
+  },
+  "editar": {
+    "opcionesAlta": "Options de création",
+    "promptTitulo": "De quelle activité as-tu besoin ? (consigne d'origine)",
+    "promptAyuda": "C'est ce que tu as écrit en créant l'activité. Modifie-le et active « Générer à nouveau » pour que l'IA refasse la feuille.",
+    "sinPrompt": "Cette activité a été créée avant l'enregistrement des consignes : écris-la pour pouvoir la générer à nouveau.",
+    "regenerar": "Générer à nouveau la feuille avec l'IA à l'enregistrement",
+    "regenerarAyuda": "L'IA refait les questions, les instructions et la grille avec cette consigne (sans crédits). L'ancienne feuille est conservée pour annuler.",
+    "regenerarFijo": "Il y a déjà des rendus : la feuille ne peut plus être générée à nouveau.",
+    "regenerando": "Génération de la nouvelle feuille avec l'IA…",
+    "modalidadFija": "Il y a déjà des rendus : la modalité ne change plus."
+  },
+  "fechaAlta": "Création",
+  "fechaCierre": "Clôture des rendus",
+  "sinCierre": "sans date de clôture",
   "errores": {
     "sinFoto": "Cette activité n’accepte pas de photos : remets ton fichier PDF.",
     "sinPdf": "Cette activité n’accepte pas de fichiers PDF : prends une photo de tes pages.",

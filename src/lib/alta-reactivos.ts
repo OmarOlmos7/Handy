@@ -106,6 +106,21 @@ export function leerInstruccionesActividad(v: unknown): string | undefined {
   return limpio || undefined;
 }
 
+/**
+ * Renglones de las instrucciones para la actividad tal como los escribió el profesor: cada salto de
+ * línea es un renglón; "" marca un renglón en blanco (sin repetir ni dejarlos al inicio o al final).
+ */
+export function renglonesInstrucciones(texto: string | undefined): string[] {
+  const salida: string[] = [];
+  for (const crudo of (texto ?? "").split("\n")) {
+    const l = crudo.trim();
+    if (l) salida.push(l);
+    else if (salida.length && salida[salida.length - 1] !== "") salida.push("");
+  }
+  while (salida[salida.length - 1] === "") salida.pop();
+  return salida;
+}
+
 /** Párrafos de las instrucciones para la actividad (para imprimirlos). */
 export function parrafosInstrucciones(texto: string | undefined): string[] {
   return (texto ?? "")
