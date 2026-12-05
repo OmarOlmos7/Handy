@@ -75,7 +75,7 @@ export default async function PerfilGeneral() {
                       </div>
                     </dl>
                     <h3 className="mt-4 mb-2 text-sm font-semibold text-slate-700">{tg.etapas}</h3>
-                    <EtapasLogro porEtapa={reporte.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} compacto unaColumna />
+                    <EtapasLogro porEtapa={reporte.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} compacto unaColumna colores />
                     <BotonLink className="mt-4" variante="secundario" href={base}>
                       {tg.verReporte} →
                     </BotonLink>
