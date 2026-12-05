@@ -1,5 +1,6 @@
 // Piezas visuales de la taxonomía SOLO: cada nivel tiene su color propio (el de la escalera del
 // curso), siempre con la abreviatura escrita para no depender del color.
+import { trazoCurva } from "@/lib/curva-suave";
 import type { NivelSolo } from "@/lib/perfil/crear";
 import { NIVELES_SOLO, indiceSolo } from "@/lib/perfil/solo";
 
@@ -169,7 +170,7 @@ export function EscaleraSolo({
   );
 }
 
-/** Escalones del nivel SOLO de cada intento (una sola serie, en orden de fecha). */
+/** Curva suave del nivel SOLO de cada intento (una sola serie, en orden de fecha). */
 export function ProgresionSolo({ puntos, abreviaturas }: { puntos: { nivel: NivelSolo; titulo: string }[]; abreviaturas: Record<NivelSolo, string> }) {
   const ancho = 640;
   const alto = 190;
@@ -178,7 +179,8 @@ export function ProgresionSolo({ puntos, abreviaturas }: { puntos: { nivel: Nive
   const h = alto - m.arr - m.aba;
   const x = (i: number) => m.izq + (puntos.length === 1 ? w / 2 : (i * w) / (puntos.length - 1));
   const y = (n: NivelSolo) => m.arr + h - (indiceSolo(n) * h) / 7;
-  const camino = puntos.map((p, i) => (i ? `H${x(i).toFixed(1)}V${y(p.nivel).toFixed(1)}` : `M${x(0).toFixed(1)},${y(p.nivel).toFixed(1)}`)).join("");
+  // Curva suave que pasa por cada intento (antes eran escalones).
+  const camino = trazoCurva(puntos.map((p, i) => ({ x: x(i), y: y(p.nivel) })));
   return (
     <svg viewBox={`0 0 ${ancho} ${alto}`} className="h-auto w-full" role="img">
       {NIVELES_SOLO.map((n) => (
@@ -189,7 +191,7 @@ export function ProgresionSolo({ puntos, abreviaturas }: { puntos: { nivel: Nive
           </text>
         </g>
       ))}
-      {puntos.length > 1 && <path d={camino} fill="none" stroke="#2554e8" strokeWidth={2} strokeLinejoin="round" />}
+      {puntos.length > 1 && <path d={camino} fill="none" stroke="#2554e8" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
       {puntos.map((p, i) => (
         <g key={i}>
           <circle cx={x(i)} cy={y(p.nivel)} r={5} fill="#2554e8" stroke="#ffffff" strokeWidth={2} />

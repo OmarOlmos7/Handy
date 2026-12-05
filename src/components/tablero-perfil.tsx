@@ -5,6 +5,7 @@ import { ChipSolo, EscaleraSolo, ProgresionSolo } from "@/components/solo";
 import { esNivelSolo, indiceSolo, type TableroSolo } from "@/lib/perfil/solo";
 import { EtapasLogro } from "@/components/etapas-logro";
 import { fechaLarga } from "@/components/ui";
+import { trazoCurva } from "@/lib/curva-suave";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import type { NivelSolo } from "@/lib/perfil/crear";
@@ -29,7 +30,7 @@ export const tarjetaTablero = "rounded-2xl border border-slate-200 bg-white p-5 
 /** Orden de los días en el mapa de horario: lunes primero. */
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
-/** Línea de la calificación (0-100) de cada intento, con la línea de 70. Una sola serie. */
+/** Curva suave de la calificación (0-100) de cada intento, con la línea de 70. Una sola serie. */
 export function GraficaEvolucion({ puntos, aprobatoria = 70 }: { puntos: { calificacion: number; caso: boolean; titulo: string }[]; aprobatoria?: number }) {
   const ancho = 640;
   const alto = 200;
@@ -38,7 +39,7 @@ export function GraficaEvolucion({ puntos, aprobatoria = 70 }: { puntos: { calif
   const h = alto - m.arr - m.aba;
   const x = (i: number) => m.izq + (puntos.length === 1 ? w / 2 : (i * w) / (puntos.length - 1));
   const y = (v: number) => m.arr + h - (Math.max(0, Math.min(100, v)) * h) / 100;
-  const linea = puntos.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.calificacion).toFixed(1)}`).join(" ");
+  const linea = trazoCurva(puntos.map((p, i) => ({ x: x(i), y: y(p.calificacion) })));
   return (
     <svg viewBox={`0 0 ${ancho} ${alto}`} className="h-auto w-full" role="img">
       {[0, 50, 100].map((v) => (
@@ -407,6 +408,7 @@ export async function TableroAlumno({
   costoRuta,
   solo,
   complemento = false,
+  parte,
 }: {
   vista: "alumno" | "profesor";
   grupoId: string;
@@ -428,6 +430,11 @@ export async function TableroAlumno({
    * Stroop) y ordena métricas → frecuencia → calificaciones → unidades → recomendaciones.
    */
   complemento?: boolean;
+  /**
+   * Con `complemento`: "mejora" arma solo "Recomendaciones de mejora" (la página del perfil la pone a
+   * todo el ancho, debajo de las dos columnas) y "sinMejora" todo lo demás. Sin valor, todo junto.
+   */
+  parte?: "mejora" | "sinMejora";
 }) {
   const { t, locale } = await textos();
   const tp = t.perfil;
@@ -440,26 +447,23 @@ export async function TableroAlumno({
   const eIni = efecto(stroop.inicio);
   const eFin = efecto(stroop.fin);
 
-  const seccionRecomendaciones = (
-    <section className={tarjetaTablero}>
-      <h2 className="mb-2 text-base font-semibold text-slate-900">{tt.recomendaciones}</h2>
-      {recomendar.length ? (
-        <ol className="space-y-3">
-          {recomendar.map((e, i) => (
-            <li key={e} className="flex gap-3">
-              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-tinta-50 text-xs font-bold text-tinta-700">{i + 1}</span>
-              <div className="text-sm">
-                <p className="font-semibold text-slate-900">{nombreEtapa(e)}</p>
-                <p className="text-slate-700">{tt.recomendacion[e]}</p>
-                {evidencias[e] && <p className="mt-0.5 text-xs text-slate-500">{formato(tt.evidencias, { texto: evidencias[e] })}</p>}
-              </div>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="text-sm text-slate-700">{tt.sinRecomendaciones}</p>
-      )}
-    </section>
+  // Recomendaciones por etapa CREAR (las calcula el código). Van dentro de la tarjeta "Ruta de mejora"
+  // (pedido de Omar, 2026-12-04), junto a las que redacta la IA.
+  const recomendacionesEtapas = recomendar.length ? (
+    <ol className="space-y-3">
+      {recomendar.map((e, i) => (
+        <li key={e} className="flex gap-3">
+          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-tinta-50 text-xs font-bold text-tinta-700">{i + 1}</span>
+          <div className="text-sm">
+            <p className="font-semibold text-slate-900">{nombreEtapa(e)}</p>
+            <p className="text-slate-700">{tt.recomendacion[e]}</p>
+            {evidencias[e] && <p className="mt-0.5 text-xs text-slate-500">{formato(tt.evidencias, { texto: evidencias[e] })}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p className="text-sm text-slate-700">{tt.sinRecomendaciones}</p>
   );
   const graficaEvolucion = (
     <>
@@ -574,41 +578,55 @@ export async function TableroAlumno({
           <p className="mt-1 text-xs text-slate-500">{formato(vista === "alumno" ? tt.ruta.costo : tt.ruta.costoProfesor, { n: costoRuta })}</p>
         </div>
       </div>
-      {ruta && (
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
-          <p className="text-xs text-slate-500">
-            {formato(tt.ruta.generada, { f: fecha(ruta.generadaEn) })} · {ruta.pedidaPor === "profesor" ? tt.ruta.porProfesor : tt.ruta.porAlumno}
-          </p>
-          <p className="text-slate-800">{ruta.resumen}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <h3 className="font-semibold text-emerald-900">{tt.fortalezas}</h3>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
-                {ruta.fortalezas.map((x, i) => (
-                  <li key={i}>{x}</li>
-                ))}
-              </ul>
+      <div className="mt-4 space-y-4 border-t border-slate-100 pt-4 text-sm">
+        {ruta && (
+          <>
+            <p className="text-xs text-slate-500">
+              {formato(tt.ruta.generada, { f: fecha(ruta.generadaEn) })} · {ruta.pedidaPor === "profesor" ? tt.ruta.porProfesor : tt.ruta.porAlumno}
+            </p>
+            <p className="text-slate-800">{ruta.resumen}</p>
+            {/* Fortalezas en verde claro y áreas a desarrollar en rojo suave (pedido de Omar, 2026-12-04). */}
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+                <h3 className="font-semibold text-emerald-900">{tt.fortalezas}</h3>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
+                  {ruta.fortalezas.map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-xl bg-red-50 p-4 ring-1 ring-red-200">
+                <h3 className="font-semibold text-red-900">{tt.areas}</h3>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
+                  {ruta.areas.map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
+          </>
+        )}
+        <div>
+          <h3 className="font-semibold text-slate-900">{tt.recomendaciones}</h3>
+          <div className={`mt-2 grid gap-4 ${ruta ? "md:grid-cols-2" : ""}`}>
             <div>
-              <h3 className="font-semibold text-amber-900">{tt.areas}</h3>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
-                {ruta.areas.map((x, i) => (
-                  <li key={i}>{x}</li>
-                ))}
-              </ul>
+              <p className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{tt.ruta.porEtapa}</p>
+              {recomendacionesEtapas}
             </div>
+            {ruta && (
+              <div>
+                <p className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{tt.ruta.deLaRuta}</p>
+                <ol className="list-decimal space-y-1 pl-5 text-slate-700">
+                  {ruta.recomendaciones.map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
-          <div>
-            <h3 className="font-semibold text-slate-900">{tt.recomendaciones}</h3>
-            <ol className="mt-1 list-decimal space-y-1 pl-5 text-slate-700">
-              {ruta.recomendaciones.map((x, i) => (
-                <li key={i}>{x}</li>
-              ))}
-            </ol>
-          </div>
-          <p className="text-xs text-slate-500">{tt.ruta.nota}</p>
         </div>
-      )}
+        {ruta && <p className="text-xs text-slate-500">{tt.ruta.nota}</p>}
+      </div>
     </section>
   );
   const seccionStroop = (stroop.inicio || stroop.fin) && (
@@ -644,6 +662,16 @@ export async function TableroAlumno({
     i === 0 ? `<${RANGOS_CALIFICACION[1]}` : i === RANGOS_CALIFICACION.length - 1 ? `${RANGOS_CALIFICACION[i]}-100` : `${RANGOS_CALIFICACION[i]}-${RANGOS_CALIFICACION[i + 1] - 1}`;
   const momento = reporte.horario.masFrecuente ? `${tp.seguimiento.dias[reporte.horario.masFrecuente.dia]} (${tt.franjas[reporte.horario.masFrecuente.franja]})` : null;
 
+  const seccionMejora = (
+    <>
+      <div className="pt-2">
+        <h2 className="text-lg font-semibold text-slate-900">{tm.mejora}</h2>
+        <p className="text-sm text-slate-600">{tm.mejoraNota}</p>
+      </div>
+      {seccionRuta}
+    </>
+  );
+  if (complemento && parte === "mejora") return <div className="space-y-4">{seccionMejora}</div>;
   if (complemento) {
     return (
       <div className="space-y-4">
@@ -747,12 +775,7 @@ export async function TableroAlumno({
         {/* El profesor también ve la prueba de Stroop (el alumno la ve en su diagnóstico inicial). */}
         {vista === "profesor" && seccionStroop}
 
-        <div className="pt-2">
-          <h2 className="text-lg font-semibold text-slate-900">{tm.mejora}</h2>
-          <p className="text-sm text-slate-600">{tm.mejoraNota}</p>
-        </div>
-        {seccionRecomendaciones}
-        {seccionRuta}
+        {parte !== "sinMejora" && seccionMejora}
       </div>
     );
   }
@@ -783,8 +806,6 @@ export async function TableroAlumno({
       <PerfilEtapasCrear reporte={reporte} titulo={tt.perfilEtapas} />
 
       <SeccionSolo vista={vista} solo={solo} titulos={titulos} progresion={reporte.evolucion} fecha={fecha} />
-
-      {seccionRecomendaciones}
 
       {seccionEvolucion}
 

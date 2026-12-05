@@ -76,6 +76,20 @@ export async function PerfilUnaPagina({
     ? unidades.map((u, i) => ({ unidad: u.unidad, nivel: yo?.unidades[i], calificacion: u.calificacion, actividades: u.actividades, porEtapa: u.porEtapa }))
     : null;
 
+  const propsTablero = {
+    vista,
+    complemento: true as const,
+    grupoId: grupo.id,
+    matricula,
+    reporte,
+    unidades,
+    stroop,
+    evidencias: Object.fromEntries(ETAPAS_CREAR.map((e) => [e, modelo.etapas[e].evidencias])) as Record<EtapaCrear, string>,
+    titulos,
+    ruta,
+    costoRuta: creditosPorPagina(PRECISION_PREDETERMINADA),
+    solo,
+  };
   const rotulo = "px-1 text-xs font-semibold tracking-wide text-slate-500 uppercase";
   return (
     // Dos columnas en pantallas anchas; en el teléfono y la tableta, una debajo de la otra.
@@ -89,20 +103,11 @@ export async function PerfilUnaPagina({
       </div>
       <div className="min-w-0 space-y-4">
         <h2 className={rotulo}>{tp.reporte.dosColumnas.mas}</h2>
-        <TableroAlumno
-          vista={vista}
-          complemento
-          grupoId={grupo.id}
-          matricula={matricula}
-          reporte={reporte}
-          unidades={unidades}
-          stroop={stroop}
-          evidencias={Object.fromEntries(ETAPAS_CREAR.map((e) => [e, modelo.etapas[e].evidencias])) as Record<EtapaCrear, string>}
-          titulos={titulos}
-          ruta={ruta}
-          costoRuta={creditosPorPagina(PRECISION_PREDETERMINADA)}
-          solo={solo}
-        />
+        <TableroAlumno parte="sinMejora" {...propsTablero} />
+      </div>
+      {/* Ruta de mejora (con las recomendaciones por etapa) a todo el ancho (pedido de Omar, 2026-12-04). */}
+      <div className="min-w-0 xl:col-span-2">
+        <TableroAlumno parte="mejora" {...propsTablero} />
       </div>
     </div>
   );
