@@ -7,7 +7,7 @@ const intento = (actividadId: string, numero: number, fecha: string, hora: numbe
 
 describe("histograma de calificaciones", () => {
   it("cuenta cada intento en su rango", () => {
-    expect(histogramaCalificaciones([{ calificacion: 40 }, { calificacion: 60 }, { calificacion: 69 }, { calificacion: 70 }, { calificacion: 89 }, { calificacion: 90 }, { calificacion: 100 }])).toEqual([1, 2, 1, 1, 2]);
+    expect(histogramaCalificaciones([{ calificacion: 40 }, { calificacion: 60 }, { calificacion: 69 }, { calificacion: 70 }, { calificacion: 89 }, { calificacion: 90 }, { calificacion: 100 }])).toEqual([0, 0, 0, 0, 1, 0, 2, 1, 1, 2]);
   });
 });
 

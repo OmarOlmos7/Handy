@@ -363,10 +363,10 @@ export function porUnidadGrupo(
   });
 }
 
-/** Rangos del histograma de calificaciones (límite inferior de cada barra). */
-export const RANGOS_CALIFICACION = [0, 60, 70, 80, 90] as const;
+/** Rangos del histograma de calificaciones (límite inferior de cada barra): de 10 en 10, 0-9 … 90-100. */
+export const RANGOS_CALIFICACION = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90] as const;
 
-/** Cuántos intentos caen en cada rango de calificación: <60, 60-69, 70-79, 80-89, 90-100. */
+/** Cuántos intentos caen en cada rango de calificación (de 10 en 10, el último 90-100). */
 export function histogramaCalificaciones(intentos: Pick<IntentoActividad, "calificacion">[]): number[] {
   const conteo = RANGOS_CALIFICACION.map(() => 0);
   for (const x of intentos) {

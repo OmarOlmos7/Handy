@@ -1,11 +1,14 @@
 // Tablero del perfil CREAR (etapa 3): lo comparten la vista del alumno y la del profesor. Todos los
 // números vienen calculados de src/lib/perfil/tablero.ts; aquí solo se dibujan.
+import { BotonInfografiaCrear } from "@/components/boton-infografia-crear";
 import { BotonRutaMejora } from "@/components/boton-ruta-mejora";
 import { ChipSolo, EscaleraSolo, ProgresionSolo } from "@/components/solo";
 import { esNivelSolo, indiceSolo, type TableroSolo } from "@/lib/perfil/solo";
 import { EtapasLogro } from "@/components/etapas-logro";
 import { fechaLarga } from "@/components/ui";
+import { MarcasTiempo } from "@/components/marcas-tiempo";
 import { trazoCurva } from "@/lib/curva-suave";
+import { type ColorSemaforo, type EjeTiempo, posicionesEnEje, semaforoAprobadas, semaforoPromedio } from "@/lib/perfil/eje-tiempo";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import type { NivelSolo } from "@/lib/perfil/crear";
@@ -31,13 +34,23 @@ export const tarjetaTablero = "rounded-2xl border border-slate-200 bg-white p-5 
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
 /** Curva suave de la calificación (0-100) de cada intento, con la línea de 70. Una sola serie. */
-export function GraficaEvolucion({ puntos, aprobatoria = 70 }: { puntos: { calificacion: number; caso: boolean; titulo: string }[]; aprobatoria?: number }) {
+export function GraficaEvolucion({
+  puntos,
+  aprobatoria = 70,
+  eje,
+}: {
+  puntos: { calificacion: number; caso: boolean; titulo: string; fecha?: string }[];
+  aprobatoria?: number;
+  /** Con eje de tiempo, cada intento va en su fecha y se dibujan cuatro marcas de fecha. */
+  eje?: EjeTiempo;
+}) {
   const ancho = 640;
-  const alto = 200;
-  const m = { izq: 34, der: 12, arr: 12, aba: 22 };
+  const alto = eje ? 214 : 200;
+  const m = { izq: 34, der: 12, arr: 12, aba: eje ? 30 : 22 };
   const w = ancho - m.izq - m.der;
   const h = alto - m.arr - m.aba;
-  const x = (i: number) => m.izq + (puntos.length === 1 ? w / 2 : (i * w) / (puntos.length - 1));
+  const xs = eje ? posicionesEnEje(puntos.map((p) => p.fecha ?? ""), eje, m.izq, w) : null;
+  const x = (i: number) => (xs ? xs[i] : m.izq + (puntos.length === 1 ? w / 2 : (i * w) / (puntos.length - 1)));
   const y = (v: number) => m.arr + h - (Math.max(0, Math.min(100, v)) * h) / 100;
   const linea = trazoCurva(puntos.map((p, i) => ({ x: x(i), y: y(p.calificacion) })));
   return (
@@ -50,6 +63,7 @@ export function GraficaEvolucion({ puntos, aprobatoria = 70 }: { puntos: { calif
           </text>
         </g>
       ))}
+      {eje && <MarcasTiempo eje={eje} izq={m.izq} ancho={w} arriba={m.arr} abajo={m.arr + h} />}
       <line x1={m.izq} x2={ancho - m.der} y1={y(aprobatoria)} y2={y(aprobatoria)} stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="4 4" />
       <text x={m.izq - 6} y={y(aprobatoria) + 4} textAnchor="end" fontSize={11} fill="#475569" fontWeight={600}>
         {aprobatoria}
@@ -382,11 +396,23 @@ export function Histograma({
   );
 }
 
-export function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+/** Fondo, borde y luz de cada color del semáforo de las métricas. */
+const SEMAFORO: Record<ColorSemaforo, { caja: string; luz: string }> = {
+  rojo: { caja: "bg-red-50 ring-red-200", luz: "bg-red-500" },
+  amarillo: { caja: "bg-amber-50 ring-amber-200", luz: "bg-amber-400" },
+  verde: { caja: "bg-emerald-50 ring-emerald-200", luz: "bg-emerald-500" },
+  azul: { caja: "bg-blue-50 ring-blue-200", luz: "bg-blue-500" },
+};
+
+export function Dato({ etiqueta, valor, semaforo, leyenda }: { etiqueta: string; valor: string; semaforo?: ColorSemaforo; leyenda?: string }) {
+  const s = semaforo ? SEMAFORO[semaforo] : null;
   return (
-    <div className="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
+    <div className={`rounded-xl px-3 py-2 ring-1 ${s ? s.caja : "bg-slate-50 ring-slate-200"}`} title={leyenda}>
       <p className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">{etiqueta}</p>
-      <p className="mt-0.5 text-lg font-semibold text-slate-900 tabular-nums">{valor}</p>
+      <p className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-slate-900 tabular-nums">
+        {s && <span aria-hidden className={`inline-block size-3 shrink-0 rounded-full ${s.luz} ring-2 ring-white`} />}
+        {valor}
+      </p>
     </div>
   );
 }
@@ -409,6 +435,7 @@ export async function TableroAlumno({
   solo,
   complemento = false,
   parte,
+  eje,
 }: {
   vista: "alumno" | "profesor";
   grupoId: string;
@@ -435,6 +462,8 @@ export async function TableroAlumno({
    * todo el ancho, debajo de las dos columnas) y "sinMejora" todo lo demás. Sin valor, todo junto.
    */
   parte?: "mejora" | "sinMejora";
+  /** Eje de tiempo del curso (inicio a hoy) para la evolución de calificaciones. */
+  eje?: EjeTiempo;
 }) {
   const { t, locale } = await textos();
   const tp = t.perfil;
@@ -468,7 +497,9 @@ export async function TableroAlumno({
   const graficaEvolucion = (
     <>
       <GraficaEvolucion
+        eje={eje}
         puntos={reporte.evolucion.map((p) => ({
+          fecha: p.fecha,
           calificacion: p.calificacion,
           caso: p.origen === "caso",
           titulo: formato(tt.intento, {
@@ -659,7 +690,7 @@ export async function TableroAlumno({
       timeZone: "UTC",
     }).format(new Date(`${lunes}T00:00:00Z`));
   const etiquetaRango = (i: number) =>
-    i === 0 ? `<${RANGOS_CALIFICACION[1]}` : i === RANGOS_CALIFICACION.length - 1 ? `${RANGOS_CALIFICACION[i]}-100` : `${RANGOS_CALIFICACION[i]}-${RANGOS_CALIFICACION[i + 1] - 1}`;
+    i === RANGOS_CALIFICACION.length - 1 ? `${RANGOS_CALIFICACION[i]}-100` : `${RANGOS_CALIFICACION[i]}-${RANGOS_CALIFICACION[i + 1] - 1}`;
   const momento = reporte.horario.masFrecuente ? `${tp.seguimiento.dias[reporte.horario.masFrecuente.dia]} (${tt.franjas[reporte.horario.masFrecuente.franja]})` : null;
 
   const seccionMejora = (
@@ -678,8 +709,18 @@ export async function TableroAlumno({
         <section className={tarjetaTablero}>
           <h2 className="mb-3 text-base font-semibold text-slate-900">{tm.metricas}</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <Dato etiqueta={tt.resumen.calificacion} valor={reporte.calificacion === null ? "—" : String(reporte.calificacion)} />
-            <Dato etiqueta={tm.aprobadas} valor={fr.aprobadas === null ? "—" : `${fr.aprobadas} %`} />
+            <Dato
+              etiqueta={tt.resumen.calificacion}
+              valor={reporte.calificacion === null ? "—" : String(reporte.calificacion)}
+              semaforo={reporte.calificacion === null ? undefined : semaforoPromedio(reporte.calificacion)}
+              leyenda={tm.semaforoPromedio}
+            />
+            <Dato
+              etiqueta={tm.aprobadas}
+              valor={fr.aprobadas === null ? "—" : `${fr.aprobadas} %`}
+              semaforo={fr.aprobadas === null ? undefined : semaforoAprobadas(fr.aprobadas)}
+              leyenda={tm.semaforoAprobadas}
+            />
             <Dato etiqueta={tt.resumen.actividades} valor={String(reporte.actividades)} />
             <Dato etiqueta={tt.resumen.intentos} valor={String(reporte.intentos)} />
             <Dato etiqueta={tt.resumen.casos} valor={String(reporte.casos)} />
@@ -698,6 +739,14 @@ export async function TableroAlumno({
             <Dato etiqueta={tm.dias} valor={String(fr.diasActivos)} />
             <Dato etiqueta={tm.semanal} valor={fr.promedioSemanal === null ? "—" : String(fr.promedioSemanal)} />
           </div>
+          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+            <span className="inline-flex gap-1" aria-hidden>
+              {(["rojo", "amarillo", "verde", "azul"] as const).map((c) => (
+                <span key={c} className={`inline-block size-2.5 rounded-full ${SEMAFORO[c].luz}`} />
+              ))}
+            </span>
+            <span className="font-semibold text-slate-600">{tm.semaforo}.</span> {tm.semaforoLeyenda}
+          </p>
           {momento && (
             <p className="mt-3 text-sm text-slate-700">
               {formato(tm.perfil, {
@@ -747,7 +796,7 @@ export async function TableroAlumno({
         <section className={tarjetaTablero}>
           <h2 className="text-base font-semibold text-slate-900">{tm.calificaciones}</h2>
           <p className="mb-3 text-xs text-slate-500">{tm.histogramaNota}</p>
-          <div className="sm:max-w-md">
+          <div>
             <Histograma
               valores={reporte.histograma}
               etiquetas={reporte.histograma.map((_, i) => etiquetaRango(i))}
@@ -821,16 +870,31 @@ export async function TableroAlumno({
 }
 
 /** Logro del alumno en cada etapa CREAR del curso con sus fortalezas y áreas a desarrollar. */
-export async function PerfilEtapasCrear({ reporte, titulo, subtitulo }: { reporte: Pick<ReporteAlumno, "porEtapa" | "fortalezas" | "areas">; titulo: string; subtitulo?: string }) {
+export async function PerfilEtapasCrear({
+  reporte,
+  titulo,
+  subtitulo,
+  infografia = false,
+}: {
+  reporte: Pick<ReporteAlumno, "porEtapa" | "fortalezas" | "areas">;
+  titulo: string;
+  subtitulo?: string;
+  /** Barras con los colores de la infografía CREAR y botón para verla (página del perfil, pedido de Omar 2026-12-04). */
+  infografia?: boolean;
+}) {
   const { t } = await textos();
   const tp = t.perfil;
   const tt = tp.tablero;
+  const tc = tp.reporte.crear;
   const nombreEtapa = (e: EtapaCrear) => tp.crear.etapas[e].nombre;
   return (
     <section className={tarjetaTablero}>
-      <h2 className={`${subtitulo ? "" : "mb-3 "}text-base font-semibold text-slate-900`}>{titulo}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <h2 className={`${subtitulo ? "" : "mb-3 "}text-base font-semibold text-slate-900`}>{titulo}</h2>
+        {infografia && <BotonInfografiaCrear texto={tc.verInfografia} cerrar={tc.cerrar} alt={tc.infografia} />}
+      </div>
       {subtitulo && <p className="mb-4 text-sm text-slate-600">{subtitulo}</p>}
-      <EtapasLogro porEtapa={reporte.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} />
+      <EtapasLogro porEtapa={reporte.porEtapa} nombres={tp.crear.etapas} sinDatos={tp.seguimiento.sinDatosEtapa} colores={infografia} />
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl bg-emerald-50/60 p-3 ring-1 ring-emerald-200">
           <h3 className="text-sm font-semibold text-emerald-900">{tt.fortalezas}</h3>
