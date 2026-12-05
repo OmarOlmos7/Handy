@@ -411,3 +411,59 @@ export function estadoSesion(
   const futura = s.fecha > hoy || (s.fecha === hoy && s.inicio > minutos + 30);
   return futura ? "proxima" : "pendiente";
 }
+
+// ---------- Asistencia del alumno (solo la suya) ----------
+
+/** Cómo le fue al alumno en una sesión: su marca, o por qué no tiene (sin lista, próxima, asueto). */
+export type EstadoSesionAlumno = EstadoAsistencia | "sinMarca" | "sinLista" | "proxima" | "asueto";
+
+export interface SesionAlumno extends SesionClase {
+  estado: EstadoSesionAlumno;
+}
+
+export interface AsistenciaAlumno {
+  semanas: { numero: number; lunes: string; sesiones: SesionAlumno[] }[];
+  asistencia: number;
+  retardo: number;
+  falta: number;
+  /** Listas tomadas en que el alumno no tiene marca. */
+  sinMarca: number;
+  /** Sesiones con su marca (asistencias + retardos + faltas). */
+  conMarca: number;
+  /** Sesiones que ya pasaron sin lista del profesor. */
+  sinLista: number;
+  /** % de asistencia: (asistencias + retardos) / sesiones con marca, igual que en la tabla del profesor. */
+  porcentaje: number | null;
+}
+
+/**
+ * Asistencia de UN alumno en el curso: cada sesión con su propia marca y sus totales. Solo lee la
+ * marca de esa matrícula; nunca devuelve las de los demás alumnos.
+ */
+export function asistenciaDeAlumno(
+  grupo: Pick<Grupo, "id">,
+  sesiones: SesionClase[],
+  registros: RegistroAsistencia[],
+  matricula: string,
+  hoy: string,
+  minutos: number,
+): AsistenciaAlumno {
+  const r: AsistenciaAlumno = { semanas: [], asistencia: 0, retardo: 0, falta: 0, sinMarca: 0, conMarca: 0, sinLista: 0, porcentaje: null };
+  const propias = new Map<string, SesionAlumno>();
+  for (const s of sesiones) {
+    const reg = registroDe(registros, grupo.id, s.fecha, s.inicio);
+    let estado: EstadoSesionAlumno;
+    if (reg) {
+      estado = reg.marcas.find((m) => m.matricula === matricula)?.estado ?? "sinMarca";
+    } else {
+      const e = estadoSesion(s, hoy, minutos, false);
+      estado = e === "pendiente" ? "sinLista" : e === "asueto" ? "asueto" : "proxima";
+    }
+    if (estado === "asistencia" || estado === "retardo" || estado === "falta" || estado === "sinMarca" || estado === "sinLista") r[estado]++;
+    propias.set(s.id, { ...s, estado });
+  }
+  r.conMarca = r.asistencia + r.retardo + r.falta;
+  r.porcentaje = porcentajeAsistencia(r);
+  r.semanas = semanasDeSesiones(sesiones).map((w) => ({ ...w, sesiones: w.sesiones.map((s) => propias.get(s.id)!) }));
+  return r;
+}

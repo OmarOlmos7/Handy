@@ -65,30 +65,33 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
 }
 
 /**
- * Accesos del curso del alumno, homologados con los del profesor: Mi curso (Actividades, con su
- * línea de tiempo y la del proyecto; Cuaderno, Analíticas, Ruta y Mapa del temario) y Mi
- * aprendizaje (Autoasignadas y Perfil de aprendizaje).
+ * Accesos del curso del alumno: primero Mi aprendizaje (Mis actividades y Perfil de aprendizaje) y
+ * luego Mi curso (Actividades, con su línea de tiempo y la del proyecto; Asistencia, Cuaderno,
+ * Analíticas, Ruta y Mapa del temario). Los usa la franja izquierda y el menú del teléfono.
  */
 export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boolean): GrupoCurso[] {
   const tm = t.marco.curso;
   const tc = t.alumno.cursos;
   const base = `/alumno/cursos/${grupoId}`;
   return [
-    {
-      titulo: tm.miCurso,
-      vistas: [
-        { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
-        { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
-        { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
-        { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
-        { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
-      ],
-    },
+    // Mi aprendizaje va primero (pedido de Omar, 2026-12-05).
     {
       titulo: tm.miAprendizaje,
       vistas: [
         { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <span aria-hidden className="w-[18px] text-center">✨</span> },
         ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <IconoPerfilTrio /> }] : []),
+      ],
+    },
+    {
+      titulo: tm.miCurso,
+      vistas: [
+        { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
+        // Su propia asistencia, justo debajo de Actividades.
+        { href: `${base}/asistencia`, texto: t.asistencia.boton, icono: <IconoAsistencia /> },
+        { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
+        { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
+        { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
+        { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
       ],
     },
   ];

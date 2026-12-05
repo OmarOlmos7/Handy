@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ErrorAsistencia,
+  asistenciaDeAlumno,
   conservarMarcasQr,
   estadoPorQr,
   leerTolerancia,
@@ -261,5 +262,28 @@ describe("tabla de asistencia", () => {
     expect(estadoSesion(s2, "2026-12-02", 600, false)).toBe("proxima");
     expect(estadoSesion({ ...s2, asueto: "X" }, "2026-12-04", 600, false)).toBe("asueto");
     expect(estadoSesion(s2, "2026-12-03", 400, false)).toBe("proxima");
+  });
+});
+
+describe("asistenciaDeAlumno", () => {
+  it("solo usa la marca del alumno y cuenta sus totales", () => {
+    const g = grupo({ horario: [{ dia: 1, inicio: 480, fin: 540 }, { dia: 3, inicio: 480, fin: 540 }], inicio: "2026-08-10", fin: "2026-08-23" });
+    const regs: RegistroAsistencia[] = [
+      { grupoId: "g1", fecha: "2026-08-10", inicio: 480, fin: 540, metodo: "manual", actualizadoEn: "", marcas: [{ matricula: "A1", estado: "asistencia" }, { matricula: "A2", estado: "falta" }] },
+      { grupoId: "g1", fecha: "2026-08-12", inicio: 480, fin: 540, metodo: "manual", actualizadoEn: "", marcas: [{ matricula: "A1", estado: "retardo" }] },
+      { grupoId: "g1", fecha: "2026-08-17", inicio: 480, fin: 540, metodo: "manual", actualizadoEn: "", marcas: [{ matricula: "A2", estado: "asistencia" }] },
+      { grupoId: "otro", fecha: "2026-08-19", inicio: 480, fin: 540, metodo: "manual", actualizadoEn: "", marcas: [{ matricula: "A1", estado: "falta" }] },
+    ];
+    const ses = sesionesDelCurso(g, "2026-08-19", regs.filter((x) => x.grupoId === "g1"));
+    const a = asistenciaDeAlumno(g, ses, regs, "A1", "2026-08-19", 600);
+    expect(a.semanas.map((w) => w.sesiones.map((s) => s.estado))).toEqual([
+      ["asistencia", "retardo"],
+      ["sinMarca", "sinLista"],
+    ]);
+    expect([a.asistencia, a.retardo, a.falta, a.sinMarca, a.sinLista, a.conMarca]).toEqual([1, 1, 0, 1, 1, 2]);
+    expect(a.porcentaje).toBe(100);
+    const b = asistenciaDeAlumno(g, ses, regs, "A2", "2026-08-12", 400);
+    expect(b.semanas.flatMap((w) => w.sesiones.map((s) => s.estado))).toEqual(["falta", "sinMarca", "asistencia", "proxima"]);
+    expect(b.porcentaje).toBe(50);
   });
 });
