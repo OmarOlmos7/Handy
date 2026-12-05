@@ -1,7 +1,7 @@
 // Asistencia del curso: horario de clase, sesiones que salen de él entre las fechas del curso, la
 // lista de cada sesión (asistencia, falta o retardo) y los resúmenes por alumno. Todo lo cuenta el
 // código; no usa nada del servidor para poder probarlo.
-import { fechaValida, lunesDe, sumarDias } from "./asesorias";
+import { diaSemana, fechaValida, lunesDe, sumarDias } from "./asesorias";
 import type { ClaseHorario, EstadoAsistencia, Grupo, MarcaAsistencia, RegistroAsistencia } from "./tipos";
 
 export const ESTADOS_ASISTENCIA: EstadoAsistencia[] = ["asistencia", "retardo", "falta"];
@@ -348,4 +348,66 @@ export function conservarMarcasQr(enviadas: MarcaAsistencia[], previo: RegistroA
   const ya = new Set(enviadas.map((m) => m.matricula));
   const extra = (previo?.marcas ?? []).filter((m) => !ya.has(m.matricula) && !vistos.has(m.matricula) && previo?.qr?.some((q) => q.matricula === m.matricula));
   return [...enviadas, ...extra];
+}
+
+// ---------- Tabla tradicional (alumnos × sesiones) ----------
+
+export interface SemanaAsistencia {
+  /** Número de semana del curso, desde 1 (la semana en que cae la primera sesión). */
+  numero: number;
+  /** Lunes de esa semana (AAAA-MM-DD). */
+  lunes: string;
+  sesiones: SesionClase[];
+}
+
+/**
+ * Agrupa las sesiones (ya ordenadas o no) por semana de lunes a domingo, para los encabezados de la
+ * tabla de asistencia. Las semanas sin sesiones (p. ej. cada dos semanas) no salen, pero cuentan
+ * en la numeración.
+ */
+export function semanasDeSesiones(sesiones: SesionClase[]): SemanaAsistencia[] {
+  const orden = [...sesiones].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.inicio - b.inicio);
+  if (!orden.length) return [];
+  // Lunes de la misma semana (lunesDe manda el fin de semana al lunes siguiente).
+  const lunesDeSemana = (f: string) => sumarDias(f, 1 - diaSemana(f));
+  const primerLunes = lunesDeSemana(orden[0].fecha);
+  const semanas = new Map<string, SemanaAsistencia>();
+  for (const s of orden) {
+    const lunes = lunesDeSemana(s.fecha);
+    let semana = semanas.get(lunes);
+    if (!semana) {
+      const numero = Math.round((Date.parse(`${lunes}T00:00:00Z`) - Date.parse(`${primerLunes}T00:00:00Z`)) / (7 * 86_400_000)) + 1;
+      semana = { numero, lunes, sesiones: [] };
+      semanas.set(lunes, semana);
+    }
+    semana.sesiones.push(s);
+  }
+  return [...semanas.values()];
+}
+
+/** Marca de cada alumno en cada sesión: mapa id de sesión → (matrícula → estado). */
+export function marcasPorSesion(
+  grupo: Pick<Grupo, "id">,
+  sesiones: SesionClase[],
+  registros: RegistroAsistencia[],
+): Map<string, Map<string, EstadoAsistencia>> {
+  const r = new Map<string, Map<string, EstadoAsistencia>>();
+  for (const s of sesiones) {
+    const reg = registroDe(registros, grupo.id, s.fecha, s.inicio);
+    if (reg) r.set(s.id, new Map(reg.marcas.map((m) => [m.matricula, m.estado])));
+  }
+  return r;
+}
+
+/** Estado de una sesión en la tabla: con lista, de hoy, pendiente (ya pasó y sin lista), próxima o asueto. */
+export function estadoSesion(
+  s: SesionClase,
+  hoy: string,
+  minutos: number,
+  conLista: boolean,
+): "lista" | "asueto" | "pendiente" | "proxima" {
+  if (conLista) return "lista";
+  if (s.asueto) return "asueto";
+  const futura = s.fecha > hoy || (s.fecha === hoy && s.inicio > minutos + 30);
+  return futura ? "proxima" : "pendiente";
 }

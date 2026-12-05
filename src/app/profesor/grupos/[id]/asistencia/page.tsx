@@ -2,40 +2,39 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AjustesCurso } from "@/components/asesorias";
-import { LeyendaAsistencia, ListaFueraHorario, PuntoEstado } from "@/components/asistencia";
+import { LeyendaAsistencia, ListaFueraHorario, PuntoEstado, TablaAsistenciaDesplazable } from "@/components/asistencia";
 import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
 import { ahoraEnMexico, asuetoDeAgenda, duracionTexto } from "@/lib/asesorias";
 import { fechaCorta } from "@/lib/asesorias-vista";
 import {
   conteoLista,
+  estadoSesion,
   horaTexto,
+  marcasPorSesion,
   minutosPorSemana,
   periodoAsistencia,
+  porcentajeAsistencia,
   registroDe,
   resumenCurso,
   resumenPorAlumno,
   sesionDeHoy,
+  semanasDeSesiones,
   sesionesDelCurso,
-  type SesionClase,
 } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { datosProfesor } from "@/lib/sesion";
-import type { RegistroAsistencia } from "@/lib/tipos";
+import type { EstadoAsistencia } from "@/lib/tipos";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
   return { title: t.asistencia.meta };
 }
 
-/** Días antes de hoy que se ven sin "Ver todas las sesiones". */
-const DIAS_RECIENTES = 14;
-
-/** Asistencia del curso: horario, sesiones con su lista y el resumen por alumno. */
-export default async function AsistenciaCurso({ params, searchParams }: PageProps<"/profesor/grupos/[id]/asistencia">) {
+/** Asistencia del curso: horario y tabla tradicional (alumnos × sesiones por semana) con totales por alumno. */
+export default async function AsistenciaCurso({ params }: PageProps<"/profesor/grupos/[id]/asistencia">) {
   const { id } = await params;
-  const { todas } = await searchParams;
   const { db } = await datosProfesor();
   const grupo = grupoDe(db, id);
   if (!grupo) notFound();
@@ -50,12 +49,10 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
   const porAlumno = resumenPorAlumno(grupo, registros, locale);
   const deHoy = sesionDeHoy(sesiones, hoy, minutos);
   const base = `/profesor/grupos/${grupo.id}/asistencia`;
-  const verTodas = todas === "1";
-  const desdeRecientes = new Date(Date.parse(`${hoy}T00:00:00Z`) - DIAS_RECIENTES * 86_400_000).toISOString().slice(0, 10);
-  const hastaRecientes = new Date(Date.parse(`${hoy}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
-  const visibles = verTodas ? sesiones : sesiones.filter((s) => s.fecha >= desdeRecientes && s.fecha <= hastaRecientes);
-  // Las más recientes arriba.
-  const lista = [...visibles].reverse();
+  const semanas = semanasDeSesiones(sesiones);
+  const marcas = marcasPorSesion(grupo, sesiones, registros);
+  // La tabla abre con la sesión de hoy (o la siguiente) a la vista.
+  const enfoque = (sesiones.find((s) => s.fecha >= hoy) ?? sesiones.at(-1))?.id;
   const horario = grupo.horario ?? [];
   const periodo = periodoAsistencia(grupo, hoy);
 
@@ -126,152 +123,182 @@ export default async function AsistenciaCurso({ params, searchParams }: PageProp
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <section>
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-semibold">{tc.sesiones}</h2>
-              <LeyendaAsistencia estados={ta.estados} className="mt-1" />
-            </div>
-            <Link href={verTodas ? base : `${base}?todas=1`} className="text-sm text-tinta-700 hover:underline">
-              {verTodas ? tc.verRecientes : tc.verTodas}
-            </Link>
+      <section>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold">{tc.sesiones}</h2>
+            <LeyendaAsistencia estados={ta.estados} className="mt-1" />
           </div>
-          {lista.length === 0 ? (
-            <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">{horario.length ? tc.sinSesiones : tc.sinHorario}</p>
-          ) : (
-            <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-              {lista.map((s) => (
-                <FilaSesion key={s.id} s={s} base={base} hoy={hoy} minutos={minutos} locale={locale} t={ta} grupo={grupo} registro={registroDe(registros, grupo.id, s.fecha, s.inicio)} />
-              ))}
-            </ul>
-          )}
-          <ListaFueraHorario base={base} hoy={hoy} />
-        </section>
-
-        <aside>
-          <h2 className="mb-3 text-lg font-semibold">{tc.porAlumno}</h2>
-          {porAlumno.length === 0 ? (
-            <p className="text-sm text-slate-500">{tc.sinAlumnos}</p>
-          ) : (
-            <div className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs text-slate-500">
+          {sesiones.length > 0 && <p className="max-w-md text-xs text-slate-500 sm:text-right">{tc.ayudaTabla}</p>}
+        </div>
+        {sesiones.length === 0 ? (
+          <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">{horario.length ? tc.sinSesiones : tc.sinHorario}</p>
+        ) : (
+          <TablaAsistenciaDesplazable>
+            <table className="border-separate border-spacing-0 text-sm">
+              <thead>
+                <tr className="text-xs text-slate-500">
+                  <th
+                    rowSpan={2}
+                    data-columna-fija
+                    className="sticky left-0 z-20 min-w-[8.5rem] border-r border-b border-slate-200 bg-slate-50 px-3 py-2 text-left font-medium sm:min-w-[13rem]"
+                  >
+                    {tc.alumno}
+                  </th>
+                  {semanas.map((w) => (
+                    <th
+                      key={w.lunes}
+                      colSpan={w.sesiones.length}
+                      className="border-b border-l border-slate-200 bg-slate-50 px-2 py-1.5 text-center font-semibold whitespace-nowrap text-slate-600"
+                      title={`${fechaCorta(w.lunes, locale)}`}
+                    >
+                      {formato(tc.semana, { n: w.numero })}
+                    </th>
+                  ))}
+                  <th colSpan={4} className="border-b border-l-2 border-slate-200 bg-slate-50 px-2 py-1.5 text-center font-semibold text-slate-600">
+                    {tc.total}
+                  </th>
+                </tr>
+                <tr className="text-xs">
+                  {semanas.flatMap((w) =>
+                    w.sesiones.map((s, i) => {
+                      const estado = estadoSesion(s, hoy, minutos, marcas.has(s.id));
+                      const esHoy = s.fecha === hoy;
+                      const dia = ta.diasCortos[(new Date(`${s.fecha}T12:00:00Z`).getUTCDay() + 6) % 7];
+                      return (
+                        <th
+                          key={s.id}
+                          {...(s.id === enfoque ? { "data-hoy": "" } : {})}
+                          className={`border-b border-slate-200 p-0 font-normal ${i === 0 ? "border-l" : ""} ${esHoy ? "bg-tinta-100" : estado === "asueto" ? "bg-slate-100" : "bg-slate-50"}`}
+                        >
+                          <Link
+                            href={`${base}/${s.id}`}
+                            title={`${formato(tc.abrirFecha, { fecha: fechaCorta(s.fecha, locale) })} · ${horaTexto(s.inicio)}–${horaTexto(s.fin)}${
+                              s.asueto ? ` · ${formato(tc.asueto, { nombre: s.asueto })}` : estado === "pendiente" ? ` · ${tc.pendiente}` : ""
+                            }`}
+                            className="flex min-w-[2.75rem] flex-col items-center px-1.5 py-1.5 leading-tight hover:bg-tinta-50 hover:text-tinta-800"
+                          >
+                            <span className={`font-semibold ${esHoy ? "text-tinta-800" : "text-slate-700"}`}>{dia}</span>
+                            <span className="whitespace-nowrap text-slate-500">{diaMes(s.fecha, locale)}</span>
+                            <span className="mt-0.5 h-1.5">
+                              {esHoy ? (
+                                <span className="block h-1.5 w-1.5 rounded-full bg-tinta-600" />
+                              ) : estado === "pendiente" ? (
+                                <span className="block h-1.5 w-1.5 rounded-full bg-amber-500" />
+                              ) : null}
+                            </span>
+                          </Link>
+                        </th>
+                      );
+                    }),
+                  )}
+                  {(["asistencia", "retardo", "falta"] as const).map((e, i) => (
+                    <th key={e} title={ta.estados[e]} className={`border-b border-slate-200 bg-slate-50 px-1.5 py-1.5 ${i === 0 ? "border-l-2" : ""}`}>
+                      <PuntoEstado estado={e} />
+                    </th>
+                  ))}
+                  <th className="border-b border-slate-200 bg-slate-50 px-2 py-1.5 font-medium text-slate-500">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {porAlumno.length === 0 ? (
                   <tr>
-                    <th className="px-3 py-2 font-medium">{tc.alumno}</th>
-                    <th className="px-2 py-2 text-center font-medium" title={ta.estados.asistencia}>
-                      <span className="flex flex-col items-center gap-0.5">
-                        <PuntoEstado estado="asistencia" />
-                        <span className="text-[10px] font-normal">{ta.estados.asistencia}</span>
-                      </span>
-                    </th>
-                    <th className="px-2 py-2 text-center font-medium" title={ta.estados.retardo}>
-                      <span className="flex flex-col items-center gap-0.5">
-                        <PuntoEstado estado="retardo" />
-                        <span className="text-[10px] font-normal">{ta.estados.retardo}</span>
-                      </span>
-                    </th>
-                    <th className="px-2 py-2 text-center font-medium" title={ta.estados.falta}>
-                      <span className="flex flex-col items-center gap-0.5">
-                        <PuntoEstado estado="falta" />
-                        <span className="text-[10px] font-normal">{ta.estados.falta}</span>
-                      </span>
-                    </th>
-                    <th className="px-3 py-2 text-right font-medium">%</th>
+                    <td colSpan={sesiones.length + 5} className="sticky left-0 px-3 py-3 text-slate-500">
+                      {tc.sinAlumnos}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {porAlumno.map((a) => (
-                    <tr key={a.matricula} className="border-t border-slate-100">
-                      <td className="px-3 py-2 font-medium text-slate-800">{a.nombre}</td>
-                      <td className="px-2 py-2 text-center">{a.asistencia}</td>
-                      <td className="px-2 py-2 text-center">{a.retardo}</td>
-                      <td className="px-2 py-2 text-center">{a.falta}</td>
+                ) : (
+                  porAlumno.map((a) => (
+                    <tr key={a.matricula} className="group">
                       <td
-                        className={`px-3 py-2 text-right font-semibold whitespace-nowrap ${
-                          a.porcentaje === null ? "text-slate-400" : a.porcentaje < 80 ? "text-error" : a.porcentaje < 90 ? "text-aviso" : "text-acierto"
-                        }`}
+                        className="sticky left-0 z-10 max-w-[8.5rem] truncate border-r border-b border-slate-100 border-r-slate-200 bg-white px-3 py-1.5 font-medium text-slate-800 group-hover:bg-slate-50 sm:max-w-[16rem]"
+                        title={a.nombre}
                       >
+                        {a.nombre}
+                      </td>
+                      {semanas.flatMap((w) =>
+                        w.sesiones.map((s, i) => {
+                          const lista = marcas.get(s.id);
+                          const estado = estadoSesion(s, hoy, minutos, !!lista);
+                          return (
+                            <td
+                              key={s.id}
+                              className={`border-b border-slate-100 px-1 py-1.5 text-center ${i === 0 ? "border-l border-l-slate-200" : ""} ${
+                                s.fecha === hoy ? "bg-tinta-50/70" : estado === "asueto" ? "bg-slate-100" : estado === "pendiente" ? "bg-amber-50/50" : ""
+                              } group-hover:bg-slate-50`}
+                            >
+                              {lista ? <MarcaCelda estado={lista.get(a.matricula)} nombres={ta.estados} /> : null}
+                            </td>
+                          );
+                        }),
+                      )}
+                      <td className="border-b border-l-2 border-slate-100 border-l-slate-200 px-2 py-1.5 text-center tabular-nums">{a.asistencia}</td>
+                      <td className="border-b border-slate-100 px-2 py-1.5 text-center tabular-nums">{a.retardo}</td>
+                      <td className="border-b border-slate-100 px-2 py-1.5 text-center tabular-nums">{a.falta}</td>
+                      <td className={`border-b border-slate-100 px-2 py-1.5 text-right font-semibold whitespace-nowrap ${colorPorcentaje(a.porcentaje)}`}>
                         {a.porcentaje === null ? "—" : `${a.porcentaje} %`}
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <p className="mt-2 text-xs text-slate-500">{tc.leyenda}</p>
-        </aside>
-      </div>
+                  ))
+                )}
+              </tbody>
+              {porAlumno.length > 0 && (
+                <tfoot className="text-xs">
+                  <tr>
+                    <th className="sticky left-0 z-10 border-r border-slate-200 bg-slate-50 px-3 py-2 text-left font-medium text-slate-500">{tc.porSesion}</th>
+                    {semanas.flatMap((w) =>
+                      w.sesiones.map((s, i) => {
+                        const reg = marcas.has(s.id) ? registroDe(registros, grupo.id, s.fecha, s.inicio) : undefined;
+                        const pct = reg ? porcentajeAsistencia(conteoLista(grupo, reg)) : null;
+                        return (
+                          <td key={s.id} className={`bg-slate-50 px-1 py-2 text-center font-semibold whitespace-nowrap ${i === 0 ? "border-l border-slate-200" : ""} ${colorPorcentaje(pct)}`}>
+                            {pct === null ? "" : `${Math.round(pct)}%`}
+                          </td>
+                        );
+                      }),
+                    )}
+                    <td colSpan={4} className={`border-l-2 border-slate-200 bg-slate-50 px-2 py-2 text-right font-semibold ${colorPorcentaje(resumen.porcentaje)}`}>
+                      {resumen.porcentaje === null ? "—" : `${resumen.porcentaje} %`}
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </TablaAsistenciaDesplazable>
+        )}
+        <p className="mt-2 text-xs text-slate-500">{tc.leyenda}</p>
+        <ListaFueraHorario base={base} hoy={hoy} />
+      </section>
     </>
   );
 }
 
-function FilaSesion({
-  s,
-  base,
-  hoy,
-  minutos,
-  locale,
-  t,
-  grupo,
-  registro,
-}: {
-  s: SesionClase;
-  base: string;
-  hoy: string;
-  minutos: number;
-  locale: string;
-  t: Awaited<ReturnType<typeof textos>>["t"]["asistencia"];
-  grupo: Parameters<typeof conteoLista>[0];
-  registro: RegistroAsistencia | undefined;
-}) {
-  const tc = t.curso;
-  const esHoy = s.fecha === hoy;
-  const futura = s.fecha > hoy || (esHoy && s.inicio > minutos + 30);
-  const c = registro ? conteoLista(grupo, registro) : undefined;
-  const dia = t.dias[(new Date(`${s.fecha}T12:00:00Z`).getUTCDay() + 6) % 7];
+function diaMes(fecha: string, locale: string) {
+  return new Date(`${fecha}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+function colorPorcentaje(p: number | null) {
+  return p === null ? "text-slate-400" : p < 80 ? "text-error" : p < 90 ? "text-aviso" : "text-acierto";
+}
+
+const CELDA: Record<EstadoAsistencia, string> = {
+  asistencia: "bg-emerald-500 text-white",
+  retardo: "bg-amber-400 text-amber-950",
+  falta: "bg-red-500 text-white",
+};
+
+/** Marca de un alumno en una sesión con lista: cuadro de color con la inicial del estado, o guion sin marca. */
+function MarcaCelda({ estado, nombres }: { estado: EstadoAsistencia | undefined; nombres: Record<EstadoAsistencia | "sinMarca", string> }) {
+  if (!estado) {
+    return (
+      <span className="text-slate-300" title={nombres.sinMarca}>
+        –
+      </span>
+    );
+  }
   return (
-    <li className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 ${esHoy ? "bg-tinta-50/60" : ""}`}>
-      <div className="min-w-[11rem] flex-1">
-        <p className="font-medium text-slate-900">
-          {dia} {fechaCorta(s.fecha, locale)}
-          {esHoy && <span className="ml-2 rounded-full bg-tinta-600 px-2 py-0.5 text-[11px] font-semibold text-white">{tc.hoy}</span>}
-        </p>
-        <p className="text-xs text-slate-500">
-          {horaTexto(s.inicio)}–{horaTexto(s.fin)}
-          {s.asueto && <span className="ml-2 text-aviso">{formato(tc.asueto, { nombre: s.asueto })}</span>}
-        </p>
-      </div>
-      <div className="flex items-center gap-3 text-sm">
-        {c ? (
-          <span className="flex items-center gap-2.5 text-slate-700" aria-label={formato(t.sesion.resumen, { a: c.asistencia, r: c.retardo, f: c.falta, s: c.sinMarca })}>
-            <span className="inline-flex items-center gap-1" title={t.estados.asistencia}>
-              <PuntoEstado estado="asistencia" /> {c.asistencia}
-            </span>
-            <span className="inline-flex items-center gap-1" title={t.estados.retardo}>
-              <PuntoEstado estado="retardo" /> {c.retardo}
-            </span>
-            <span className="inline-flex items-center gap-1" title={t.estados.falta}>
-              <PuntoEstado estado="falta" /> {c.falta}
-            </span>
-            {registro?.metodo === "foto" && <span title={tc.conFoto}>📷</span>}
-            {registro?.qr?.length ? <span title={tc.conQr}>📱</span> : null}
-          </span>
-        ) : (
-          <span className={`text-xs font-medium ${s.asueto ? "text-slate-400" : futura ? "text-slate-400" : "text-aviso"}`}>
-            {s.asueto ? "" : futura ? tc.proxima : tc.pendiente}
-          </span>
-        )}
-        <Link
-          href={`${base}/${s.id}`}
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ${
-            c ? "text-slate-700 ring-slate-300 hover:bg-slate-50" : futura ? "text-slate-500 ring-slate-200 hover:bg-slate-50" : "bg-tinta-600 text-white ring-tinta-600 hover:bg-tinta-700"
-          }`}
-        >
-          {c ? tc.abrir : tc.tomar}
-        </Link>
-      </div>
-    </li>
+    <span title={nombres[estado]} className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold ${CELDA[estado]}`}>
+      {nombres[estado].charAt(0).toUpperCase()}
+    </span>
   );
 }

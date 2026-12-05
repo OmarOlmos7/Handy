@@ -55,6 +55,11 @@ const asistencia: typeof es = {
     verTodas: "查看全部课时",
     verRecientes: "只看最近的",
     leyenda: "出勤率：在有记录的课时中出勤和迟到所占比例。",
+    semana: "第{n}周",
+    ayudaTabla: "点击日期即可点名或打开名单。未来的课时为空。",
+    abrirFecha: "打开{fecha}的名单",
+    porSesion: "本节出勤率",
+    total: "合计",
   },
   sesion: {
     meta: "考勤表",

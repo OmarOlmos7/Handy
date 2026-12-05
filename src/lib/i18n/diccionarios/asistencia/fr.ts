@@ -55,6 +55,11 @@ const asistencia: typeof es = {
     verTodas: "Voir toutes les séances",
     verRecientes: "Voir seulement les récentes",
     leyenda: "% de présence : présences et retards sur les séances notées.",
+    semana: "Semaine {n}",
+    ayudaTabla: "Touchez une date pour faire ou ouvrir son appel. Les séances à venir restent vides.",
+    abrirFecha: "Ouvrir l’appel du {fecha}",
+    porSesion: "Présence de la séance",
+    total: "Total",
   },
   sesion: {
     meta: "Liste d’appel",
