@@ -55,6 +55,11 @@ const asistencia: typeof es = {
     verTodas: "すべての授業回を見る",
     verRecientes: "最近の回だけ見る",
     leyenda: "出席率：記録のある回のうち出席と遅刻の割合。",
+    semana: "第{n}週",
+    ayudaTabla: "日付をタップすると出欠を取る・開くことができます。今後の回は空欄です。",
+    abrirFecha: "{fecha}の出欠を開く",
+    porSesion: "回ごとの出席率",
+    total: "合計",
   },
   sesion: {
     meta: "出欠表",

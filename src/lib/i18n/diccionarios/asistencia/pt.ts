@@ -55,6 +55,11 @@ const asistencia: typeof es = {
     verTodas: "Ver todas as aulas",
     verRecientes: "Ver só as recentes",
     leyenda: "% de frequência: presenças e atrasos sobre as aulas com marca.",
+    semana: "Semana {n}",
+    ayudaTabla: "Toque numa data para fazer ou abrir a chamada. As aulas futuras ficam vazias.",
+    abrirFecha: "Abrir a chamada de {fecha}",
+    porSesion: "Frequência da aula",
+    total: "Total",
   },
   sesion: {
     meta: "Lista de chamada",

@@ -57,6 +57,11 @@ const asistencia = {
     verTodas: "Ver todas las sesiones",
     verRecientes: "Ver solo las recientes",
     leyenda: "% de asistencia: asistencias y retardos entre las sesiones con marca.",
+    semana: "Semana {n}",
+    ayudaTabla: "Toca una fecha para tomar o abrir su lista. Las sesiones futuras quedan vacías.",
+    abrirFecha: "Abrir la lista del {fecha}",
+    porSesion: "Asistencia de la sesión",
+    total: "Total",
   },
   sesion: {
     meta: "Lista de asistencia",

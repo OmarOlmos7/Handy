@@ -3,7 +3,7 @@
 // Lista de asistencia de una sesión: a mano (punto verde, amarillo o rojo por alumno, o a todos a
 // la vez) o con el QR en pantalla que escanean los alumnos.
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { borrarAsistencia, guardarAsistencia } from "@/app/acciones-asistencia";
 import type { AlumnoQr } from "@/app/acciones-asistencia";
 import { ESTADOS_ASISTENCIA, horaCampo, idSesion, marcarTodos } from "@/lib/asistencia";
@@ -342,6 +342,27 @@ export function TomarAsistencia({
       {guardado && (
         <p className="text-xs text-slate-500">{formato(ts.tomadaCon, { fecha: guardado.fecha, metodo: guardado.metodo === "foto" ? ts.metodoFoto : guardado.metodo === "qr" ? ts.metodoQr : ts.metodoManual })}</p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Caja de la tabla de asistencia que se desplaza a lo ancho (también en el teléfono) y abre
+ * mostrando la semana actual: lleva a la vista la columna marcada con data-hoy.
+ */
+export function TablaAsistenciaDesplazable({ children }: { children: ReactNode }) {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = caja.current;
+    const hoy = el?.querySelector<HTMLElement>("[data-hoy]");
+    const fija = el?.querySelector<HTMLElement>("[data-columna-fija]");
+    if (!el || !hoy) return;
+    // Deja visibles un par de sesiones anteriores a la de hoy, a la derecha de la columna de nombres.
+    el.scrollLeft = Math.max(0, hoy.offsetLeft - (fija?.offsetWidth ?? 0) - hoy.offsetWidth * 2);
+  }, []);
+  return (
+    <div ref={caja} className="overflow-x-auto overscroll-x-contain rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      {children}
     </div>
   );
 }

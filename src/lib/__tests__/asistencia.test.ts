@@ -10,6 +10,9 @@ import {
   leerHorario,
   leerIdSesion,
   leerMarcas,
+  estadoSesion,
+  marcasPorSesion,
+  semanasDeSesiones,
   marcarTodos,
   minutosPorSemana,
   periodoAsistencia,
@@ -227,5 +230,36 @@ describe("asistencia con QR", () => {
       { matricula: "A3", estado: "retardo" },
       { matricula: "A2", estado: "asistencia" },
     ]);
+  });
+});
+
+describe("tabla de asistencia", () => {
+  const ses = (fecha: string, inicio = 480) => ({ id: idSesion(fecha, inicio), fecha, inicio, fin: inicio + 60 });
+
+  it("agrupa por semana de lunes a domingo y numera desde la primera", () => {
+    // 2026-08-10 es lunes; el sábado 15 sigue en la semana 1; la semana del 17 no tiene clases.
+    const semanas = semanasDeSesiones([ses("2026-08-27"), ses("2026-08-10"), ses("2026-08-15"), ses("2026-08-13")]);
+    expect(semanas.map((s) => [s.numero, s.lunes, s.sesiones.map((x) => x.fecha)])).toEqual([
+      [1, "2026-08-10", ["2026-08-10", "2026-08-13", "2026-08-15"]],
+      [3, "2026-08-24", ["2026-08-27"]],
+    ]);
+    expect(semanasDeSesiones([])).toEqual([]);
+  });
+
+  it("da la marca de cada alumno por sesión y el estado de cada sesión", () => {
+    const s1 = ses("2026-12-01");
+    const s2 = ses("2026-12-03");
+    const registros: RegistroAsistencia[] = [
+      { grupoId: "g1", fecha: "2026-12-01", inicio: 480, fin: 540, marcas: [{ matricula: "A1", estado: "retardo" }], metodo: "manual", actualizadoEn: "" },
+      { grupoId: "g2", fecha: "2026-12-03", inicio: 480, fin: 540, marcas: [{ matricula: "A1", estado: "falta" }], metodo: "manual", actualizadoEn: "" },
+    ];
+    const m = marcasPorSesion({ id: "g1" }, [s1, s2], registros);
+    expect(m.get(s1.id)?.get("A1")).toBe("retardo");
+    expect(m.has(s2.id)).toBe(false);
+    expect(estadoSesion(s1, "2026-12-04", 600, true)).toBe("lista");
+    expect(estadoSesion(s2, "2026-12-04", 600, false)).toBe("pendiente");
+    expect(estadoSesion(s2, "2026-12-02", 600, false)).toBe("proxima");
+    expect(estadoSesion({ ...s2, asueto: "X" }, "2026-12-04", 600, false)).toBe("asueto");
+    expect(estadoSesion(s2, "2026-12-03", 400, false)).toBe("proxima");
   });
 });

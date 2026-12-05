@@ -55,6 +55,11 @@ const asistencia: typeof es = {
     verTodas: "Alle Stunden anzeigen",
     verRecientes: "Nur die letzten anzeigen",
     leyenda: "Anwesenheit in %: anwesend und verspätet unter den erfassten Stunden.",
+    semana: "Woche {n}",
+    ayudaTabla: "Tippe auf ein Datum, um die Liste zu führen oder zu öffnen. Künftige Stunden bleiben leer.",
+    abrirFecha: "Liste vom {fecha} öffnen",
+    porSesion: "Anwesenheit der Stunde",
+    total: "Gesamt",
   },
   sesion: {
     meta: "Anwesenheitsliste",

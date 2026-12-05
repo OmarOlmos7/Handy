@@ -55,6 +55,11 @@ const asistencia: typeof es = {
     verTodas: "See all sessions",
     verRecientes: "See recent only",
     leyenda: "Attendance %: present and late over the sessions with a mark.",
+    semana: "Week {n}",
+    ayudaTabla: "Tap a date to take or open its list. Future sessions stay empty.",
+    abrirFecha: "Open the list for {fecha}",
+    porSesion: "Session attendance",
+    total: "Total",
   },
   sesion: {
     meta: "Attendance list",
