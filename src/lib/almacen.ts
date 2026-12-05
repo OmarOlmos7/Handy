@@ -5,7 +5,11 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { connection } from "next/server";
+import { sumarCreditos } from "./configuracion";
+import { asignarTipos } from "./admin";
+import { migrar } from "./cuentas";
 import { semilla } from "./datos-ejemplo";
+import { sincronizarEquipos } from "./equipos-actividad";
 import type { Actividad, BaseDeDatos, Entrega, EstadoActividad, Grupo } from "./tipos";
 
 export const CARPETA_DATOS = path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data"));
@@ -18,7 +22,7 @@ function leerDisco(): BaseDeDatos {
     escribirDisco(inicial);
     return inicial;
   }
-  return JSON.parse(fs.readFileSync(ARCHIVO_DB, "utf8")) as BaseDeDatos;
+  return asignarTipos(migrar(JSON.parse(fs.readFileSync(ARCHIVO_DB, "utf8")) as BaseDeDatos));
 }
 
 function escribirDisco(db: BaseDeDatos) {
@@ -27,9 +31,26 @@ function escribirDisco(db: BaseDeDatos) {
   fs.renameSync(temporal, ARCHIVO_DB);
 }
 
+/**
+ * El reconocimiento facial se eliminó: si el archivo aún guarda huellas de rostro, se reescribe sin
+ * ellas (migrar las quita). Se llama una vez al arrancar el servidor.
+ */
+export function purgarRostros(): boolean {
+  if (!fs.existsSync(ARCHIVO_DB)) return false;
+  const crudo = JSON.parse(fs.readFileSync(ARCHIVO_DB, "utf8")) as Record<string, unknown>;
+  if (!("rostros" in crudo)) return false;
+  modificar(() => undefined);
+  return true;
+}
+
 /** Lee la base de datos en una petición (nunca durante el prerender). */
 export async function leer(): Promise<BaseDeDatos> {
   await connection();
+  return leerDisco();
+}
+
+/** Lee la base fuera del ciclo de una página (por ejemplo, en tareas que siguen tras responder). */
+export function leerAhora(): BaseDeDatos {
   return leerDisco();
 }
 
@@ -37,6 +58,8 @@ export async function leer(): Promise<BaseDeDatos> {
 export function modificar<T>(cambio: (db: BaseDeDatos) => T): T {
   const db = leerDisco();
   const resultado = cambio(db);
+  // Actividades en equipo: las copias de los compañeros quedan iguales a la entrega principal.
+  sincronizarEquipos(db);
   escribirDisco(db);
   return resultado;
 }
@@ -88,7 +111,7 @@ export function entregasDe(db: BaseDeDatos, actividadId: string): Entrega[] {
   );
 }
 export function saldo(db: BaseDeDatos) {
-  return db.movimientos.reduce((s, m) => s + m.cantidad, 0);
+  return sumarCreditos(...db.movimientos.map((m) => m.cantidad));
 }
 
 export function estadoActividad(db: BaseDeDatos, act: Actividad): EstadoActividad {
