@@ -8,17 +8,19 @@ export interface ColorTarjeta {
   franja: string;
   /** Fondo suave para la etiqueta. */
   suave: string;
+  /** Tarjeta completa en pastel claro (fondo y borde), p. ej. cada curso en Mis calificaciones. */
+  pastel: string;
 }
 
 export const COLORES: ColorTarjeta[] = [
-  { clave: "azul", nombre: "Azul", punto: "bg-blue-500", franja: "bg-blue-500", suave: "bg-blue-50 text-blue-700" },
-  { clave: "verde", nombre: "Verde", punto: "bg-emerald-500", franja: "bg-emerald-500", suave: "bg-emerald-50 text-emerald-700" },
-  { clave: "amarillo", nombre: "Amarillo", punto: "bg-amber-400", franja: "bg-amber-400", suave: "bg-amber-50 text-amber-700" },
-  { clave: "naranja", nombre: "Naranja", punto: "bg-orange-500", franja: "bg-orange-500", suave: "bg-orange-50 text-orange-700" },
-  { clave: "rojo", nombre: "Rojo", punto: "bg-red-500", franja: "bg-red-500", suave: "bg-red-50 text-red-700" },
-  { clave: "rosa", nombre: "Rosa", punto: "bg-pink-500", franja: "bg-pink-500", suave: "bg-pink-50 text-pink-700" },
-  { clave: "morado", nombre: "Morado", punto: "bg-violet-500", franja: "bg-violet-500", suave: "bg-violet-50 text-violet-700" },
-  { clave: "gris", nombre: "Gris", punto: "bg-slate-500", franja: "bg-slate-500", suave: "bg-slate-100 text-slate-700" },
+  { clave: "azul", nombre: "Azul", punto: "bg-blue-500", franja: "bg-blue-500", suave: "bg-blue-50 text-blue-700", pastel: "bg-blue-50 ring-blue-200" },
+  { clave: "verde", nombre: "Verde", punto: "bg-emerald-500", franja: "bg-emerald-500", suave: "bg-emerald-50 text-emerald-700", pastel: "bg-emerald-50 ring-emerald-200" },
+  { clave: "amarillo", nombre: "Amarillo", punto: "bg-amber-400", franja: "bg-amber-400", suave: "bg-amber-50 text-amber-700", pastel: "bg-amber-50 ring-amber-200" },
+  { clave: "naranja", nombre: "Naranja", punto: "bg-orange-500", franja: "bg-orange-500", suave: "bg-orange-50 text-orange-700", pastel: "bg-orange-50 ring-orange-200" },
+  { clave: "rojo", nombre: "Rojo", punto: "bg-red-500", franja: "bg-red-500", suave: "bg-red-50 text-red-700", pastel: "bg-red-50 ring-red-200" },
+  { clave: "rosa", nombre: "Rosa", punto: "bg-pink-500", franja: "bg-pink-500", suave: "bg-pink-50 text-pink-700", pastel: "bg-pink-50 ring-pink-200" },
+  { clave: "morado", nombre: "Morado", punto: "bg-violet-500", franja: "bg-violet-500", suave: "bg-violet-50 text-violet-700", pastel: "bg-violet-50 ring-violet-200" },
+  { clave: "gris", nombre: "Gris", punto: "bg-slate-500", franja: "bg-slate-500", suave: "bg-slate-100 text-slate-700", pastel: "bg-slate-100 ring-slate-300" },
 ];
 
 export function colorDe(clave: string | undefined): ColorTarjeta | undefined {
@@ -46,6 +48,29 @@ export function coloresPorMateria(cursos: { grupoId: string; materia: string; co
   const materias = [...new Set(cursos.filter((c) => !res.has(c.grupoId)).map((c) => clave(c.materia)))].sort((x, y) => x.localeCompare(y, "es"));
   const deMateria = new Map(materias.map((m, i) => [m, libres[i % libres.length]]));
   for (const c of cursos) if (!res.has(c.grupoId)) res.set(c.grupoId, deMateria.get(clave(c.materia))!);
+  return res;
+}
+
+/**
+ * Color de cada curso de una lista en la que cada tarjeta debe verse distinta (p. ej. Mis
+ * calificaciones del alumno): se respeta el que ya tiene (el mismo de su tarjeta en el panel);
+ * los demás reciben, en orden, un color de la paleta que aún no se use (sin gris), y al agotarse
+ * la paleta se repite. Devuelve id del grupo → clave.
+ */
+export function coloresPorCurso(cursos: { grupoId: string; color?: string }[]): Map<string, string> {
+  const res = new Map<string, string>();
+  const usados = new Set<string>();
+  for (const c of cursos) {
+    const propio = colorDe(c.color)?.clave;
+    if (propio) {
+      res.set(c.grupoId, propio);
+      usados.add(propio);
+    }
+  }
+  const paleta = COLORES.filter((c) => c.clave !== "gris").map((c) => c.clave);
+  const orden = [...paleta.filter((c) => !usados.has(c)), ...paleta.filter((c) => usados.has(c))];
+  let i = 0;
+  for (const c of cursos) if (!res.has(c.grupoId)) res.set(c.grupoId, orden[i++ % orden.length]);
   return res;
 }
 
