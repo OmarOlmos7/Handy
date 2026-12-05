@@ -1,8 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { movimientoAjuste } from "@/lib/admin";
 import { modificar } from "@/lib/almacen";
+import { reanudarEvaluaciones } from "@/lib/reanudar-evaluaciones";
 import { requerirAdmin } from "@/lib/sesion";
 
 /** Suma o resta créditos a un profesor (cortesía, corrección o devolución). Solo administradores. */
@@ -20,6 +22,8 @@ export async function ajustarCreditos(form: FormData) {
     db.movimientos.unshift(movimientoAjuste(profesorId, cantidad, `${motivo.trim() || "sin motivo"} (por ${admin.correo})`));
     return p.nombre;
   });
+  // Con saldo nuevo, las evaluaciones que esperaban créditos se terminan solas.
+  if (nombre && cantidad > 0) after(() => reanudarEvaluaciones(profesorId).catch((e) => console.error("[evaluaciones] Reanudar", e)));
   const aviso = nombre ? `Se ${cantidad > 0 ? "sumaron" : "restaron"} ${Math.abs(cantidad)} créditos a ${nombre}.` : "No se encontró al profesor.";
   redirect(`/admin?aviso=${encodeURIComponent(aviso)}#creditos`);
 }

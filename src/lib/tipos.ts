@@ -509,6 +509,11 @@ export interface Entrega {
   /** Último error de evaluación, si lo hubo. */
   error?: string;
   /**
+   * Desde cuándo la evaluación espera créditos: el profesor se quedó sin saldo. La app la reanuda
+   * sola en cuanto vuelve a tener saldo (compra, ajuste del administrador o renovación).
+   */
+  esperaCreditos?: string;
+  /**
    * Calificación que el profesor escribió en el cuaderno, en la escala de la actividad.
    * Si existe, reemplaza a la calculada con los puntos de los reactivos.
    */

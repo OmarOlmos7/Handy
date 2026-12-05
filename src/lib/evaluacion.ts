@@ -25,22 +25,27 @@ export type ResultadoEvaluacion = { ok: true } | { ok: false; error: string; sta
 /** Una evaluación en vuelo por servidor: así el saldo no se cobra dos veces ni se satura la API. */
 let cola: Promise<unknown> = Promise.resolve();
 
-/** Minutos tras los que una evaluación "en curso" se considera abandonada (por ejemplo, si se reinició el servidor). */
-const MINUTOS_ABANDONO = 10;
+import { MINUTOS_ABANDONO } from "./espera-creditos";
 
 export function evaluandoAhora(evaluandoDesde: string | undefined): boolean {
   return Boolean(evaluandoDesde && Date.now() - Date.parse(evaluandoDesde) < MINUTOS_ABANDONO * 60_000);
 }
 
-function marcar(actividadId: string, matricula: string, cambios: { evaluandoDesde?: string; error?: string }) {
+function marcar(actividadId: string, matricula: string, cambios: { evaluandoDesde?: string; error?: string; esperaCreditos?: string }) {
   modificar((d) => {
     const e = d.entregas.find((x) => x.actividadId === actividadId && x.matricula === matricula);
     if (e) Object.assign(e, cambios);
   });
 }
 
-const SIN_SALDO = "No hay créditos suficientes para evaluar. Compra créditos y vuelve a intentar.";
-const SIN_SALDO_RESPALDO = "Haiku no dio respuesta y no hay créditos suficientes para evaluar con Sonnet 5.5 bajo. Compra créditos y vuelve a intentar.";
+// La entrega queda en espera (esperaCreditos) y se evalúa sola cuando el profesor vuelve a tener saldo.
+const SIN_SALDO = "No hay créditos suficientes para evaluar. Queda en espera y se evaluará sola en cuanto haya saldo.";
+const SIN_SALDO_RESPALDO = "Haiku no dio respuesta y no hay créditos suficientes para evaluar con Sonnet 5.5 bajo. Queda en espera y se evaluará sola en cuanto haya saldo.";
+
+/** Marca la entrega en espera de créditos. */
+function enEspera(actividadId: string, matricula: string, error: string) {
+  marcar(actividadId, matricula, { evaluandoDesde: undefined, error, esperaCreditos: new Date().toISOString() });
+}
 
 /**
  * Evalúa una entrega. Con `reevaluar`, vuelve a evaluar una ya calificada (con la rúbrica, las
@@ -87,13 +92,12 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
   const costoDe = (p: PrecisionIA) => sumarCreditos(paginas * creditosPorPagina(p));
   const conIA = paraIA.reactivos.length > 0;
   if (conIA && (!grupo.profesorId || saldoDe(db, grupo.profesorId) < costoDe(inicial))) {
-    const error = SIN_SALDO;
-    marcar(actividadId, matricula, { evaluandoDesde: undefined, error });
-    return { ok: false, error, status: 402 };
+    enEspera(actividadId, matricula, SIN_SALDO);
+    return { ok: false, error: SIN_SALDO, status: 402 };
   }
   const nombre = grupo.alumnos.find((a) => a.matricula === matricula)?.nombre ?? matricula;
   const imagenes = entrega.imagenes ?? [];
-  marcar(actividadId, matricula, { evaluandoDesde: new Date().toISOString(), error: undefined });
+  marcar(actividadId, matricula, { evaluandoDesde: new Date().toISOString(), error: undefined, esperaCreditos: undefined });
 
   try {
     // A la IA solo van las fotos y la rúbrica: nunca el nombre ni la matrícula.
@@ -123,6 +127,7 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
         evaluadaEn: new Date().toISOString(),
         error: undefined,
         evaluandoDesde: undefined,
+        esperaCreditos: undefined,
         modeloEvaluacion: usada ? modeloUsado(usada) : undefined,
       });
       // Al re-evaluar, la calificación escrita a mano deja paso a la nueva evaluación.
@@ -145,12 +150,12 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
     return { ok: true };
   } catch (e) {
     if (e instanceof SinSaldoRespaldo) {
-      marcar(actividadId, matricula, { evaluandoDesde: undefined, error: SIN_SALDO_RESPALDO });
+      enEspera(actividadId, matricula, SIN_SALDO_RESPALDO);
       return { ok: false, error: SIN_SALDO_RESPALDO, status: 402 };
     }
     const error = e instanceof ErrorIA ? e.message : "No se pudo evaluar la entrega.";
     console.error(e);
-    marcar(actividadId, matricula, { evaluandoDesde: undefined, error });
+    marcar(actividadId, matricula, { evaluandoDesde: undefined, error, esperaCreditos: undefined });
     return { ok: false, error, status: 502 };
   }
 }
@@ -209,9 +214,8 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
   }
   const db = leerAhora();
   if (paraIA.length && (!grupo.profesorId || saldoDe(db, grupo.profesorId) < costo)) {
-    const error = SIN_SALDO;
-    marcar(actividadId, matricula, { evaluandoDesde: undefined, error });
-    return { ok: false, error, status: 402 };
+    enEspera(actividadId, matricula, SIN_SALDO);
+    return { ok: false, error: SIN_SALDO, status: 402 };
   }
   const nombre = grupo.alumnos.find((a) => a.matricula === matricula)?.nombre ?? matricula;
   const enviadas = entrega.entregadaEn;
@@ -219,7 +223,7 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
   let mejoras: string[] = [];
   let modeloEvaluacion: Entrega["modeloEvaluacion"];
   if (paraIA.length) {
-    marcar(actividadId, matricula, { evaluandoDesde: new Date().toISOString(), error: undefined });
+    marcar(actividadId, matricula, { evaluandoDesde: new Date().toISOString(), error: undefined, esperaCreditos: undefined });
     try {
       // A la IA solo van la rúbrica, los textos y las fotos: nunca el nombre ni la matrícula.
       const enviar = paraIA.map((r) => {
@@ -243,12 +247,12 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
       mejoras = ia.mejoras;
     } catch (e) {
       if (e instanceof SinSaldoRespaldo) {
-        marcar(actividadId, matricula, { evaluandoDesde: undefined, error: SIN_SALDO_RESPALDO });
+        enEspera(actividadId, matricula, SIN_SALDO_RESPALDO);
         return { ok: false, error: SIN_SALDO_RESPALDO, status: 402 };
       }
       const error = e instanceof ErrorIA ? e.message : "No se pudo evaluar la entrega.";
       console.error(e);
-      marcar(actividadId, matricula, { evaluandoDesde: undefined, error });
+      marcar(actividadId, matricula, { evaluandoDesde: undefined, error, esperaCreditos: undefined });
       return { ok: false, error, status: 502 };
     }
   }
@@ -259,7 +263,7 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
     // Si el alumno volvió a entregar mientras se evaluaba, no se pisa su entrega nueva.
     if (!e || (!reevaluar && e.estado !== "entregada") || e.entregadaEn !== enviadas) return;
     // Con audio o video por calificar, la entrega espera la revisión del profesor antes de liberarse.
-    Object.assign(e, { resultados: calificados, positivos, mejoras, estado: manuales ? "evaluada" : "aprobada", evaluadaEn: new Date().toISOString(), error: undefined, evaluandoDesde: undefined, modeloEvaluacion });
+    Object.assign(e, { resultados: calificados, positivos, mejoras, estado: manuales ? "evaluada" : "aprobada", evaluadaEn: new Date().toISOString(), error: undefined, evaluandoDesde: undefined, esperaCreditos: undefined, modeloEvaluacion });
     if (reevaluar) e.calificacionManual = undefined;
     else e.calificacionCaso = undefined;
     const actual = d.actividades.find((x) => x.id === actividadId);
@@ -345,7 +349,10 @@ export function marcarEnFila(actividadId: string, matriculas: string[], enFila =
     for (const e of d.entregas) {
       if (e.actividadId === actividadId && matriculas.includes(e.matricula) && e.estado === "entregada") {
         e.evaluandoDesde = enFila ? ahora : undefined;
-        if (enFila) e.error = undefined;
+        if (enFila) {
+          e.error = undefined;
+          e.esperaCreditos = undefined;
+        }
       }
     }
   });
@@ -358,21 +365,30 @@ export function entregasPorEvaluar(actividadId: string): string[] {
     .map((e) => e.matricula);
 }
 
-/** Evalúa en orden las entregas indicadas (por ejemplo, todas las pendientes al confirmar la rúbrica). */
-export async function evaluarVarias(actividadId: string, matriculas: string[]) {
+/**
+ * Evalúa en orden las entregas indicadas (por ejemplo, todas las pendientes al confirmar la rúbrica).
+ * Si se acaban los créditos, las que faltan quedan en espera y se reanudan solas al recargar saldo
+ * (ver reanudar-evaluaciones.ts). Las ya evaluadas no se vuelven a cobrar.
+ */
+export async function evaluarVarias(actividadId: string, matriculas: string[]): Promise<{ evaluadas: number; sinSaldo: boolean }> {
+  let evaluadas = 0;
   for (const [i, m] of matriculas.entries()) {
     const r = await evaluarYGuardar(actividadId, m);
+    if (r.ok) evaluadas++;
     if (!r.ok && (r.status === 402 || r.status === 409)) {
       const resto = matriculas.slice(i + 1);
+      const ahora = new Date().toISOString();
       modificar((d) => {
         for (const e of d.entregas) {
           if (e.actividadId === actividadId && resto.includes(e.matricula) && e.estado === "entregada") {
             e.evaluandoDesde = undefined;
             e.error = r.error;
+            e.esperaCreditos = r.status === 402 ? ahora : undefined;
           }
         }
       });
-      break;
+      return { evaluadas, sinSaldo: r.status === 402 };
     }
   }
+  return { evaluadas, sinSaldo: false };
 }

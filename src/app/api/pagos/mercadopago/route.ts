@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import { modificar } from "@/lib/almacen";
 import { confirmarPago, ErrorDeLicencia } from "@/lib/licencias";
 import { consultarPago, ErrorMercadoPago, firmaValida } from "@/lib/mercadopago";
 import { confirmarCompra, esLlaveCompra } from "@/lib/perfil/bolsa";
+import { reanudarEvaluaciones } from "@/lib/reanudar-evaluaciones";
 
 // Webhook de Mercado Pago. Solo confía en lo que devuelve la API: con el id del aviso se consulta el
 // pago con el token del servidor y se activa la licencia si está aprobado, en pesos, por el monto
@@ -33,6 +35,8 @@ export async function POST(req: Request) {
     modificar((db) =>
       confirmarPago(db, pago.external_reference!, { proveedor: "mercadopago", pagoId: String(pago.id), monto: pago.transaction_amount }),
     );
+    // La licencia abona créditos al profesor: si tenía evaluaciones en espera, se terminan solas.
+    after(() => reanudarEvaluaciones().catch((e) => console.error("[evaluaciones] Reanudar", e)));
     return Response.json({ ok: true });
   } catch (e) {
     // Llave o monto que no cuadran: se responde 200 para que no reintente; queda en el registro.
