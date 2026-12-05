@@ -1,6 +1,8 @@
 // Piezas visuales de la taxonomía SOLO: cada nivel tiene su color propio (el de la escalera del
 // curso), siempre con la abreviatura escrita para no depender del color.
+import { MarcasTiempo } from "@/components/marcas-tiempo";
 import { trazoCurva } from "@/lib/curva-suave";
+import { type EjeTiempo, posicionesEnEje } from "@/lib/perfil/eje-tiempo";
 import type { NivelSolo } from "@/lib/perfil/crear";
 import { NIVELES_SOLO, indiceSolo } from "@/lib/perfil/solo";
 
@@ -171,13 +173,23 @@ export function EscaleraSolo({
 }
 
 /** Curva suave del nivel SOLO de cada intento (una sola serie, en orden de fecha). */
-export function ProgresionSolo({ puntos, abreviaturas }: { puntos: { nivel: NivelSolo; titulo: string }[]; abreviaturas: Record<NivelSolo, string> }) {
+export function ProgresionSolo({
+  puntos,
+  abreviaturas,
+  eje,
+}: {
+  puntos: { nivel: NivelSolo; titulo: string; fecha?: string }[];
+  abreviaturas: Record<NivelSolo, string>;
+  /** Con eje de tiempo, cada intento va en su fecha y se dibujan cuatro marcas de fecha. */
+  eje?: EjeTiempo;
+}) {
   const ancho = 640;
-  const alto = 190;
-  const m = { izq: 34, der: 12, arr: 10, aba: 12 };
+  const alto = eje ? 208 : 190;
+  const m = { izq: 34, der: 12, arr: 10, aba: eje ? 30 : 12 };
   const w = ancho - m.izq - m.der;
   const h = alto - m.arr - m.aba;
-  const x = (i: number) => m.izq + (puntos.length === 1 ? w / 2 : (i * w) / (puntos.length - 1));
+  const xs = eje ? posicionesEnEje(puntos.map((p) => p.fecha ?? ""), eje, m.izq, w) : null;
+  const x = (i: number) => (xs ? xs[i] : m.izq + (puntos.length === 1 ? w / 2 : (i * w) / (puntos.length - 1)));
   const y = (n: NivelSolo) => m.arr + h - (indiceSolo(n) * h) / 7;
   // Curva suave que pasa por cada intento (antes eran escalones).
   const camino = trazoCurva(puntos.map((p, i) => ({ x: x(i), y: y(p.nivel) })));
@@ -191,6 +203,7 @@ export function ProgresionSolo({ puntos, abreviaturas }: { puntos: { nivel: Nive
           </text>
         </g>
       ))}
+      {eje && <MarcasTiempo eje={eje} izq={m.izq} ancho={w} arriba={m.arr} abajo={m.arr + h} />}
       {puntos.length > 1 && <path d={camino} fill="none" stroke="#2554e8" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
       {puntos.map((p, i) => (
         <g key={i}>

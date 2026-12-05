@@ -12,6 +12,7 @@ import { PRECISION_PREDETERMINADA, creditosPorPagina } from "@/lib/configuracion
 import { textos } from "@/lib/i18n/servidor";
 import { ETAPAS_CREAR, type NivelSolo, modeloDelCurso } from "@/lib/perfil/crear";
 import { esNivelSolo, nivelQueExige, progresionSolo, tableroSolo, ultimosIntentos } from "@/lib/perfil/solo";
+import { ejeTiempo } from "@/lib/perfil/eje-tiempo";
 import { porUnidad, reporteAlumno } from "@/lib/perfil/tablero";
 import type { AplicacionStroop, BaseDeDatos, EtapaCrear, Grupo } from "@/lib/tipos";
 
@@ -58,7 +59,14 @@ export async function PerfilUnaPagina({
   const modelo = modeloDelCurso(db.modelosCrear, grupo);
   const ruta = (db.rutasMejora ?? []).find((r) => r.alumnoId === alumnoId && r.grupoId === grupo.id);
 
-  const progresion = progresionSolo(intentos).map((p) => ({ nivel: p.nivel, titulo: `${titulos.get(p.actividadId) ?? ""} · ${fecha(p.fecha)}: ${nombres[p.nivel]}` }));
+  // Eje de tiempo del inicio del curso a hoy, con cuatro marcas de fecha (Progresión SOLO y Evolución).
+  const fechaCorta = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "America/Mexico_City" });
+  const eje = ejeTiempo(
+    intentos.map((x) => x.fecha),
+    (t) => fechaCorta.format(new Date(t)),
+    grupo.inicio,
+  );
+  const progresion = progresionSolo(intentos).map((p) => ({ nivel: p.nivel, fecha: p.fecha, titulo: `${titulos.get(p.actividadId) ?? ""} · ${fecha(p.fecha)}: ${nombres[p.nivel]}` }));
   const filasActividades: FilaActividadPerfil[] = ultimosIntentos(intentos)
     .map((x) => ({ x, a: actividades.find((a) => a.id === x.actividadId) }))
     .sort((p, q) => (p.a?.fechaAplicacion ?? p.x.fecha).localeCompare(q.a?.fechaAplicacion ?? q.x.fecha))
@@ -89,6 +97,7 @@ export async function PerfilUnaPagina({
     ruta,
     costoRuta: creditosPorPagina(PRECISION_PREDETERMINADA),
     solo,
+    eje,
   };
   const rotulo = "px-1 text-xs font-semibold tracking-wide text-slate-500 uppercase";
   return (
@@ -96,8 +105,8 @@ export async function PerfilUnaPagina({
     <div className="grid items-start gap-4 xl:grid-cols-2">
       <div className="min-w-0 space-y-4">
         <h2 className={rotulo}>{tp.reporte.dosColumnas.perfil}</h2>
-        <DesempenoSolo nivel={yo?.curso} progresion={progresion} />
-        <PerfilEtapasCrear reporte={reporte} titulo={tp.reporte.crear.titulo} subtitulo={tp.reporte.crear.subtitulo} />
+        <DesempenoSolo nivel={yo?.curso} progresion={progresion} eje={eje} />
+        <PerfilEtapasCrear reporte={reporte} titulo={tp.reporte.crear.titulo} subtitulo={tp.reporte.crear.subtitulo} infografia />
         <ReporteActividades filas={filasActividades} accion={accionActividades} />
         <ResumenUnidades filas={filasUnidades} />
       </div>

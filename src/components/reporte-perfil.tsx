@@ -1,6 +1,7 @@
 // Reporte de "Mi perfil de aprendizaje" del alumno en un curso: desempeño SOLO, reporte de
 // actividades y resumen SOLO + CREAR por unidad. Los números vienen de src/lib/perfil; aquí solo se dibujan.
 import { ChipSolo, EscaleraSolo, ProgresionSolo } from "@/components/solo";
+import type { EjeTiempo } from "@/lib/perfil/eje-tiempo";
 import { tarjetaTablero } from "@/components/tablero-perfil";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
@@ -35,7 +36,7 @@ async function EncabezadosEtapas() {
 }
 
 /** Nivel SOLO del alumno en el curso: escalera y progresión de sus intentos. */
-export async function DesempenoSolo({ nivel, progresion }: { nivel?: NivelSolo; progresion: { nivel: NivelSolo; titulo: string }[] }) {
+export async function DesempenoSolo({ nivel, progresion, eje }: { nivel?: NivelSolo; progresion: { nivel: NivelSolo; titulo: string; fecha?: string }[]; eje?: EjeTiempo }) {
   const { t } = await textos();
   const ts = t.perfil.solo;
   const tr = t.perfil.reporte;
@@ -50,7 +51,7 @@ export async function DesempenoSolo({ nivel, progresion }: { nivel?: NivelSolo; 
         <div className="mt-5">
           <h3 className="text-sm font-semibold text-slate-900">{ts.progresion}</h3>
           <p className="mb-2 text-xs text-slate-500">{ts.progresionNota}</p>
-          <ProgresionSolo abreviaturas={ts.abreviaturas} puntos={progresion} />
+          <ProgresionSolo abreviaturas={ts.abreviaturas} puntos={progresion} eje={eje} />
         </div>
       )}
     </section>
