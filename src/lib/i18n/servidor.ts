@@ -1,6 +1,6 @@
 // Idioma de la petición actual. Depende de la vista:
 // - Vistas de trabajo del profesor (/profesor, /admin): el idioma guardado en su configuración;
-//   si nunca lo eligió, inglés.
+//   si nunca lo eligió, el mismo que las páginas públicas (país de la IP).
 // - Páginas públicas y del alumno: el que eligió el visitante (cookie), si no el idioma oficial
 //   del país de su IP y, al final, el del navegador.
 // - API: como el profesor si hay sesión de profesor; si no, como las páginas públicas.
@@ -11,7 +11,7 @@ import { diccionarioDe } from "./diccionario";
 import { divisaDePais, type Divisa } from "../divisas";
 import { idiomaDeActividad } from "./detectar";
 import { paisDeIp } from "./geoip";
-import { IDIOMA_PROFESOR_INICIAL, LOCALE, elegirIdioma, esIdioma, vistaDeRuta, type Idioma } from "./idiomas";
+import { LOCALE, elegirIdioma, esIdioma, vistaDeRuta, type Idioma } from "./idiomas";
 
 export { vistaDeRuta };
 
@@ -41,12 +41,13 @@ const idiomaDelProfesor = cache(async (): Promise<Idioma | undefined> => {
   const yo = await profesorActual();
   if (!yo) return undefined;
   const guardado = yo.config?.idioma;
-  return esIdioma(guardado) ? guardado : IDIOMA_PROFESOR_INICIAL;
+  return esIdioma(guardado) ? guardado : undefined;
 });
 
 export const idiomaActual = cache(async (): Promise<Idioma> => {
   const vista = vistaDeRuta((await headers()).get("x-ruta"));
-  if (vista === "trabajo") return (await idiomaDelProfesor()) ?? IDIOMA_PROFESOR_INICIAL;
+  // Sin idioma guardado, el del país de la IP (como las páginas públicas).
+  if (vista === "trabajo") return (await idiomaDelProfesor()) ?? (await idiomaPublico());
   if (vista === "api") return (await idiomaDelProfesor()) ?? (await idiomaPublico());
   return idiomaPublico();
 });
