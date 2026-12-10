@@ -141,8 +141,8 @@ const avisos: typeof es = {
     asunto: "{curso} 有新通知：{asunto}",
     cuerpo: "{autor} 在 {curso} 给你发送了一条通知。",
     anexos: "包含 {n} 个附件。",
-    abrir: "在 iEureka-Grader 中打开：{url}",
-    pie: "你收到此邮件是因为你在 iEureka-Grader 的课程中。",
+    abrir: "在 iEureka eskola 中打开：{url}",
+    pie: "你收到此邮件是因为你在 iEureka eskola 的课程中。",
   },
 };
 

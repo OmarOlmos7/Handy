@@ -311,7 +311,7 @@ const asesorias: typeof es = {
       "Olá, {nombre}. Hoje você tem atendimento de {curso} com {profesor}, das {hora} às {fin} ({dur}).\n\nTema: {tema}\n{comentarios}\nNão se esqueça de ir. Se não puder, cancele no app para liberar o horário.",
     comentarios: "Suas notas: {c}\n",
     abrir: "Ver seu atendimento: {url}",
-    pie: "Você recebe este e-mail porque agendou um atendimento no iEureka-Grader.",
+    pie: "Você recebe este e-mail porque agendou um atendimento no iEureka eskola.",
     cancelada: {
       asunto: "Seu atendimento de {dia} às {hora} foi cancelado",
       texto: "Olá, {nombre}. {profesor} cancelou seu atendimento de {curso} de {dia} às {hora} (tema: {tema}). Você pode agendar outro em um horário livre.",

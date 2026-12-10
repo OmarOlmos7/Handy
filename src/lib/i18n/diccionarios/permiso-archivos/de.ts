@@ -2,7 +2,7 @@ import type es from "./es";
 
 const permisoArchivos: typeof es = {
   titulo: "Bevor du Dateien auswählst",
-  soloElegidos: "iEureka-Grader erhält nur die Dateien, die du einzeln auswählst. Deine Galerie, Alben und Ordner kann die App weder sehen noch durchsuchen.",
+  soloElegidos: "iEureka eskola erhält nur die Dateien, die du einzeln auswählst. Deine Galerie, Alben und Ordner kann die App weder sehen noch durchsuchen.",
   camara: "Die Kamera öffnet sich: Hochgeladen wird nur das Foto, das du jetzt aufnimmst.",
   tipos: "Hier erlaubt:",
   revision: "Beim Hochladen prüfen wir, ob jede Datei wirklich dem angegebenen Typ entspricht (nicht nur nach dem Namen), und entfernen versteckte Daten aus Fotos, etwa den Standort.",

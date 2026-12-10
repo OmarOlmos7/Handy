@@ -124,7 +124,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
       {/* Esta página queda fuera del marco del alumno: aquí también cuenta su tiempo en la plataforma. */}
       {alumno && <CronometroPlataforma />}
-      {/* Con el logo propio del profesor en la ficha, el de iEureka-Grader queda arriba y pequeño. */}
+      {/* Con el logo propio del profesor en la ficha, el de iEureka eskola queda arriba y pequeño. */}
       {logo !== LOGO_ORIGINAL && <Logo />}
       {/* Al inicio, la descarga de la actividad en PDF para imprimirla o trabajarla en digital
           (para el alumno del curso y el profesor; sin sesión no hay a quién dársela). */}

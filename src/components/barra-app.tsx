@@ -12,6 +12,7 @@ import { FechaClima } from "./fecha-clima";
 import { DestinoDerecho, DestinoLateral, DestinoLateralMedio, type MarcoDerecho } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
 import { SelectorIdioma } from "./selector-idioma";
+import { NombreApp } from "./ui";
 import { enlaceNuevaActividad, useUnidadElegida } from "./unidad-elegida";
 
 export type IconoMenu =
@@ -305,7 +306,7 @@ export function BarraApp({
   /** Selector de idioma (idioma actual y etiqueta). */
   idioma?: { actual: Idioma; etiqueta: string };
   textoConfiguracion?: string;
-  /** Imagen del logo; sin ella, la de iEureka-Grader. */
+  /** Imagen del logo; sin ella, la de iEureka eskola. */
   logo?: string;
   children: React.ReactNode;
 }) {
@@ -390,10 +391,7 @@ export function BarraApp({
           <Link href={enlaces[0]?.href ?? "/"} className="flex min-w-0 items-center gap-2.5 font-bold tracking-tight text-slate-900">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logo ?? "/logo.png"} alt="" width={330} height={382} className="h-11 w-auto max-w-[4.5rem] object-contain sm:h-14 sm:max-w-[6rem]" />
-            <span className="flex flex-col text-[17px] leading-[19px] sm:text-[21px] sm:leading-[23px]">
-              <span>iEureka</span>
-              <span>Grader</span>
-            </span>
+            <NombreApp columna className="text-[17px] leading-[19px] sm:text-[21px] sm:leading-[23px]" />
           </Link>
           <button
             type="button"

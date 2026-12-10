@@ -80,7 +80,7 @@ const proyecto: typeof es = {
     repartirIgual: "Dividir igualmente",
     evaluadores: "Professores avaliadores",
     evaluadoresAyuda:
-      "Convide outros professores cadastrados no iEureka-Grader pelo e-mail. Cada um avalia com sua própria rubrica, sem ver as dos outros; o aluno recebe a média dos avaliadores que terminaram.",
+      "Convide outros professores cadastrados no iEureka eskola pelo e-mail. Cada um avalia com sua própria rubrica, sem ver as dos outros; o aluno recebe a média dos avaliadores que terminaram.",
     tu: "Você (professor do curso)",
     correo: "E-mail do professor",
     invitar: "Adicionar avaliador",

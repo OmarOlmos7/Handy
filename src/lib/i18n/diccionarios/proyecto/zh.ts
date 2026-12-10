@@ -78,7 +78,7 @@ const proyecto: typeof es = {
     ponderacionAyuda: "各阶段权重之和：{s}%。必须为 100%。",
     repartirIgual: "平均分配",
     evaluadores: "评价教师",
-    evaluadoresAyuda: "通过邮箱邀请在 iEureka-Grader 注册的其他教师。每人使用自己的评分量规，看不到他人的评价；学生获得已完成评价者的平均分。",
+    evaluadoresAyuda: "通过邮箱邀请在 iEureka eskola 注册的其他教师。每人使用自己的评分量规，看不到他人的评价；学生获得已完成评价者的平均分。",
     tu: "你（课程教师）",
     correo: "教师邮箱",
     invitar: "添加评价者",

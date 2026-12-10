@@ -84,7 +84,7 @@ const proyecto = {
     repartirIgual: "Repartir igual",
     evaluadores: "Profesores evaluadores",
     evaluadoresAyuda:
-      "Invita a otros profesores registrados en iEureka-Grader con su correo. Cada uno califica con su propia rúbrica, sin ver las de los demás; el alumno recibe el promedio de los evaluadores que terminaron.",
+      "Invita a otros profesores registrados en iEureka eskola con su correo. Cada uno califica con su propia rúbrica, sin ver las de los demás; el alumno recibe el promedio de los evaluadores que terminaron.",
     tu: "Tú (profesor del curso)",
     correo: "Correo del profesor",
     invitar: "Agregar evaluador",

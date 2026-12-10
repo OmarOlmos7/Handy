@@ -1099,7 +1099,7 @@ const profesor: Diccionario["profesor"] = {
       alumno: "Schüler/in",
       matricula: "Schülernummer",
       promedioSobre: "Durchschnitt (von {e})",
-      pagina: "iEureka-Grader · Seite {i} von {n}",
+      pagina: "iEureka eskola · Seite {i} von {n}",
       cambiadaMano: "Von Hand geändert",
       noEntrego: "Nicht abgegeben: zählt als 0",
       entregadaPorEvaluar: "Abgegeben, noch zu bewerten",
@@ -1218,7 +1218,7 @@ const profesor: Diccionario["profesor"] = {
     tipoAbierto: "Offen",
     sinDatos: "Keine Daten.",
     sinResultados: "Für diesen Bericht gibt es noch keine bewerteten Ergebnisse.",
-    generado: "Erstellt mit iEureka-Grader · {fecha}",
+    generado: "Erstellt mit iEureka eskola · {fecha}",
     pagina: "Seite {i} von {n}",
   },
   deslizador: {

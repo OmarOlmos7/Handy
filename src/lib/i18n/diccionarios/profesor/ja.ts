@@ -1099,7 +1099,7 @@ const profesor: Diccionario["profesor"] = {
       alumno: "生徒",
       matricula: "生徒番号",
       promedioSobre: "平均（{e} 点満点）",
-      pagina: "iEureka-Grader · {n} ページ中 {i} ページ",
+      pagina: "iEureka eskola · {n} ページ中 {i} ページ",
       cambiadaMano: "手動で変更",
       noEntrego: "未提出：0 点として計算",
       entregadaPorEvaluar: "提出済み、採点待ち",
@@ -1218,7 +1218,7 @@ const profesor: Diccionario["profesor"] = {
     tipoAbierto: "自由記述",
     sinDatos: "データなし。",
     sinResultados: "このレポートにはまだ採点済みの結果がありません。",
-    generado: "iEureka-Grader で作成 · {fecha}",
+    generado: "iEureka eskola で作成 · {fecha}",
     pagina: "{n} ページ中 {i} ページ",
   },
   deslizador: {

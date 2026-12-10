@@ -640,7 +640,7 @@ export interface ConfiguracionProfesor {
   modelos?: Partial<Record<UsoModelo, PrecisionIA>>;
   /** Idioma de la interfaz ("es", "en", "fr", "de", "ja", "pt" o "zh"). */
   idioma?: string;
-  /** Versión del logo propio (fecha en que se subió); sin ella se usa el de iEureka-Grader. */
+  /** Versión del logo propio (fecha en que se subió); sin ella se usa el de iEureka eskola. */
   logo?: string;
 }
 

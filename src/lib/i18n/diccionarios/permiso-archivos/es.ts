@@ -1,7 +1,7 @@
 // Aviso de permiso antes de abrir por primera vez el selector de archivos o la cámara.
 const permisoArchivos = {
   titulo: "Antes de elegir tus archivos",
-  soloElegidos: "iEureka-Grader solo recibe los archivos que tú elijas, uno por uno. No puede ver ni revisar tu galería, tus álbumes ni tus carpetas.",
+  soloElegidos: "iEureka eskola solo recibe los archivos que tú elijas, uno por uno. No puede ver ni revisar tu galería, tus álbumes ni tus carpetas.",
   camara: "Se abrirá la cámara: solo se sube la foto que tomes en ese momento.",
   tipos: "Aquí se aceptan:",
   revision: "Al subirlos revisamos que cada archivo sea de verdad del tipo que dice (no solo por su nombre) y a las fotos les quitamos los datos ocultos, como la ubicación.",

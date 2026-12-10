@@ -65,7 +65,7 @@ const marco: typeof es = {
     error: "无法发送，请重试。",
     asunto: "你的课程 {curso} 代码",
     cuerpo:
-      "{nombre} 你好：\n\n{profesor} 老师已将你加入课程 {curso}。\n\n课程 ID 代码：{codigo}\n\n用此代码支付会员（许可证）并完成注册：\n1. 打开 {url}\n2. 用此邮箱创建账号或登录。\n3. 输入代码，选择时长并付款。\n\n如有疑问，请询问你的老师。\n\niEureka-Grader",
+      "{nombre} 你好：\n\n{profesor} 老师已将你加入课程 {curso}。\n\n课程 ID 代码：{codigo}\n\n用此代码支付会员（许可证）并完成注册：\n1. 打开 {url}\n2. 用此邮箱创建账号或登录。\n3. 输入代码，选择时长并付款。\n\n如有疑问，请询问你的老师。\n\niEureka eskola",
   },
   unidades: {
     titulo: "按单元查看活动",

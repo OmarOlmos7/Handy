@@ -12,7 +12,7 @@ import { letraDe, respuestasColumnas, respuestasIncisos, separarIncisos } from "
 
 export { separarIncisos };
 import { escalaDe } from "@/lib/estadisticas";
-import { fechaLarga } from "./ui";
+import { fechaLarga, NombreApp } from "./ui";
 import { textos } from "@/lib/i18n/servidor";
 import { formato } from "@/lib/i18n/idiomas";
 import type { Diccionario } from "@/lib/i18n/diccionario";
@@ -233,7 +233,7 @@ export async function HojaActividad({
   paginada = false,
 }: {
   actividad: Actividad;
-  /** Imagen del encabezado: el logo propio del profesor o el de iEureka-Grader. */
+  /** Imagen del encabezado: el logo propio del profesor o el de iEureka eskola. */
   logo?: string;
   curso: string;
   /** Letra de la versión (A, B…) cuando la actividad tiene varias; se imprime junto al título. */
@@ -417,7 +417,7 @@ export async function HojaActividad({
         ))}
 
       <footer data-bloque className="mt-8 flex [break-before:avoid] items-center justify-between text-xs text-slate-500">
-        <span>iEureka-Grader</span>
+        <NombreApp className="font-semibold text-slate-900" />
         <span>
           {actividad.titulo} · {fecha}
         </span>

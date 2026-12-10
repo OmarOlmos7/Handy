@@ -65,7 +65,7 @@ const marco: typeof es = {
     error: "Senden fehlgeschlagen. Versuche es erneut.",
     asunto: "Dein Code für den Kurs {curso}",
     cuerpo:
-      "Hallo {nombre},\n\ndeine Lehrkraft {profesor} hat dich in den Kurs {curso} eingeschrieben.\n\nKurs-ID-Code: {codigo}\n\nMit diesem Code bezahlst du deine Mitgliedschaft (Lizenz) und schreibst dich ein:\n1. Öffne {url}\n2. Erstelle dein Konto oder melde dich mit dieser E-Mail an.\n3. Gib den Code ein, wähle die Dauer und bezahle.\n\nBei Fragen wende dich an deine Lehrkraft.\n\niEureka-Grader",
+      "Hallo {nombre},\n\ndeine Lehrkraft {profesor} hat dich in den Kurs {curso} eingeschrieben.\n\nKurs-ID-Code: {codigo}\n\nMit diesem Code bezahlst du deine Mitgliedschaft (Lizenz) und schreibst dich ein:\n1. Öffne {url}\n2. Erstelle dein Konto oder melde dich mit dieser E-Mail an.\n3. Gib den Code ein, wähle die Dauer und bezahle.\n\nBei Fragen wende dich an deine Lehrkraft.\n\niEureka eskola",
   },
   unidades: {
     titulo: "Aktivitäten nach Einheit",

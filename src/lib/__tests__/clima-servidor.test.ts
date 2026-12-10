@@ -25,7 +25,7 @@ describe("clima en el servidor", () => {
     expect(fetchFalso).toHaveBeenCalledTimes(1);
     const [url, opciones] = fetchFalso.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("lat=25.69&lon=-100.32");
-    expect((opciones.headers as Record<string, string>)["User-Agent"]).toMatch(/^iEureka-Grader\//);
+    expect((opciones.headers as Record<string, string>)["User-Agent"]).toMatch(/^iEureka-eskola\//);
   });
 
   it("si el servicio falla no rompe y espera antes de reintentar", async () => {

@@ -141,8 +141,8 @@ const avisos: typeof es = {
     asunto: "{curso} の新しいお知らせ：{asunto}",
     cuerpo: "{autor} さんから {curso} のお知らせが届きました。",
     anexos: "添付ファイルが {n} 件あります。",
-    abrir: "iEureka-Grader で開く：{url}",
-    pie: "このメールは iEureka-Grader のクラスに参加しているため送信されています。",
+    abrir: "iEureka eskola で開く：{url}",
+    pie: "このメールは iEureka eskola のクラスに参加しているため送信されています。",
   },
 };
 

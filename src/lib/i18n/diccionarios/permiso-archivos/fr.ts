@@ -2,7 +2,7 @@ import type es from "./es";
 
 const permisoArchivos: typeof es = {
   titulo: "Avant de choisir vos fichiers",
-  soloElegidos: "iEureka-Grader reçoit uniquement les fichiers que vous choisissez, un par un. Il ne peut ni voir ni parcourir votre galerie, vos albums ou vos dossiers.",
+  soloElegidos: "iEureka eskola reçoit uniquement les fichiers que vous choisissez, un par un. Il ne peut ni voir ni parcourir votre galerie, vos albums ou vos dossiers.",
   camara: "L’appareil photo va s’ouvrir : seule la photo que vous prenez maintenant est envoyée.",
   tipos: "Acceptés ici :",
   revision: "À l’envoi, nous vérifions que chaque fichier est vraiment du type annoncé (pas seulement d’après son nom) et nous retirons des photos les données cachées, comme la position.",

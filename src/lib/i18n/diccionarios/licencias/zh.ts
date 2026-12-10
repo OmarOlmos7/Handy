@@ -42,7 +42,7 @@ const licencias: typeof es = {
     codigoEjemplo: "例如 FIS-3B7K",
     duracion: "时长",
     pagar: "继续付款",
-    seguro: "付款在 Mercado Pago 完成:银行卡、OXXO、余额或 SPEI。iEureka-Grader 不会看到你的银行卡信息。",
+    seguro: "付款在 Mercado Pago 完成:银行卡、OXXO、余额或 SPEI。iEureka eskola 不会看到你的银行卡信息。",
     misLicencias: "我的许可证",
     sinLicencias: "你还没有许可证。",
     curso: "课程",

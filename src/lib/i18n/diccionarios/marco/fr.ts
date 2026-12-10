@@ -65,7 +65,7 @@ const marco: typeof es = {
     error: "Envoi impossible. Réessaie.",
     asunto: "Ton code pour le cours {curso}",
     cuerpo:
-      "Bonjour {nombre},\n\nTon enseignant(e) {profesor} t’a inscrit au cours {curso}.\n\nCode ID du cours : {codigo}\n\nAvec ce code, tu paies ton abonnement (licence) et tu t’inscris :\n1. Va sur {url}\n2. Crée ton compte ou connecte-toi avec cet e-mail.\n3. Saisis le code, choisis la durée et paie.\n\nPour toute question, demande à ton enseignant(e).\n\niEureka-Grader",
+      "Bonjour {nombre},\n\nTon enseignant(e) {profesor} t’a inscrit au cours {curso}.\n\nCode ID du cours : {codigo}\n\nAvec ce code, tu paies ton abonnement (licence) et tu t’inscris :\n1. Va sur {url}\n2. Crée ton compte ou connecte-toi avec cet e-mail.\n3. Saisis le code, choisis la durée et paie.\n\nPour toute question, demande à ton enseignant(e).\n\niEureka eskola",
   },
   unidades: {
     titulo: "Activités par unité",

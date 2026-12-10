@@ -74,7 +74,7 @@ export default async function Administracion({ searchParams }: PageProps<"/admin
     <>
       <Encabezado
         titulo="Administración"
-        subtitulo={`Operación y consumo de recursos de iEureka-Grader · ${fecha(new Date().toISOString())}`}
+        subtitulo={`Operación y consumo de recursos de iEureka eskola · ${fecha(new Date().toISOString())}`}
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

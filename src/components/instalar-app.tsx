@@ -9,7 +9,7 @@ interface EventoInstalar extends Event {
 /** Ofrece instalar la web como app: botón en Android y computadoras, instrucciones en iPhone/iPad. */
 export function InstalarApp({
   textos = {
-    instalar: "Instalar iEureka-Grader como app",
+    instalar: "Instalar iEureka eskola como app",
     antes: "Para usarla como app en tu iPhone o iPad: toca ",
     compartir: "Compartir",
     medio: " y luego ",

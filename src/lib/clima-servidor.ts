@@ -86,7 +86,7 @@ const enCurso = new Map<string, Promise<ClimaLugar | undefined>>();
 
 function agenteMet(): string {
   // MET Norway exige identificar la app con un sitio o correo de contacto.
-  return `iEureka-Grader/1.0 ${process.env.APP_URL || "https://ieureka-grader.com"}`;
+  return `iEureka-eskola/1.0 ${process.env.APP_URL || "https://ieureka-grader.com"}`;
 }
 
 async function consultarMet(lat: number, lon: number): Promise<{ valor?: ClimaLugar; hasta: number }> {

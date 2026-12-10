@@ -15,11 +15,11 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"], axes: ["opsz
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
   return {
-    title: { default: t.meta.titulo, template: "%s · iEureka-Grader" },
+    title: { default: t.meta.titulo, template: "%s · iEureka eskola" },
     description: t.meta.descripcion,
-    applicationName: "iEureka-Grader",
+    applicationName: "iEureka eskola",
     // Al agregarla a la pantalla de inicio en iPhone o iPad abre como app, sin la barra de Safari.
-    appleWebApp: { capable: true, title: "iEureka-Grader", statusBarStyle: "default" },
+    appleWebApp: { capable: true, title: "iEureka eskola", statusBarStyle: "default" },
   };
 }
 

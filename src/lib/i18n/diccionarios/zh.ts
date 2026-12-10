@@ -37,7 +37,7 @@ const zh: Diccionario = {
     fuenteClima: "天气：MET Norway",
   },
   meta: {
-    titulo: "iEureka-Grader · 用 AI 批改纸质作业",
+    titulo: "iEureka eskola · 用 AI 批改纸质作业",
     descripcion: "学生拍下作业纸，你上传答案，AI 给出建议分数、红绿批注、报告以及可导入 Canvas 的 Excel。",
   },
   barra: {
@@ -214,7 +214,7 @@ const zh: Diccionario = {
     crearCuenta: "创建账号",
     yaTienes: "已有账号？",
     ingresa: "登录",
-    instalar: "将 iEureka-Grader 安装为应用",
+    instalar: "将 iEureka eskola 安装为应用",
     instalarIos: "要在 iPhone 或 iPad 上作为应用使用：点按{compartir}，然后点按{agregar}。",
     compartir: "“共享”",
     agregarInicio: "“添加到主屏幕”",
@@ -250,7 +250,7 @@ const zh: Diccionario = {
       "发送邮件至 {correo}，即可查阅、更正、删除或反对使用你的数据。",
     ],
     resumenAlumno: [
-      "你的老师使用 iEureka-Grader 批改你的作业纸。我们会保存你的姓名、学号、电子邮箱和你提交的照片。",
+      "你的老师使用 iEureka eskola 批改你的作业纸。我们会保存你的姓名、学号、电子邮箱和你提交的照片。",
       "AI 只接收你答案的图像，绝不接收你的姓名或学号。",
       "照片在你查看结果 7 天后删除；报告在一年后删除。",
       "发送邮件至 {correo}，即可要求查看、更正或删除你的数据。",
@@ -285,8 +285,8 @@ const zh: Diccionario = {
       listo: "完成。现在可以用新的访问密钥登录。",
       que: "访问密钥",
     },
-    asunto: "找回 iEureka-Grader 的访问权限",
-    cuerpo: "{nombre}，你好：\n\n我们收到了更改你的 iEureka-Grader {que}的请求。要设置新的，请打开此链接（有效期 1 小时）：\n\n{enlace}\n\n如果不是你本人操作，请忽略此邮件；你的{que}不会改变。",
+    asunto: "找回 iEureka eskola 的访问权限",
+    cuerpo: "{nombre}，你好：\n\n我们收到了更改你的 iEureka eskola {que}的请求。要设置新的，请打开此链接（有效期 1 小时）：\n\n{enlace}\n\n如果不是你本人操作，请忽略此邮件；你的{que}不会改变。",
     errores: {
       enlaceInvalido: "链接无效或已过期。请重新申请。",
       distintas: "两次输入不一致。",
@@ -300,7 +300,7 @@ const zh: Diccionario = {
     notaEstimacion:
       "每点数的费用为估算值。作为中间参考，请按“标准”等级（{modelo}）估算，每页约 {n} 点数：用“快速”可批改更多页，用“进阶”则更少。",
     metaTitulo: "套餐与价格",
-    metaDescripcion: "iEureka-Grader 套餐：只为批改的页数付费。价格以{divisa}计。",
+    metaDescripcion: "iEureka eskola 套餐：只为批改的页数付费。价格以{divisa}计。",
     titulo: "适合你课堂的套餐",
     texto:
       "只为批改的页数付费。每页按精度等级（从快速到进阶）使用 {min} 至 {max} 点数。价格以{divisa}计，无需订阅。",
@@ -309,7 +309,7 @@ const zh: Diccionario = {
     porPagina: "每点数 {p}",
     ahorra: "节省 {n}%",
     creaYEscribenos: "创建账号并联系我们",
-    asuntoEscuela: "iEureka-Grader 学校套餐",
+    asuntoEscuela: "iEureka eskola 学校套餐",
     precisionTitulo: "为每份作业选择 AI 精度",
     precisionTexto:
       "所有套餐都包含全部等级。每个等级使用不同的引擎：精度越高，越能读懂较长的解题过程和难以辨认的字迹，但会消耗更多 AI 令牌。你可以在设置中以及每份新作业中选择。",
@@ -415,10 +415,10 @@ const zh: Diccionario = {
     pdfGrupo: "班级 PDF（{n}）",
     sinReportes: "暂无报告",
     logoTitulo: "标志",
-    logoTexto: "将 iEureka-Grader 标志替换为学校或你自己的图片。它会显示在顶部栏以及你为学生打印的作业纸上。",
+    logoTexto: "将 iEureka eskola 标志替换为学校或你自己的图片。它会显示在顶部栏以及你为学生打印的作业纸上。",
     logoActual: "当前标志",
     logoPersonalizado: "你正在使用自己的图片。",
-    logoOriginal: "你正在使用 iEureka-Grader 标志。",
+    logoOriginal: "你正在使用 iEureka eskola 标志。",
     logoElegir: "选择图片",
     guardarLogo: "使用此图片",
     logoNota: "PNG、JPG 或 WebP，最大 5 MB。透明或白色背景效果最佳。",
@@ -439,7 +439,7 @@ const zh: Diccionario = {
       precisionGuardada: "已保存你的精度等级。",
       idiomaGuardado: "已保存你的语言。",
       logoGuardado: "已保存你的标志。",
-      logoRestaurado: "已恢复 iEureka-Grader 标志。",
+      logoRestaurado: "已恢复 iEureka eskola 标志。",
       logoFalta: "请选择一张图片。",
       logoGrande: "图片超过 5 MB，请选择更小的图片。",
       logoInvalido: "无法读取图片，请尝试 PNG、JPG 或 WebP。",

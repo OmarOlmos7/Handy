@@ -140,8 +140,8 @@ const avisos = {
     asunto: "Nuevo aviso en {curso}: {asunto}",
     cuerpo: "{autor} te envió un aviso en {curso}.",
     anexos: "Incluye {n} archivo(s) anexo(s).",
-    abrir: "Ábrelo en iEureka-Grader: {url}",
-    pie: "Recibes este correo porque estás en un curso de iEureka-Grader.",
+    abrir: "Ábrelo en iEureka eskola: {url}",
+    pie: "Recibes este correo porque estás en un curso de iEureka eskola.",
   },
 };
 

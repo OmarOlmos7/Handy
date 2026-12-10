@@ -23,7 +23,7 @@ export async function pdfHojaEscaneada(
   actividad: Actividad,
   datos: { curso: string; enlace: string },
   tx: typeof profesorEs.hojaImpresa = profesorEs.hojaImpresa,
-  /** PNG del encabezado; por omisión, el logo de iEureka-Grader. */
+  /** PNG del encabezado; por omisión, el logo de iEureka eskola. */
   logoPng: Buffer = bytesLogo(),
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();

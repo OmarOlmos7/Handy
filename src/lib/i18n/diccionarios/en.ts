@@ -37,7 +37,7 @@ const en: Diccionario = {
     fuenteClima: "Weather: MET Norway",
   },
   meta: {
-    titulo: "iEureka-Grader · AI grading for printed assignments",
+    titulo: "iEureka eskola · AI grading for printed assignments",
     descripcion:
       "Your students photograph their sheet, you upload the solution, and the AI suggests the grade, red and green corrections, reports and the Excel file for Canvas.",
   },
@@ -220,7 +220,7 @@ const en: Diccionario = {
     crearCuenta: "Create account",
     yaTienes: "Already have an account?",
     ingresa: "Sign in",
-    instalar: "Install iEureka-Grader as an app",
+    instalar: "Install iEureka eskola as an app",
     instalarIos: "To use it as an app on your iPhone or iPad: tap {compartir} and then {agregar}.",
     compartir: "Share",
     agregarInicio: "Add to Home Screen",
@@ -256,7 +256,7 @@ const en: Diccionario = {
       "You can access, correct, delete or object to the use of your data by writing to {correo}.",
     ],
     resumenAlumno: [
-      "Your teacher uses iEureka-Grader to review your worksheets. We store your name, student ID, email and the photos you submit.",
+      "Your teacher uses iEureka eskola to review your worksheets. We store your name, student ID, email and the photos you submit.",
       "The AI only receives the image of your answers, never your name or student ID.",
       "Photos are deleted 7 days after you see your results; reports, one year later.",
       "You can ask to see, correct or delete your data by writing to {correo}.",
@@ -291,8 +291,8 @@ const en: Diccionario = {
       listo: "Done. You can now sign in with your new access key.",
       que: "access key",
     },
-    asunto: "Recover your iEureka-Grader access",
-    cuerpo: "Hi {nombre},\n\nWe received a request to change your iEureka-Grader {que}. To create a new one, open this link (valid for 1 hour):\n\n{enlace}\n\nIf it wasn't you, ignore this email; your {que} stays the same.",
+    asunto: "Recover your iEureka eskola access",
+    cuerpo: "Hi {nombre},\n\nWe received a request to change your iEureka eskola {que}. To create a new one, open this link (valid for 1 hour):\n\n{enlace}\n\nIf it wasn't you, ignore this email; your {que} stays the same.",
     errores: {
       enlaceInvalido: "The link is invalid or has expired. Request a new one.",
       distintas: "The two don't match.",
@@ -306,7 +306,7 @@ const en: Diccionario = {
     notaEstimacion:
       "The cost per credit is approximate. As a midpoint, estimate with the Medium level ({modelo}), which uses ≈ {n} credits per sheet: Fast covers more sheets and Advanced fewer.",
     metaTitulo: "Plans and pricing",
-    metaDescripcion: "iEureka-Grader plans: pay only for the pages you grade. Prices in {divisa}.",
+    metaDescripcion: "iEureka eskola plans: pay only for the pages you grade. Prices in {divisa}.",
     titulo: "Plans that fit your classroom",
     texto:
       "Pay only for the pages you grade. Each page uses {min} to {max} credits depending on the precision level, from Fast to Advanced. Prices in {divisa}, no subscription.",
@@ -315,7 +315,7 @@ const en: Diccionario = {
     porPagina: "{p} per credit",
     ahorra: "save {n}%",
     creaYEscribenos: "Create your account and write to us",
-    asuntoEscuela: "iEureka-Grader School plan",
+    asuntoEscuela: "iEureka eskola School plan",
     precisionTitulo: "Choose the AI precision for each assignment",
     precisionTexto:
       "Every plan includes all levels. Each level uses a different engine: more precision reads long procedures and difficult handwriting better, but uses more AI tokens. You choose it in your settings and for each new assignment.",
@@ -435,10 +435,10 @@ const en: Diccionario = {
     pdfGrupo: "Class PDF ({n})",
     sinReportes: "No reports",
     logoTitulo: "Logo",
-    logoTexto: "Replace the iEureka-Grader logo with your school's image or your own. It appears in your top bar and on the sheets you print for your students.",
+    logoTexto: "Replace the iEureka eskola logo with your school's image or your own. It appears in your top bar and on the sheets you print for your students.",
     logoActual: "Current logo",
     logoPersonalizado: "You are using your own image.",
-    logoOriginal: "You are using the iEureka-Grader logo.",
+    logoOriginal: "You are using the iEureka eskola logo.",
     logoElegir: "Choose image",
     guardarLogo: "Use this image",
     logoNota: "PNG, JPG or WebP up to 5 MB. Works best on a transparent or white background.",
@@ -459,7 +459,7 @@ const en: Diccionario = {
       precisionGuardada: "Your precision level has been saved.",
       idiomaGuardado: "Your language has been saved.",
       logoGuardado: "Your logo has been saved.",
-      logoRestaurado: "You are back to the iEureka-Grader logo.",
+      logoRestaurado: "You are back to the iEureka eskola logo.",
       logoFalta: "Choose an image.",
       logoGrande: "The image is larger than 5 MB. Choose a smaller one.",
       logoInvalido: "We couldn't read the image. Try PNG, JPG or WebP.",

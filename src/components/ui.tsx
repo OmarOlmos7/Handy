@@ -123,6 +123,34 @@ export function Encabezado({
   );
 }
 
+/** Color de "eskola" en el nombre de la app: naranja del foco del logo, que contrasta con "iEureka" en negro. */
+export const COLOR_ESKOLA = "#ea580c";
+
+/**
+ * Nombre de la app con dos tonos: "iEureka" en el color del texto (negro) y "eskola" en naranja
+ * degradado. `columna` lo pone en dos líneas (encabezados con logo grande).
+ */
+export function NombreApp({ columna = false, className = "" }: { columna?: boolean; className?: string }) {
+  const eskola = (
+    <span className="bg-linear-to-r from-amber-500 to-orange-600 bg-clip-text text-transparent print:bg-none print:text-[#ea580c]">
+      eskola
+    </span>
+  );
+  if (columna) {
+    return (
+      <span className={`flex flex-col ${className}`}>
+        <span>iEureka</span>
+        {eskola}
+      </span>
+    );
+  }
+  return (
+    <span className={className}>
+      iEureka {eskola}
+    </span>
+  );
+}
+
 /** Logo con el nombre; `src` cambia la imagen (por ejemplo, el logo propio del profesor). */
 export function Logo({ claro = false, grande = false, src = "/logo.png" }: { claro?: boolean; grande?: boolean; src?: string }) {
   const color = claro ? "text-white" : "text-slate-900";
@@ -132,10 +160,7 @@ export function Logo({ claro = false, grande = false, src = "/logo.png" }: { cla
       <span className={`flex items-center gap-3 font-bold tracking-tight md:gap-5 ${color}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" width={330} height={382} className="h-24 w-auto max-w-[9rem] object-contain md:h-40 md:max-w-[14rem]" />
-        <span className="flex flex-col text-[26px] leading-[29px] md:text-[43px] md:leading-[48px]">
-          <span>iEureka</span>
-          <span>Grader</span>
-        </span>
+        <NombreApp columna className="text-[26px] leading-[29px] md:text-[43px] md:leading-[48px]" />
       </span>
     );
   }
@@ -143,7 +168,7 @@ export function Logo({ claro = false, grande = false, src = "/logo.png" }: { cla
     <span className={`flex items-center gap-2 font-semibold ${color}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="" width={36} height={42} className="h-10 w-auto max-w-[5rem] object-contain" />
-      iEureka-Grader
+      <NombreApp />
     </span>
   );
 }

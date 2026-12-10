@@ -309,7 +309,7 @@ const asesorias = {
       "Hola, {nombre}. Hoy tienes asesoría de {curso} con {profesor}, de {hora} a {fin} ({dur}).\n\nTema: {tema}\n{comentarios}\nNo olvides asistir. Si ya no puedes, cancélala desde la app para liberar la franja.",
     comentarios: "Tus notas: {c}\n",
     abrir: "Ver tu asesoría: {url}",
-    pie: "Recibes este correo porque agendaste una asesoría en iEureka-Grader.",
+    pie: "Recibes este correo porque agendaste una asesoría en iEureka eskola.",
     cancelada: {
       asunto: "Tu asesoría del {dia} a las {hora} fue cancelada",
       texto: "Hola, {nombre}. {profesor} canceló tu asesoría de {curso} del {dia} a las {hora} (tema: {tema}). Puedes agendar otra en una franja libre.",
