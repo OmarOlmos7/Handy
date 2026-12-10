@@ -196,14 +196,14 @@ Si todo eso funciona, la plataforma ya está en línea.
 ### Configurar el correo de recuperación
 
 1. En hPanel → **Correos**, crea un buzón del dominio, por ejemplo
-   `no-responder@ieureka-grader.com`, con su propia contraseña.
+   `support@ieureka-grader.com`, con su propia contraseña.
 2. En el VPS, edita `/opt/retroalimenta/.env` y agrega (la contraseña la
    escribes solo ahí, nunca en el chat ni en GitHub):
 
    ```
    SMTP_HOST=smtp.hostinger.com
    SMTP_PUERTO=465
-   SMTP_USUARIO=no-responder@ieureka-grader.com
+   SMTP_USUARIO=support@ieureka-grader.com
    SMTP_CONTRASENA='la-contraseña-del-buzón'
    ```
 
