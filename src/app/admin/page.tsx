@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { ajustarCreditos } from "@/app/acciones-admin";
+import { ajustarCreditos, probarCorreo } from "@/app/acciones-admin";
 import { Columnas } from "@/components/graficas";
 import { Boton, Encabezado, Insignia, Tarjeta, campo } from "@/components/ui";
 import { NOMBRE_ESTATUS_PAGO, resumenAdmin, type EstatusPago, type Rol } from "@/lib/admin";
 import { leer } from "@/lib/almacen";
+import { configuracion, variablesFaltantes } from "@/lib/correo";
 import { estadoServidor } from "@/lib/disco";
 import { iaDisponible } from "@/lib/ia";
 import { fechaHoraLarga } from "@/lib/resultados";
@@ -62,7 +63,9 @@ const td = "px-3 py-2 align-top";
 
 export default async function Administracion({ searchParams }: PageProps<"/admin">) {
   await requerirAdmin();
-  const { aviso } = await searchParams;
+  const { aviso, correo: avisoCorreo } = await searchParams;
+  const smtp = configuracion();
+  const faltanSmtp = variablesFaltantes();
   const db = await leer();
   const r = resumenAdmin(db);
   const servidor = estadoServidor();
@@ -344,6 +347,40 @@ export default async function Administracion({ searchParams }: PageProps<"/admin
             </tbody>
           </table>
         </div>
+      </Seccion>
+
+      <Seccion
+        id="correo"
+        titulo="Correo (SMTP)"
+        subtitulo="Lo usan recuperar contraseña y los avisos por correo. La contraseña del buzón nunca se muestra."
+      >
+        {avisoCorreo && <p className="mb-3 rounded-lg bg-tinta-50 px-3 py-2 text-sm text-tinta-700">{String(avisoCorreo)}</p>}
+        <Tarjeta>
+          {smtp ? (
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+              <dt className="text-slate-500">Servidor</dt>
+              <dd className="break-all">
+                {smtp.host}:{smtp.puerto} <span className="text-slate-500">({smtp.puerto === 465 ? "TLS directo" : "STARTTLS"})</span>
+              </dd>
+              <dt className="text-slate-500">Usuario</dt>
+              <dd className="break-all">{smtp.usuario}</dd>
+              <dt className="text-slate-500">Remitente</dt>
+              <dd className="break-all">{smtp.remitente}</dd>
+              <dt className="text-slate-500">Contraseña</dt>
+              <dd>{smtp.contrasena.length} caracteres</dd>
+            </dl>
+          ) : (
+            <p className="text-sm text-error">
+              El correo no está configurado: faltan {faltanSmtp.join(", ")} en el archivo .env del servidor. Mientras falten,
+              recuperar contraseña muestra “El envío de correos todavía no está configurado”.
+            </p>
+          )}
+          <form action={probarCorreo} className="mt-4">
+            <Boton type="submit" variante="secundario" disabled={!smtp}>
+              Enviar correo de prueba a mi cuenta
+            </Boton>
+          </form>
+        </Tarjeta>
       </Seccion>
 
       <Seccion titulo="Servidor" subtitulo="Espacio en disco, archivos guardados y memoria del proceso.">
