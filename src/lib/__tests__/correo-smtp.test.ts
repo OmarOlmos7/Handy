@@ -80,7 +80,7 @@ function servidorSmtp(modo: "tls" | "starttls", { contrasena = "secreta", auth =
   );
 }
 
-const base = { host: "localhost", usuario: "no-responder@ieureka-grader.com", contrasena: "secreta", remitente: "no-responder@ieureka-grader.com" };
+const base = { host: "localhost", usuario: "support@ieureka-grader.com", contrasena: "secreta", remitente: "support@ieureka-grader.com" };
 
 describe("envío SMTP", () => {
   it("lee la configuración del entorno y dice qué falta", () => {
