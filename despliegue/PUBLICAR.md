@@ -204,10 +204,15 @@ Si todo eso funciona, la plataforma ya está en línea.
    SMTP_HOST=smtp.hostinger.com
    SMTP_PUERTO=465
    SMTP_USUARIO=no-responder@ieureka-grader.com
-   SMTP_CONTRASENA=la-contraseña-del-buzón
+   SMTP_CONTRASENA='la-contraseña-del-buzón'
    ```
 
+   La contraseña va entre comillas simples: si tiene `$`, Docker la cambiaría.
+   Si el puerto 465 no sale del VPS, usa `SMTP_PUERTO=587` (STARTTLS).
+
 3. Corre `docker compose up -d --build`.
+4. Entra a `/admin` → **Correo (SMTP)** → "Enviar correo de prueba a mi cuenta".
+   Si falla, ahí mismo dice en qué paso y qué corregir.
 
 Mientras no esté configurado, la pantalla de recuperar avisa que el envío de
 correos todavía no está listo.

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { leer, modificar } from "@/lib/almacen";
 import { adoptarSinDueno, correoValido, cuentaAlumnoPorCorreo, hashContrasena, normalizarCorreo, verificarContrasena } from "@/lib/cuentas";
 import { LARGO_MINIMO_CLAVE, crearCuentaAlumno, verificarAlumno } from "@/lib/cuentas-alumno";
-import { correoConfigurado, enviarCorreo } from "@/lib/correo";
+import { ErrorCorreo, correoConfigurado, enviarCorreo } from "@/lib/correo";
 import { aceptacionDeFormulario } from "@/lib/legal/aceptacion";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
@@ -126,7 +126,10 @@ export async function solicitarRecuperacion(form: FormData) {
   const base = `/recuperar?tipo=${tipo}${volver ? `&volver=${encodeURIComponent(volver)}` : ""}`;
   const correo = normalizarCorreo(String(form.get("correo") ?? ""));
   if (!correoValido(correo)) redirect(`${base}&error=correo`);
-  if (!correoConfigurado()) redirect(`${base}&error=sinCorreo`);
+  if (!correoConfigurado()) {
+    console.error("Recuperar contraseña: el correo no está configurado (faltan SMTP_HOST, SMTP_USUARIO o SMTP_CONTRASENA en el .env).");
+    redirect(`${base}&error=sinCorreo`);
+  }
 
   const db = await leer();
   const cuenta = tipo === "profesor" ? db.profesores.find((p) => p.correo === correo) : cuentaAlumnoPorCorreo(db, correo);
@@ -141,7 +144,11 @@ export async function solicitarRecuperacion(form: FormData) {
       try {
         await enviarCorreo(cuenta.correo, tr.asunto, formato(tr.cuerpo, { nombre, que: tr[tipo].que, enlace }));
       } catch (e) {
-        console.error("No se pudo enviar el correo de recuperación:", e instanceof Error ? e.message : e);
+        console.error(
+          "No se pudo enviar el correo de recuperación:",
+          e instanceof Error ? e.message : e,
+          e instanceof ErrorCorreo ? `— ${e.explicacion}` : "",
+        );
         fallo = true;
       }
       if (fallo) redirect(`${base}&error=envio`);
