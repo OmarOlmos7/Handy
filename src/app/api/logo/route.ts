@@ -35,7 +35,7 @@ function profesorDeActividad(db: BaseDeDatos, actividadId: string) {
   return grupo?.profesorId ? db.profesores.find((p) => p.id === grupo.profesorId) : undefined;
 }
 
-/** Sube una imagen nueva o, con accion=restaurar, vuelve al logo de iEureka-Grader. */
+/** Sube una imagen nueva o, con accion=restaurar, vuelve al logo de iEureka eskola. */
 export async function POST(req: Request) {
   const profesor = await profesorActual();
   if (!profesor) return new Response("No autorizado", { status: 403 });

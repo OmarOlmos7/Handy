@@ -44,7 +44,7 @@ const licencias: typeof es = {
     codigoEjemplo: "例: FIS-3B7K",
     duracion: "期間",
     pagar: "支払いへ進む",
-    seguro: "支払いはMercado Pagoで行います(カード、OXXO、残高、SPEI)。iEureka-Graderがカード情報を見ることはありません。",
+    seguro: "支払いはMercado Pagoで行います(カード、OXXO、残高、SPEI)。iEureka eskolaがカード情報を見ることはありません。",
     misLicencias: "マイライセンス",
     sinLicencias: "まだライセンスはありません。",
     curso: "コース",

@@ -37,7 +37,7 @@ const ja: Diccionario = {
     fuenteClima: "天気：MET Norway",
   },
   meta: {
-    titulo: "iEureka-Grader · 紙の課題をAIで採点",
+    titulo: "iEureka eskola · 紙の課題をAIで採点",
     descripcion:
       "生徒が答案を撮影し、先生が解答をアップロードすると、AIが点数、赤と緑の添削、レポート、Canvas用のExcelを提案します。",
   },
@@ -220,7 +220,7 @@ const ja: Diccionario = {
     crearCuenta: "アカウントを作成",
     yaTienes: "すでにアカウントをお持ちの方",
     ingresa: "ログイン",
-    instalar: "iEureka-Graderをアプリとしてインストール",
+    instalar: "iEureka eskolaをアプリとしてインストール",
     instalarIos: "iPhoneやiPadでアプリとして使うには、{compartir}をタップしてから{agregar}をタップします。",
     compartir: "共有",
     agregarInicio: "ホーム画面に追加",
@@ -256,7 +256,7 @@ const ja: Diccionario = {
       "{correo} に連絡すれば、データの開示・訂正・削除・利用停止を請求できます。",
     ],
     resumenAlumno: [
-      "先生は iEureka-Grader であなたのプリントを採点します。氏名、学籍番号、メールアドレス、提出した写真を保存します。",
+      "先生は iEureka eskola であなたのプリントを採点します。氏名、学籍番号、メールアドレス、提出した写真を保存します。",
       "AIに送るのは解答の画像だけで、氏名や学籍番号は送りません。",
       "写真は結果を見てから7日後に、レポートは1年後に削除されます。",
       "{correo} に連絡すれば、データの確認・訂正・削除を請求できます。",
@@ -291,8 +291,8 @@ const ja: Diccionario = {
       listo: "完了しました。新しいアクセスキーでログインできます。",
       que: "アクセスキー",
     },
-    asunto: "iEureka-Grader へのアクセスを回復",
-    cuerpo: "{nombre} 様\n\niEureka-Grader の{que}変更のリクエストを受け付けました。新しく設定するには、次のリンクを開いてください（有効期限1時間）：\n\n{enlace}\n\n心当たりがない場合は、このメールを無視してください。{que}は変わりません。",
+    asunto: "iEureka eskola へのアクセスを回復",
+    cuerpo: "{nombre} 様\n\niEureka eskola の{que}変更のリクエストを受け付けました。新しく設定するには、次のリンクを開いてください（有効期限1時間）：\n\n{enlace}\n\n心当たりがない場合は、このメールを無視してください。{que}は変わりません。",
     errores: {
       enlaceInvalido: "リンクが無効か、期限が切れています。もう一度リクエストしてください。",
       distintas: "2つが一致しません。",
@@ -306,7 +306,7 @@ const ja: Diccionario = {
     notaEstimacion:
       "1クレジットあたりの費用は目安です。中間の目安として、精度「標準」（{modelo}、1枚あたり約{n}クレジット）で見積もってください。「高速」ならより多く、「上級」なら少なくなります。",
     metaTitulo: "プランと料金",
-    metaDescripcion: "iEureka-Graderのプラン：採点したページ分だけお支払い。価格は{divisa}。",
+    metaDescripcion: "iEureka eskolaのプラン：採点したページ分だけお支払い。価格は{divisa}。",
     titulo: "教室に合わせて選べるプラン",
     texto:
       "採点したページ分だけお支払い。1ページあたり、精度レベル（高速〜上級）に応じて{min}〜{max}クレジットを使います。価格は{divisa}で、定期購入はありません。",
@@ -315,7 +315,7 @@ const ja: Diccionario = {
     porPagina: "1クレジット {p}",
     ahorra: "{n}% お得",
     creaYEscribenos: "アカウントを作成してご連絡ください",
-    asuntoEscuela: "iEureka-Grader スクールプラン",
+    asuntoEscuela: "iEureka eskola スクールプラン",
     precisionTitulo: "課題ごとにAIの精度を選べます",
     precisionTexto:
       "すべてのプランですべてのレベルを使えます。レベルごとに異なるエンジンを使います。精度が高いほど長い計算過程や読みにくい字をよく読めますが、AIのトークンを多く消費します。設定と新しい課題ごとに選べます。",
@@ -434,10 +434,10 @@ const ja: Diccionario = {
     pdfGrupo: "クラスのPDF（{n}）",
     sinReportes: "レポートなし",
     logoTitulo: "ロゴ",
-    logoTexto: "iEureka-Grader のロゴを学校の画像やご自身の画像に変更できます。上部バーと、生徒向けに印刷するシートに表示されます。",
+    logoTexto: "iEureka eskola のロゴを学校の画像やご自身の画像に変更できます。上部バーと、生徒向けに印刷するシートに表示されます。",
     logoActual: "現在のロゴ",
     logoPersonalizado: "独自の画像を使用しています。",
-    logoOriginal: "iEureka-Grader のロゴを使用しています。",
+    logoOriginal: "iEureka eskola のロゴを使用しています。",
     logoElegir: "画像を選択",
     guardarLogo: "この画像を使用",
     logoNota: "5 MB までの PNG、JPG、WebP。透明または白い背景がおすすめです。",
@@ -458,7 +458,7 @@ const ja: Diccionario = {
       precisionGuardada: "精度レベルを保存しました。",
       idiomaGuardado: "言語を保存しました。",
       logoGuardado: "ロゴを保存しました。",
-      logoRestaurado: "iEureka-Grader のロゴに戻しました。",
+      logoRestaurado: "iEureka eskola のロゴに戻しました。",
       logoFalta: "画像を選択してください。",
       logoGrande: "画像が 5 MB を超えています。もっと小さい画像を選んでください。",
       logoInvalido: "画像を読み込めませんでした。PNG、JPG、WebP をお試しください。",

@@ -38,7 +38,7 @@ export async function excelCalificaciones(
 ): Promise<Blob> {
   const ExcelJS = (await import("exceljs")).default;
   const libro = new ExcelJS.Workbook();
-  libro.creator = "iEureka-Grader";
+  libro.creator = "iEureka eskola";
   const hoja = libro.addWorksheet("Calificaciones");
   hoja.addRow([`${info.materia} · ${info.grupo}`]);
   hoja.addRow([`Actividad: ${info.actividad}`, "", `Fecha: ${info.fecha}`]);

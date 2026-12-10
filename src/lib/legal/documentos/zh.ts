@@ -4,13 +4,13 @@ import type { TextosLegales } from "../tipos";
 const zh: TextosLegales = {
   aviso: {
     titulo: "隐私声明",
-    resumen: "说明在 iEureka-Grader 中由谁处理你的数据、用于什么目的、与谁共享，以及如何行使你的权利。适用于教师、学生和网站访客。",
+    resumen: "说明在 iEureka eskola 中由谁处理你的数据、用于什么目的、与谁共享，以及如何行使你的权利。适用于教师、学生和网站访客。",
     secciones: [
       {
         id: "responsable",
         titulo: "1. 个人信息处理者",
         parrafos: [
-          "{razon}（以下简称“iEureka”，地址：{domicilio}）是通过 {sitio} 和 iEureka-Grader 应用收集的个人信息的处理者。",
+          "{razon}（以下简称“iEureka”，地址：{domicilio}）是通过 {sitio} 和 iEureka eskola 应用收集的个人信息的处理者。",
           "当学校或教师登记学生并上传作业纸时，由学校或教师决定使用哪些数据及其用途。此时 iEureka 受其委托处理学业数据，且仅用于提供服务。",
         ],
       },
@@ -116,13 +116,13 @@ const zh: TextosLegales = {
 
   politica: {
     titulo: "个人数据政策",
-    resumen: "iEureka-Grader 保护教师和学生数据所遵循的原则和内部规则，以及各国适用的条款。",
+    resumen: "iEureka eskola 保护教师和学生数据所遵循的原则和内部规则，以及各国适用的条款。",
     secciones: [
       {
         id: "alcance",
         titulo: "1. 适用范围",
         parrafos: [
-          "本政策适用于 {razon} 在网页和应用中运营 iEureka-Grader 时处理的所有个人信息，以及参与处理的人员和服务商。它是对隐私声明的补充。",
+          "本政策适用于 {razon} 在网页和应用中运营 iEureka eskola 时处理的所有个人信息，以及参与处理的人员和服务商。它是对隐私声明的补充。",
         ],
       },
       {
@@ -153,7 +153,7 @@ const zh: TextosLegales = {
         id: "menores",
         titulo: "4. 未成年人",
         parrafos: [
-          "iEureka-Grader 是面向教师的工具。未成年学生在教师指导和监护人知情的情况下使用。不展示广告、不建立商业画像、不出售未成年人数据。",
+          "iEureka eskola 是面向教师的工具。未成年学生在教师指导和监护人知情的情况下使用。不展示广告、不建立商业画像、不出售未成年人数据。",
           "当一国规定了同意的最低年龄（例如美国 13 岁，西班牙、意大利、智利或中国 14 岁，希腊 15 岁，德国 16 岁），在法律允许时由学校同意，否则由父母或监护人同意。",
         ],
       },
@@ -196,7 +196,7 @@ const zh: TextosLegales = {
 
   terminos: {
     titulo: "使用条款",
-    resumen: "使用 iEureka-Grader 的规则。创建账户即表示你接受这些条款。",
+    resumen: "使用 iEureka eskola 的规则。创建账户即表示你接受这些条款。",
     secciones: [
       {
         id: "aceptacion",
@@ -209,7 +209,7 @@ const zh: TextosLegales = {
         id: "servicio",
         titulo: "2. 服务内容",
         parrafos: [
-          "iEureka-Grader 帮助教师批改纸质作业：学生拍摄作业纸，人工智能建议评价，教师审核并批准。AI 的建议可能有误；最终分数由教师负责。",
+          "iEureka eskola 帮助教师批改纸质作业：学生拍摄作业纸，人工智能建议评价，教师审核并批准。AI 的建议可能有误；最终分数由教师负责。",
         ],
       },
       {
@@ -243,7 +243,7 @@ const zh: TextosLegales = {
         id: "propiedad",
         titulo: "6. 知识产权",
         parrafos: [
-          "软件、设计、iEureka-Grader 商标及其标志归 {razon} 所有。你上传的作业、评分标准和答案仍归你（或你的学校）所有，作业纸归学生所有。你仅授权我们在提供服务期间保存和处理它们。",
+          "软件、设计、iEureka eskola 商标及其标志归 {razon} 所有。你上传的作业、评分标准和答案仍归你（或你的学校）所有，作业纸归学生所有。你仅授权我们在提供服务期间保存和处理它们。",
         ],
       },
       {

@@ -26,7 +26,7 @@ export async function pdfReporteAnaliticas(reporte: ReporteAnaliticas, logoPng?:
   const { PDFDocument, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
   doc.setTitle(reporte.titulo);
-  doc.setCreator("iEureka-Grader");
+  doc.setCreator("iEureka eskola");
   // Con japonés o chino se pide al servidor la fuente CJK; si no, Helvetica.
   const { normal, negrita, limpiar: latino } = await fuentesPdf(doc, [JSON.stringify(reporte)], fuenteCjkDelServidor);
   const logo = logoPng ? await doc.embedPng(logoPng).catch(() => null) : null;
@@ -67,7 +67,9 @@ export async function pdfReporteAnaliticas(reporte: ReporteAnaliticas, logoPng?:
       pagina.drawImage(logo, { x: M, y: ALTO - M - h + 4, width: w, height: h });
       x = M + w + 10;
     }
-    texto("iEureka-Grader", x, ALTO - M - 8, 8.5, negrita, "#1d43c9");
+    // Nombre en dos tonos: "iEureka" en negro y "eskola" en naranja.
+    texto("iEureka ", x, ALTO - M - 8, 8.5, negrita, "#0f172a");
+    texto("eskola", x + ancho("iEureka ", negrita, 8.5), ALTO - M - 8, 8.5, negrita, "#ea580c");
     texto(reporte.titulo, x, ALTO - M - 28, 17, negrita);
     y = ALTO - M - 52;
     // Caja con los datos del grupo y de la actividad, en dos columnas.

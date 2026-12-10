@@ -5,13 +5,13 @@ const en: TextosLegales = {
   aviso: {
     titulo: "Privacy notice",
     resumen:
-      "Who processes your data in iEureka-Grader, what it is used for, who it is shared with and how to exercise your rights. It applies to teachers, students and site visitors.",
+      "Who processes your data in iEureka eskola, what it is used for, who it is shared with and how to exercise your rights. It applies to teachers, students and site visitors.",
     secciones: [
       {
         id: "responsable",
         titulo: "1. Who is responsible for your data",
         parrafos: [
-          "{razon} (“iEureka”), located at {domicilio}, is the controller of the personal data collected through {sitio} and the iEureka-Grader app.",
+          "{razon} (“iEureka”), located at {domicilio}, is the controller of the personal data collected through {sitio} and the iEureka eskola app.",
           "When a school or teacher registers students and uploads their worksheets, the school or teacher decides which data is used and why. In that case iEureka processes the academic data on their behalf and only to provide the service.",
         ],
       },
@@ -122,13 +122,13 @@ const en: TextosLegales = {
   politica: {
     titulo: "Personal data policy",
     resumen:
-      "The principles and internal rules iEureka-Grader follows to protect teachers’ and students’ data, and the conditions that apply in each country.",
+      "The principles and internal rules iEureka eskola follows to protect teachers’ and students’ data, and the conditions that apply in each country.",
     secciones: [
       {
         id: "alcance",
         titulo: "1. Scope",
         parrafos: [
-          "This policy applies to all personal data processed by {razon} when operating iEureka-Grader, on the web and in the app, and to the people and providers working with it. It complements the Privacy notice.",
+          "This policy applies to all personal data processed by {razon} when operating iEureka eskola, on the web and in the app, and to the people and providers working with it. It complements the Privacy notice.",
         ],
       },
       {
@@ -159,7 +159,7 @@ const en: TextosLegales = {
         id: "menores",
         titulo: "4. Minors",
         parrafos: [
-          "iEureka-Grader is a tool for teachers. Minor students use it at their teacher’s direction and with their guardian’s knowledge. We show no advertising, build no commercial profiles and do not sell minors’ data.",
+          "iEureka eskola is a tool for teachers. Minor students use it at their teacher’s direction and with their guardian’s knowledge. We show no advertising, build no commercial profiles and do not sell minors’ data.",
           "Where a country sets a minimum age of consent (for example, 13 in the US, 14 in Spain, Italy, Chile or China, 15 in Greece and 16 in Germany), consent is given by the school where the law allows it, or by a parent or guardian.",
         ],
       },
@@ -208,7 +208,7 @@ const en: TextosLegales = {
 
   terminos: {
     titulo: "Terms and conditions of use",
-    resumen: "The rules for using iEureka-Grader. By creating an account you accept them.",
+    resumen: "The rules for using iEureka eskola. By creating an account you accept them.",
     secciones: [
       {
         id: "aceptacion",
@@ -221,7 +221,7 @@ const en: TextosLegales = {
         id: "servicio",
         titulo: "2. The service",
         parrafos: [
-          "iEureka-Grader helps teachers review activities done on paper: students photograph their worksheet, artificial intelligence suggests an evaluation and the teacher reviews and approves it. AI suggestions may contain errors; the final grade is the teacher’s responsibility.",
+          "iEureka eskola helps teachers review activities done on paper: students photograph their worksheet, artificial intelligence suggests an evaluation and the teacher reviews and approves it. AI suggestions may contain errors; the final grade is the teacher’s responsibility.",
         ],
       },
       {
@@ -255,7 +255,7 @@ const en: TextosLegales = {
         id: "propiedad",
         titulo: "6. Intellectual property",
         parrafos: [
-          "The software, design, the iEureka-Grader brand and its logo belong to {razon}. The activities, rubrics and solutions you upload remain yours (or your school’s), and worksheets belong to the students. You grant us permission only to store and process them while we provide the service.",
+          "The software, design, the iEureka eskola brand and its logo belong to {razon}. The activities, rubrics and solutions you upload remain yours (or your school’s), and worksheets belong to the students. You grant us permission only to store and process them while we provide the service.",
         ],
       },
       {

@@ -311,7 +311,7 @@ const asesorias: typeof es = {
       "Hallo {nombre}. Heute hast du Sprechstunde in {curso} bei {profesor}, von {hora} bis {fin} ({dur}).\n\nThema: {tema}\n{comentarios}\nVergiss nicht hinzugehen. Wenn du nicht kannst, sage sie in der App ab, damit das Feld frei wird.",
     comentarios: "Deine Notizen: {c}\n",
     abrir: "Deine Sprechstunde ansehen: {url}",
-    pie: "Du erhältst diese E-Mail, weil du in iEureka-Grader eine Sprechstunde gebucht hast.",
+    pie: "Du erhältst diese E-Mail, weil du in iEureka eskola eine Sprechstunde gebucht hast.",
     cancelada: {
       asunto: "Deine Sprechstunde am {dia} um {hora} wurde abgesagt",
       texto: "Hallo {nombre}. {profesor} hat deine Sprechstunde in {curso} am {dia} um {hora} abgesagt (Thema: {tema}). Du kannst ein anderes freies Feld buchen.",

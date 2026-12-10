@@ -9,13 +9,13 @@ const es: TextosLegales = {
   aviso: {
     titulo: "Aviso de privacidad",
     resumen:
-      "Quién trata tus datos en iEureka-Grader, para qué los usa, con quién los comparte y cómo puedes ejercer tus derechos. Aplica a profesores, alumnos y visitantes del sitio.",
+      "Quién trata tus datos en iEureka eskola, para qué los usa, con quién los comparte y cómo puedes ejercer tus derechos. Aplica a profesores, alumnos y visitantes del sitio.",
     secciones: [
       {
         id: "responsable",
         titulo: "1. Quién es responsable de tus datos",
         parrafos: [
-          "{razon} (en adelante, “iEureka”), con domicilio en {domicilio}, es responsable del tratamiento de los datos personales que se recaban a través del sitio {sitio} y de la aplicación iEureka-Grader.",
+          "{razon} (en adelante, “iEureka”), con domicilio en {domicilio}, es responsable del tratamiento de los datos personales que se recaban a través del sitio {sitio} y de la aplicación iEureka eskola.",
           "Cuando una escuela o un profesor registra a sus alumnos y sube sus hojas, la escuela o el profesor decide qué datos se usan y para qué. En ese caso iEureka trata los datos académicos por cuenta de ellos y solo para darles el servicio.",
         ],
       },
@@ -126,13 +126,13 @@ const es: TextosLegales = {
   politica: {
     titulo: "Política de datos personales",
     resumen:
-      "Los principios y reglas internas con que iEureka-Grader cuida los datos de profesores y alumnos, y las condiciones que aplican según el país.",
+      "Los principios y reglas internas con que iEureka eskola cuida los datos de profesores y alumnos, y las condiciones que aplican según el país.",
     secciones: [
       {
         id: "alcance",
         titulo: "1. Alcance",
         parrafos: [
-          "Esta política aplica a todos los datos personales que trata {razon} al operar iEureka-Grader, en la web y en la app, y a las personas y proveedores que trabajan con ellos. Complementa el Aviso de privacidad.",
+          "Esta política aplica a todos los datos personales que trata {razon} al operar iEureka eskola, en la web y en la app, y a las personas y proveedores que trabajan con ellos. Complementa el Aviso de privacidad.",
         ],
       },
       {
@@ -163,7 +163,7 @@ const es: TextosLegales = {
         id: "menores",
         titulo: "4. Menores de edad",
         parrafos: [
-          "iEureka-Grader es una herramienta para profesores. Los alumnos menores de edad la usan por indicación de su profesor y con el conocimiento de su tutor. No mostramos publicidad, no creamos perfiles comerciales y no vendemos datos de menores.",
+          "iEureka eskola es una herramienta para profesores. Los alumnos menores de edad la usan por indicación de su profesor y con el conocimiento de su tutor. No mostramos publicidad, no creamos perfiles comerciales y no vendemos datos de menores.",
           "Cuando la ley del país fija una edad mínima para consentir (por ejemplo, 13 años en EE. UU., 14 en España, Italia, Chile o China, 15 en Grecia y 16 en Alemania), el consentimiento lo da la escuela, cuando la ley lo permite, o la madre, el padre o el tutor.",
         ],
       },
@@ -212,7 +212,7 @@ const es: TextosLegales = {
 
   terminos: {
     titulo: "Términos y condiciones de uso",
-    resumen: "Las reglas para usar iEureka-Grader. Al crear una cuenta las aceptas.",
+    resumen: "Las reglas para usar iEureka eskola. Al crear una cuenta las aceptas.",
     secciones: [
       {
         id: "aceptacion",
@@ -225,7 +225,7 @@ const es: TextosLegales = {
         id: "servicio",
         titulo: "2. El servicio",
         parrafos: [
-          "iEureka-Grader ayuda a profesores a revisar actividades hechas en papel: los alumnos fotografían su hoja, la inteligencia artificial sugiere una evaluación y el profesor la revisa y aprueba. Las sugerencias de la IA pueden tener errores; la calificación final es responsabilidad del profesor.",
+          "iEureka eskola ayuda a profesores a revisar actividades hechas en papel: los alumnos fotografían su hoja, la inteligencia artificial sugiere una evaluación y el profesor la revisa y aprueba. Las sugerencias de la IA pueden tener errores; la calificación final es responsabilidad del profesor.",
         ],
       },
       {
@@ -259,7 +259,7 @@ const es: TextosLegales = {
         id: "propiedad",
         titulo: "6. Propiedad intelectual",
         parrafos: [
-          "El software, el diseño, la marca iEureka-Grader y su logotipo son de {razon}. Las actividades, rúbricas y soluciones que subes siguen siendo tuyas (o de tu escuela), y las hojas son de los alumnos. Nos das permiso solo para guardarlas y procesarlas mientras te damos el servicio.",
+          "El software, el diseño, la marca iEureka eskola y su logotipo son de {razon}. Las actividades, rúbricas y soluciones que subes siguen siendo tuyas (o de tu escuela), y las hojas son de los alumnos. Nos das permiso solo para guardarlas y procesarlas mientras te damos el servicio.",
         ],
       },
       {

@@ -46,7 +46,7 @@ export async function crearPreferencia(licencia: Licencia, titulo: string, urlBa
       notification_url: `${urlBase}/api/pagos/mercadopago`,
       back_urls: { success: volver, pending: volver, failure: volver },
       auto_return: "approved",
-      statement_descriptor: "IEUREKA GRADER",
+      statement_descriptor: "IEUREKA ESKOLA",
       // Una referencia de OXXO vence en 3 días; después se genera otra desde la plataforma.
       date_of_expiration: new Date(Date.now() + 3 * 864e5).toISOString(),
     }),
@@ -66,7 +66,7 @@ export async function crearPreferenciaCompra(compra: CompraCreditos, titulo: str
       notification_url: `${urlBase}/api/pagos/mercadopago`,
       back_urls: { success: volver, pending: volver, failure: volver },
       auto_return: "approved",
-      statement_descriptor: "IEUREKA GRADER",
+      statement_descriptor: "IEUREKA ESKOLA",
       date_of_expiration: new Date(Date.now() + 3 * 864e5).toISOString(),
     }),
   });

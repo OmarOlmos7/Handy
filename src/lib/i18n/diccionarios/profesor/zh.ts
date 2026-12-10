@@ -1088,7 +1088,7 @@ const profesor: Diccionario["profesor"] = {
       alumno: "学生",
       matricula: "学号",
       promedioSobre: "平均分（满分 {e}）",
-      pagina: "iEureka-Grader · 第 {i} 页，共 {n} 页",
+      pagina: "iEureka eskola · 第 {i} 页，共 {n} 页",
       cambiadaMano: "已手动修改",
       noEntrego: "未提交：按 0 分计算",
       entregadaPorEvaluar: "已提交，待批改",
@@ -1207,7 +1207,7 @@ const profesor: Diccionario["profesor"] = {
     tipoAbierto: "开放题",
     sinDatos: "无数据。",
     sinResultados: "此报告还没有已批改的结果。",
-    generado: "由 iEureka-Grader 生成 · {fecha}",
+    generado: "由 iEureka eskola 生成 · {fecha}",
     pagina: "第 {i} 页，共 {n} 页",
   },
   deslizador: {

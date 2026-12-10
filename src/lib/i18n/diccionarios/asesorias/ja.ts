@@ -311,7 +311,7 @@ const asesorias: typeof es = {
       "{nombre}さん、今日は{profesor}先生との{curso}の個別指導が{hora}〜{fin}（{dur}）にあります。\n\nテーマ：{tema}\n{comentarios}\n忘れずに参加してください。行けない場合はアプリでキャンセルして枠を空けてください。",
     comentarios: "あなたのメモ：{c}\n",
     abrir: "予約を確認：{url}",
-    pie: "iEureka-Grader で個別指導を予約したため、このメールが届いています。",
+    pie: "iEureka eskola で個別指導を予約したため、このメールが届いています。",
     cancelada: {
       asunto: "{dia} {hora} の個別指導がキャンセルされました",
       texto: "{nombre}さん、{profesor}先生が{dia} {hora}の{curso}の個別指導（テーマ：{tema}）をキャンセルしました。空いている別の枠を予約できます。",

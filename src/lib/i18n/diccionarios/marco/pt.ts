@@ -65,7 +65,7 @@ const marco: typeof es = {
     error: "Não foi possível enviar. Tente de novo.",
     asunto: "Seu código para o curso {curso}",
     cuerpo:
-      "Olá, {nombre}:\n\nSeu professor(a) {profesor} inscreveu você no curso {curso}.\n\nCódigo ID do curso: {codigo}\n\nCom este código você paga sua assinatura (licença) e fica inscrito:\n1. Acesse {url}\n2. Crie sua conta ou entre com este e-mail.\n3. Digite o código, escolha a duração e pague.\n\nSe tiver dúvidas, pergunte ao seu professor(a).\n\niEureka-Grader",
+      "Olá, {nombre}:\n\nSeu professor(a) {profesor} inscreveu você no curso {curso}.\n\nCódigo ID do curso: {codigo}\n\nCom este código você paga sua assinatura (licença) e fica inscrito:\n1. Acesse {url}\n2. Crie sua conta ou entre com este e-mail.\n3. Digite o código, escolha a duração e pague.\n\nSe tiver dúvidas, pergunte ao seu professor(a).\n\niEureka eskola",
   },
   unidades: {
     titulo: "Atividades por unidade",

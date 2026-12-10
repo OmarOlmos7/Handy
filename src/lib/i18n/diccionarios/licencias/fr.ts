@@ -44,7 +44,7 @@ const licencias: typeof es = {
     codigoEjemplo: "Ex. FIS-3B7K",
     duracion: "Durée",
     pagar: "Continuer vers le paiement",
-    seguro: "Le paiement se fait sur Mercado Pago : carte, OXXO, solde ou SPEI. iEureka-Grader ne voit jamais les données de ta carte.",
+    seguro: "Le paiement se fait sur Mercado Pago : carte, OXXO, solde ou SPEI. iEureka eskola ne voit jamais les données de ta carte.",
     misLicencias: "Mes licences",
     sinLicencias: "Tu n’as pas encore de licence.",
     curso: "Cours",

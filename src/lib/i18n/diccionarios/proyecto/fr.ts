@@ -80,7 +80,7 @@ const proyecto: typeof es = {
     repartirIgual: "Répartir également",
     evaluadores: "Enseignants évaluateurs",
     evaluadoresAyuda:
-      "Invitez d'autres enseignants inscrits sur iEureka-Grader par leur e-mail. Chacun note avec sa propre grille, sans voir celles des autres ; l'élève reçoit la moyenne des évaluateurs qui ont terminé.",
+      "Invitez d'autres enseignants inscrits sur iEureka eskola par leur e-mail. Chacun note avec sa propre grille, sans voir celles des autres ; l'élève reçoit la moyenne des évaluateurs qui ont terminé.",
     tu: "Vous (enseignant du cours)",
     correo: "E-mail de l'enseignant",
     invitar: "Ajouter un évaluateur",

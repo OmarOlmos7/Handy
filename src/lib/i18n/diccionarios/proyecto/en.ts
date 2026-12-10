@@ -80,7 +80,7 @@ const proyecto: typeof es = {
     repartirIgual: "Split evenly",
     evaluadores: "Teacher assessors",
     evaluadoresAyuda:
-      "Invite other teachers registered in iEureka-Grader by email. Each grades with their own rubric without seeing the others'; students receive the average of the assessors who finished.",
+      "Invite other teachers registered in iEureka eskola by email. Each grades with their own rubric without seeing the others'; students receive the average of the assessors who finished.",
     tu: "You (course teacher)",
     correo: "Teacher's email",
     invitar: "Add assessor",

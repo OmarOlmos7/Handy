@@ -147,7 +147,7 @@ const TINTA: Record<Nivel, string> = {
 export async function excelCuaderno(tabla: TablaExportable, info: InfoCuaderno): Promise<Blob> {
   const ExcelJS = (await import("exceljs")).default;
   const libro = new ExcelJS.Workbook();
-  libro.creator = "iEureka-Grader";
+  libro.creator = "iEureka eskola";
   const tx = tabla.textos;
   // Excel no acepta en el nombre de la hoja algunos signos; se quitan.
   const hoja = libro.addWorksheet(tx.exportar.hoja.replace(/[\\/?*[\]:]/g, "").slice(0, 31) || "Cuaderno", {
@@ -253,7 +253,7 @@ export async function pdfCuaderno(tabla: TablaExportable, info: InfoCuaderno): P
   const tx = tabla.textos;
   const doc = await PDFDocument.create();
   doc.setTitle(`${tx.titulo} · ${subtitulo(info)}`);
-  doc.setCreator("iEureka-Grader");
+  doc.setCreator("iEureka eskola");
   // Con japonés o chino se pide al servidor la fuente CJK; si no, Helvetica.
   const { normal, negrita, limpiar: latino } = await fuentesPdf(doc, [JSON.stringify(tabla), JSON.stringify(info)], fuenteCjkDelServidor);
   const color = (hex: string) => rgb(...hexRgb(hex));

@@ -80,7 +80,7 @@ const proyecto: typeof es = {
     repartirIgual: "Gleich verteilen",
     evaluadores: "Bewertende Lehrkräfte",
     evaluadoresAyuda:
-      "Lade andere bei iEureka-Grader registrierte Lehrkräfte per E-Mail ein. Jede bewertet mit ihrem eigenen Raster, ohne die anderen zu sehen; die Lernenden erhalten den Durchschnitt der Bewertenden, die fertig sind.",
+      "Lade andere bei iEureka eskola registrierte Lehrkräfte per E-Mail ein. Jede bewertet mit ihrem eigenen Raster, ohne die anderen zu sehen; die Lernenden erhalten den Durchschnitt der Bewertenden, die fertig sind.",
     tu: "Du (Kurslehrkraft)",
     correo: "E-Mail der Lehrkraft",
     invitar: "Bewertende(n) hinzufügen",

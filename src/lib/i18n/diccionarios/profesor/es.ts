@@ -1097,7 +1097,7 @@ const profesor = {
       alumno: "Alumno",
       matricula: "Matrícula",
       promedioSobre: "Promedio (sobre {e})",
-      pagina: "iEureka-Grader · Página {i} de {n}",
+      pagina: "iEureka eskola · Página {i} de {n}",
       cambiadaMano: "Cambiada a mano",
       noEntrego: "No entregó: cuenta como 0",
       entregadaPorEvaluar: "Entregada, por evaluar",
@@ -1216,7 +1216,7 @@ const profesor = {
     tipoAbierto: "Abierto",
     sinDatos: "Sin datos.",
     sinResultados: "Aún no hay resultados evaluados para este reporte.",
-    generado: "Generado con iEureka-Grader · {fecha}",
+    generado: "Generado con iEureka eskola · {fecha}",
     pagina: "Página {i} de {n}",
   },
   deslizador: {

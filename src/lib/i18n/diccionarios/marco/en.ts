@@ -65,7 +65,7 @@ const marco: typeof es = {
     error: "Could not send. Try again.",
     asunto: "Your code for the class {curso}",
     cuerpo:
-      "Hi {nombre},\n\nYour teacher {profesor} enrolled you in the class {curso}.\n\nClass ID code: {codigo}\n\nUse this code to pay your membership (license) and enroll:\n1. Go to {url}\n2. Create your account or sign in with this email.\n3. Enter the code, choose the length and pay.\n\nIf you have questions, ask your teacher.\n\niEureka-Grader",
+      "Hi {nombre},\n\nYour teacher {profesor} enrolled you in the class {curso}.\n\nClass ID code: {codigo}\n\nUse this code to pay your membership (license) and enroll:\n1. Go to {url}\n2. Create your account or sign in with this email.\n3. Enter the code, choose the length and pay.\n\nIf you have questions, ask your teacher.\n\niEureka eskola",
   },
   unidades: {
     titulo: "Activities by unit",

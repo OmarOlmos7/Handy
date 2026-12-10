@@ -1,4 +1,4 @@
-// Logo personalizado del profesor: reemplaza la imagen de iEureka-Grader en su barra superior
+// Logo personalizado del profesor: reemplaza la imagen de iEureka eskola en su barra superior
 // y en las hojas que imprime. Se guarda como PNG en la carpeta de datos y se puede restaurar.
 import "server-only";
 import fs from "node:fs";

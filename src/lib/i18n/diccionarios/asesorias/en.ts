@@ -311,7 +311,7 @@ const asesorias: typeof es = {
       "Hi, {nombre}. Today you have office hours for {curso} with {profesor}, from {hora} to {fin} ({dur}).\n\nTopic: {tema}\n{comentarios}\nDon't forget to attend. If you can't make it, cancel it in the app to free the slot.",
     comentarios: "Your notes: {c}\n",
     abrir: "See your session: {url}",
-    pie: "You receive this email because you booked office hours in iEureka-Grader.",
+    pie: "You receive this email because you booked office hours in iEureka eskola.",
     cancelada: {
       asunto: "Your office hours on {dia} at {hora} were cancelled",
       texto: "Hi, {nombre}. {profesor} cancelled your office hours for {curso} on {dia} at {hora} (topic: {tema}). You can book another free slot.",

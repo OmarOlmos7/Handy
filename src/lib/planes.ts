@@ -1,4 +1,4 @@
-// Cuentas de costo y utilidad de iEureka-Grader: impuestos, operación y costo de IA por crédito.
+// Cuentas de costo y utilidad de iEureka eskola: impuestos, operación y costo de IA por crédito.
 // Los precios de venta (licencias de alumno por curso) viven en licencias.ts. Montos en MXN.
 import { COSTO_CREDITO_USD, MARGEN_RIESGO } from "./configuracion";
 

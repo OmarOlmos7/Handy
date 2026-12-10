@@ -37,7 +37,7 @@ const de: Diccionario = {
     fuenteClima: "Wetter: MET Norway",
   },
   meta: {
-    titulo: "iEureka-Grader · KI-Korrektur für gedruckte Aufgaben",
+    titulo: "iEureka eskola · KI-Korrektur für gedruckte Aufgaben",
     descripcion:
       "Ihre Schüler fotografieren ihr Blatt, Sie laden die Lösung hoch und die KI schlägt die Note, Korrekturen in Rot und Grün, Berichte und die Excel-Datei für Canvas vor.",
   },
@@ -220,7 +220,7 @@ const de: Diccionario = {
     crearCuenta: "Konto erstellen",
     yaTienes: "Sie haben schon ein Konto?",
     ingresa: "Anmelden",
-    instalar: "iEureka-Grader als App installieren",
+    instalar: "iEureka eskola als App installieren",
     instalarIos: "Zur Nutzung als App auf iPhone oder iPad: Tippen Sie auf {compartir} und dann auf {agregar}.",
     compartir: "Teilen",
     agregarInicio: "Zum Home-Bildschirm",
@@ -256,7 +256,7 @@ const de: Diccionario = {
       "Sie können Auskunft, Berichtigung, Löschung oder Widerspruch verlangen: {correo}.",
     ],
     resumenAlumno: [
-      "Deine Lehrkraft nutzt iEureka-Grader, um deine Arbeitsblätter zu korrigieren. Wir speichern deinen Namen, deine Schülernummer, deine E-Mail-Adresse und deine Fotos.",
+      "Deine Lehrkraft nutzt iEureka eskola, um deine Arbeitsblätter zu korrigieren. Wir speichern deinen Namen, deine Schülernummer, deine E-Mail-Adresse und deine Fotos.",
       "Die KI erhält nur das Bild deiner Antworten, nie deinen Namen oder deine Schülernummer.",
       "Fotos werden 7 Tage nachdem du deine Ergebnisse gesehen hast gelöscht, Berichte nach einem Jahr.",
       "Du kannst unter {correo} Auskunft, Berichtigung oder Löschung deiner Daten verlangen.",
@@ -291,8 +291,8 @@ const de: Diccionario = {
       listo: "Fertig. Du kannst dich jetzt mit deinem neuen Zugangsschlüssel anmelden.",
       que: "Zugangsschlüssel",
     },
-    asunto: "Zugang zu iEureka-Grader wiederherstellen",
-    cuerpo: "Hallo {nombre},\n\nwir haben eine Anfrage erhalten, dein iEureka-Grader-{que} zu ändern. Um einen neuen festzulegen, öffne diesen Link (1 Stunde gültig):\n\n{enlace}\n\nWenn du das nicht warst, ignoriere diese E-Mail; dein {que} bleibt unverändert.",
+    asunto: "Zugang zu iEureka eskola wiederherstellen",
+    cuerpo: "Hallo {nombre},\n\nwir haben eine Anfrage erhalten, dein iEureka eskola-{que} zu ändern. Um einen neuen festzulegen, öffne diesen Link (1 Stunde gültig):\n\n{enlace}\n\nWenn du das nicht warst, ignoriere diese E-Mail; dein {que} bleibt unverändert.",
     errores: {
       enlaceInvalido: "Der Link ist ungültig oder abgelaufen. Fordere einen neuen an.",
       distintas: "Die beiden stimmen nicht überein.",
@@ -306,7 +306,7 @@ const de: Diccionario = {
     notaEstimacion:
       "Die Kosten pro Credit sind ungefähr. Als Mittelwert rechnen Sie mit der Stufe Mittel ({modelo}), die ≈ {n} Credits pro Blatt nutzt: Mit Schnell reicht es für mehr Blätter, mit Fortgeschritten für weniger.",
     metaTitulo: "Tarife und Preise",
-    metaDescripcion: "iEureka-Grader-Tarife: Zahlen Sie nur die Seiten, die Sie korrigieren. Preise in {divisa}.",
+    metaDescripcion: "iEureka eskola-Tarife: Zahlen Sie nur die Seiten, die Sie korrigieren. Preise in {divisa}.",
     titulo: "Tarife, die zu Ihrer Klasse passen",
     texto:
       "Zahlen Sie nur die Seiten, die Sie korrigieren. Jede Seite kostet {min} bis {max} Credits je nach Präzisionsstufe, von Schnell bis Fortgeschritten. Preise in {divisa}, ohne Abo.",
@@ -315,7 +315,7 @@ const de: Diccionario = {
     porPagina: "{p} pro Credit",
     ahorra: "{n} % sparen",
     creaYEscribenos: "Konto erstellen und uns schreiben",
-    asuntoEscuela: "iEureka-Grader Tarif Schule",
+    asuntoEscuela: "iEureka eskola Tarif Schule",
     precisionTitulo: "Wählen Sie die KI-Präzision für jede Aufgabe",
     precisionTexto:
       "Alle Tarife enthalten alle Stufen. Jede Stufe nutzt ein anderes Modell: Mehr Präzision liest lange Rechenwege und schwierige Handschrift besser, verbraucht aber mehr KI-Tokens. Sie wählen sie in Ihren Einstellungen und bei jeder neuen Aufgabe.",
@@ -435,10 +435,10 @@ const de: Diccionario = {
     pdfGrupo: "Klassen-PDF ({n})",
     sinReportes: "Keine Berichte",
     logoTitulo: "Logo",
-    logoTexto: "Ersetzen Sie das iEureka-Grader-Logo durch das Bild Ihrer Schule oder Ihr eigenes. Es erscheint in Ihrer oberen Leiste und auf den Blättern, die Sie für Ihre Schüler drucken.",
+    logoTexto: "Ersetzen Sie das iEureka eskola-Logo durch das Bild Ihrer Schule oder Ihr eigenes. Es erscheint in Ihrer oberen Leiste und auf den Blättern, die Sie für Ihre Schüler drucken.",
     logoActual: "Aktuelles Logo",
     logoPersonalizado: "Sie verwenden Ihr eigenes Bild.",
-    logoOriginal: "Sie verwenden das iEureka-Grader-Logo.",
+    logoOriginal: "Sie verwenden das iEureka eskola-Logo.",
     logoElegir: "Bild auswählen",
     guardarLogo: "Dieses Bild verwenden",
     logoNota: "PNG, JPG oder WebP bis 5 MB. Am besten mit transparentem oder weißem Hintergrund.",
@@ -459,7 +459,7 @@ const de: Diccionario = {
       precisionGuardada: "Ihre Präzisionsstufe wurde gespeichert.",
       idiomaGuardado: "Ihre Sprache wurde gespeichert.",
       logoGuardado: "Ihr Logo wurde gespeichert.",
-      logoRestaurado: "Sie verwenden wieder das iEureka-Grader-Logo.",
+      logoRestaurado: "Sie verwenden wieder das iEureka eskola-Logo.",
       logoFalta: "Wählen Sie ein Bild aus.",
       logoGrande: "Das Bild ist größer als 5 MB. Wählen Sie ein kleineres.",
       logoInvalido: "Das Bild konnte nicht gelesen werden. Versuchen Sie PNG, JPG oder WebP.",

@@ -183,7 +183,7 @@ export async function comprarCreditos(form: FormData) {
   try {
     const { t } = await textos();
     // Solo el paquete: nunca el nombre ni la matrícula del alumno.
-    destino = await crearPreferenciaCompra(compra, `iEureka-Grader · ${t.perfil.bolsa.paquete.replace("{n}", String(creditos))}`.slice(0, 120), await urlBase());
+    destino = await crearPreferenciaCompra(compra, `iEureka eskola · ${t.perfil.bolsa.paquete.replace("{n}", String(creditos))}`.slice(0, 120), await urlBase());
   } catch (e) {
     console.error("[pagos] no se pudo crear la preferencia de Mercado Pago", e);
     redirect("/alumno/creditos?error=pasarela");

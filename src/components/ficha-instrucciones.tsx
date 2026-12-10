@@ -142,7 +142,7 @@ export function FichaInstrucciones({
   curso: string;
   t: Diccionario;
   locale?: string;
-  /** Logo del profesor si subió uno; si no, el de iEureka-Grader. */
+  /** Logo del profesor si subió uno; si no, el de iEureka eskola. */
   logo?: string;
   /** QR de la página de entrega. Sin él, el encabezado no lo muestra. */
   qrSrc?: string;

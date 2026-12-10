@@ -80,7 +80,7 @@ const proyecto: typeof es = {
     repartirIgual: "均等に配分",
     evaluadores: "評価教員",
     evaluadoresAyuda:
-      "iEureka-Grader に登録している他の先生をメールで招待します。各自が他の評価を見ずに自分のルーブリックで評価し、生徒には評価を終えた評価者の平均が付きます。",
+      "iEureka eskola に登録している他の先生をメールで招待します。各自が他の評価を見ずに自分のルーブリックで評価し、生徒には評価を終えた評価者の平均が付きます。",
     tu: "あなた（コース担当）",
     correo: "先生のメールアドレス",
     invitar: "評価者を追加",

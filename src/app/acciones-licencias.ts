@@ -52,7 +52,7 @@ export async function iniciarLicencia(form: FormData) {
   try {
     const { t } = await textos();
     // Solo la licencia y el curso: nunca el nombre ni la matrícula del alumno.
-    const titulo = `iEureka-Grader · ${t.licencias.tipos[licencia.tipo].nombre} · ${grupo.materia} ${grupo.nombre}`.slice(0, 120);
+    const titulo = `iEureka eskola · ${t.licencias.tipos[licencia.tipo].nombre} · ${grupo.materia} ${grupo.nombre}`.slice(0, 120);
     destino = await crearPreferencia(licencia, titulo, await urlBase());
   } catch (e) {
     console.error("[pagos] no se pudo crear la preferencia de Mercado Pago", e);

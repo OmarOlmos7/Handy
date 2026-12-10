@@ -5,13 +5,13 @@ const de: TextosLegales = {
   aviso: {
     titulo: "Datenschutzhinweis",
     resumen:
-      "Wer Ihre Daten in iEureka-Grader verarbeitet, wofür, an wen sie weitergegeben werden und wie Sie Ihre Rechte ausüben. Gilt für Lehrkräfte, Schülerinnen und Schüler sowie Besucher der Website.",
+      "Wer Ihre Daten in iEureka eskola verarbeitet, wofür, an wen sie weitergegeben werden und wie Sie Ihre Rechte ausüben. Gilt für Lehrkräfte, Schülerinnen und Schüler sowie Besucher der Website.",
     secciones: [
       {
         id: "responsable",
         titulo: "1. Verantwortlicher",
         parrafos: [
-          "{razon} („iEureka“), Anschrift: {domicilio}, ist Verantwortlicher für die über {sitio} und die App iEureka-Grader erhobenen personenbezogenen Daten.",
+          "{razon} („iEureka“), Anschrift: {domicilio}, ist Verantwortlicher für die über {sitio} und die App iEureka eskola erhobenen personenbezogenen Daten.",
           "Wenn eine Schule oder Lehrkraft Schülerinnen und Schüler registriert und deren Arbeitsblätter hochlädt, entscheidet sie, welche Daten wofür verwendet werden. iEureka verarbeitet die schulischen Daten dann in ihrem Auftrag und nur zur Erbringung des Dienstes.",
         ],
       },
@@ -122,13 +122,13 @@ const de: TextosLegales = {
   politica: {
     titulo: "Richtlinie zu personenbezogenen Daten",
     resumen:
-      "Die Grundsätze und internen Regeln, nach denen iEureka-Grader die Daten von Lehrkräften und Schülern schützt, sowie die länderspezifischen Bestimmungen.",
+      "Die Grundsätze und internen Regeln, nach denen iEureka eskola die Daten von Lehrkräften und Schülern schützt, sowie die länderspezifischen Bestimmungen.",
     secciones: [
       {
         id: "alcance",
         titulo: "1. Geltungsbereich",
         parrafos: [
-          "Diese Richtlinie gilt für alle personenbezogenen Daten, die {razon} beim Betrieb von iEureka-Grader im Web und in der App verarbeitet, sowie für alle beteiligten Personen und Dienstleister. Sie ergänzt den Datenschutzhinweis.",
+          "Diese Richtlinie gilt für alle personenbezogenen Daten, die {razon} beim Betrieb von iEureka eskola im Web und in der App verarbeitet, sowie für alle beteiligten Personen und Dienstleister. Sie ergänzt den Datenschutzhinweis.",
         ],
       },
       {
@@ -159,7 +159,7 @@ const de: TextosLegales = {
         id: "menores",
         titulo: "4. Minderjährige",
         parrafos: [
-          "iEureka-Grader ist ein Werkzeug für Lehrkräfte. Minderjährige nutzen es auf Anweisung der Lehrkraft und mit Wissen der Erziehungsberechtigten. Keine Werbung, keine kommerziellen Profile, kein Verkauf von Daten Minderjähriger.",
+          "iEureka eskola ist ein Werkzeug für Lehrkräfte. Minderjährige nutzen es auf Anweisung der Lehrkraft und mit Wissen der Erziehungsberechtigten. Keine Werbung, keine kommerziellen Profile, kein Verkauf von Daten Minderjähriger.",
           "Wo ein Land ein Mindestalter für die Einwilligung festlegt (z. B. 13 in den USA, 14 in Spanien, Italien, Chile oder China, 15 in Griechenland, 16 in Deutschland), erteilt die Schule, soweit gesetzlich zulässig, oder die Erziehungsberechtigten die Einwilligung.",
         ],
       },
@@ -208,7 +208,7 @@ const de: TextosLegales = {
 
   terminos: {
     titulo: "Nutzungsbedingungen",
-    resumen: "Die Regeln für die Nutzung von iEureka-Grader. Mit der Kontoerstellung akzeptieren Sie sie.",
+    resumen: "Die Regeln für die Nutzung von iEureka eskola. Mit der Kontoerstellung akzeptieren Sie sie.",
     secciones: [
       {
         id: "aceptacion",
@@ -221,7 +221,7 @@ const de: TextosLegales = {
         id: "servicio",
         titulo: "2. Der Dienst",
         parrafos: [
-          "iEureka-Grader hilft Lehrkräften, Aufgaben auf Papier zu korrigieren: Schülerinnen und Schüler fotografieren ihr Blatt, die KI schlägt eine Bewertung vor und die Lehrkraft prüft und gibt sie frei. KI-Vorschläge können Fehler enthalten; die endgültige Note verantwortet die Lehrkraft.",
+          "iEureka eskola hilft Lehrkräften, Aufgaben auf Papier zu korrigieren: Schülerinnen und Schüler fotografieren ihr Blatt, die KI schlägt eine Bewertung vor und die Lehrkraft prüft und gibt sie frei. KI-Vorschläge können Fehler enthalten; die endgültige Note verantwortet die Lehrkraft.",
         ],
       },
       {
@@ -255,7 +255,7 @@ const de: TextosLegales = {
         id: "propiedad",
         titulo: "6. Geistiges Eigentum",
         parrafos: [
-          "Software, Design, die Marke iEureka-Grader und ihr Logo gehören {razon}. Ihre Aktivitäten, Bewertungsraster und Lösungen bleiben Ihre (oder die Ihrer Schule); die Arbeitsblätter gehören den Schülerinnen und Schülern. Sie erlauben uns nur, sie zur Erbringung des Dienstes zu speichern und zu verarbeiten.",
+          "Software, Design, die Marke iEureka eskola und ihr Logo gehören {razon}. Ihre Aktivitäten, Bewertungsraster und Lösungen bleiben Ihre (oder die Ihrer Schule); die Arbeitsblätter gehören den Schülerinnen und Schülern. Sie erlauben uns nur, sie zur Erbringung des Dienstes zu speichern und zu verarbeiten.",
         ],
       },
       {

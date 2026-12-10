@@ -38,7 +38,7 @@ export async function enviarCorreo(para: string, asunto: string, texto: string):
   if (!c) throw new Error("Correo sin configurar (SMTP_HOST, SMTP_USUARIO, SMTP_CONTRASENA)");
   const dominio = c.remitente.split("@")[1] || "localhost";
   const mensaje = construirMensaje({
-    de: `iEureka-Grader <${c.remitente}>`,
+    de: `iEureka eskola <${c.remitente}>`,
     para,
     asunto,
     texto,

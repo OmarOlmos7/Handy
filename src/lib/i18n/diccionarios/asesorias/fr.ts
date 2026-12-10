@@ -311,7 +311,7 @@ const asesorias: typeof es = {
       "Bonjour {nombre}. Aujourd’hui tu as une permanence de {curso} avec {profesor}, de {hora} à {fin} ({dur}).\n\nThème : {tema}\n{comentarios}\nN’oublie pas d’y aller. Si tu ne peux plus, annule-la dans l’appli pour libérer le créneau.",
     comentarios: "Tes notes : {c}\n",
     abrir: "Voir ta permanence : {url}",
-    pie: "Tu reçois ce courriel parce que tu as réservé une permanence dans iEureka-Grader.",
+    pie: "Tu reçois ce courriel parce que tu as réservé une permanence dans iEureka eskola.",
     cancelada: {
       asunto: "Ta permanence du {dia} à {hora} a été annulée",
       texto: "Bonjour {nombre}. {profesor} a annulé ta permanence de {curso} du {dia} à {hora} (thème : {tema}). Tu peux en réserver une autre sur un créneau libre.",

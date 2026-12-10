@@ -47,7 +47,7 @@ const licencias = {
     codigoEjemplo: "Ej. FIS-3B7K",
     duracion: "Duración",
     pagar: "Continuar al pago",
-    seguro: "El pago se hace en Mercado Pago: tarjeta, OXXO, saldo o SPEI. iEureka-Grader nunca ve los datos de tu tarjeta.",
+    seguro: "El pago se hace en Mercado Pago: tarjeta, OXXO, saldo o SPEI. iEureka eskola nunca ve los datos de tu tarjeta.",
     misLicencias: "Mis licencias",
     sinLicencias: "Aún no tienes licencias.",
     curso: "Curso",

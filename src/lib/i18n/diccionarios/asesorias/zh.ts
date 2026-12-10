@@ -310,7 +310,7 @@ const asesorias: typeof es = {
       "{nombre}，你好。今天你有 {curso} 的答疑，老师是 {profesor}，时间 {hora} 至 {fin}（{dur}）。\n\n主题：{tema}\n{comentarios}\n别忘了参加。如果去不了，请在应用中取消以释放时段。",
     comentarios: "你的备注：{c}\n",
     abrir: "查看你的答疑：{url}",
-    pie: "你收到这封邮件是因为你在 iEureka-Grader 预约了答疑。",
+    pie: "你收到这封邮件是因为你在 iEureka eskola 预约了答疑。",
     cancelada: {
       asunto: "你 {dia} {hora} 的答疑已取消",
       texto: "{nombre}，你好。{profesor} 取消了你 {dia} {hora} 的 {curso} 答疑（主题：{tema}）。你可以预约其他空闲时段。",
