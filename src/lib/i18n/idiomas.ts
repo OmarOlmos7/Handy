@@ -5,8 +5,6 @@ export const IDIOMAS = ["es", "en", "fr", "de", "ja", "pt", "zh"] as const;
 export type Idioma = (typeof IDIOMAS)[number];
 
 export const IDIOMA_PREDETERMINADO: Idioma = "es";
-/** Idioma de las vistas de trabajo del profesor (y de la IA) mientras no elija otro en Configuración. */
-export const IDIOMA_PROFESOR_INICIAL: Idioma = "en";
 
 /** Nombre de cada idioma escrito en ese mismo idioma, para el selector. */
 export const NOMBRE_IDIOMA: Record<Idioma, string> = {

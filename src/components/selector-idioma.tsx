@@ -16,6 +16,10 @@ export function SelectorIdioma({ actual, etiqueta, claro = false }: { actual: Id
         </svg>
         <span className="sr-only">{etiqueta}</span>
         <select
+          // key: al cambiar el idioma se vuelve a crear; autoComplete off: que el navegador no
+          // restaure una opción vieja al recargar o regresar (mostraba "English" sobre una página en español).
+          key={actual}
+          autoComplete="off"
           name="idioma"
           defaultValue={actual}
           aria-label={etiqueta}
