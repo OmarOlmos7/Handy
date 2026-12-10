@@ -198,7 +198,7 @@ export async function enviarConConfiguracion(
 ): Promise<void> {
   const dominio = c.remitente.split("@")[1] || "localhost";
   const mensaje = construirMensaje({
-    de: `iEureka-Grader <${c.remitente}>`,
+    de: `iEureka eskola <${c.remitente}>`,
     para,
     asunto,
     texto,

@@ -36,7 +36,7 @@ export async function probarCorreo() {
   try {
     await enviarCorreo(
       admin.correo,
-      "Prueba de correo de iEureka-Grader",
+      "Prueba de correo de iEureka eskola",
       `Hola, ${admin.nombre.split(" ")[0] || admin.nombre}:\n\nEste es un correo de prueba enviado desde Administración. Si lo recibiste, el envío de correos (recuperar contraseña y avisos) funciona.\n`,
     );
     aviso = `Correo de prueba enviado a ${admin.correo}. Revisa también la carpeta de spam.`;
