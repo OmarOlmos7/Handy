@@ -287,6 +287,17 @@ const zh: Diccionario = {
     },
     asunto: "找回 iEureka eskola 的访问权限",
     cuerpo: "{nombre}，你好：\n\n我们收到了更改你的 iEureka eskola {que}的请求。要设置新的，请打开此链接（有效期 1 小时）：\n\n{enlace}\n\n如果不是你本人操作，请忽略此邮件；你的{que}不会改变。",
+    correo: {
+      previo: "使用此链接恢复访问权限，有效期 1 小时。",
+      saludo: "{nombre}，你好：",
+      intro: "我们收到了更改你的 iEureka eskola {que}的请求。点击下方按钮重新设置。",
+      vigencia: "为了安全，链接有效期为 1 小时，且只能使用一次。",
+      alterno: "按钮无法使用？请将此链接复制到浏览器中打开：",
+      ignorar: "如果不是你本人操作，请忽略此邮件：你的{que}不会改变，其他人也无法使用此链接。",
+      ayuda: "需要帮助？请发邮件至 {correo}。",
+      pie: "你收到此邮件是因为有人使用此地址请求恢复 iEureka eskola 账户的访问权限。",
+      lema: "用 AI 为手写作业提供反馈",
+    },
     errores: {
       enlaceInvalido: "链接无效或已过期。请重新申请。",
       distintas: "两次输入不一致。",

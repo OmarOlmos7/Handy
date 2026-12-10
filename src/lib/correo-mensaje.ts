@@ -16,18 +16,46 @@ function base64Renglones(s: string) {
   return (Buffer.from(s, "utf8").toString("base64").match(/.{1,76}/g) ?? []).join("\r\n");
 }
 
-export function construirMensaje(m: { de: string; para: string; asunto: string; texto: string; id: string; fecha: Date }): string {
+/**
+ * Arma el correo. Con `html`, va como multipart/alternative: el texto simple para clientes que
+ * no muestran HTML y la versión con diseño para los demás.
+ */
+export function construirMensaje(m: {
+  de: string;
+  para: string;
+  asunto: string;
+  texto: string;
+  html?: string;
+  id: string;
+  fecha: Date;
+}): string {
   const texto = m.texto.replace(/\r?\n/g, "\r\n");
-  return [
+  const cabeceras = [
     `From: ${limpio(m.de)}`,
     `To: <${limpio(m.para)}>`,
     `Subject: ${cabeceraUtf8(limpio(m.asunto))}`,
     `Date: ${m.fecha.toUTCString()}`,
     `Message-ID: ${limpio(m.id)}`,
     "MIME-Version: 1.0",
+  ];
+  if (!m.html) {
+    return [...cabeceras, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", base64Renglones(texto)].join("\r\n");
+  }
+  const limite = `=_ieureka_${m.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 24)}`;
+  return [
+    ...cabeceras,
+    `Content-Type: multipart/alternative; boundary="${limite}"`,
+    "",
+    `--${limite}`,
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
     "",
     base64Renglones(texto),
+    `--${limite}`,
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    base64Renglones(m.html.replace(/\r?\n/g, "\r\n")),
+    `--${limite}--`,
   ].join("\r\n");
 }

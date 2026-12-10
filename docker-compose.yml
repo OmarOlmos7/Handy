@@ -6,7 +6,8 @@ services:
     restart: unless-stopped
     environment:
       RETROALIMENTA_CLAUDE_KEY: ${RETROALIMENTA_CLAUDE_KEY}
-      APP_URL: https://${DOMINIO}
+      # Dirección pública de la app (ligas de correos y QR). Por omisión, https://DOMINIO.
+      APP_URL: ${APP_URL:-https://${DOMINIO}}
       REGISTRO_CODIGO: ${REGISTRO_CODIGO:-}
       CREDITOS_INICIALES: ${CREDITOS_INICIALES:-50}
       ADMIN_CORREOS: ${ADMIN_CORREOS:-}

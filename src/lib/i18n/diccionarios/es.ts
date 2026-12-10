@@ -295,6 +295,17 @@ const es = {
     },
     asunto: "Recupera tu acceso a iEureka eskola",
     cuerpo: "Hola, {nombre}:\n\nRecibimos una solicitud para cambiar tu {que} de iEureka eskola. Para crear una nueva, abre este enlace (vale por 1 hora):\n\n{enlace}\n\nSi no fuiste tú, ignora este correo; tu {que} no cambia.",
+    correo: {
+      previo: "Usa este enlace para recuperar tu acceso. Vale por 1 hora.",
+      saludo: "Hola, {nombre}:",
+      intro: "Recibimos una solicitud para cambiar tu {que} de iEureka eskola. Da clic en el botón para crear una nueva.",
+      vigencia: "Por seguridad, el enlace vale por 1 hora y solo se puede usar una vez.",
+      alterno: "¿El botón no funciona? Copia y pega este enlace en tu navegador:",
+      ignorar: "Si no pediste este cambio, ignora este correo: tu {que} sigue igual y nadie más puede usar este enlace.",
+      ayuda: "¿Necesitas ayuda? Escríbenos a {correo}.",
+      pie: "Recibes este correo porque se pidió recuperar el acceso a una cuenta de iEureka eskola con esta dirección.",
+      lema: "Retroalimentación con IA para actividades hechas a mano",
+    },
     errores: {
       enlaceInvalido: "El enlace no es válido o ya venció. Pide uno nuevo.",
       distintas: "Las dos no coinciden.",

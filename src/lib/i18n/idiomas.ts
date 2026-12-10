@@ -107,6 +107,17 @@ export function elegirIdioma({ pais, acceptLanguage }: { pais?: string; acceptLa
   return navegador[0] ?? IDIOMA_PREDETERMINADO;
 }
 
+/**
+ * Idioma de los correos (recuperar contraseña): el oficial del país de la IP desde donde se pidió
+ * (si el país tiene varios, el que prefiera el navegador entre ellos). Sin país conocido o sin
+ * idioma de la app para ese país, español.
+ */
+export function idiomaDeCorreo({ pais, acceptLanguage }: { pais?: string; acceptLanguage?: string | null }): Idioma {
+  const oficiales = pais ? PAIS_IDIOMAS[pais.toUpperCase()] : undefined;
+  if (!oficiales?.length) return "es";
+  return idiomasDelNavegador(acceptLanguage).find((n) => oficiales.includes(n)) ?? oficiales[0];
+}
+
 /** Sustituye {nombre} en un texto del diccionario. */
 export function formato(texto: string, valores: Record<string, string | number>): string {
   return texto.replace(/\{(\w+)\}/g, (m, k: string) => (k in valores ? String(valores[k]) : m));
