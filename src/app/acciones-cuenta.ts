@@ -2,14 +2,18 @@
 
 import { tipoDeProfesor } from "@/lib/admin";
 import crypto from "node:crypto";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { leer, modificar } from "@/lib/almacen";
 import { adoptarSinDueno, correoValido, cuentaAlumnoPorCorreo, hashContrasena, normalizarCorreo, verificarContrasena } from "@/lib/cuentas";
 import { LARGO_MINIMO_CLAVE, crearCuentaAlumno, verificarAlumno } from "@/lib/cuentas-alumno";
 import { ErrorCorreo, correoConfigurado, enviarCorreo } from "@/lib/correo";
 import { aceptacionDeFormulario } from "@/lib/legal/aceptacion";
-import { formato } from "@/lib/i18n/idiomas";
-import { textos } from "@/lib/i18n/servidor";
+import { correoRecuperacion } from "@/lib/correo-recuperacion";
+import { diccionarioDe } from "@/lib/i18n/diccionario";
+import { paisDeIp } from "@/lib/i18n/geoip";
+import { idiomaDeCorreo } from "@/lib/i18n/idiomas";
+import { ipDeCabeceras } from "@/lib/i18n/servidor";
 import { urlBase } from "@/lib/qr";
 import { buscarRecuperacion, crearRecuperacion, usarRecuperacion } from "@/lib/recuperacion";
 import { cerrarSesionAlumno, cerrarSesionProfesor, iniciarSesionAlumno, iniciarSesionProfesor } from "@/lib/sesion";
@@ -136,13 +140,17 @@ export async function solicitarRecuperacion(form: FormData) {
   if (cuenta) {
     const token = modificar((d) => crearRecuperacion(d, tipo, cuenta.id));
     if (token) {
-      const { t } = await textos();
-      const tr = t.recuperar;
-      const enlace = `${await urlBase()}/restablecer?t=${encodeURIComponent(token)}${volver ? `&volver=${encodeURIComponent(volver)}` : ""}`;
+      // Idioma del país de la IP desde donde se pide (español si no se reconoce).
+      const h = await headers();
+      const idioma = idiomaDeCorreo({ pais: paisDeIp(ipDeCabeceras(h)), acceptLanguage: h.get("accept-language") });
+      const dirApp = await urlBase();
+      const enlace = `${dirApp}/restablecer?t=${encodeURIComponent(token)}${volver ? `&volver=${encodeURIComponent(volver)}` : ""}`;
       const nombre = cuenta.nombre.split(" ")[0] || cuenta.nombre;
+      const soporte = process.env.CONTACTO_CORREO?.trim() || process.env.CORREO_REMITENTE?.trim() || process.env.SMTP_USUARIO?.trim();
+      const mensaje = correoRecuperacion({ t: diccionarioDe(idioma), idioma, tipo, nombre, enlace, base: dirApp, soporte });
       let fallo = false;
       try {
-        await enviarCorreo(cuenta.correo, tr.asunto, formato(tr.cuerpo, { nombre, que: tr[tipo].que, enlace }));
+        await enviarCorreo(cuenta.correo, mensaje.asunto, mensaje.texto, mensaje.html);
       } catch (e) {
         console.error(
           "No se pudo enviar el correo de recuperación:",

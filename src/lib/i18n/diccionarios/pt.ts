@@ -293,6 +293,17 @@ const pt: Diccionario = {
     },
     asunto: "Recupere seu acesso ao iEureka eskola",
     cuerpo: "Olá, {nombre}:\n\nRecebemos um pedido para alterar sua {que} do iEureka eskola. Para criar uma nova, abra este link (vale por 1 hora):\n\n{enlace}\n\nSe não foi você, ignore este e-mail; sua {que} não muda.",
+    correo: {
+      previo: "Use este link para recuperar seu acesso. Ele vale por 1 hora.",
+      saludo: "Olá, {nombre}:",
+      intro: "Recebemos um pedido para alterar sua {que} do iEureka eskola. Clique no botão para criar uma nova.",
+      vigencia: "Por segurança, o link vale por 1 hora e só pode ser usado uma vez.",
+      alterno: "O botão não funciona? Copie e cole este link no seu navegador:",
+      ignorar: "Se você não pediu esta alteração, ignore este e-mail: sua {que} continua igual e ninguém mais pode usar este link.",
+      ayuda: "Precisa de ajuda? Escreva para {correo}.",
+      pie: "Você recebe este e-mail porque foi pedida a recuperação de acesso a uma conta do iEureka eskola com este endereço.",
+      lema: "Feedback com IA para atividades feitas à mão",
+    },
     errores: {
       enlaceInvalido: "O link não é válido ou já expirou. Peça um novo.",
       distintas: "As duas não coincidem.",

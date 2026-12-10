@@ -78,13 +78,13 @@ interface OpcionesConexion {
 }
 
 /** Envía un correo de texto. Lanza ErrorCorreo si el servidor lo rechaza o no hay configuración. */
-export async function enviarCorreo(para: string, asunto: string, texto: string): Promise<void> {
+export async function enviarCorreo(para: string, asunto: string, texto: string, html?: string): Promise<void> {
   const c = configuracion();
   if (!c) {
     const falta = variablesFaltantes().join(", ");
     throw new ErrorCorreo(`Correo sin configurar (falta ${falta})`, "configuración", `Faltan en el .env del servidor: ${falta}.`);
   }
-  await enviarConConfiguracion(c, para, asunto, texto);
+  await enviarConConfiguracion(c, para, asunto, texto, {}, html);
 }
 
 /** Lector de respuestas SMTP sobre un socket que puede cambiar (al pasar a TLS con STARTTLS). */
@@ -195,6 +195,7 @@ export async function enviarConConfiguracion(
   asunto: string,
   texto: string,
   op: OpcionesConexion = {},
+  html?: string,
 ): Promise<void> {
   const dominio = c.remitente.split("@")[1] || "localhost";
   const mensaje = construirMensaje({
@@ -202,6 +203,7 @@ export async function enviarConConfiguracion(
     para,
     asunto,
     texto,
+    html,
     id: `<${crypto.randomBytes(12).toString("hex")}@${dominio}>`,
     fecha: new Date(),
   });

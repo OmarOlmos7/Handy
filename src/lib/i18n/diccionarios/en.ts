@@ -293,6 +293,17 @@ const en: Diccionario = {
     },
     asunto: "Recover your iEureka eskola access",
     cuerpo: "Hi {nombre},\n\nWe received a request to change your iEureka eskola {que}. To create a new one, open this link (valid for 1 hour):\n\n{enlace}\n\nIf it wasn't you, ignore this email; your {que} stays the same.",
+    correo: {
+      previo: "Use this link to recover your access. It is valid for 1 hour.",
+      saludo: "Hi {nombre},",
+      intro: "We received a request to change your iEureka eskola {que}. Click the button to create a new one.",
+      vigencia: "For your security, the link is valid for 1 hour and can only be used once.",
+      alterno: "Button not working? Copy and paste this link into your browser:",
+      ignorar: "If you didn't ask for this change, ignore this email: your {que} stays the same and no one else can use this link.",
+      ayuda: "Need help? Write to us at {correo}.",
+      pie: "You are receiving this email because someone asked to recover access to an iEureka eskola account with this address.",
+      lema: "AI feedback for handwritten work",
+    },
     errores: {
       enlaceInvalido: "The link is invalid or has expired. Request a new one.",
       distintas: "The two don't match.",
