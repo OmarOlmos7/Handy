@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { borrarCarpeta, modificar } from "@/lib/almacen";
-import { calendarioPlaneacion, generadasPorPunto, generadasPorTema, limitarFechaPunto } from "@/lib/planeacion";
+import { borrarCarpeta, leer, modificar } from "@/lib/almacen";
+import { calendarioPlaneacion, limitarFechaPunto, sincronizarPlaneacion } from "@/lib/planeacion";
 import { requerirProfesor } from "@/lib/sesion";
 import type { BaseDeDatos, Planeacion } from "@/lib/tipos";
 
@@ -36,23 +36,6 @@ function calendarioDe(db: BaseDeDatos, plan: Planeacion) {
 }
 
 /**
- * Las actividades dadas de alta desde la planeación toman la fecha de su subtema (las del tema en
- * general, la del primer subtema). Solo las de los puntos que cambiaron.
- */
-function fechasDeActividades(db: BaseDeDatos, plan: Planeacion, unidad: number, claves: Set<string>) {
-  const { unidades, cal } = calendarioDe(db, plan);
-  const temas = unidades[unidad]?.temas ?? [];
-  const up = plan.unidades[unidad];
-  if (!up) return;
-  const actividades = new Map(db.actividades.filter((a) => a.grupoId === plan.grupoId).map((a) => [a.id, a]));
-  const porPunto = generadasPorPunto(temas, generadasPorTema(temas, up, actividades).temas);
-  for (const p of cal[unidad]?.puntos ?? []) {
-    if (!claves.has(p.clave)) continue;
-    for (const g of porPunto.get(p.clave) ?? []) g.actividad.fechaAplicacion = p.desde;
-  }
-}
-
-/**
  * Mueve la fecha de un subtema en la línea de tiempo de la planeación (sin salir de su unidad ni
  * pasar a sus vecinos). Con fecha vacía vuelve a la propuesta. Devuelve la fecha que quedó.
  */
@@ -71,7 +54,7 @@ export async function guardarFechaPlaneacion(id: string, unidad: number, clave: 
       fechas[clave] = limitada;
     } else delete fechas[clave];
     up.fechas = Object.keys(fechas).length ? fechas : undefined;
-    fechasDeActividades(db, plan, unidad, new Set([clave]));
+    sincronizarPlaneacion(db, plan, new Map([[unidad, new Set([clave])]]));
     return calendarioDe(db, plan).cal[unidad].puntos.find((p) => p.clave === clave)?.desde ?? null;
   });
 }
@@ -82,12 +65,29 @@ export async function restablecerFechasPlaneacion(id: string): Promise<boolean> 
   return modificar((db) => {
     const plan = db.planeaciones?.find((p) => p.id === id && p.profesorId === profesor.id);
     if (!plan) return false;
-    plan.unidades.forEach((up, i) => {
-      const claves = new Set(Object.keys(up.fechas ?? {}));
-      if (!claves.size) return;
-      delete up.fechas;
-      fechasDeActividades(db, plan, i, claves);
-    });
+    const claves = new Map(plan.unidades.map((up, i) => [i, new Set(Object.keys(up.fechas ?? {}))]));
+    plan.unidades.forEach((up) => delete up.fechas);
+    sincronizarPlaneacion(db, plan, claves);
+    return true;
+  });
+}
+
+/**
+ * Una sola vez por unidad (planeaciones hechas antes de la línea de tiempo): sus actividades toman la
+ * fecha de su subtema y el temario nombra el subtema. La llaman la planeación y la vista del curso.
+ */
+export async function sincronizarPendientes(grupoId: string): Promise<boolean> {
+  const profesor = await requerirProfesor();
+  const db = await leer();
+  const pendiente = (db.planeaciones ?? []).some((p) => p.grupoId === grupoId && p.profesorId === profesor.id && p.unidades.some((u) => !u.sincronizada));
+  if (!pendiente) return false;
+  return modificar((d) => {
+    for (const plan of (d.planeaciones ?? []).filter((p) => p.grupoId === grupoId && p.profesorId === profesor.id)) {
+      const pendientes = new Set(plan.unidades.map((u, i) => (u.sincronizada ? -1 : i)).filter((i) => i >= 0));
+      if (!pendientes.size) continue;
+      sincronizarPlaneacion(d, plan, "todas", pendientes);
+      for (const i of pendientes) plan.unidades[i].sincronizada = true;
+    }
     return true;
   });
 }

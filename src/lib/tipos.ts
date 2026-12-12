@@ -1706,6 +1706,8 @@ export interface UnidadPlaneacion {
   generadas: string[];
   /** Fechas que el profesor movió en la línea de tiempo, por "tema.subtema" (AAAA-MM-DD). */
   fechas?: Record<string, string>;
+  /** Ya se pusieron al día las fechas y subtemas de sus actividades (una vez, al abrir la planeación o el curso). */
+  sincronizada?: boolean;
 }
 
 export interface Planeacion {

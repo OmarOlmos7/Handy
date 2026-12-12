@@ -122,6 +122,11 @@ const profesor: Diccionario["profesor"] = {
     entregas: "{n}/{total} Abgaben",
   },
   filaActividad: {
+    fechaEntrega: "Abgabedatum",
+    fechaEntregaValor: "Abgabe: {f}",
+    cambiarFecha: "Abgabedatum ändern",
+    temaGeneral: "Thema allgemein",
+    otrasUnidad: "Weitere Aktivitäten der Einheit",
     reeditar: "Aufgabe neu bearbeiten",
     reeditarAyuda: "Alle Optionen ändern: Art, Themen, Skala, Lösung, Präzision, Termine und Aufgaben",
     titulo: "Titel",

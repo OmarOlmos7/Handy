@@ -6,13 +6,19 @@ import { BorrarPlaneacion, PlaneacionInteractiva, type ActividadGenerada, type U
 import { BotonLink, Encabezado, fechaLarga } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { TIPOS_RECURSO, contarRecursos, generadasPorTema, maximoPedido, periodosPlaneacion, semanasDe, type GeneradaPlaneacion, type Periodo } from "@/lib/planeacion";
+import { iconoTipoActividad } from "@/lib/iconos-tipo";
+import { sincronizarPendientes } from "@/app/acciones-planeacion";
+import { TIPOS_RECURSO, contarRecursos, generadasPorTema, maximoPedido, periodosPlaneacion, siguienteRecurso, semanasDe, type GeneradaPlaneacion, type Periodo } from "@/lib/planeacion";
 import { datosProfesor } from "@/lib/sesion";
 import type { TipoRecursoLibro } from "@/lib/tipos";
 
 /** Tabla de planeación didáctica de un curso, con la lectura del libro y la generación de actividades por unidad. */
 export async function VistaPlaneacion({ planId, enCurso = false }: { planId: string; /** Desde la administración del curso: las migas regresan al curso. */ enCurso?: boolean }) {
-  const { profesor, db } = await datosProfesor();
+  const primera = await datosProfesor();
+  const previa = (primera.db.planeaciones ?? []).find((p) => p.id === planId && p.profesorId === primera.profesor.id);
+  if (!previa) notFound();
+  // Planeaciones de antes de la línea de tiempo: sus actividades toman la fecha y el subtema (una vez).
+  const { profesor, db } = (await sincronizarPendientes(previa.grupoId)) ? await datosProfesor() : primera;
   const plan = (db.planeaciones ?? []).find((p) => p.id === planId && p.profesorId === profesor.id);
   if (!plan) notFound();
   const { t, locale } = await textos();
@@ -24,9 +30,13 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
   const libro = plan.documentos.find((d) => d.clase === "libro");
   const escribir = (p?: Periodo) => (p ? formato(tp.tabla.del, { desde: fechaLarga(p.desde, locale), hasta: fechaLarga(p.hasta, locale) }) : undefined);
   const actividades = new Map(db.actividades.map((a) => [a.id, a]));
+  // En el orden de su fecha, como en la vista del curso.
+  const ordenar = (l: GeneradaPlaneacion[]) => [...l].sort((x, y) => x.actividad.fechaAplicacion.localeCompare(y.actividad.fechaAplicacion) || x.actividad.titulo.localeCompare(y.actividad.titulo));
   const aTabla = ({ actividad: a, recurso: r }: GeneradaPlaneacion): ActividadGenerada => ({
     id: a.id,
     titulo: a.titulo,
+    fecha: a.fechaAplicacion,
+    icono: iconoTipoActividad(a.etiqueta ?? ""),
     detalle: `${a.etiqueta ?? ""} · ${r ? formato(tp.generar.conLibro, { desde: r.desde, hasta: r.hasta }) : tp.generar.conIA}`,
   });
 
@@ -42,23 +52,31 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
       analizada: Boolean(up.analizada),
       filas: up.filas,
       totales: contarRecursos(up.recursos),
-      temas: u.temas.map((tema, it) => {
-        const libres = contarRecursos(up.recursos, { tema: it, libres: true });
-        return {
-          nombre: tema.nombre,
-          subtemas: tema.subtemas,
-          libres,
-          maximos: Object.fromEntries(
-            TIPOS_RECURSO.map((tipo) => [tipo, { max: up.analizada ? maximoPedido(up, it, tipo, hayLibro) : 0, conIA: libres[tipo] === 0 }]),
-          ) as Record<TipoRecursoLibro, { max: number; conIA: boolean }>,
-        };
-      }),
-      // Solo las actividades que siguen existiendo (el profesor pudo borrar alguna), acomodadas en su
-      // tema y su subtema; van en la columna "Actividades".
-      generadas: (() => {
+      temas: (() => {
         const g = generadasPorTema(u.temas, up, actividades);
-        return { unidad: g.unidad.map(aTabla), temas: g.temas.map((x) => ({ general: x.general.map(aTabla), subtemas: x.subtemas.map((l) => l.map(aTabla)) })) };
+        return u.temas.map((tema, it) => {
+          // Un renglón por subtema (o uno con el tema, si no tiene subtemas) para ver y generar sus actividades.
+          const subs = tema.subtemas.length ? tema.subtemas.map((nombre, k) => ({ k, nombre })) : [{ k: -1, nombre: tema.nombre }];
+          return {
+            nombre: tema.nombre,
+            subtemas: tema.subtemas,
+            generales: tema.subtemas.length ? contarRecursos(up.recursos, { tema: it, libres: true, subtema: -1 }) : contarRecursos([]),
+            general: tema.subtemas.length ? ordenar(g.temas[it]?.general ?? []).map(aTabla) : [],
+            renglones: subs.map(({ k, nombre }) => {
+              const libres = contarRecursos(up.recursos, { tema: it, libres: true, ...(k >= 0 ? { subtema: k } : {}) });
+              const maximos = Object.fromEntries(
+                TIPOS_RECURSO.map((tipo) => {
+                  const max = up.analizada ? maximoPedido(up, it, tipo, hayLibro, k) : 0;
+                  return [tipo, { max, conIA: !siguienteRecurso(up, it, tipo, k) }];
+                }),
+              ) as Record<TipoRecursoLibro, { max: number; conIA: boolean }>;
+              return { subtema: k, nombre, libres, maximos, actividades: ordenar(k >= 0 ? (g.temas[it]?.subtemas[k] ?? []) : (g.temas[it]?.general ?? [])).map(aTabla) };
+            }),
+          };
+        });
       })(),
+      // Las de toda la unidad (sin tema reconocible).
+      generadas: ordenar(generadasPorTema(u.temas, up, actividades).unidad).map(aTabla),
     };
   });
 

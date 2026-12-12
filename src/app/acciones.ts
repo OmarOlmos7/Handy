@@ -225,6 +225,15 @@ export async function editarDatosActividad(actividadId: string, titulo: string, 
   revalidatePath("/profesor", "layout");
 }
 
+/** Cambia la fecha de entrega (la fecha de la actividad) desde la vista del curso. */
+export async function cambiarFechaActividad(actividadId: string, fecha: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))) throw new Error("Fecha no válida");
+  await enActividadPropia(actividadId, (db) => {
+    actividadDe(db, actividadId)!.fechaAplicacion = fecha;
+  });
+  revalidatePath("/profesor", "layout");
+}
+
 /** Borra la actividad con sus entregas y archivos. No se puede deshacer. */
 export async function borrarActividad(actividadId: string) {
   await enActividadPropia(actividadId, (db) => {

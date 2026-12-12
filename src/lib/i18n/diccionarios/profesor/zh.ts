@@ -121,6 +121,11 @@ const profesor: Diccionario["profesor"] = {
     entregas: "已提交 {n}/{total}",
   },
   filaActividad: {
+    fechaEntrega: "提交日期",
+    fechaEntregaValor: "提交日期：{f}",
+    cambiarFecha: "更改提交日期",
+    temaGeneral: "主题通用",
+    otrasUnidad: "本单元的其他活动",
     reeditar: "重新编辑作业",
     reeditarAyuda: "更改创建时的所有选项：类型、知识点、分制、解答、精度、日期和题目",
     titulo: "标题",

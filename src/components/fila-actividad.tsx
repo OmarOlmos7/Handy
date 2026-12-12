@@ -4,7 +4,7 @@ import { leerFechas } from "@/lib/periodo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { borrarActividad, colorActividad, editarDatosActividad, etiquetarActividad } from "@/app/acciones";
+import { borrarActividad, cambiarFechaActividad, colorActividad, editarDatosActividad, etiquetarActividad } from "@/app/acciones";
 import { colorDe } from "@/lib/colores";
 import { aCampoFechaHora, fechaHoraLarga } from "@/lib/resultados";
 import type { EstadoActividad } from "@/lib/tipos";
@@ -36,7 +36,10 @@ export function FilaActividad({
   etiqueta,
   etiquetasCurso,
   copiar,
+  icono,
 }: {
+  /** Ícono del tipo de actividad, al inicio del renglón. */
+  icono?: string;
   /** Datos para el ícono de duplicar (en este curso o en otro). */
   copiar?: { grupoId: string; cursoActual: string; tituloCopia: string; cursos: { id: string; nombre: string }[] };
   id: string;
@@ -62,6 +65,7 @@ export function FilaActividad({
   const c = t.profesor.comun;
   const tf = t.profesor.filaActividad;
   const [editando, setEditando] = useState(false);
+  const [cambiandoFecha, setCambiandoFecha] = useState(false);
   const [error, setError] = useState("");
   const [pendiente, iniciar] = useTransition();
 
@@ -167,12 +171,51 @@ export function FilaActividad({
   return (
     <li className={`relative flex flex-col gap-2 py-4 pl-6 pr-5 first:rounded-t-xl last:rounded-b-xl hover:bg-slate-50 sm:flex-row sm:items-center ${pendiente ? "opacity-60" : ""}`}>
       {colorDe(color) && <span className={`absolute inset-y-0 left-0 w-1.5 [li:first-child>&]:rounded-tl-xl [li:last-child>&]:rounded-bl-xl ${colorDe(color)!.franja}`} aria-hidden />}
+      {icono && (
+        <span aria-hidden className="hidden w-7 shrink-0 text-center text-xl sm:block">
+          {icono}
+        </span>
+      )}
       <div className="flex-1">
         <Link href={`/profesor/actividades/${id}`} className="font-medium after:absolute after:inset-0">
+          {icono && (
+            <span aria-hidden className="mr-1 sm:hidden">
+              {icono}
+            </span>
+          )}
           {titulo}
         </Link>
         <p className="text-sm text-slate-500">
-          {formato(c.aplicada, { f: fechaLarga(fecha, locale) })} · {formato(paginas === 1 ? c.pagina1 : c.paginaN, { n: paginas })}
+          {/* Fecha de entrega como botón: al cambiarla, la actividad se acomoda en su lugar por fecha. */}
+          {cambiandoFecha ? (
+            <input
+              type="date"
+              autoFocus
+              defaultValue={fecha}
+              aria-label={tf.fechaEntrega}
+              disabled={pendiente}
+              onBlur={() => setCambiandoFecha(false)}
+              onKeyDown={(e) => e.key === "Escape" && setCambiandoFecha(false)}
+              onChange={(e) => {
+                const f = e.target.value;
+                if (!f || f === fecha) return;
+                setCambiandoFecha(false);
+                cambiar(() => cambiarFechaActividad(id, f));
+              }}
+              className="relative z-10 rounded-md border border-slate-300 px-2 py-0.5 text-sm"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCambiandoFecha(true)}
+              disabled={pendiente}
+              title={tf.cambiarFecha}
+              className="relative z-10 rounded-md px-1 -mx-1 font-medium text-tinta-700 hover:bg-tinta-50 hover:underline"
+            >
+              {formato(tf.fechaEntregaValor, { f: fechaLarga(fecha, locale) })}
+            </button>
+          )}{" "}
+          · {formato(paginas === 1 ? c.pagina1 : c.paginaN, { n: paginas })}
           {resultadosDesde && formato(tf.resultadosDesdeCorto, { f: fechaHoraLarga(resultadosDesde, locale) })}
         </p>
         {error && <p className="relative z-10 text-xs text-error">{error}</p>}

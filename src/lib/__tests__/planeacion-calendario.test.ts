@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calendarioPlaneacion, generadasPorPunto, limitarFechaPunto } from "../planeacion";
+import { agruparTemaSubtema, calendarioPlaneacion, contarRecursos, generadasPorPunto, limitarFechaPunto, maximoPedido, siguienteRecurso, sincronizarPlaneacion, ubicarEnTemario } from "../planeacion";
+import type { Actividad, BaseDeDatos, Planeacion, RecursoLibro } from "../tipos";
 
 const unidades = [
   { temas: [{ nombre: "Tema A", subtemas: ["a1", "a2"] }, { nombre: "Tema B", subtemas: [] }] },
@@ -52,5 +53,70 @@ describe("línea de tiempo de la planeación", () => {
     expect(mapa.get("0.0")).toEqual(["g", "x"]);
     expect(mapa.get("0.1")).toEqual(["y"]);
     expect(mapa.get("1.-1")).toEqual(["z"]);
+  });
+});
+
+describe("actividades por tema y subtema", () => {
+  const temas = [
+    { nombre: "Álgebra", subtemas: ["Áreas", "Volúmenes"] },
+    { nombre: "Ecuaciones", subtemas: [] },
+  ];
+  const act = (titulo: string, fechaAplicacion: string, elegidos: string[]) => ({ titulo, fechaAplicacion, temario: { temas: elegidos } });
+
+  it("reconoce tema y subtema en el temario de la actividad", () => {
+    expect(ubicarEnTemario(temas, ["álgebra", "volúmenes"])).toEqual({ tema: 0, subtema: 1 });
+    expect(ubicarEnTemario(temas, ["Áreas"])).toEqual({ tema: 0, subtema: 0 });
+    expect(ubicarEnTemario(temas, ["Ecuaciones"])).toEqual({ tema: 1, subtema: -1 });
+    expect(ubicarEnTemario(temas, ["Otra cosa"])).toEqual({ tema: -1, subtema: -1 });
+  });
+
+  it("agrupa tema → subtema en orden de fecha y numera como la planeación", () => {
+    const g = agruparTemaSubtema(0, temas, [
+      act("b", "2027-02-01", ["Álgebra", "Áreas"]),
+      act("a", "2027-01-15", ["Álgebra", "Áreas"]),
+      act("c", "2027-01-01", ["Álgebra"]),
+      act("d", "2027-01-01", ["Ecuaciones"]),
+      act("e", "2027-01-01", []),
+    ]);
+    expect(g.temas[0].subtemas.map((s) => [s.numero, s.items.map((x) => x.titulo)])).toEqual([
+      ["1.1", ["a", "b"]],
+      ["1.2", []],
+    ]);
+    expect(g.temas[0].general.map((x) => x.titulo)).toEqual(["c"]);
+    expect(g.temas[1]).toMatchObject({ numero: "1.3", general: [{ titulo: "d" }] });
+    expect(g.otras.map((x) => x.titulo)).toEqual(["e"]);
+  });
+});
+
+describe("recursos del libro por subtema", () => {
+  const unidad = {
+    recursos: [
+      { id: "r1", tipo: "actividad", titulo: "A", tema: 0, subtema: 1, desde: 1, hasta: 1, formato: "manuscrita", descripcion: "" },
+      { id: "r2", tipo: "actividad", titulo: "B", tema: 0, desde: 2, hasta: 2, formato: "manuscrita", descripcion: "" },
+    ] as RecursoLibro[],
+  };
+  it("primero los del subtema y luego los del tema en general", () => {
+    expect(siguienteRecurso(unidad, 0, "actividad", 1)?.id).toBe("r1");
+    expect(siguienteRecurso(unidad, 0, "actividad", 0)?.id).toBe("r2");
+    expect(maximoPedido(unidad, 0, "actividad", true, 1)).toBe(2);
+    expect(maximoPedido(unidad, 0, "actividad", true, 0)).toBe(1);
+    expect(contarRecursos(unidad.recursos, { tema: 0, subtema: -1 }).actividad).toBe(1);
+  });
+});
+
+describe("poner al día las actividades de la planeación", () => {
+  it("toman la fecha y el subtema de la línea de tiempo", () => {
+    const actividad = (id: string, temas: string[]) => ({ id, grupoId: "g", titulo: id, fechaAplicacion: "2027-01-01", temario: { asignaturaId: "as", unidad: "U1", temas } }) as unknown as Actividad;
+    const db = {
+      asignaturas: [{ id: "as", unidades: [{ nombre: "U1", temas: [{ nombre: "Tema A", subtemas: ["a1", "a2"] }] }] }],
+      grupos: [{ id: "g", inicio: "2027-01-01", fin: "2027-01-10" }],
+      actividades: [actividad("x", ["Tema A", "a2"]), actividad("y", ["Tema A"])],
+    } as unknown as Pick<BaseDeDatos, "actividades" | "asignaturas" | "grupos">;
+    const plan = { asignaturaId: "as", grupoId: "g", unidades: [{ filas: [], recursos: [], generadas: ["x", "y"], fechas: { "0.1": "2027-01-08" } }] } as unknown as Planeacion;
+    expect(sincronizarPlaneacion(db, plan, "todas")).toBe(1);
+    expect(db.actividades[0].fechaAplicacion).toBe("2027-01-08");
+    // La del tema en general va a la fecha del primer subtema (ya era el 1 de enero).
+    expect(db.actividades[1].fechaAplicacion).toBe("2027-01-01");
+    expect(sincronizarPlaneacion(db, plan, "todas")).toBe(0);
   });
 });
