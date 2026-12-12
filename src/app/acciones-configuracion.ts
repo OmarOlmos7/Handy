@@ -1,5 +1,8 @@
 "use server";
 
+import { colorDe } from "@/lib/colores";
+import { CLASES_TIPO, COLOR_TIPO_PREDETERMINADO, type ClaseTipo } from "@/lib/iconos-tipo";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { modificar } from "@/lib/almacen";
@@ -78,4 +81,31 @@ export async function guardarPrecision(form: FormData) {
   });
   revalidatePath("/profesor", "layout");
   volver("precision", "ok", "modelosGuardados");
+}
+
+/** Color de una clase de tipo de actividad (Configuración → Colores por tipo). Sin color = el predeterminado. */
+export async function guardarColorTipo(clase: string, color: string | null): Promise<boolean> {
+  const yo = await requerirProfesor();
+  if (!(CLASES_TIPO as string[]).includes(clase)) return false;
+  if (color && !colorDe(color)) return false;
+  modificar((db) => {
+    const p = db.profesores.find((x) => x.id === yo.id);
+    if (!p) return;
+    const coloresTipo = { ...(p.config?.coloresTipo ?? {}) };
+    if (color && color !== COLOR_TIPO_PREDETERMINADO[clase as ClaseTipo]) coloresTipo[clase] = color;
+    else delete coloresTipo[clase];
+    p.config = { ...p.config, coloresTipo };
+  });
+  revalidatePath("/profesor", "layout");
+  return true;
+}
+
+/** Regresa los colores por tipo a los predeterminados. */
+export async function restablecerColoresTipo(): Promise<void> {
+  const yo = await requerirProfesor();
+  modificar((db) => {
+    const p = db.profesores.find((x) => x.id === yo.id);
+    if (p?.config) delete p.config.coloresTipo;
+  });
+  revalidatePath("/profesor", "layout");
 }

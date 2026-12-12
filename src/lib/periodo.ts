@@ -4,7 +4,22 @@
 import { deCampoFechaHora } from "./resultados";
 import type { Actividad } from "./tipos";
 
-type ConFechas = Pick<Actividad, "visibleDesde" | "envioDesde" | "envioHasta">;
+type ConFechas = Pick<Actividad, "visibleDesde" | "envioDesde" | "envioHasta"> & Partial<Pick<Actividad, "fechaAplicacion">>;
+
+/**
+ * Cierre de la recepción de entregas (ISO): el que se fijó en la actividad o, si no hay, el fin del
+ * día de su fecha de entrega (fechaAplicacion) en hora del centro de México (pedido de Omar,
+ * 2026-12-12: pasada la fecha de entrega la actividad queda "Cerrada" y no acepta envíos).
+ */
+export function cierreEntrega(a: Pick<Actividad, "envioHasta"> & Partial<Pick<Actividad, "fechaAplicacion">>): string | undefined {
+  if (a.envioHasta) return a.envioHasta;
+  if (!a.fechaAplicacion || !/^\d{4}-\d{2}-\d{2}$/.test(a.fechaAplicacion)) return undefined;
+  try {
+    return deCampoFechaHora(`${a.fechaAplicacion}T23:59`);
+  } catch {
+    return undefined;
+  }
+}
 
 const ms = (iso?: string) => {
   const n = iso ? Date.parse(iso) : NaN;
@@ -25,7 +40,7 @@ export type EstadoEnvio = "proximo" | "abierto" | "cerrado";
  */
 export function estadoEnvio(a: ConFechas, ahora: Date = new Date()): EstadoEnvio {
   const t = ahora.getTime();
-  const cierre = ms(a.envioHasta);
+  const cierre = ms(cierreEntrega(a));
   if (cierre !== undefined && t >= cierre) return "cerrado";
   const inicio = ms(a.envioDesde) ?? ms(a.visibleDesde);
   if (inicio !== undefined && t < inicio) return "proximo";

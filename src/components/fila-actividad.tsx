@@ -4,17 +4,18 @@ import { leerFechas } from "@/lib/periodo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { borrarActividad, cambiarFechaActividad, colorActividad, editarDatosActividad, etiquetarActividad } from "@/app/acciones";
+import { borrarActividad, cambiarFechaActividad, colorActividad, editarDatosActividad } from "@/app/acciones";
 import { colorDe } from "@/lib/colores";
 import { aCampoFechaHora, fechaHoraLarga } from "@/lib/resultados";
-import type { EstadoActividad } from "@/lib/tipos";
 import { BotonIcono, IconoBasura, IconoLapiz } from "./iconos";
 import { SelectorColor } from "./selector-color";
-import { SelectorEtiqueta } from "./selector-etiqueta";
-import { Boton, BotonLink, InsigniaActividad, fechaLarga } from "./ui";
+import { Boton, BotonLink, fechaLarga } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
 import { CopiarActividad } from "./copiar-elemento";
+
+/** Tipo de dato al arrastrar una actividad (lo leen las zonas para soltar). */
+export const TIPO_ARRASTRE = "application/x-actividad";
 
 const campoChico = "w-full rounded-md border border-slate-300 px-2 py-1 text-sm outline-none focus:border-tinta-500 focus:ring-2 focus:ring-tinta-100";
 
@@ -30,13 +31,14 @@ export function FilaActividad({
   entregas,
   promedio,
   colorPromedio,
-  estado,
   recibidas,
   color,
   etiqueta,
-  etiquetasCurso,
   copiar,
   icono,
+  cerrada,
+  colorTipo,
+  arrastrable,
 }: {
   /** Ícono del tipo de actividad, al inicio del renglón. */
   icono?: string;
@@ -51,14 +53,19 @@ export function FilaActividad({
   envioDesde?: string;
   envioHasta?: string;
   paginas: number;
-  entregas: string;
+  /** Entregas recibidas y alumnos del curso. */
+  entregas: { n: number; total: number };
+  /** Ya pasó la fecha de entrega: "Cerrado" (no acepta envíos). */
+  cerrada: boolean;
+  /** Color de su tipo (Configuración), si la actividad no tiene uno propio. */
+  colorTipo?: string;
+  /** Se puede arrastrar a otro subtema, tema o unidad. */
+  arrastrable?: boolean;
   promedio?: string;
   colorPromedio?: string;
-  estado: EstadoActividad;
   recibidas: number;
   color?: string;
   etiqueta?: string;
-  etiquetasCurso: string[];
 }) {
   const router = useRouter();
   const { t, locale } = useTextos();
@@ -168,21 +175,24 @@ export function FilaActividad({
     );
   }
 
+  const franja = colorDe(color) ?? colorDe(colorTipo);
   return (
-    <li className={`relative flex flex-col gap-2 py-4 pl-6 pr-5 first:rounded-t-xl last:rounded-b-xl hover:bg-slate-50 sm:flex-row sm:items-center ${pendiente ? "opacity-60" : ""}`}>
-      {colorDe(color) && <span className={`absolute inset-y-0 left-0 w-1.5 [li:first-child>&]:rounded-tl-xl [li:last-child>&]:rounded-bl-xl ${colorDe(color)!.franja}`} aria-hidden />}
-      {icono && (
-        <span aria-hidden className="hidden w-7 shrink-0 text-center text-xl sm:block">
-          {icono}
-        </span>
-      )}
-      <div className="flex-1">
+    <li
+      draggable={Boolean(arrastrable) && !pendiente}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(TIPO_ARRASTRE, id);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      title={arrastrable ? tf.arrastrar : undefined}
+      className={`relative grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 pr-5 pl-6 first:rounded-t-xl last:rounded-b-xl hover:bg-slate-50 lg:grid-cols-[2rem_minmax(0,1fr)_6rem_8.5rem_7rem_auto] ${arrastrable ? "cursor-grab active:cursor-grabbing" : ""} ${pendiente ? "opacity-60" : ""}`}
+    >
+      {franja && <span className={`absolute inset-y-0 left-0 w-1.5 [li:first-child>&]:rounded-tl-xl [li:last-child>&]:rounded-bl-xl ${franja.franja}`} aria-hidden />}
+      {/* Ícono del tipo; el nombre del tipo va en su globo de ayuda. */}
+      <span className="relative z-10 cursor-help text-center text-xl" title={etiqueta || undefined} aria-label={etiqueta || undefined}>
+        {icono ?? "🏷️"}
+      </span>
+      <div className="min-w-0">
         <Link href={`/profesor/actividades/${id}`} className="font-medium after:absolute after:inset-0">
-          {icono && (
-            <span aria-hidden className="mr-1 sm:hidden">
-              {icono}
-            </span>
-          )}
           {titulo}
         </Link>
         <p className="text-sm text-slate-500">
@@ -210,7 +220,7 @@ export function FilaActividad({
               onClick={() => setCambiandoFecha(true)}
               disabled={pendiente}
               title={tf.cambiarFecha}
-              className="relative z-10 rounded-md px-1 -mx-1 font-medium text-tinta-700 hover:bg-tinta-50 hover:underline"
+              className="relative z-10 -mx-1 rounded-md px-1 font-medium text-tinta-700 hover:bg-tinta-50 hover:underline"
             >
               {formato(tf.fechaEntregaValor, { f: fechaLarga(fecha, locale) })}
             </button>
@@ -220,17 +230,17 @@ export function FilaActividad({
         </p>
         {error && <p className="relative z-10 text-xs text-error">{error}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-4 text-sm">
-        <span className="text-slate-500">{entregas}</span>
-        {promedio && <span className={`font-semibold ${colorPromedio}`}>{formato(tf.promedio, { p: promedio })}</span>}
-        <InsigniaActividad estado={estado} />
-        <SelectorEtiqueta
-          valor={etiqueta}
-          sugeridas={etiquetasCurso}
-          onElegir={(e) => cambiar(() => etiquetarActividad(id, e))}
-          disabled={pendiente}
-        />
-        <span className="flex items-center gap-1">
+      {/* Columnas alineadas en todos los renglones: estatus, entregas, promedio y herramientas. */}
+      <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm lg:contents">
+        <span>
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${cerrada ? "bg-red-50 text-red-700 ring-1 ring-red-200" : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"}`}>
+            <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${cerrada ? "bg-red-500" : "bg-emerald-500"}`} />
+            {cerrada ? tf.cerrado : tf.activo}
+          </span>
+        </span>
+        <span className="text-slate-600 tabular-nums">{formato(tf.entregasN, entregas)}</span>
+        <span className={`font-semibold ${colorPromedio}`}>{promedio ? formato(tf.promedio, { p: promedio }) : ""}</span>
+        <span className="flex items-center gap-1 lg:justify-end">
           <BotonIcono etiqueta={tf.editar} onClick={() => setEditando(true)} disabled={pendiente}>
             <IconoLapiz />
           </BotonIcono>

@@ -1,7 +1,11 @@
 // Fechas de entrega en el calendario y el resumen "Hoy" (lo que toca hoy, con hora) para el profesor
 // y el alumno. Sin nada del servidor.
 import { FIN_DIA, FRANJAS, INICIO_DIA, MINUTOS_FRANJA, activa, ahoraEnMexico, asuetoDeAgenda, bloqueEn, diaSemana, fechasSemana, lunesDe, sumarDias, type AgendaConAsuetos } from "./asesorias";
+import { colorTipo } from "./iconos-tipo";
+import { cierreEntrega } from "./periodo";
 import type { Actividad, Asesoria, BloqueAgenda, Grupo, TipoBloque } from "./tipos";
+
+type ActividadCalendario = Pick<Actividad, "id" | "grupoId" | "titulo" | "envioHasta"> & Partial<Pick<Actividad, "fechaAplicacion" | "etiqueta" | "color">>;
 
 /** Franja de 30 min que queda justo antes del cierre de entrega (dentro de 7:00 a 18:00). */
 export function franjaEntrega(minutos: number): number {
@@ -18,17 +22,35 @@ export interface EntregaCalendario {
   /** Franja donde se dibuja y minuto exacto del cierre. */
   inicio: number;
   cierre: number;
+  /** Color (clave de la paleta): el de la actividad o el de su tipo. */
+  color: string;
 }
 
 /** Fechas de cierre de entrega de las actividades que caen en esas fechas. */
-export function entregasEnFechas(actividades: Pick<Actividad, "id" | "grupoId" | "titulo" | "envioHasta">[], grupos: Pick<Grupo, "id" | "materia" | "nombre">[], fechas: string[]): EntregaCalendario[] {
+export function entregasEnFechas(
+  actividades: ActividadCalendario[],
+  grupos: Pick<Grupo, "id" | "materia" | "nombre">[],
+  fechas: string[],
+  /** Colores por tipo que eligió el profesor (sin valor, los predeterminados). */
+  coloresTipo?: Record<string, string>,
+): EntregaCalendario[] {
   const enFechas = new Set(fechas);
   const cursos = new Map(grupos.map((g) => [g.id, `${g.materia} · ${g.nombre}`]));
   return actividades
-    .filter((a) => a.envioHasta && cursos.has(a.grupoId))
-    .map((a) => {
-      const { fecha, minutos } = ahoraEnMexico(new Date(a.envioHasta!));
-      return { actividadId: a.id, grupoId: a.grupoId, titulo: a.titulo, curso: cursos.get(a.grupoId)!, fecha, inicio: franjaEntrega(minutos), cierre: minutos };
+    .map((a) => ({ a, cierre: cierreEntrega(a) }))
+    .filter(({ a, cierre }) => cierre && cursos.has(a.grupoId))
+    .map(({ a, cierre }) => {
+      const { fecha, minutos } = ahoraEnMexico(new Date(cierre!));
+      return {
+        actividadId: a.id,
+        grupoId: a.grupoId,
+        titulo: a.titulo,
+        curso: cursos.get(a.grupoId)!,
+        fecha,
+        inicio: franjaEntrega(minutos),
+        cierre: minutos,
+        color: a.color || colorTipo(a.etiqueta, coloresTipo),
+      };
     })
     .filter((e) => enFechas.has(e.fecha))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.cierre - b.cierre);
@@ -55,6 +77,8 @@ export interface ItemHoy {
   invitado?: boolean;
   /** Invitación que aún no ve: se resalta. */
   nuevo?: boolean;
+  /** Color de la paleta (entregas: el del tipo de actividad). */
+  color?: string;
 }
 
 type AgendaConEtiquetas = AgendaConAsuetos & { etiquetas?: { id: string; nombre: string }[] };
@@ -92,7 +116,8 @@ const nombreEtiqueta = (agenda: AgendaConEtiquetas | undefined, id: string | und
 export function hoyProfesor(datos: {
   agenda?: AgendaConEtiquetas;
   asesorias: Asesoria[];
-  actividades: Pick<Actividad, "id" | "grupoId" | "titulo" | "envioHasta">[];
+  actividades: ActividadCalendario[];
+  coloresTipo?: Record<string, string>;
   grupos: Grupo[];
   /** @deprecated se toman de la agenda; se conserva por compatibilidad. */
   etiquetas?: Map<string, string>;
@@ -129,8 +154,8 @@ export function hoyProfesor(datos: {
     });
   }
   const grupos = datos.grupos.filter((g) => !datos.grupoId || g.id === datos.grupoId);
-  for (const e of entregasEnFechas(datos.actividades, grupos, [hoy])) {
-    items.push({ inicio: e.cierre, tipo: "entrega", texto: e.titulo, detalle: e.curso, href: `/profesor/actividades/${e.actividadId}`, grupoId: e.grupoId });
+  for (const e of entregasEnFechas(datos.actividades, grupos, [hoy], datos.coloresTipo)) {
+    items.push({ inicio: e.cierre, tipo: "entrega", texto: e.titulo, detalle: e.curso, href: `/profesor/actividades/${e.actividadId}`, grupoId: e.grupoId, color: e.color });
   }
   return items.sort(porHora);
 }
@@ -143,7 +168,8 @@ export function hoyProfesor(datos: {
 export function hoyAlumno(datos: {
   cursos: { grupo: Grupo; matricula: string; agenda?: AgendaConEtiquetas }[];
   asesorias: Asesoria[];
-  actividades: Pick<Actividad, "id" | "grupoId" | "titulo" | "envioHasta">[];
+  actividades: ActividadCalendario[];
+  coloresTipo?: Record<string, string>;
   ahora?: Date;
   fecha?: string;
   grupoId?: string;
@@ -180,8 +206,8 @@ export function hoyAlumno(datos: {
       items.push({ inicio: a.inicio, fin: a.inicio + a.duracion, tipo: "cita", texto: a.tema, detalle: curso, href: `/alumno/cursos/${grupo.id}/asesorias`, grupoId: grupo.id });
     }
   }
-  for (const e of entregasEnFechas(datos.actividades, cursos.map((c) => c.grupo), [hoy])) {
-    items.push({ inicio: e.cierre, tipo: "entrega", texto: e.titulo, detalle: e.curso, href: `/entregar/${e.actividadId}`, grupoId: e.grupoId });
+  for (const e of entregasEnFechas(datos.actividades, cursos.map((c) => c.grupo), [hoy], datos.coloresTipo)) {
+    items.push({ inicio: e.cierre, tipo: "entrega", texto: e.titulo, detalle: e.curso, href: `/entregar/${e.actividadId}`, grupoId: e.grupoId, color: e.color });
   }
   return items.sort(porHora);
 }

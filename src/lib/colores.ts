@@ -20,6 +20,12 @@ export const COLORES: ColorTarjeta[] = [
   { clave: "rojo", nombre: "Rojo", punto: "bg-red-500", franja: "bg-red-500", suave: "bg-red-50 text-red-700", pastel: "bg-red-50 ring-red-200" },
   { clave: "rosa", nombre: "Rosa", punto: "bg-pink-500", franja: "bg-pink-500", suave: "bg-pink-50 text-pink-700", pastel: "bg-pink-50 ring-pink-200" },
   { clave: "morado", nombre: "Morado", punto: "bg-violet-500", franja: "bg-violet-500", suave: "bg-violet-50 text-violet-700", pastel: "bg-violet-50 ring-violet-200" },
+  { clave: "cian", nombre: "Cian", punto: "bg-cyan-500", franja: "bg-cyan-500", suave: "bg-cyan-50 text-cyan-700", pastel: "bg-cyan-50 ring-cyan-200" },
+  { clave: "indigo", nombre: "Índigo", punto: "bg-indigo-500", franja: "bg-indigo-500", suave: "bg-indigo-50 text-indigo-700", pastel: "bg-indigo-50 ring-indigo-200" },
+  { clave: "lima", nombre: "Lima", punto: "bg-lime-500", franja: "bg-lime-500", suave: "bg-lime-50 text-lime-700", pastel: "bg-lime-50 ring-lime-200" },
+  { clave: "turquesa", nombre: "Turquesa", punto: "bg-teal-500", franja: "bg-teal-500", suave: "bg-teal-50 text-teal-700", pastel: "bg-teal-50 ring-teal-200" },
+  { clave: "cafe", nombre: "Café", punto: "bg-amber-700", franja: "bg-amber-700", suave: "bg-amber-100 text-amber-900", pastel: "bg-amber-100 ring-amber-300" },
+  { clave: "fucsia", nombre: "Fucsia", punto: "bg-fuchsia-500", franja: "bg-fuchsia-500", suave: "bg-fuchsia-50 text-fuchsia-700", pastel: "bg-fuchsia-50 ring-fuchsia-200" },
   { clave: "gris", nombre: "Gris", punto: "bg-slate-500", franja: "bg-slate-500", suave: "bg-slate-100 text-slate-700", pastel: "bg-slate-100 ring-slate-300" },
 ];
 

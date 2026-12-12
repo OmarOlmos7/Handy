@@ -5,7 +5,7 @@ import { evaluarYGuardar, marcarEnFila } from "@/lib/evaluacion";
 import { errorAlumno } from "@/lib/i18n/alumno";
 import { textos } from "@/lib/i18n/servidor";
 import { ErrorPaginasPdf, MAX_PAGINAS_ENTREGA, fotosDeArchivo } from "@/lib/imagenes";
-import { aperturaEnvio, estadoEnvio } from "@/lib/periodo";
+import { aperturaEnvio, cierreEntrega, estadoEnvio } from "@/lib/periodo";
 import { MAX_ARCHIVOS_REACTIVO, creditosPlataforma, esPlataforma, limpiarRespuestas, versionDeAlumno } from "@/lib/plataforma";
 import { intentoDe, primeraVersion, puedeOtroIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
 import { permisoReenvio, primeraEntrega } from "@/lib/reenvio";
@@ -35,7 +35,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
   if (actividad.entregasSuspendidas) return error("entregasSuspendidas", 423);
   const recepcion = estadoEnvio(actividad);
   if (recepcion === "proximo") return error("envioProximo", 423, { f: fechaHoraLarga(aperturaEnvio(actividad)!, locale) });
-  if (recepcion === "cerrado") return error("envioCerrado", 423, { f: fechaHoraLarga(actividad.envioHasta!, locale) });
+  if (recepcion === "cerrado") return error("envioCerrado", 423, { f: fechaHoraLarga(cierreEntrega(actividad)!, locale) });
 
   const cuenta = await alumnoActual();
   if (!cuenta) return error("sinSesion", 401);

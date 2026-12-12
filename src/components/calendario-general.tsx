@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ItemHoy } from "@/lib/agenda-hoy";
 import { hora } from "@/lib/asesorias";
 import { COLOR_BLOQUE, EMOJI_BLOQUE } from "@/lib/colores-agenda";
+import { colorDe } from "@/lib/colores";
 import { formato } from "@/lib/i18n/idiomas";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 
@@ -65,7 +66,9 @@ export function CalendarioGeneral({
   const tc = ta.calendario;
   const nombreTipo = (it: ItemHoy) => (it.tipo === "cita" ? ta.hoy.cita : it.tipo === "entrega" ? ta.hoy.entrega : ta.tipos[it.tipo]);
   const emoji = ({ tipo, comun, invitado }: ItemHoy) => (comun ? "📣" : invitado ? "📨" : tipo === "cita" ? "🙋" : tipo === "entrega" ? "📥" : EMOJI_BLOQUE[tipo]);
-  const color = ({ tipo }: ItemHoy) => (tipo === "cita" || tipo === "entrega" ? COLOR_ITEM[tipo]! : tipo === "personal" ? COLOR_BLOQUE.otro : COLOR_BLOQUE[tipo]);
+  // Entregas: con el color de su tipo de actividad (Configuración → Colores por tipo).
+  const color = ({ tipo, color: propio }: ItemHoy) =>
+    tipo === "entrega" && colorDe(propio) ? `${colorDe(propio)!.punto} text-white` : tipo === "cita" || tipo === "entrega" ? COLOR_ITEM[tipo]! : tipo === "personal" ? COLOR_BLOQUE.otro : COLOR_BLOQUE[tipo];
   const chip = (activo: boolean) =>
     `rounded-full px-3 py-1 text-sm font-medium ring-1 transition ${activo ? "bg-tinta-600 text-white ring-tinta-600" : "bg-white text-slate-600 ring-slate-300 hover:ring-tinta-400"}`;
   const boton = "rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-slate-300 hover:bg-slate-50";

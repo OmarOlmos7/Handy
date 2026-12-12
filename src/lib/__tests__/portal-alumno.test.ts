@@ -203,7 +203,7 @@ describe("pendientesPorEntregar", () => {
   it("deja solo las abiertas sin entregar, de la que vence antes a la más lejana y al final las sin cierre", () => {
     const items = [
       { actividad: actividad("lejana", { envioHasta: "2026-12-10T23:59:00Z" }) },
-      { actividad: actividad("sin-cierre", { fechaAplicacion: "2026-11-01" }) },
+      { actividad: actividad("sin-cierre", { fechaAplicacion: "2026-12-20" }) },
       { actividad: actividad("proxima", { envioHasta: "2026-11-21T05:00:00Z" }), entrega: sinEntregar("proxima") },
       { actividad: actividad("entregada", { envioHasta: "2026-11-22T23:59:00Z" }), entrega: entrega("entregada", "m", 5, 5) },
       { actividad: actividad("cerrada", { envioHasta: "2026-11-19T23:59:00Z" }) },
