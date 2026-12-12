@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar } from "@/lib/almacen";
 import { MAX_BYTES_IMAGEN_CURSO, normalizarImagenCurso, rutaImagenCurso } from "@/lib/imagen-curso";
-import { profesorActual } from "@/lib/sesion";
+import { alumnoActual, profesorActual } from "@/lib/sesion";
 
 /** Curso del profesor con sesión, o undefined. */
 async function cursoPropio(id: string) {
@@ -10,10 +10,10 @@ async function cursoPropio(id: string) {
   return (await leer()).grupos.find((g) => g.id === id && g.profesorId === profesor.id);
 }
 
-/** Sirve la imagen de la tarjeta del curso a su profesor. */
+/** Sirve la imagen de la tarjeta del curso a su profesor o a un alumno inscrito en él. */
 export async function GET(_req: Request, ctx: RouteContext<"/api/cursos/[id]/imagen">) {
   const { id } = await ctx.params;
-  const curso = await cursoPropio(id);
+  const curso = (await cursoPropio(id)) ?? (await alumnoActual())?.cursos.find((c) => c.grupo.id === id)?.grupo;
   if (!curso?.imagen) return new Response("No encontrado", { status: 404 });
   try {
     return new Response(new Uint8Array(leerArchivo(rutaImagenCurso(id))), {

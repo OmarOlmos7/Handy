@@ -107,10 +107,22 @@ export function BotonAsesoriasCurso({ href, solicitadas, periodo }: { href: stri
  * Ícono de Asesorías de la tarjeta del curso del profesor (con globo): con asesorías solicitadas
  * lleva un LED rojo parpadeante en la esquina.
  */
-export function IconoAsesoriasCurso({ href, solicitadas, globo = "arriba" }: { href: string; solicitadas: number; globo?: LadoGlobo }) {
+export function IconoAsesoriasCurso({
+  href,
+  solicitadas,
+  globo = "arriba",
+  etiqueta: base,
+}: {
+  href: string;
+  solicitadas: number;
+  globo?: LadoGlobo;
+  /** Texto del globo (por omisión "Asesorías"). */
+  etiqueta?: string;
+}) {
   const ta = useTextos().t.asesorias;
   const aviso = solicitadas > 0 ? formato(solicitadas === 1 ? ta.boton.solicitada1 : ta.boton.solicitadasN, { n: solicitadas }) : undefined;
-  const etiqueta = aviso ? `${ta.boton.texto} · ${aviso}` : ta.boton.texto;
+  const texto = base ?? ta.boton.texto;
+  const etiqueta = aviso ? `${texto} · ${aviso}` : texto;
   return (
     <Globo texto={etiqueta} lado={globo}>
       <Link

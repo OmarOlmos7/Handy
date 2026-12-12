@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Idioma } from "@/lib/i18n/idiomas";
+import { BotonSalir } from "./boton-salir";
 import { FechaClima } from "./fecha-clima";
 import { DestinoDerecho, DestinoLateral, DestinoLateralMedio, type MarcoDerecho } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
@@ -329,6 +330,7 @@ export function BarraApp({
   idioma,
   textoConfiguracion = "Configuración",
   logo,
+  salir,
   children,
 }: {
   /** Secciones de la franja izquierda. */
@@ -343,6 +345,8 @@ export function BarraApp({
   textoConfiguracion?: string;
   /** Imagen del logo; sin ella, la de iEureka eskola. */
   logo?: string;
+  /** Cerrar sesión: botón de encendido al fondo de la franja izquierda (y del cajón). */
+  salir?: { accion: () => void | Promise<void>; texto: string };
   children: React.ReactNode;
 }) {
   const ruta = usePathname();
@@ -441,10 +445,11 @@ export function BarraApp({
             </svg>
           </button>
         </div>
-        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          <div className="hidden md:block">
-            <FechaClima grande />
-          </div>
+        {/* Al centro: fecha corta, hora y clima. */}
+        <div className="hidden min-w-0 flex-1 justify-center md:flex">
+          <FechaClima grande />
+        </div>
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3 md:ml-0">
           {idioma && <SelectorIdioma actual={idioma.actual} etiqueta={idioma.etiqueta} />}
           <div className="hidden items-center gap-2 sm:flex">{extra}</div>
           {configuracion && (
@@ -475,9 +480,15 @@ export function BarraApp({
       <div className="flex min-h-0 flex-1 print:block">
         {/* Franja izquierda fija (computadora). */}
         {!plegada && (
-          <aside className="no-imprimir hidden w-64 flex-none overflow-y-auto border-r border-slate-200 bg-white px-3 py-4 lg:block">
+          <aside className="no-imprimir hidden w-64 flex-none overflow-y-auto border-r border-slate-200 bg-white px-3 py-4 lg:flex lg:flex-col">
             <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioFranja} />
             <div ref={setNodoFranja} className="mt-2 border-t border-slate-200 pt-2 empty:hidden" />
+            {/* Salir al fondo de la barra de herramientas. */}
+            {salir && (
+              <div className="mt-auto border-t border-slate-200 px-2 pt-3">
+                <BotonSalir accion={salir.accion} texto={salir.texto} />
+              </div>
+            )}
           </aside>
         )}
 
@@ -522,6 +533,11 @@ export function BarraApp({
             <div className="mb-3 flex flex-wrap items-center gap-2 px-1 sm:hidden">{extra}</div>
             <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioCajon} />
             <div ref={setNodoCajon} className="mt-2 border-t border-slate-200 pt-2 empty:hidden" />
+            {salir && (
+              <div className="mt-auto border-t border-slate-200 px-2 pt-3">
+                <BotonSalir accion={salir.accion} texto={salir.texto} />
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { archivarGrupo, borrarGrupo, colorGrupo, renombrarGrupo } from "@/app/acciones";
 import { duplicarGrupo } from "@/app/acciones-copiar";
-import { degradadoCurso } from "@/lib/colores";
 import { BotonIcono, Globo, IconoAlumnos, IconoArchivar, IconoBasura, IconoDuplicar, IconoImagen, IconoLapiz } from "./iconos";
 import { SobreAvisos } from "./avisos";
 import { AjustesCurso, BotonCalendario, IconoAsesoriasCurso } from "./asesorias";
@@ -15,6 +14,7 @@ import { SelectorAsignaturaCurso, type AsignaturaOpcion } from "./asignatura-cur
 import { Boton } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
+import { FranjaImagen } from "./franja-imagen";
 
 /** Peso máximo de la imagen de la tarjeta (el servidor vuelve a revisarlo). */
 const MAX_BYTES_IMAGEN = 8 * 1024 * 1024;
@@ -306,7 +306,10 @@ export function TarjetaCurso({
             )}
           </Link>
           {/* Al centro, sin texto: la imagen del curso teñida con el degradado de su color. */}
-          <FranjaImagen color={color} src={srcImagen} className="min-h-40 flex-1" />
+          {/* La imagen también abre el curso (el título ya lo anuncia a los lectores de pantalla). */}
+          <Link href={`/profesor/grupos/${id}`} tabIndex={-1} aria-hidden className="relative flex min-h-40 flex-1 flex-col">
+            <FranjaImagen color={color} src={srcImagen} className="flex-1" />
+          </Link>
           {/* Hasta abajo, repartidos a lo ancho: mensajes, calendario, asesorías, lista de alumnos y el engrane. */}
           <div className="flex items-center justify-between px-3 py-2">
             <SobreAvisos href={`/profesor/grupos/${id}/avisos`} sinLeer={avisosSinLeer} globo="arriba-izq" />
@@ -337,28 +340,6 @@ export function TarjetaCurso({
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-/**
- * Franja de imagen de la tarjeta: degradado del claro al oscuro del color del curso, con trazos
- * suaves como de lápiz de color. Con imagen, la imagen queda debajo teñida por el degradado.
- */
-function FranjaImagen({ color, src, className = "" }: { color?: string; src?: string; className?: string }) {
-  return (
-    <div className={`relative overflow-hidden ${className}`} style={{ background: degradadoCurso(color) }} aria-hidden>
-      {src && (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-          <div className="absolute inset-0 mix-blend-multiply" style={{ background: degradadoCurso(color, true) }} />
-        </>
-      )}
-      <div
-        className="absolute inset-0 opacity-25 mix-blend-soft-light"
-        style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 1px, transparent 1px 5px)" }}
-      />
     </div>
   );
 }

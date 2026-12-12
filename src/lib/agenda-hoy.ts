@@ -79,6 +79,8 @@ export interface ItemHoy {
   nuevo?: boolean;
   /** Color de la paleta (entregas: el del tipo de actividad). */
   color?: string;
+  /** Día (AAAA-MM-DD) al que pertenece, en "Actividades próximas" (varios días juntos). */
+  fecha?: string;
 }
 
 type AgendaConEtiquetas = AgendaConAsuetos & { etiquetas?: { id: string; nombre: string }[] };
@@ -235,4 +237,25 @@ export function diaHabil(fecha: string, paso: -1 | 0 | 1 = 0): string {
   let f = paso === 0 ? fecha : sumarDias(fecha, paso);
   while (diaSemana(f) >= 6) f = sumarDias(f, paso === -1 ? -1 : 1);
   return f;
+}
+
+/** Cuántos días abarca "Actividades próximas" (a partir de mañana). */
+export const DIAS_PROXIMAS = 3;
+
+/**
+ * "Actividades próximas": lo de los siguientes `dias` días después de `hoy`, en orden de día y
+ * hora; cada elemento lleva su fecha para etiquetarlo (día/mes).
+ */
+export function proximosDias(hoy: string, delDia: (fecha: string) => ItemHoy[], dias = DIAS_PROXIMAS): ItemHoy[] {
+  const res: ItemHoy[] = [];
+  for (let i = 1; i <= dias; i++) {
+    const fecha = sumarDias(hoy, i);
+    for (const it of delDia(fecha)) res.push({ ...it, fecha });
+  }
+  return res;
+}
+
+/** "13/12": día y mes de una fecha AAAA-MM-DD. */
+export function diaMes(fecha: string): string {
+  return `${Number(fecha.slice(8, 10))}/${fecha.slice(5, 7)}`;
 }

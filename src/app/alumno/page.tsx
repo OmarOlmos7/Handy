@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formato } from "@/lib/i18n/idiomas";
-import { ActividadesHoy } from "@/components/actividades-hoy";
+import { AgendaHoyProximas } from "@/components/actividades-hoy";
 import { CompaneroDelAlumno } from "@/components/companero-servidor";
 import { InstalarApp } from "@/components/instalar-app";
-import { BotonLink, Encabezado, colorCalificacion } from "@/components/ui";
-import { num } from "@/components/tablero";
+import { BotonLink, Encabezado } from "@/components/ui";
 import { TarjetaCursoAlumno } from "@/components/tarjeta-curso-alumno";
 import { IconoPerfilTrio } from "@/components/iconos";
 import { sinLeerAlumno } from "@/lib/avisos";
-import { hoyAlumno } from "@/lib/agenda-hoy";
+import { hoyAlumno, proximosDias } from "@/lib/agenda-hoy";
 import { ahoraEnMexico, resumenAsesorias } from "@/lib/asesorias";
-import { diaLargoLocal, textoPeriodo } from "@/lib/asesorias-vista";
+import { textoPeriodo } from "@/lib/asesorias-vista";
 import { agruparPorColor } from "@/lib/colores";
 import { actividadesVisibles, resumenCursoAlumno } from "@/lib/portal-alumno";
 import { FormIngresoAlumno, FormRegistroAlumno } from "@/components/formularios-alumno";
@@ -71,12 +70,15 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
   const tarjetasArchivadas = todas.filter((x) => archivados[x.grupo.id]);
   // "Actividades de hoy" de los cursos que no archivó: clases, asesorías y cierres de entrega.
   const activos = alumno.cursos.filter(({ grupo }) => !archivados[grupo.id]);
-  const hoy = hoyAlumno({
+  const datosAgenda = {
     cursos: activos.map(({ grupo, alumno: enCurso }) => ({ grupo, matricula: enCurso.matricula, agenda: (db.agendas ?? []).find((a) => a.profesorId === grupo.profesorId) })),
     asesorias: db.asesorias ?? [],
     actividades: activos.flatMap(({ grupo }) => actividadesVisibles(db.actividades, grupo.id, ahora)),
     ahora,
-  });
+  };
+  const hoy = hoyAlumno(datosAgenda);
+  // "Actividades próximas": lo de los siguientes 3 días, cada uno con su día/mes.
+  const proximas = proximosDias(ahoraEnMexico(ahora).fecha, (fecha) => hoyAlumno({ ...datosAgenda, fecha }));
   return (
     <>
       <Encabezado
@@ -86,7 +88,7 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
       {/* A la derecha (arriba en el teléfono), lo que toca hoy y, debajo, la tarjeta de Pascal. */}
       <aside className="mb-6 space-y-4 xl:col-start-2 xl:row-start-1 xl:mb-0">
-        <ActividadesHoy items={hoy} t={t} fecha={diaLargoLocal(ahoraEnMexico(ahora).fecha, locale)} agendaHref="/alumno/calendario" />
+        <AgendaHoyProximas hoy={hoy} proximas={proximas} t={t} agendaHref="/alumno/calendario" />
         <CompaneroDelAlumno db={db} alumno={alumno} anclada="inicio" />
       </aside>
       <div className="min-w-0 xl:col-start-1 xl:row-start-1">
@@ -139,12 +141,9 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
                       id={grupo.id}
                       materia={grupo.materia}
                       nombre={grupo.nombre}
-                      ciclo={grupo.ciclo}
                       color={c}
-                      actividades={resumen.actividades}
+                      imagen={grupo.imagen}
                       porEntregar={resumen.porEntregar}
-                      promedio={resumen.promedio === null ? undefined : num(resumen.promedio)}
-                      colorPromedio={resumen.promedio === null ? undefined : colorCalificacion(resumen.promedio, 100)}
                       avisosSinLeer={avisos}
                       periodo={textoPeriodo(t.asesorias, grupo.inicio, grupo.fin, locale)}
                       asesorias={asesorias}
