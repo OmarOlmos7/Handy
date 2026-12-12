@@ -147,7 +147,6 @@ export default async function PanelProfesor() {
                       color={g.color}
                       imagen={g.imagen}
                       actividades={actividadesDeGrupo(g.id).length}
-                      alumnos={new Set(g.alumnos.map((a) => a.matricula)).size}
                       porRevisar={porRevisar.filter((a) => a.grupoId === g.id).length}
                       avisosSinLeer={sinLeerProfesor(db.avisos ?? [], g.id)}
                       inicio={g.inicio}

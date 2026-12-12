@@ -6,9 +6,9 @@ import { esImagen } from "./firma-archivo";
 
 /** Peso máximo de la imagen que sube el profesor. */
 export const MAX_BYTES_IMAGEN_CURSO = 8 * 1024 * 1024;
-/** Medidas del WebP guardado: franja ancha, suficiente para la tarjeta en pantallas densas. */
+/** Medidas del WebP guardado (2:1): franja ancha, suficiente para la tarjeta en pantallas densas. */
 export const ANCHO_IMAGEN_CURSO = 960;
-export const ALTO_IMAGEN_CURSO = 360;
+export const ALTO_IMAGEN_CURSO = 480;
 
 export function rutaImagenCurso(grupoId: string) {
   return `grupos/${grupoId}/imagen.webp`;
