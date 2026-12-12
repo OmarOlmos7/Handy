@@ -17,7 +17,7 @@ import type { BaseDeDatos, EstiloCorreccion, Reactivo, ResultadoReactivo } from 
 import { aCampoFechaHora, deCampoFechaHora } from "@/lib/resultados";
 import { leerFechas } from "@/lib/periodo";
 import { limpiarEtiqueta } from "@/lib/etiquetas";
-import { NUEVA_ASIGNATURA, leerAsignaturaCurso, leerTemarioActividad } from "@/lib/asignaturas";
+import { NUEVA_ASIGNATURA, asignaturaDelCurso, leerAsignaturaCurso, leerTemarioActividad } from "@/lib/asignaturas";
 import { cambioEstructura, limpiarCriterios, limpiarRecomendaciones, reacomodarValores, type CambiosRubrica } from "@/lib/rubrica";
 
 /** Corre el cambio solo si la actividad es de un curso del profesor con sesión. */
@@ -225,11 +225,58 @@ export async function editarDatosActividad(actividadId: string, titulo: string, 
   revalidatePath("/profesor", "layout");
 }
 
-/** Cambia la fecha de entrega (la fecha de la actividad) desde la vista del curso. */
+/**
+ * Cambia la fecha de entrega desde la vista del curso. Si la actividad tiene un cierre de recepción,
+ * pasa al mismo día (con su hora); si no, cierra al final de ese día.
+ */
 export async function cambiarFechaActividad(actividadId: string, fecha: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))) throw new Error("Fecha no válida");
   await enActividadPropia(actividadId, (db) => {
-    actividadDe(db, actividadId)!.fechaAplicacion = fecha;
+    const a = actividadDe(db, actividadId)!;
+    a.fechaAplicacion = fecha;
+    if (a.envioHasta) {
+      const hora = aCampoFechaHora(a.envioHasta).slice(11) || "23:59";
+      const cierre = deCampoFechaHora(`${fecha}T${hora}`)!;
+      a.envioHasta = cierre;
+      // El inicio de la recepción y la liberación de resultados no pueden quedar después del cierre.
+      if (a.envioDesde && a.envioDesde > cierre) a.envioDesde = undefined;
+      if (a.resultadosDesde && a.resultadosDesde < cierre) a.resultadosDesde = undefined;
+    }
+  });
+  revalidatePath("/profesor", "layout");
+}
+
+/**
+ * Mueve una actividad a otro subtema, tema o unidad del temario del curso (arrastrándola en la vista
+ * del curso). Conserva su fecha. tema -1 = la unidad sin tema; subtema -1 = el tema en general.
+ * Si salió de la planeación didáctica, también cambia de lugar en ella.
+ */
+export async function moverActividadTemario(actividadId: string, unidad: number, tema: number, subtema: number) {
+  await enActividadPropia(actividadId, (db) => {
+    const a = actividadDe(db, actividadId)!;
+    const grupo = db.grupos.find((g) => g.id === a.grupoId);
+    const asignatura = grupo && asignaturaDelCurso(db, grupo);
+    const u = asignatura?.unidades[unidad];
+    if (!asignatura || !u) throw new Error("Unidad no válida");
+    const t = tema >= 0 ? u.temas[tema] : undefined;
+    const s = t && subtema >= 0 ? t.subtemas[subtema] : undefined;
+    a.temario = { ...(a.temario ?? {}), asignaturaId: asignatura.id, unidad: u.nombre, temas: [...(t ? [t.nombre] : []), ...(s ? [s] : [])] };
+    // En la planeación: la unidad donde queda y el lugar de su recurso del libro.
+    for (const plan of (db.planeaciones ?? []).filter((p) => p.grupoId === a.grupoId && p.asignaturaId === asignatura.id)) {
+      if (!plan.unidades.some((x) => x.generadas.includes(actividadId))) continue;
+      plan.unidades.forEach((up, i) => {
+        const tenia = up.generadas.includes(actividadId);
+        if (i !== unidad && tenia) up.generadas = up.generadas.filter((x) => x !== actividadId);
+        if (i === unidad && !tenia) up.generadas.push(actividadId);
+        // Su recurso del libro sigue usado; en la misma unidad, pasa al tema y subtema nuevos.
+        if (i !== unidad || tema < 0) return;
+        for (const r of up.recursos.filter((x) => x.actividadId === actividadId)) {
+          r.tema = tema;
+          if (subtema >= 0) r.subtema = subtema;
+          else delete r.subtema;
+        }
+      });
+    }
   });
   revalidatePath("/profesor", "layout");
 }

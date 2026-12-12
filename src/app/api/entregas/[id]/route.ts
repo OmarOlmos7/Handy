@@ -1,4 +1,4 @@
-import { aperturaEnvio, estadoEnvio } from "@/lib/periodo";
+import { aperturaEnvio, cierreEntrega, estadoEnvio } from "@/lib/periodo";
 import { fechaHoraLarga } from "@/lib/resultados";
 import { after } from "next/server";
 import { versionValida } from "@/lib/versiones";
@@ -78,7 +78,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
     // Fuera del periodo de recepción (antes del inicio o después del cierre) tampoco.
     const recepcion = estadoEnvio(actividad);
     if (recepcion === "proximo") return error("envioProximo", 423, { f: fechaHoraLarga(aperturaEnvio(actividad)!, locale) });
-    if (recepcion === "cerrado") return error("envioCerrado", 423, { f: fechaHoraLarga(actividad.envioHasta!, locale) });
+    if (recepcion === "cerrado") return error("envioCerrado", 423, { f: fechaHoraLarga(cierreEntrega(actividad)!, locale) });
     let cuenta = (await alumnoActual()) ?? undefined;
     let abrirSesion = false;
     if (!cuenta) {

@@ -13,7 +13,7 @@ import { LOGO_ORIGINAL, srcLogoDeActividad } from "@/lib/logo";
 import { qrDataUrl, urlBase } from "@/lib/qr";
 import { datosResponsable } from "@/lib/legal/documentos";
 import { primeraEntrega } from "@/lib/reenvio";
-import { aperturaEnvio, estadoEnvio } from "@/lib/periodo";
+import { aperturaEnvio, cierreEntrega, estadoEnvio } from "@/lib/periodo";
 import { fechaHoraLarga } from "@/lib/resultados";
 import { formato } from "@/lib/i18n/idiomas";
 import { actividadDeVersion, letrasVersiones, versionValida } from "@/lib/versiones";
@@ -82,13 +82,13 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
         </p>
       ) : recepcion === "cerrado" && !comoProfesor ? (
         <p className="rounded-xl bg-error-suave px-4 py-4 text-sm font-medium text-error">
-          {formato(t.alumno.entregar.cerrado, { f: fechaHoraLarga(actividad.envioHasta!, locale) })}
+          {formato(t.alumno.entregar.cerrado, { f: fechaHoraLarga(cierreEntrega(actividad)!, locale) })}
         </p>
       ) : (
         <div>
-          {actividad.envioHasta && (
+          {cierreEntrega(actividad) && (
             <p className="mb-4 rounded-lg bg-tinta-50 px-3 py-2 text-sm font-medium text-tinta-700 ring-1 ring-tinta-200">
-              {formato(t.alumno.entregar.hasta, { f: fechaHoraLarga(actividad.envioHasta, locale) })}
+              {formato(t.alumno.entregar.hasta, { f: fechaHoraLarga(cierreEntrega(actividad)!, locale) })}
             </p>
           )}
           {esPlataforma(actividad) ? (

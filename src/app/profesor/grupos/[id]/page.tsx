@@ -11,14 +11,16 @@ import { ActividadesProyecto } from "@/components/actividades-proyecto";
 import { BasculanteVista, vistaPedida } from "@/components/vista-actividades";
 import { ResumenCategoria } from "@/components/resumen-categoria";
 import { BotonLink, Encabezado, Tarjeta, colorCalificacion, fechaLarga } from "@/components/ui";
-import { entregasDe, estadoActividad, grupoDe } from "@/lib/almacen";
+import { entregasDe, grupoDe } from "@/lib/almacen";
 import { avanceActividadGrupo, resumenActividadesGrupo } from "@/lib/avance-actividades-grupo";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { avanceGrupo } from "@/lib/avance-grupo";
 import { agruparPorUnidad, avanceDelPeriodo, iconoUnidad, lineaTiempoCurso } from "@/lib/linea-tiempo";
 import { colorUnidad } from "@/lib/mapa-temario";
-import { iconoTipoActividad } from "@/lib/iconos-tipo";
+import { colorTipo, iconoTipoActividad } from "@/lib/iconos-tipo";
+import { estadoEnvio } from "@/lib/periodo";
+import { ZonaSoltar } from "@/components/zona-soltar";
 import { agruparTemaSubtema, porFecha } from "@/lib/planeacion";
 import { sincronizarPendientes } from "@/app/acciones-planeacion";
 import { TemasDeUnidad } from "@/components/temas-curso";
@@ -58,8 +60,6 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
   // Para el ícono de duplicar de cada actividad: títulos de este curso y los demás cursos activos.
   const titulos = actividades.map((a) => a.titulo);
   const otrosCursos = db.grupos.filter((g) => g.id !== id && !g.archivado).map((g) => ({ id: g.id, nombre: `${g.materia} · ${g.nombre}` }));
-  // Etiquetas propias del profesor en todos sus cursos, para sugerirlas.
-  const etiquetasCurso = [...new Set(db.actividades.map((a) => a.etiqueta?.trim()).filter((e): e is string => !!e))];
   // Línea de tiempo: unidades del temario del curso repartidas entre su inicio y su término.
   const hoy = ahoraEnMexico(ahora).fecha;
   const asignatura = asignaturaDelCurso(db, grupo);
@@ -80,18 +80,16 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
         envioDesde={a.envioDesde}
         envioHasta={a.envioHasta}
         paginas={a.paginas}
-        entregas={formato(tc.entregas, {
-          n: rep.entregadas,
-          total: grupo.alumnos.length,
-        })}
+        entregas={{ n: rep.entregadas, total: grupo.alumnos.length }}
+        cerrada={estadoEnvio(a, ahora) === "cerrado"}
+        colorTipo={colorTipo(a.etiqueta, profesor.config?.coloresTipo)}
+        arrastrable={Boolean(asignatura?.unidades.length)}
         promedio={rep.entregadas > 0 && conPuntaje(a) ? `${rep.promedio} / ${rep.escala}` : undefined}
         colorPromedio={colorCalificacion(rep.promedio, rep.escala)}
-        estado={estadoActividad(db, a)}
         recibidas={entregas.filter((e) => e.estado !== "sin_entregar").length}
         color={a.color}
         icono={iconoTipoActividad(a.etiqueta ?? "")}
         etiqueta={a.etiqueta}
-        etiquetasCurso={etiquetasCurso}
         copiar={{
           grupoId: grupo.id,
           cursoActual: `${grupo.materia} · ${grupo.nombre}`,
@@ -201,7 +199,7 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
                 indice={indice}
                 abierta={abierta}
                 encabezado={
-                  <>
+                  <ZonaSoltar unidad={indice ?? 0} className={`flex flex-1 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg ${indice === null ? "pointer-events-none" : ""}`}>
                     <span
                       aria-hidden
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
@@ -225,13 +223,13 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
                     ) : (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{formato(tu.actividadesN, { n: 0 })}</span>
                     )}
-                  </>
+                  </ZonaSoltar>
                 }
               >
                 {items.length === 0 ? (
                   <p className="px-5 py-4 text-sm text-slate-500">{tu.vacia}</p>
                 ) : (
-                  <TemasDeUnidad porTema={porTema} items={items} fila={fila} textos={{ general: tf.temaGeneral, otras: tf.otrasUnidad, n: (n: number) => formato(n === 1 ? tu.actividades1 : tu.actividadesN, { n }) }} />
+                  <TemasDeUnidad unidad={indice ?? -1} porTema={porTema} items={items} fila={fila} textos={{ general: tf.temaGeneral, otras: tf.otrasUnidad, n: (n: number) => formato(n === 1 ? tu.actividades1 : tu.actividadesN, { n }) }} />
                 )}
               </SeccionUnidad>
             );

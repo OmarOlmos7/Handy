@@ -97,7 +97,7 @@ describe("entregas y actividades de hoy", () => {
     expect(franjaEntrega(23 * 60 + 59)).toBe(1050);
     expect(franjaEntrega(300)).toBe(420);
     const e = entregasEnFechas([{ id: "a1", grupoId: "g1", titulo: "Tarea 3", envioHasta: mx("2026-12-02", 14).toISOString() }], [grupo], ["2026-12-02"]);
-    expect(e).toEqual([{ actividadId: "a1", grupoId: "g1", titulo: "Tarea 3", curso: "Física · 3° B", fecha: "2026-12-02", inicio: 810, cierre: 840 }]);
+    expect(e).toEqual([{ actividadId: "a1", grupoId: "g1", titulo: "Tarea 3", curso: "Física · 3° B", fecha: "2026-12-02", inicio: 810, cierre: 840, color: "gris" }]);
     expect(entregasEnFechas([{ id: "a1", grupoId: "g1", titulo: "x", envioHasta: mx("2026-12-03", 14).toISOString() }], [grupo], ["2026-12-02"])).toEqual([]);
   });
 

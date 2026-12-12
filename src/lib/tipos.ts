@@ -648,6 +648,8 @@ export interface ConfiguracionProfesor {
   idioma?: string;
   /** Versión del logo propio (fecha en que se subió); sin ella se usa el de iEureka eskola. */
   logo?: string;
+  /** Color de cada clase de tipo de actividad (clase → clave de la paleta); sin valor, el predeterminado. */
+  coloresTipo?: Record<string, string>;
 }
 
 /** Cuenta del alumno: entra con su correo y su clave de acceso para ver solo sus resultados. */

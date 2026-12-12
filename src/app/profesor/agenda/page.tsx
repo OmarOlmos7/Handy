@@ -61,7 +61,7 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
   // Asuetos del país elegido por el profesor; si aún no elige, el de su conexión (México si no se sabe).
   const pais = agenda?.pais ?? (await paisDeIp(ipDeCabeceras(await headers())));
   const agendaVista = agenda && { ...agenda, pais };
-  const entregas = entregasEnFechas(db.actividades, curso ? [curso] : activos, fechas);
+  const entregas = entregasEnFechas(db.actividades, curso ? [curso] : activos, fechas, profesor.config?.coloresTipo);
   const vistas = asesorias
     .filter((a) => a.estado !== "cancelada")
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.inicio - b.inicio)
@@ -152,7 +152,7 @@ export default async function AgendaProfesor({ searchParams }: PageProps<"/profe
             fecha: f,
             delMes: vista !== "mes" || f.startsWith(mes),
             items: [
-              ...hoyProfesor({ agenda: agendaVista, asesorias: db.asesorias ?? [], actividades: db.actividades, grupos: activos, fecha: f, grupoId: curso?.id }),
+              ...hoyProfesor({ agenda: agendaVista, asesorias: db.asesorias ?? [], actividades: db.actividades, coloresTipo: profesor.config?.coloresTipo, grupos: activos, fecha: f, grupoId: curso?.id }),
               ...itemsDeEventos(eventos, persona, f, {
                 grupoId: curso?.id,
                 href: (e) => ruta({ evento: e.id }),

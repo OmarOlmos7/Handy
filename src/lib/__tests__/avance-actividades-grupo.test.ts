@@ -3,7 +3,7 @@ import { avanceActividadGrupo, resumenActividadesGrupo } from "../avance-activid
 import type { Actividad, Entrega } from "../tipos";
 
 const ahora = new Date("2026-11-20T12:00:00Z");
-const act = (id: string, extra: Partial<Actividad> = {}) => ({ id, grupoId: "g", titulo: id, fechaAplicacion: "2026-11-10", reactivos: [], ...extra }) as unknown as Actividad;
+const act = (id: string, extra: Partial<Actividad> = {}) => ({ id, grupoId: "g", titulo: id, fechaAplicacion: "2026-11-25", reactivos: [], ...extra }) as unknown as Actividad;
 const ent = (actividadId: string, matricula: string, estado: Entrega["estado"]) =>
   ({ actividadId, matricula, estado, paginasRecibidas: 1, resultados: [], positivos: [], mejoras: [] }) as Entrega;
 

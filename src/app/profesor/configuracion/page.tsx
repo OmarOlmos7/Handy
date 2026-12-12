@@ -7,6 +7,7 @@ import { cambiarIdioma } from "@/app/acciones-idioma";
 import { ElegirCiudadClima } from "@/components/elegir-ciudad-clima";
 import { ElegirLogo } from "@/components/elegir-logo";
 import { ConfigModelos } from "@/components/precision-ia";
+import { ColoresTipo } from "@/components/colores-tipo";
 import { IconoDesarchivar } from "@/components/iconos";
 import { Boton, BotonLink, Encabezado, Tarjeta, campo, fechaLarga } from "@/components/ui";
 import { saldo } from "@/lib/almacen";
@@ -190,6 +191,14 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
             </form>
           )}
           <Aviso seccion="logo" {...aviso} />
+        </Tarjeta>
+
+        <Tarjeta>
+          <h2 id="colores-tipo" className="scroll-mt-6 text-lg font-semibold">
+            🎨 {t.profesor.filaActividad.coloresTitulo}
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">{t.profesor.filaActividad.coloresTexto}</p>
+          <ColoresTipo propios={profesor.config?.coloresTipo ?? {}} />
         </Tarjeta>
 
         <Tarjeta>
