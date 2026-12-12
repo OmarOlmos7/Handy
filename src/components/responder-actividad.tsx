@@ -10,7 +10,7 @@ import { MAX_ARCHIVOS_REACTIVO, letra, letraDeOpcion, sinLetra, type ReactivoAlu
 import { useTextos } from "./proveedor-textos";
 import { TextoMat } from "./texto-mat";
 import { Boton } from "./ui";
-import { ACEPTA_ARCHIVOS, MAX_BYTES_ARCHIVO, MAX_EVIDENCIAS, claseDeArchivo, ACEPTA_CAMARA, ACEPTA_FOTOS_PDF } from "@/lib/contenido";
+import { ACEPTA_ARCHIVOS, MAX_BYTES_ARCHIVO, MAX_EVIDENCIAS, claseDeArchivo, ACEPTA_CAMARA, ACEPTA_FOTOS_PDF, esTareaContenido } from "@/lib/contenido";
 import { useErrorArchivos } from "./alta-contenido";
 import { GrabadoraVoz } from "./grabadora-voz";
 import { VisorArchivos } from "./visor-archivos";
@@ -479,6 +479,9 @@ export function ResponderActividad({
   const [resultado, setResultado] = useState<{ evaluada: boolean; automatica: boolean } | null>(null);
 
   const errorArchivos = useErrorArchivos();
+  // Actividad de contenido: la tarea se entrega como evidencia (archivos o fotos); las preguntas de
+  // comprensión, si las hay, se contestan aquí mismo.
+  const comoEvidencia = (r: ReactivoAlumno) => Boolean(evidenciaDigital) && esTareaContenido(r);
   // Al acabarse el tiempo se envía lo que lleve, sin preguntar.
   const restante = useTimerActividad(limiteMinutos, `${actividadId}:${intento?.n ?? 1}`, !vistaPrevia && estado !== "enviado", () => {
     setMensaje(tr.tiempoAgotado);
@@ -486,7 +489,7 @@ export function ResponderActividad({
   });
   async function enviar(forzado = false) {
     // Evidencia digital y carga de archivo: se revisan cantidad, clase y tamaño antes de subir.
-    const conEvidencia = evidenciaDigital ? Object.values(archivos) : reactivos.filter((r) => r.tipo === "carga_archivo").map((r) => archivos[r.numero] ?? []);
+    const conEvidencia = reactivos.filter((r) => r.tipo === "carga_archivo" || comoEvidencia(r)).map((r) => archivos[r.numero] ?? []);
     if (conEvidencia.length) {
       const problema = conEvidencia.map((fs) => errorArchivos(fs, MAX_EVIDENCIAS)).find(Boolean);
       if (problema) {
@@ -495,7 +498,7 @@ export function ResponderActividad({
         return;
       }
     }
-    const faltan = reactivos.filter((r) => !(evidenciaDigital ? archivos[r.numero]?.length : contestado(r, respuestas[r.numero], archivos[r.numero]))).length;
+    const faltan = reactivos.filter((r) => !(comoEvidencia(r) ? archivos[r.numero]?.length : contestado(r, respuestas[r.numero], archivos[r.numero]))).length;
     const aviso = faltan ? (faltan === 1 ? tr.falta1 : formato(tr.faltan, { n: faltan })) : tr.confirmar;
     if (!forzado && !window.confirm(aviso)) return;
     const datos = new FormData();
@@ -579,8 +582,8 @@ export function ResponderActividad({
           ))}
         </ul>
       )}
-      {evidenciaDigital
-        ? reactivos.map((r) => (
+      {reactivos.map((r) =>
+        comoEvidencia(r) ? (
             <section key={r.numero} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-sm font-semibold text-tinta-700">{t.contenido.evidencia.titulo}</h3>
@@ -590,8 +593,7 @@ export function ResponderActividad({
                 <Evidencia archivos={archivos[r.numero] ?? []} onArchivos={(f) => setArchivos((x) => ({ ...x, [r.numero]: f }))} />
               </div>
             </section>
-          ))
-        : reactivos.map((r) => (
+          ) : (
         <section key={r.numero} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby={`reactivo-${r.numero}`}>
           <div className="flex items-baseline justify-between gap-3">
             <h3 id={`reactivo-${r.numero}`} className="text-sm font-semibold text-tinta-700">

@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { MAX_PREGUNTAS_COMPRENSION, PREGUNTAS_COMPRENSION_INICIAL } from "@/lib/contenido";
 import { borrarPlaneacion, guardarCeldaPlaneacion } from "@/app/acciones-planeacion";
 import { formato } from "@/lib/i18n/idiomas";
 import { TIPOS_RECURSO, leerCantidad, type ConteoTipos } from "@/lib/planeacion";
@@ -100,6 +101,8 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
   const [progreso, setProgreso] = useState<{ i: number; n: number } | null>(null);
   const [errores, setErrores] = useState<string[]>([]);
   const [listo, setListo] = useState<number | null>(null);
+  // Preguntas de comprensión de opción múltiple para las lecturas (0 = sin preguntas).
+  const [preguntas, setPreguntas] = useState(0);
   const leyendo = lectura?.tipo === "leyendo" || lectura?.tipo === "fila";
   const clave = (tema: number, tipo: TipoRecursoLibro) => `${tema}|${tipo}`;
   const pedidos = u.temas.flatMap((tema, it) => TIPOS_RECURSO.flatMap((tipo) => Array.from({ length: leerCantidad(cantidades[clave(it, tipo)], tema.maximos[tipo].max) }, () => ({ tema: it, tipo }))));
@@ -113,7 +116,7 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
     for (const [k, p] of pedidos.entries()) {
       setProgreso({ i: k + 1, n: pedidos.length });
       try {
-        const r = await fetch(`/api/planeacion/${planId}/generar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unidad: u.indice, tema: p.tema, tipo: p.tipo }) });
+        const r = await fetch(`/api/planeacion/${planId}/generar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unidad: u.indice, tema: p.tema, tipo: p.tipo, preguntas: p.tipo === "lectura" ? preguntas : 0 }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error ?? tp.errores.noSeLeyo);
         hechas += 1;
@@ -253,6 +256,32 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                   {it === 0 && (
                     <td rowSpan={u.temas.length} className="w-56 border border-slate-300 px-2 py-2">
                       <p className="text-xs text-slate-600">{tp.generar.elige}</p>
+                      {pedidos.some((p) => p.tipo === "lectura") && (
+                        <div className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-slate-700 ring-1 ring-emerald-100">
+                          <label className="flex items-start gap-1.5">
+                            <input
+                              type="checkbox"
+                              checked={preguntas > 0}
+                              onChange={(e) => setPreguntas(e.target.checked ? PREGUNTAS_COMPRENSION_INICIAL : 0)}
+                              className="mt-0.5"
+                            />
+                            <span>{tp.generar.preguntas}</span>
+                          </label>
+                          {preguntas > 0 && (
+                            <label className="mt-1 flex items-center gap-1.5 pl-5">
+                              {tp.generar.cuantas}
+                              <input
+                                type="number"
+                                min={1}
+                                max={MAX_PREGUNTAS_COMPRENSION}
+                                value={preguntas}
+                                onChange={(e) => setPreguntas(Math.max(1, Math.min(MAX_PREGUNTAS_COMPRENSION, Math.round(Number(e.target.value)) || 1)))}
+                                className="w-14 rounded border border-slate-300 px-1.5 py-0.5"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      )}
                       <Boton type="button" variante="verde" disabled={ocupado || pedidos.length === 0} onClick={generar} className="mt-2 w-full">
                         <IconoIA /> {progreso ? formato(tp.generar.generando, progreso) : tp.generar.boton}
                         {!progreso && pedidos.length > 0 ? ` (${pedidos.length})` : ""}

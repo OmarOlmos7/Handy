@@ -8,7 +8,8 @@ import type { Actividad, Reactivo } from "@/lib/tipos";
 
 /** Reactivos con la rúbrica nueva: en una actividad de contenido, todo es una sola tarea. */
 function conRubrica(a: Actividad, nuevos: Reactivo[]): Reactivo[] {
-  if (a.contenido && a.reactivos.length) return [unirEnUnReactivo(a.reactivos[0], nuevos)];
+  // Las preguntas de comprensión (reactivos 2 en adelante) se conservan tal cual.
+  if (a.contenido && a.reactivos.length) return [unirEnUnReactivo(a.reactivos[0], nuevos), ...a.reactivos.slice(1)];
   return unirConHoja(a.reactivos, nuevos);
 }
 

@@ -102,6 +102,7 @@ export const NOMBRE_TIPO_CONSUMO: Record<TipoConsumoIA, string> = {
   autoestudio: "Autoestudio: generar actividad del alumno",
   autoestudio_evaluar: "Autoestudio: evaluar respuestas escritas",
   instrucciones: "Contenido: redactar instrucciones",
+  comprension: "Contenido: preguntas de comprensión",
   proyecto_rubrica: "Proyecto: rúbrica de una etapa",
   proyecto_evaluar: "Proyecto: sugerencia de evaluación",
   perfil_ruta: "Perfil CREAR: ruta de mejora",

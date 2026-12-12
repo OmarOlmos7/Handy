@@ -4,6 +4,11 @@ const planeacion: typeof es = {
   menu: "Unterrichtsplanung iA",
   titulo: "Unterrichtsplanung iA",
   subtitulo: "Lade Lehrplan, Syllabus, Schulbuch und deine Dokumente hoch: Die KI erstellt das Fach, den Kurs, die Planungstabelle und die Aufgaben jeder Einheit.",
+  curso: {
+    titulo: "Unterrichtsplanung",
+    sinPlaneacion: "Dieser Kurs hat noch keine Planung. Erstelle sie mit KI aus Lehrplan und Schulbuch.",
+    crear: "Planung mit KI erstellen",
+  },
   lista: {
     titulo: "Meine Planungen",
     vacia: "Du hast noch keine Planung. Erstelle unten die erste.",
@@ -105,6 +110,8 @@ const planeacion: typeof es = {
     resumen: "Im Buch",
   },
   generar: {
+    preguntas: "Verständnisfragen (Multiple Choice) zu den Lesetexten hinzufügen",
+    cuantas: "Fragen pro Lesetext",
     instruccionLectura: "Lies das angehängte Material: {titulo} (Seiten {desde} bis {hasta} des Schulbuchs).",
     boton: "Aufgaben mit KI erstellen",
     generando: "Erstelle {i} von {n}…",

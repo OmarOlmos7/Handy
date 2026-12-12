@@ -4,6 +4,11 @@ const planeacion: typeof es = {
   menu: "Planification didactique iA",
   titulo: "Planification didactique iA",
   subtitulo: "Téléversez le programme, le syllabus, le manuel et vos documents : l’IA crée la matière, le cours, le tableau de planification et les activités de chaque unité.",
+  curso: {
+    titulo: "Planification pédagogique",
+    sinPlaneacion: "Ce cours n’a pas encore de planification. Créez-la avec l’IA à partir du programme et du manuel.",
+    crear: "Créer la planification avec l’IA",
+  },
   lista: {
     titulo: "Mes planifications",
     vacia: "Vous n’avez pas encore de planification. Créez la première ci-dessous.",
@@ -105,6 +110,8 @@ const planeacion: typeof es = {
     resumen: "Dans le manuel",
   },
   generar: {
+    preguntas: "Ajouter des questions de compréhension (QCM) aux lectures",
+    cuantas: "Questions par lecture",
     instruccionLectura: "Lis le document joint : {titulo} (pages {desde} à {hasta} du manuel).",
     boton: "Générer les activités avec l’IA",
     generando: "Génération {i} sur {n}…",

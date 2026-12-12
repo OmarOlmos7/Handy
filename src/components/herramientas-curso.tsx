@@ -10,7 +10,9 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { IconoActividades, IconoAlumnos, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoPerfilTrio, IconoRuta } from "./iconos";
+import { CuadriculaIconos } from "./cuadricula-iconos";
 import { LateralMedio } from "./franja-lateral";
+import { IconoIA } from "./nueva-planeacion";
 import { useTextos } from "./proveedor-textos";
 
 /** Estilo de los enlaces del curso: solo texto con ícono, sin contorno de botón (como el menú general). */
@@ -31,6 +33,8 @@ interface VistaCurso {
 interface GrupoCurso {
   titulo: string;
   vistas: VistaCurso[];
+  /** En la franja izquierda va como cuadrícula de íconos con globo de nombre. */
+  compacto?: boolean;
 }
 
 /**
@@ -44,6 +48,7 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
   return [
     {
       titulo: tm.grupoAlumnos,
+      compacto: true,
       vistas: [
         { href: `${base}/alumnos`, texto: tm.alumnos, icono: <IconoAlumnos /> },
         ...(perfil ? [{ href: `${base}/perfil`, texto: tm.perfil, icono: <IconoPerfilTrio /> }] : []),
@@ -52,6 +57,8 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
     {
       titulo: tm.administracion,
       vistas: [
+        // Planeación académica del curso arriba de Actividades (pedido de Omar, 2026-12-12).
+        { href: `${base}/planeacion`, texto: t.planeacion.curso.titulo, icono: <IconoIA /> },
         { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
         { href: `${base}/asistencia`, texto: t.asistencia.boton, icono: <IconoAsistencia /> },
         { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
@@ -111,12 +118,16 @@ function FranjaCurso({ grupos, enMenu = false }: { grupos: GrupoCurso[]; enMenu?
         <nav key={g.titulo} aria-label={g.titulo} className="space-y-0.5">
           {/* El primer grupo ya queda bajo la línea del menú general (salvo a media franja, que lleva la suya). */}
           <p className={i === 0 && !enMenu ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-4", "pt-0") : claseRotulo}>{g.titulo}</p>
-          {g.vistas.map((v) => (
-            <Link key={v.href} href={v.href} aria-current={activa(v) ? "page" : undefined} className={claseEnlaceCurso(activa(v))}>
-              {v.icono}
-              <span className="min-w-0 flex-1 leading-tight">{v.texto}</span>
-            </Link>
-          ))}
+          {g.compacto ? (
+            <CuadriculaIconos iconos={g.vistas.map((v) => ({ href: v.href, texto: v.texto, icono: v.icono, activo: activa(v) }))} />
+          ) : (
+            g.vistas.map((v) => (
+              <Link key={v.href} href={v.href} aria-current={activa(v) ? "page" : undefined} className={claseEnlaceCurso(activa(v))}>
+                {v.icono}
+                <span className="min-w-0 flex-1 leading-tight">{v.texto}</span>
+              </Link>
+            ))
+          )}
         </nav>
       ))}
     </div>

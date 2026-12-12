@@ -13,6 +13,7 @@ import { DestinoDerecho, DestinoLateral, DestinoLateralMedio, type MarcoDerecho 
 import { useTextos } from "./proveedor-textos";
 import { SelectorIdioma } from "./selector-idioma";
 import { NombreApp } from "./ui";
+import { CuadriculaIconos } from "./cuadricula-iconos";
 import { enlaceNuevaActividad, useUnidadElegida } from "./unidad-elegida";
 
 export type IconoMenu =
@@ -52,6 +53,8 @@ export interface EnlaceMenu {
    * <LateralMedio> (p. ej. la sección Alumnos del curso entre Herramientas y Crear).
    */
   ranuraAntes?: boolean;
+  /** Los enlaces seguidos con `compacto` del mismo grupo van como cuadrícula de íconos con globo de nombre. */
+  compacto?: boolean;
 }
 
 const trazo = {
@@ -254,6 +257,32 @@ function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: 
           (!!e.activoEn && (ruta === e.activoEn || ruta.startsWith(`${e.activoEn}/`)));
         // Grupos con línea de separación y rótulo (como "Este curso" del alumno).
         const nuevaSeccion = !!e.seccion && e.seccion !== enlaces[i - 1]?.seccion;
+        const previo = enlaces[i - 1];
+        // Cuadrícula: el primero de la serie dibuja a todos; los demás ya quedaron dentro.
+        if (e.compacto && previo?.compacto && previo.seccion === e.seccion) return null;
+        if (e.compacto) {
+          const serie: EnlaceMenu[] = [];
+          for (let j = i; j < enlaces.length && enlaces[j].compacto && enlaces[j].seccion === e.seccion; j++) serie.push(enlaces[j]);
+          return (
+            <Fragment key={e.href}>
+              {e.ranuraAntes && <div ref={ranura} className="empty:hidden" />}
+              {nuevaSeccion && (
+                <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
+              )}
+              <CuadriculaIconos
+                etiqueta={e.seccion}
+                iconos={serie.map((x) => ({
+                  href: x.href,
+                  texto: x.texto,
+                  icono: x.icono ? <Icono nombre={x.icono} /> : null,
+                  activo: ruta === x.href || ruta.startsWith(`${x.href}/`) || (!!x.activoEn && (ruta === x.activoEn || ruta.startsWith(`${x.activoEn}/`))),
+                  aviso: x.aviso,
+                  avisoTexto: x.avisoTexto,
+                }))}
+              />
+            </Fragment>
+          );
+        }
         return (
           <Fragment key={e.href}>
           {e.ranuraAntes && <div ref={ranura} className="empty:hidden" />}

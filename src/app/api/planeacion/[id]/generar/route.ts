@@ -1,12 +1,13 @@
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
 import { modelosDe } from "@/lib/configuracion";
-import { reactivoContenido } from "@/lib/contenido";
+import { leerPreguntasComprension, reactivoContenido, reactivosComprension } from "@/lib/contenido";
 import { paginasEstimadas } from "@/lib/cuadros-hoja";
-import { ErrorIA, generarActividad, iaDisponible } from "@/lib/ia";
+import { ErrorIA, generarActividad, iaDisponible, preguntasComprension } from "@/lib/ia";
+import { hayQueLeer, materialParaIA } from "@/lib/material-ia";
 import { diccionarioDe } from "@/lib/i18n/diccionario";
 import { esIdioma, formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { recortarPdf } from "@/lib/pdf-texto";
+import { recortarContenido, recortarPdf } from "@/lib/pdf-texto";
 import { esTipoRecurso, maximoPedido, periodosPlaneacion, siguienteRecurso, textoDePaginas } from "@/lib/planeacion";
 import { profesorActual } from "@/lib/sesion";
 import type { Actividad } from "@/lib/tipos";
@@ -27,7 +28,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
   const { t } = await textos();
   const te = t.planeacion.errores;
   if (!profesor) return Response.json({ error: te.sinSesion }, { status: 401 });
-  const cuerpo = (await req.json().catch(() => ({}))) as { unidad?: unknown; tema?: unknown; tipo?: unknown };
+  const cuerpo = (await req.json().catch(() => ({}))) as { unidad?: unknown; tema?: unknown; tipo?: unknown; preguntas?: unknown };
   const db = await leer();
   const plan = (db.planeaciones ?? []).find((p) => p.id === id && p.profesorId === profesor.id);
   const asignatura = plan && db.asignaturas?.find((a) => a.id === plan.asignaturaId);
@@ -80,20 +81,30 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
 
   try {
     if (recurso && libro) {
-      const recorte = await recortarPdf(leerArchivo(libro.ruta), recurso.desde, recurso.hasta);
       const nPaginas = recurso.hasta - recurso.desde + 1;
       if (recurso.tipo === "lectura") {
+        // Solo el texto de la lectura, aunque comparta página con otras secciones del libro.
+        const { pdf: recorte } = await recortarContenido(leerArchivo(libro.ruta), recurso.desde, recurso.hasta, recurso.inicio, recurso.fin);
         const ruta = guardarArchivo(`actividades/${actId}/anexos/1.pdf`, recorte);
         const instrucciones = [formato(tp.generar.instruccionLectura, { titulo: recurso.titulo, desde: recurso.desde, hasta: recurso.hasta }), ...(recurso.descripcion ? [recurso.descripcion] : [])];
         const criteriosBase = diccionarioDe(idioma).contenido.criteriosBase;
         const reactivo = reactivoContenido(titulo, instrucciones, 100, true);
         reactivo.respuesta = criteriosBase.map((c) => c.descripcion).join(" ");
+        const nombre = `${recurso.titulo.slice(0, 100)}.pdf`;
+        // Preguntas de comprensión de opción múltiple sobre la lectura (si el profesor las pidió).
+        const cantidad = leerPreguntasComprension(Number(cuerpo.preguntas) > 0, cuerpo.preguntas);
+        let preguntas: ReturnType<typeof reactivosComprension> = [];
+        if (cantidad && iaDisponible()) {
+          const material = await materialParaIA([{ ruta, nombre }]);
+          if (hayQueLeer(material)) preguntas = reactivosComprension(reactivo, await preguntasComprension({ titulo, materia: grupo.materia, cantidad, material }, uso), cantidad);
+        }
         Object.assign(base, {
           origen: "contenido",
-          contenido: { anexos: [{ ruta, nombre: `${recurso.titulo.slice(0, 100)}.pdf`, clase: "pdf", bytes: recorte.length }], entrega: "manuscrita" },
+          contenido: { anexos: [{ ruta, nombre, clase: "pdf", bytes: recorte.length }], entrega: "manuscrita", ...(preguntas.length ? { comprension: preguntas.length } : {}) },
+          ...(preguntas.length ? { formato: "plataforma" } : {}),
           instruccionesAlumno: instrucciones,
           sinSolucion: true,
-          reactivos: [reactivo],
+          reactivos: [reactivo, ...preguntas],
           criterios: criteriosBase.map((c) => ({ ...c })),
         });
       } else if (recurso.formato === "plataforma" && !libro.sinTexto) {
@@ -115,6 +126,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
         });
       } else {
         // A mano: la hoja es el recorte del libro, como si el profesor la hubiera escaneado.
+        const recorte = await recortarPdf(leerArchivo(libro.ruta), recurso.desde, recurso.hasta);
         const ruta = guardarArchivo(`actividades/${actId}/hoja/1.pdf`, recorte);
         Object.assign(base, { origen: "escaneada", archivos: [ruta], paginas: Math.max(1, Math.min(20, nPaginas)), instrucciones: recurso.descripcion });
       }

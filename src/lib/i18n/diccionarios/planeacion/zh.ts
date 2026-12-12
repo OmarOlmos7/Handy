@@ -4,6 +4,11 @@ const planeacion: typeof es = {
   menu: "教学设计 iA",
   titulo: "教学设计 iA",
   subtitulo: "上传课程大纲、教学大纲、教科书和你的文件：AI 会创建科目、课程、教学设计表以及每个单元的活动。",
+  curso: {
+    titulo: "教学计划",
+    sinPlaneacion: "本课程还没有教学设计。可用 AI 根据课程大纲和教科书创建。",
+    crear: "用 AI 创建教学设计",
+  },
   lista: {
     titulo: "我的教学设计",
     vacia: "你还没有教学设计。在下方创建第一个。",
@@ -105,6 +110,8 @@ const planeacion: typeof es = {
     resumen: "教科书中",
   },
   generar: {
+    preguntas: "为阅读材料添加理解题（选择题）",
+    cuantas: "每篇阅读的题数",
     instruccionLectura: "阅读附件材料：{titulo}（教科书第 {desde} 至 {hasta} 页）。",
     boton: "用 AI 生成活动",
     generando: "正在生成第 {i}/{n} 个…",

@@ -80,6 +80,7 @@ export function NuevaActividad({
   const [anexos, setAnexos] = useState<File[]>([]);
   const [entregaContenido, setEntregaContenido] = useState<"manuscrita" | "digital">("manuscrita");
   const [instruccionesAlumno, setInstruccionesAlumno] = useState("");
+  const [comprension, setComprension] = useState(0);
   const errorArchivos = useErrorArchivos();
   // Quiz y Examen: tipos de reactivo (vacío = mézclalos) y quién califica los de carga de archivo.
   const [tiposQuiz, setTiposQuiz] = useState<TipoQuiz[]>([]);
@@ -119,9 +120,11 @@ export function NuevaActividad({
         return;
       }
       datos.set("modo", "contenido");
-      datos.set("formato", entregaContenido === "digital" ? "plataforma" : "manuscrita");
+      datos.set("formato", entregaContenido === "digital" || comprension > 0 ? "plataforma" : "manuscrita");
       datos.set("entregaContenido", entregaContenido);
       datos.set("instruccionesAlumno", instruccionesAlumno);
+      datos.set("comprension", comprension > 0 ? "1" : "");
+      datos.set("preguntasComprension", String(comprension));
       datos.set("sinSolucion", sinSolucion ? "1" : "");
       datos.set("estiloCorreccion", estilo);
       datos.set("escala", escala);
@@ -373,6 +376,9 @@ export function NuevaActividad({
               onEntrega={setEntregaContenido}
               instrucciones={instruccionesAlumno}
               onInstrucciones={setInstruccionesAlumno}
+              comprension={comprension}
+              onComprension={setComprension}
+              puntosTarea={escala === "10" ? 10 : 100}
               datosIA={() => {
                 const d = formRef.current ? new FormData(formRef.current) : new FormData();
                 return { titulo: String(d.get("titulo") ?? ""), grupo: grupoSel, idioma: String(d.get("idioma") ?? "") };
@@ -449,7 +455,7 @@ export function NuevaActividad({
             className="max-w-[15rem]"
             ayuda={sinSolucion ? tm.sinSolucionTexto : tm.incluirSolucionTexto}
           />
-          {(esContenido ? entregaContenido === "manuscrita" : !enPlataforma) && (
+          {(esContenido ? entregaContenido === "manuscrita" && comprension === 0 : !enPlataforma) && (
             <Basculante
               etiqueta={tn.comoComentarios}
               valor={estilo}

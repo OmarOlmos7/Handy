@@ -2,7 +2,7 @@ import { precisionDisenoPropia } from "@/lib/configuracion";
 import { paginasEstimadas } from "@/lib/cuadros-hoja";
 import { PDFDocument } from "pdf-lib";
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
-import { ErrorIA, generarActividad, generarVersiones, proponerRubrica } from "@/lib/ia";
+import { ErrorIA, generarActividad, generarVersiones, preguntasComprension, proponerRubrica } from "@/lib/ia";
 import { cantidadVersiones } from "@/lib/versiones";
 import { leerIntentos, leerMinutos } from "@/lib/intentos";
 import { guardarSubidos } from "@/lib/imagenes";
@@ -15,7 +15,8 @@ import { leerVariante } from "@/lib/i18n/variantes";
 import { limpiarEtiqueta } from "@/lib/etiquetas";
 import { leerFormato } from "@/lib/plataforma";
 import { leerTemarioActividad, temarioComoTexto } from "@/lib/asignaturas";
-import { MAX_ANEXOS, leerEntregaContenido, reactivoContenido, renglonesInstrucciones } from "@/lib/contenido";
+import { MAX_ANEXOS, leerEntregaContenido, leerPreguntasComprension, reactivoContenido, reactivosComprension, renglonesInstrucciones } from "@/lib/contenido";
+import { hayQueLeer, materialParaIA } from "@/lib/material-ia";
 import { ErrorArchivos, guardarArchivosContenido } from "@/lib/subir-contenido";
 import { diccionarioDe } from "@/lib/i18n/diccionario";
 import { esEtiquetaQuiz, leerArchivosCalifica, leerEntregaPermite, leerInstruccionesActividad, leerTiposQuiz, pistaTiposQuiz } from "@/lib/alta-reactivos";
@@ -195,14 +196,41 @@ export async function POST(req: Request) {
     // Sin solución: criterios de partida, que el profesor ajusta en la rúbrica.
     const criteriosBase = diccionarioDe(idioma).contenido.criteriosBase;
     if (base.sinSolucion) reactivo.respuesta = criteriosBase.map((c) => c.descripcion).join(" ");
+    // Preguntas de comprensión (opción múltiple): la IA las redacta con el material y el código
+    // las convierte en reactivos que se califican solos.
+    const cantidad = leerPreguntasComprension(form.get("comprension"), form.get("preguntasComprension"));
+    let preguntas: ReturnType<typeof reactivosComprension> = [];
+    if (cantidad) {
+      try {
+        const material = await materialParaIA(anexos.map((a) => ({ ruta: a.ruta, nombre: a.nombre })));
+        if (!hayQueLeer(material)) {
+          borrarCarpeta(`actividades/${id}`);
+          return Response.json({ error: "Para las preguntas de comprensión anexa material que se pueda leer (PDF, Word, PowerPoint, Excel o imágenes)" }, { status: 400 });
+        }
+        const redactadas = await preguntasComprension(
+          { titulo, materia: grupo.materia, cantidad, material },
+          { profesorId: profesor.id, actividadId: id, precision: base.precisionDiseno, idioma, variante },
+        );
+        preguntas = reactivosComprension(reactivo, redactadas, cantidad);
+      } catch (e) {
+        console.error(e);
+        borrarCarpeta(`actividades/${id}`);
+        return Response.json({ error: e instanceof ErrorIA ? e.message : "No se pudieron redactar las preguntas de comprensión." }, { status: 502 });
+      }
+      if (!preguntas.length) {
+        borrarCarpeta(`actividades/${id}`);
+        return Response.json({ error: "No se pudieron redactar las preguntas de comprensión." }, { status: 502 });
+      }
+    }
     Object.assign(base, {
       origen: "contenido",
-      contenido: { anexos, entrega },
+      contenido: { anexos, entrega, ...(preguntas.length ? { comprension: preguntas.length } : {}) },
       instruccionesAlumno,
-      // Evidencia digital: el alumno entrega en la app (como en plataforma); manuscrita, con fotos.
-      formato: entrega === "digital" ? "plataforma" : undefined,
+      // Evidencia digital o con preguntas: el alumno responde en la app (como en plataforma);
+      // manuscrita sin preguntas, con fotos.
+      formato: entrega === "digital" || preguntas.length ? "plataforma" : undefined,
       paginas: 1,
-      reactivos: [reactivo],
+      reactivos: [reactivo, ...preguntas],
       criterios: base.sinSolucion ? criteriosBase.map((c) => ({ ...c })) : undefined,
       idioma: base.idioma ?? idioma,
     });
