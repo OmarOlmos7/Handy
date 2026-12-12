@@ -4,6 +4,11 @@ const planeacion: typeof es = {
   menu: "AI Lesson Planning",
   titulo: "AI Lesson Planning",
   subtitulo: "Upload the program, syllabus, textbook and your documents: the AI builds the subject, the class, the planning table and the activities for each unit.",
+  curso: {
+    titulo: "Academic plan",
+    sinPlaneacion: "This class has no lesson plan yet. Create one with AI from the program and the textbook.",
+    crear: "Create plan with AI",
+  },
   lista: {
     titulo: "My plans",
     vacia: "You have no plans yet. Create the first one below.",
@@ -105,6 +110,8 @@ const planeacion: typeof es = {
     resumen: "In the book",
   },
   generar: {
+    preguntas: "Add comprehension questions (multiple choice) to the readings",
+    cuantas: "Questions per reading",
     instruccionLectura: "Read the attached material: {titulo} (textbook pages {desde} to {hasta}).",
     boton: "Generate activities with AI",
     generando: "Generating {i} of {n}…",

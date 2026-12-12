@@ -25,7 +25,7 @@ import { CronometroPlataforma } from "@/components/cronometro-plataforma";
 import { MaterialContenido } from "@/components/material-contenido";
 import { ReactivosWeb } from "@/components/hoja-actividad";
 import { IconoDescargar } from "@/components/iconos";
-import { esEvidenciaDigital } from "@/lib/contenido";
+import { seRespondeEnApp } from "@/lib/contenido";
 import { permiteEntrega, reactivosConArchivo } from "@/lib/alta-reactivos";
 import { esEnEquipo } from "@/lib/equipos-actividad";
 
@@ -208,7 +208,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           reactivos={reactivosParaAlumno(suya)}
           version={version}
           vistaPrevia
-          evidenciaDigital={esEvidenciaDigital(actividad)}
+          evidenciaDigital={seRespondeEnApp(actividad)}
           limiteMinutos={actividad.tiempoMinutos}
           intento={intentosDe(actividad) > 1 ? { n: 1, total: intentosDe(actividad) } : undefined}
           permite={permiteEntrega(actividad)}
@@ -278,7 +278,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           actividadId={id}
           reactivos={reactivosParaAlumno(suya).filter((r) => !conFijos || !unSoloIntento(r.tipo))}
           version={actividad.versiones?.length ? (version ?? "A") : undefined}
-          evidenciaDigital={esEvidenciaDigital(actividad)}
+          evidenciaDigital={seRespondeEnApp(actividad)}
           limiteMinutos={actividad.tiempoMinutos}
           intento={total > 1 ? { n: numero, total } : undefined}
           nuevoIntento={nuevo}

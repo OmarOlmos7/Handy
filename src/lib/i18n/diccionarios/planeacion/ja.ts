@@ -4,6 +4,11 @@ const planeacion: typeof es = {
   menu: "授業計画 iA",
   titulo: "授業計画 iA",
   subtitulo: "シラバス、学習指導要領、教科書、資料をアップロードすると、AI が科目・クラス・授業計画表・各単元の課題を作成します。",
+  curso: {
+    titulo: "授業計画",
+    sinPlaneacion: "このクラスにはまだ授業計画がありません。シラバスと教科書から AI で作成しましょう。",
+    crear: "AI で授業計画を作成",
+  },
   lista: {
     titulo: "自分の授業計画",
     vacia: "まだ授業計画がありません。下で最初の計画を作成してください。",
@@ -105,6 +110,8 @@ const planeacion: typeof es = {
     resumen: "教科書内",
   },
   generar: {
+    preguntas: "読み物に読解確認の問題（多肢選択）を追加",
+    cuantas: "読み物ごとの問題数",
     instruccionLectura: "添付の資料を読みなさい：{titulo}（教科書 {desde}〜{hasta} ページ）。",
     boton: "AI で課題を作成",
     generando: "{n} 件中 {i} 件を作成中…",

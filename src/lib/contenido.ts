@@ -201,3 +201,73 @@ export function extensionGrabacion(mime: string): string {
   if (base === "audio/ogg") return "ogg";
   return "weba";
 }
+
+/** Máximo de preguntas de comprensión de una actividad de contenido. */
+export const MAX_PREGUNTAS_COMPRENSION = 10;
+/** Número de preguntas que se propone al activar la opción. */
+export const PREGUNTAS_COMPRENSION_INICIAL = 5;
+
+/** Número de preguntas pedido (0 si la opción está apagada o el valor no es válido). */
+export function leerPreguntasComprension(activa: unknown, cantidad: unknown): number {
+  if (activa !== true && activa !== "1" && activa !== "on" && activa !== "true") return 0;
+  const n = Math.round(Number(cantidad));
+  return Number.isFinite(n) ? Math.max(1, Math.min(MAX_PREGUNTAS_COMPRENSION, n)) : PREGUNTAS_COMPRENSION_INICIAL;
+}
+
+/** true si la actividad de contenido se responde en la app (evidencia digital o con preguntas). */
+export function seRespondeEnApp(act: Pick<Actividad, "contenido">): boolean {
+  return Boolean(act.contenido && (act.contenido.entrega === "digital" || act.contenido.comprension));
+}
+
+/** true si el reactivo es la tarea de la actividad de contenido (se entrega como evidencia). */
+export function esTareaContenido(r: Pick<Reactivo, "tipo">): boolean {
+  return r.tipo === "desarrollo" || r.tipo === "abierto";
+}
+
+export interface PreguntaComprension {
+  enunciado: string;
+  opciones: string[];
+  /** Índice de la opción correcta (desde 0). */
+  correcta: number;
+}
+
+/**
+ * Reactivos de opción múltiple con las preguntas que redactó la IA. El código limpia las opciones,
+ * descarta las preguntas sin clave válida, acomoda la correcta en una letra que varía de pregunta
+ * en pregunta y fija los puntos: cada pregunta vale la décima parte de la tarea.
+ */
+export function reactivosComprension(tarea: Reactivo, preguntas: PreguntaComprension[], max = MAX_PREGUNTAS_COMPRENSION): Reactivo[] {
+  const puntos = Math.max(1, Math.round(tarea.puntos / 10));
+  const salida: Reactivo[] = [];
+  for (const p of preguntas) {
+    if (salida.length >= max) break;
+    const enunciado = String(p.enunciado ?? "").trim().slice(0, 600);
+    const opciones = (p.opciones ?? []).map((o) => sinLetraOpcion(String(o ?? "")).slice(0, 300)).filter(Boolean);
+    const correcta = Math.round(Number(p.correcta));
+    if (!enunciado || opciones.length < 2 || !(correcta >= 0 && correcta < opciones.length)) continue;
+    const limpias = opciones.slice(0, 5);
+    if (correcta >= limpias.length) continue;
+    const clave = limpias[correcta];
+    const resto = limpias.filter((_, i) => i !== correcta);
+    // La correcta va en una posición que depende del número de pregunta (a, b, c, d…).
+    const lugar = salida.length % limpias.length;
+    const orden = [...resto.slice(0, lugar), clave, ...resto.slice(lugar)];
+    salida.push({
+      numero: tarea.numero + salida.length + 1,
+      tipo: "opcion_multiple",
+      enunciado,
+      opciones: orden.map((o, i) => `${String.fromCharCode(97 + i)}) ${o}`),
+      respuesta: String.fromCharCode(97 + lugar),
+      puntos,
+      tema: tarea.tema,
+      habilidad: "Comprensión lectora",
+      pagina: 1,
+    });
+  }
+  return salida;
+}
+
+/** Texto de la opción sin la letra que a veces trae ("b) Texto" → "Texto"). */
+function sinLetraOpcion(texto: string): string {
+  return texto.trim().replace(/^\(?[a-eA-E][).]\s+/, "").trim();
+}

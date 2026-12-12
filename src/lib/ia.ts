@@ -1541,6 +1541,39 @@ const ENTREGA_PARA_IA = {
   digital: "como archivo digital (PDF, Word, Excel, PowerPoint, imagen, audio o video) que anexa en la app.",
 } as const;
 
+const EsquemaComprension = z.object({
+  preguntas: z.array(z.object({ enunciado: z.string(), opciones: z.array(z.string()), correcta: z.number() })),
+});
+
+const SISTEMA_COMPRENSION = `Eres un asistente para profesores de secundaria y bachillerato en México.
+Lee el material de una actividad de contenido y redacta preguntas de comprensión de opción múltiple sobre él:
+- Exactamente el número de preguntas que se pide, cada una sobre una idea distinta e importante del material (no detalles triviales). Combina preguntas literales (qué dice el texto) e inferenciales (qué se concluye o por qué).
+- Cada pregunta con 4 opciones breves, sin letra al inicio, de las que solo una es correcta según el material; las incorrectas deben ser creíbles para quien no leyó con atención. No uses "todas las anteriores" ni "ninguna de las anteriores".
+- correcta: el número de la opción correcta, contando desde 0.
+- Usa solo lo que dice el material: no inventes datos. Si el material tiene fórmulas, escríbelas en LaTeX entre $...$.`;
+
+/** Preguntas de comprensión de opción múltiple sobre el material de una actividad de contenido. */
+export async function preguntasComprension(
+  datos: { titulo: string; materia?: string; cantidad: number; material?: MaterialParaIA; texto?: string },
+  uso: UsoIA,
+): Promise<z.infer<typeof EsquemaComprension>["preguntas"]> {
+  const salida = await pedir({
+    tipo: "comprension",
+    uso,
+    system: SISTEMA_COMPRENSION,
+    esquema: EsquemaComprension,
+    contenido: [
+      ...(datos.material ? bloquesMaterial(datos.material, "Material") : []),
+      ...(datos.texto ? [{ type: "text" as const, text: `Texto del material:\n${datos.texto}` }] : []),
+      {
+        type: "text",
+        text: `${datos.materia ? `Materia: ${datos.materia}\n` : ""}Título de la actividad: ${datos.titulo || "(sin título)"}\n\nRedacta ${datos.cantidad} preguntas de comprensión.`,
+      },
+    ],
+  });
+  return salida.preguntas;
+}
+
 /** Instrucciones claras para el alumno a partir de lo que pide el profesor y del material anexo. */
 export async function redactarInstrucciones(
   datos: { titulo: string; materia?: string; peticion: string; entrega: "manuscrita" | "digital"; material: MaterialParaIA },

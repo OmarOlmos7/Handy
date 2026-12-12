@@ -35,13 +35,13 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
       <PermisoArchivos nivel={1} />
       <BarraApp
         enlaces={[
-          // Panel primero; luego Herramientas y Crear, cada grupo con su línea y rótulo.
+          // Panel primero; luego Herramientas (cuadrícula de íconos con globo de nombre) y Crear, cada grupo con su línea y rótulo.
           { href: "/profesor", texto: t.barra.panel, exacto: true, icono: "panel" },
-          { href: "/profesor/agenda", texto: t.asesorias.calendario.titulo, icono: "calendario", aviso: nuevosCalendario, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: nuevosCalendario }), seccion: tm.herramientas },
-          { href: "/profesor/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos", seccion: tm.herramientas },
+          { href: "/profesor/agenda", texto: t.asesorias.calendario.titulo, icono: "calendario", aviso: nuevosCalendario, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: nuevosCalendario }), seccion: tm.herramientas, compacto: true },
+          { href: "/profesor/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos", seccion: tm.herramientas, compacto: true },
           // Asesorías de todos sus cursos (en el curso, el botón de la tarjeta lleva a las de ese curso).
-          { href: "/profesor/asesorias", texto: t.asesorias.meta, icono: "asesorias", seccion: tm.herramientas },
-          { href: "/profesor/temporizador", texto: tm.temporizador, icono: "temporizador", seccion: tm.herramientas },
+          { href: "/profesor/asesorias", texto: t.asesorias.meta, icono: "asesorias", seccion: tm.herramientas, compacto: true },
+          { href: "/profesor/temporizador", texto: tm.temporizador, icono: "temporizador", seccion: tm.herramientas, compacto: true },
           // Antes de Crear queda el hueco de la sección Alumnos del curso (solo dentro de un curso).
           { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, destacado: true, icono: "nueva", seccion: tm.crear, ranuraAntes: true },
           // Planeación con IA: lee el programa y el libro, da de alta asignatura, curso y actividades por unidad.

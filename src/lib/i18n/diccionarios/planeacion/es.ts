@@ -5,6 +5,11 @@ const planeacion = {
   menu: "Planeación Didáctica iA",
   titulo: "Planeación Didáctica iA",
   subtitulo: "Sube el programa, el syllabus, el libro de texto y tus documentos: la IA arma la asignatura, el curso, la tabla de planeación y las actividades de cada unidad.",
+  curso: {
+    titulo: "Planeación académica",
+    sinPlaneacion: "Este curso aún no tiene una planeación didáctica. Créala con IA a partir del programa y del libro de texto.",
+    crear: "Crear planeación con IA",
+  },
   lista: {
     titulo: "Mis planeaciones",
     vacia: "Aún no tienes planeaciones. Crea la primera abajo.",
@@ -106,6 +111,8 @@ const planeacion = {
     resumen: "En el libro",
   },
   generar: {
+    preguntas: "Agregar preguntas de comprensión (opción múltiple) a las lecturas",
+    cuantas: "Preguntas por lectura",
     instruccionLectura: "Lee el material adjunto: {titulo} (páginas {desde} a {hasta} del libro de texto).",
     boton: "Generar actividades con IA",
     generando: "Generando {i} de {n}…",

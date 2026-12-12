@@ -226,6 +226,12 @@ export type EntregaContenido = "manuscrita" | "digital";
 export interface ContenidoActividad {
   anexos: AnexoContenido[];
   entrega: EntregaContenido;
+  /**
+   * Preguntas de comprensión de opción múltiple que se agregaron (reactivos 2 en adelante). Con
+   * ellas la actividad se responde en la app: las preguntas las califica el código y la tarea se
+   * sube como evidencia (fotos si es a mano).
+   */
+  comprension?: number;
 }
 
 /** Escala de calificación: sobre 100 (por defecto en actividades nuevas) o sobre 10. */
@@ -700,7 +706,8 @@ export type TipoConsumoIA =
   | "perfil_ruta"
   | "pascal_chat"
   | "planeacion"
-  | "planeacion_unidad";
+  | "planeacion_unidad"
+  | "comprension";
 
 /** Tokens que gastó una llamada a la IA. No guarda textos ni datos del alumno. */
 export interface ConsumoIA {
@@ -1669,6 +1676,9 @@ export interface RecursoLibro {
   descripcion: string;
   /** Actividad dada de alta con este recurso (no se vuelve a usar). */
   actividadId?: string;
+  /** Primeras y últimas palabras del recurso en el libro (para recortar solo su texto). */
+  inicio?: string;
+  fin?: string;
 }
 
 /** Renglón de la tabla de planeación: un tema de la unidad con su actividad y estrategias. */

@@ -3,10 +3,22 @@
 // Parte del alta de una actividad de contenido: material anexo con vista previa, tipo de entrega
 // del alumno e instrucciones (escritas por el profesor o redactadas con IA a partir del material).
 import { useState } from "react";
-import { ACEPTA_ARCHIVOS, MAX_ANEXOS, MAX_BYTES_ARCHIVO, MAX_BYTES_TOTAL, claseDeArchivo, laIALee, revisarArchivos } from "@/lib/contenido";
+import {
+  ACEPTA_ARCHIVOS,
+  MAX_ANEXOS,
+  MAX_BYTES_ARCHIVO,
+  MAX_BYTES_TOTAL,
+  MAX_PREGUNTAS_COMPRENSION,
+  PREGUNTAS_COMPRENSION_INICIAL,
+  claseDeArchivo,
+  laIALee,
+  revisarArchivos,
+} from "@/lib/contenido";
 import { formato } from "@/lib/i18n/idiomas";
 import type { EntregaContenido } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
+import { Basculante } from "./basculante";
+import { CantidadBasculante } from "./cantidad-basculante";
 import { Boton, campo } from "./ui";
 import { VisorArchivos, type ArchivoVisor } from "./visor-archivos";
 
@@ -33,6 +45,9 @@ export function AltaContenido({
   instrucciones,
   onInstrucciones,
   datosIA,
+  comprension = 0,
+  onComprension,
+  puntosTarea = 100,
 }: {
   anexos: File[];
   onAnexos: (f: File[]) => void;
@@ -42,6 +57,11 @@ export function AltaContenido({
   onInstrucciones: (v: string) => void;
   /** Título, curso e idioma para que la IA redacte las instrucciones. */
   datosIA: () => { titulo: string; grupo: string; idioma: string };
+  /** Preguntas de comprensión de opción múltiple (0 = sin preguntas). */
+  comprension?: number;
+  onComprension?: (n: number) => void;
+  /** Puntos de la tarea (100 o 10) para explicar cuánto vale cada pregunta. */
+  puntosTarea?: number;
 }) {
   const { t } = useTextos();
   const tc = t.contenido;
@@ -137,6 +157,16 @@ export function AltaContenido({
         {entrega === "digital" && <p className="mt-2 text-xs text-slate-500">{tc.notaAudioVideo}</p>}
       </fieldset>
 
+      {onComprension && (
+        <PreguntasComprension
+          valor={comprension}
+          onCambio={onComprension}
+          puntosTarea={puntosTarea}
+          sinMaterialLegible={anexos.length > 0 && !anexos.some((f) => laIALee(claseDeArchivo(f.name, f.type) ?? "audio"))}
+          manuscrita={entrega === "manuscrita"}
+        />
+      )}
+
       <div className="rounded-xl bg-gradient-to-br from-tinta-50 to-white p-4 ring-1 ring-tinta-100">
         <label className="block text-sm font-medium text-slate-700">
           {tc.promptTitulo}
@@ -170,6 +200,61 @@ export function AltaContenido({
         />
         <span className="mt-1 block text-xs font-normal text-slate-500">{tc.instruccionesAyuda}</span>
       </label>
+    </div>
+  );
+}
+
+/** Selector de preguntas de comprensión (Sí/No) y su número. */
+function PreguntasComprension({
+  valor,
+  onCambio,
+  puntosTarea,
+  sinMaterialLegible,
+  manuscrita,
+}: {
+  valor: number;
+  onCambio: (n: number) => void;
+  puntosTarea: number;
+  sinMaterialLegible: boolean;
+  manuscrita: boolean;
+}) {
+  const tq = useTextos().t.contenido.comprension;
+  const activa = valor > 0;
+  const puntos = Math.max(1, Math.round(puntosTarea / 10));
+  return (
+    <div className="rounded-xl bg-emerald-50/60 p-4 ring-1 ring-emerald-100">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <Basculante
+          etiqueta={tq.titulo}
+          valor={activa}
+          onCambio={(v) => onCambio(v ? PREGUNTAS_COMPRENSION_INICIAL : 0)}
+          opciones={[
+            { valor: true, texto: tq.si },
+            { valor: false, texto: tq.no },
+          ]}
+          className="max-w-[12rem]"
+        />
+        {activa && (
+          <CantidadBasculante
+            etiqueta={tq.cuantas}
+            opciones={[3, 4, 5, 6]}
+            valor={valor}
+            onCambio={onCambio}
+            maximo={MAX_PREGUNTAS_COMPRENSION}
+            textoOtro={tq.otro}
+            preguntaOtro={tq.pregunta}
+            textoMaximo={formato(tq.maximo, { n: MAX_PREGUNTAS_COMPRENSION })}
+          />
+        )}
+      </div>
+      <p className="mt-2 text-xs text-slate-600">{activa ? tq.activa : tq.apagada}</p>
+      {activa && (
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-500">
+          <li>{formato(tq.valor, { p: puntos, t: puntosTarea })}</li>
+          {manuscrita && <li>{tq.enApp}</li>}
+        </ul>
+      )}
+      {activa && sinMaterialLegible && <p className="mt-2 rounded-lg bg-aviso-suave px-3 py-2 text-xs text-aviso">{tq.soloLegible}</p>}
     </div>
   );
 }

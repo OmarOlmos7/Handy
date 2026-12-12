@@ -86,6 +86,8 @@ const EsquemaUnidad = z.object({
       hasta: z.number(),
       formato: z.enum(["manuscrita", "plataforma"]),
       descripcion: z.string(),
+      inicio: z.string(),
+      fin: z.string(),
     }),
   ),
 });
@@ -103,7 +105,7 @@ const SISTEMA_UNIDAD = `Eres un asistente de planeación didáctica. Recibes una
 - familia: actividad para hacer en familia o en casa con la familia ("En familia", "Con tu familia").
 - practica: práctica, experimento o práctica de laboratorio.
 - ejercicio: ejercicios adicionales, de repaso, de reforzamiento o autoevaluación al final.
-Para cada recurso: titulo (como aparece en el libro, con su número si tiene), tema (el número del tema que trabaja), desde y hasta (páginas DEL PDF donde empieza y termina; casi siempre 1 o 2 páginas), formato ("manuscrita" si el alumno contesta a mano en el libro o en su cuaderno; "plataforma" si pide un trabajo digital, en computadora o en línea) y descripcion (qué pide, en una frase).
+Para cada recurso: titulo (como aparece en el libro, con su número si tiene), tema (el número del tema que trabaja), desde y hasta (páginas DEL PDF donde empieza y termina; casi siempre 1 o 2 páginas), formato ("manuscrita" si el alumno contesta a mano en el libro o en su cuaderno; "plataforma" si pide un trabajo digital, en computadora o en línea) descripcion (qué pide, en una frase), inicio (las primeras 8 a 10 palabras del recurso, copiadas tal cual del libro, empezando por su título) y fin (sus últimas 8 a 10 palabras, copiadas tal cual). inicio y fin sirven para recortar solo el texto del recurso cuando comparte página con otros contenidos; si recibes el PDF escaneado y no las puedes copiar, déjalas vacías.
 No inventes recursos que no estén en las páginas. Usa solo números de página que aparezcan en las marcas "=== Página N del PDF ===" (o, si recibes el PDF, cuenta sus páginas a partir de la primera indicada).`;
 
 /** Segundo análisis, por unidad: tabla de planeación y recursos del libro con sus páginas. */

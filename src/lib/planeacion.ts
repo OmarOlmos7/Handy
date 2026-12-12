@@ -92,7 +92,7 @@ export function paginasDeUnidades(propuestas: ({ desde?: number; hasta?: number 
 export function limpiarUnidadIA(
   salida: {
     filas: { tema: unknown; actividad: unknown; ensenanza: unknown; aprendizaje: unknown }[];
-    recursos: { tipo: unknown; titulo: unknown; tema: unknown; desde: unknown; hasta: unknown; formato: unknown; descripcion: unknown }[];
+    recursos: { tipo: unknown; titulo: unknown; tema: unknown; desde: unknown; hasta: unknown; formato: unknown; descripcion: unknown; inicio?: unknown; fin?: unknown }[];
   },
   temas: string[],
   rango: { desde: number; hasta: number } | undefined,
@@ -128,6 +128,8 @@ export function limpiarUnidadIA(
       hasta,
       formato: r.formato === "plataforma" || r.formato === "digital" ? "plataforma" : "manuscrita",
       descripcion: limpio(r.descripcion, 600),
+      ...(limpio(r.inicio, 200) ? { inicio: limpio(r.inicio, 200) } : {}),
+      ...(limpio(r.fin, 200) ? { fin: limpio(r.fin, 200) } : {}),
     });
   }
   recursos.sort((a, b) => a.desde - b.desde || TIPOS_RECURSO.indexOf(a.tipo) - TIPOS_RECURSO.indexOf(b.tipo));
@@ -249,4 +251,104 @@ export function repartirTexto(documentos: { nombre: string; texto: string }[], m
   if (documentos.length === 0) return "";
   const cupo = Math.floor(max / documentos.length);
   return documentos.map((d) => `### ${d.nombre}\n${d.texto.length > cupo ? `${d.texto.slice(0, cupo)}\n(…se cortó el resto del documento)` : d.texto}`).join("\n\n");
+}
+
+// ── Recorte del texto de una lectura del libro ─────────────────────────────────────────────────
+// La IA solo da las primeras y últimas palabras de la lectura; el código ubica esas palabras en
+// las páginas (con las posiciones del texto del PDF) y calcula el rectángulo de cada página.
+
+/** Fragmento de texto del PDF con su posición (puntos PDF; y = línea base, crece hacia arriba). */
+export interface TextoPosicionado {
+  texto: string;
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+/** Página del PDF: su caja visible y sus fragmentos de texto en orden de lectura. */
+export interface PaginaPosicionada {
+  caja: { x0: number; y0: number; x1: number; y1: number };
+  textos: TextoPosicionado[];
+}
+
+export interface CajaRecorte {
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+/** Margen alrededor del texto recortado (puntos PDF). */
+const MARGEN_RECORTE = 14;
+/** Franja de arriba y de abajo de la página donde suelen ir encabezados y números de página. */
+const FRANJA_CABECERA = 0.07;
+
+/** Palabras normalizadas de un texto (sin acentos ni signos). */
+function palabras(s: string): string[] {
+  return normal(s).split(" ").filter(Boolean);
+}
+
+/**
+ * Índice del fragmento donde empieza (o termina) una frase en la página, o -1. Busca la frase
+ * completa y, si no está, sus primeras (o últimas) palabras, hasta un mínimo de 3.
+ */
+export function ubicarFrase(textos: Pick<TextoPosicionado, "texto">[], frase: string, buscar: "inicio" | "fin"): number {
+  const todas = palabras(frase);
+  const objetivo = buscar === "inicio" ? todas.slice(0, 12) : todas.slice(-12);
+  if (objetivo.length === 0) return -1;
+  // Cada palabra de la página con el fragmento al que pertenece.
+  const lista: { p: string; i: number }[] = [];
+  textos.forEach((t, i) => palabras(t.texto).forEach((p) => lista.push({ p, i })));
+  for (let n = objetivo.length; n >= Math.min(3, objetivo.length); n--) {
+    const parte = buscar === "inicio" ? objetivo.slice(0, n) : objetivo.slice(objetivo.length - n);
+    for (let k = 0; k + parte.length <= lista.length; k++) {
+      if (parte.every((p, j) => lista[k + j].p === p)) return buscar === "inicio" ? lista[k].i : lista[k + parte.length - 1].i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Rectángulo de cada página que contiene solo el texto de la lectura: en la primera página desde
+ * el renglón donde empieza, en la última hasta el renglón donde termina, sin encabezados ni
+ * números de página y sin los márgenes vacíos. null = la página completa (sin texto que ubicar).
+ */
+export function cajasRecorte(paginas: PaginaPosicionada[], inicio = "", fin = ""): (CajaRecorte | null)[] {
+  return paginas.map((pag, n) => {
+    const { caja } = pag;
+    const altoPagina = caja.y1 - caja.y0;
+    if (!pag.textos.length || altoPagina <= 0) return null;
+    let arriba = Infinity;
+    let abajo = -Infinity;
+    if (n === 0 && inicio) {
+      const i = ubicarFrase(pag.textos, inicio, "inicio");
+      if (i >= 0) arriba = pag.textos[i].y + pag.textos[i].alto;
+    }
+    if (n === paginas.length - 1 && fin) {
+      const i = ubicarFrase(pag.textos, fin, "fin");
+      if (i >= 0) abajo = pag.textos[i].y;
+    }
+    // Si las frases quedaron al revés (o fuera de orden), no se recorta verticalmente.
+    if (arriba < abajo) {
+      arriba = Infinity;
+      abajo = -Infinity;
+    }
+    const tolerancia = 2;
+    const dentro = pag.textos.filter((t) => {
+      if (!t.texto.trim()) return false;
+      if (t.y > arriba + tolerancia || t.y < abajo - tolerancia) return false;
+      // Encabezados y números de página: textos cortos en las franjas de arriba o de abajo.
+      const relativa = (t.y - caja.y0) / altoPagina;
+      const enFranja = relativa > 1 - FRANJA_CABECERA || relativa < FRANJA_CABECERA;
+      return !(enFranja && t.texto.trim().length < 60);
+    });
+    if (!dentro.length) return null;
+    const x0 = Math.max(caja.x0, Math.min(...dentro.map((t) => t.x)) - MARGEN_RECORTE);
+    const x1 = Math.min(caja.x1, Math.max(...dentro.map((t) => t.x + t.ancho)) + MARGEN_RECORTE);
+    const y0 = Math.max(caja.y0, Math.min(...dentro.map((t) => t.y)) - MARGEN_RECORTE);
+    const y1 = Math.min(caja.y1, Math.max(...dentro.map((t) => t.y + t.alto)) + MARGEN_RECORTE);
+    if (x1 - x0 < 20 || y1 - y0 < 20) return null;
+    return { x: x0, y: y0, ancho: x1 - x0, alto: y1 - y0 };
+  });
 }

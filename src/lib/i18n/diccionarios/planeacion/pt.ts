@@ -4,6 +4,11 @@ const planeacion: typeof es = {
   menu: "Planejamento Didático iA",
   titulo: "Planejamento Didático iA",
   subtitulo: "Envie o programa, o syllabus, o livro didático e seus documentos: a IA monta a disciplina, a turma, a tabela de planejamento e as atividades de cada unidade.",
+  curso: {
+    titulo: "Planejamento acadêmico",
+    sinPlaneacion: "Esta turma ainda não tem planejamento. Crie-o com IA a partir do programa e do livro didático.",
+    crear: "Criar planejamento com IA",
+  },
   lista: {
     titulo: "Meus planejamentos",
     vacia: "Você ainda não tem planejamentos. Crie o primeiro abaixo.",
@@ -105,6 +110,8 @@ const planeacion: typeof es = {
     resumen: "No livro",
   },
   generar: {
+    preguntas: "Adicionar perguntas de compreensão (múltipla escolha) às leituras",
+    cuantas: "Perguntas por leitura",
     instruccionLectura: "Leia o material anexo: {titulo} (páginas {desde} a {hasta} do livro didático).",
     boton: "Gerar atividades com IA",
     generando: "Gerando {i} de {n}…",
