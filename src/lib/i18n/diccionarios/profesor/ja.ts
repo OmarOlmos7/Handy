@@ -122,6 +122,11 @@ const profesor: Diccionario["profesor"] = {
     entregas: "提出 {n}/{total}",
   },
   filaActividad: {
+    fechaEntrega: "提出日",
+    fechaEntregaValor: "提出日：{f}",
+    cambiarFecha: "提出日を変更",
+    temaGeneral: "テーマ全体",
+    otrasUnidad: "単元のその他のアクティビティ",
     reeditar: "課題を再編集",
     reeditarAyuda: "作成時のすべてのオプション（種類、トピック、配点、解答、精度、日付、問題）を変更",
     titulo: "タイトル",

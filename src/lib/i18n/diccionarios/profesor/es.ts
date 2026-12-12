@@ -120,6 +120,11 @@ const profesor = {
     entregas: "{n}/{total} entregas",
   },
   filaActividad: {
+    fechaEntrega: "Fecha de entrega",
+    fechaEntregaValor: "Fecha entrega: {f}",
+    cambiarFecha: "Cambiar la fecha de entrega",
+    temaGeneral: "Tema en general",
+    otrasUnidad: "Otras actividades de la unidad",
     reeditar: "Reeditar actividad",
     reeditarAyuda: "Cambiar todas las opciones del alta: tipo, temas, escala, solución, precisión, fechas y reactivos",
     titulo: "Título",

@@ -3,7 +3,7 @@
 // del libro (exámenes diagnóstico, lecturas, actividades…). Todo lo que se cuenta o se reparte en el
 // tiempo (periodos, cantidades disponibles, qué recurso sigue) lo calcula este archivo, sin IA.
 import { lineaTiempoCurso } from "./linea-tiempo";
-import type { Actividad, ClaseDocumentoPlaneacion, FilaPlaneacion, RecursoLibro, TipoRecursoLibro, UnidadPlaneacion } from "./tipos";
+import type { Actividad, BaseDeDatos, ClaseDocumentoPlaneacion, Planeacion, FilaPlaneacion, RecursoLibro, TipoRecursoLibro, UnidadPlaneacion } from "./tipos";
 
 export const TIPOS_RECURSO: TipoRecursoLibro[] = ["diagnostico", "lectura", "actividad", "familia", "practica", "ejercicio"];
 export const CLASES_DOCUMENTO: ClaseDocumentoPlaneacion[] = ["programa", "syllabus", "libro", "trabajo", "temario"];
@@ -150,6 +150,75 @@ export function agruparPorTema<T>(temas: { subtemas: string[] }[], elementos: El
   return { unidad, temas: grupos };
 }
 
+/**
+ * Tema y subtema de la unidad que nombra el temario de una actividad (los textos de temas y subtemas
+ * que se eligieron al darla de alta). -1 si no se reconoce.
+ */
+export function ubicarEnTemario(temas: { nombre: string; subtemas: string[] }[], elegidos: string[]): { tema: number; subtema: number } {
+  const nombres = new Set(elegidos.map(normal).filter(Boolean));
+  let tema = temas.findIndex((t) => nombres.has(normal(t.nombre)));
+  // El subtema, dentro del tema que se reconoció o en cualquiera de la unidad.
+  for (const [it, t] of temas.entries()) {
+    if (tema >= 0 && it !== tema) continue;
+    const k = t.subtemas.findIndex((x) => nombres.has(normal(x)));
+    if (k >= 0) return { tema: it, subtema: k };
+  }
+  if (tema < 0) tema = -1;
+  return { tema, subtema: -1 };
+}
+
+export interface SubtemaCurso<A> {
+  indice: number;
+  /** Mismo número que en la planeación ("1.3"). */
+  numero: string;
+  nombre: string;
+  items: A[];
+}
+
+export interface TemaCurso<A> {
+  indice: number;
+  nombre: string;
+  /** Número del tema si no tiene subtemas (es un solo punto de la línea de tiempo). */
+  numero?: string;
+  /** Del tema en general (sin subtema reconocible), o todas si el tema no tiene subtemas. */
+  general: A[];
+  subtemas: SubtemaCurso<A>[];
+}
+
+/** En orden de fecha (y de título si es la misma). */
+export function porFecha<A extends { fechaAplicacion: string; titulo: string }>(lista: A[]): A[] {
+  return [...lista].sort((x, y) => x.fechaAplicacion.localeCompare(y.fechaAplicacion) || x.titulo.localeCompare(y.titulo));
+}
+
+/**
+ * Actividades de una unidad en la vista del curso (pedido de Omar, 2026-12-12): primero los temas;
+ * dentro, cada subtema con sus actividades en orden de fecha. Las que no nombran un tema van aparte.
+ */
+export function agruparTemaSubtema<A extends { fechaAplicacion: string; titulo: string; temario?: { temas: string[] } }>(
+  indiceUnidad: number,
+  temas: { nombre: string; subtemas: string[] }[],
+  actividades: A[],
+): { temas: TemaCurso<A>[]; otras: A[] } {
+  let k = 0;
+  const grupos: TemaCurso<A>[] = temas.map((t, it) => {
+    if (t.subtemas.length === 0) return { indice: it, nombre: t.nombre, numero: `${indiceUnidad + 1}.${++k}`, general: [], subtemas: [] };
+    return { indice: it, nombre: t.nombre, general: [], subtemas: t.subtemas.map((nombre, j) => ({ indice: j, numero: `${indiceUnidad + 1}.${++k}`, nombre, items: [] })) };
+  });
+  const otras: A[] = [];
+  for (const a of actividades) {
+    const { tema, subtema } = ubicarEnTemario(temas, a.temario?.temas ?? []);
+    const g = grupos[tema];
+    if (!g) otras.push(a);
+    else if (subtema >= 0 && g.subtemas[subtema]) g.subtemas[subtema].items.push(a);
+    else g.general.push(a);
+  }
+  for (const g of grupos) {
+    g.general = porFecha(g.general);
+    for (const s of g.subtemas) s.items = porFecha(s.items);
+  }
+  return { temas: grupos, otras: porFecha(otras) };
+}
+
 /** Actividad dada de alta desde la planeación, con su recurso del libro si salió de uno. */
 export interface GeneradaPlaneacion {
   actividad: Actividad;
@@ -172,9 +241,10 @@ export function generadasPorTema(
       .filter((a) => a !== undefined)
       .map((a) => {
         const r = unidad.recursos.find((x) => x.actividadId === a.id);
-        const temaNombre = a.temario?.temas?.[0];
-        const tema = r ? r.tema : temaNombre !== undefined ? temas.findIndex((x) => x.nombre === temaNombre) : -1;
-        return { tema, subtema: r?.subtema, texto: [a.titulo, r?.descripcion ?? ""].join(" "), valor: { actividad: a, recurso: r } };
+        const enTemario = ubicarEnTemario(temas, a.temario?.temas ?? []);
+        const tema = r ? r.tema : enTemario.tema;
+        const subtema = r?.subtema !== undefined && r.subtema >= 0 ? r.subtema : enTemario.tema === tema && enTemario.subtema >= 0 ? enTemario.subtema : undefined;
+        return { tema, subtema, texto: [a.titulo, r?.descripcion ?? ""].join(" "), valor: { actividad: a, recurso: r } };
       }),
   );
 }
@@ -192,6 +262,58 @@ export function generadasPorPunto<T>(temas: { subtemas: string[] }[], grupos: Gr
     g.subtemas.forEach((lista, k) => poner(clavePunto(it, k), lista));
   });
   return mapa;
+}
+
+/**
+ * Pone las actividades dadas de alta desde la planeación al día: su temario nombra el tema y el
+ * subtema donde quedaron, y las de los puntos pedidos toman la fecha de su subtema en la línea de
+ * tiempo (las del tema en general, la del primer subtema). `claves`: por unidad, los puntos cuyas
+ * fechas se aplican ("todas" = todos). Devuelve cuántas actividades cambiaron.
+ */
+export function sincronizarPlaneacion(
+  db: Pick<BaseDeDatos, "actividades" | "asignaturas" | "grupos">,
+  plan: Planeacion,
+  claves: "todas" | Map<number, Set<string>>,
+  /** Solo estas unidades (todas si no se dice). */
+  unidades?: Set<number>,
+): number {
+  const asignatura = db.asignaturas?.find((a) => a.id === plan.asignaturaId);
+  const grupo = db.grupos.find((g) => g.id === plan.grupoId);
+  if (!asignatura || !grupo) return 0;
+  const cal = calendarioPlaneacion(asignatura.unidades, grupo.inicio, grupo.fin, plan.unidades.map((u) => u.fechas));
+  const actividades = new Map(db.actividades.filter((a) => a.grupoId === plan.grupoId).map((a) => [a.id, a]));
+  let cambios = 0;
+  plan.unidades.forEach((up, iu) => {
+    const unidad = asignatura.unidades[iu];
+    if (!unidad || (unidades && !unidades.has(iu))) return;
+    const grupos = generadasPorTema(unidad.temas, up, actividades).temas;
+    const fechaDe = (clave: string) => {
+      if (claves !== "todas" && !claves.get(iu)?.has(clave)) return undefined;
+      return cal[iu]?.puntos.find((p) => p.clave === clave)?.desde;
+    };
+    grupos.forEach((g, it) => {
+      const tema = unidad.temas[it];
+      const poner = (lista: GeneradaPlaneacion[], subtema: number) => {
+        const fecha = fechaDe(clavePunto(it, tema.subtemas.length ? Math.max(0, subtema) : -1));
+        for (const { actividad: a } of lista) {
+          let cambio = false;
+          if (fecha && a.fechaAplicacion !== fecha) {
+            a.fechaAplicacion = fecha;
+            cambio = true;
+          }
+          const temasTexto = [tema.nombre, ...(subtema >= 0 ? [tema.subtemas[subtema]] : [])];
+          if (a.temario && a.temario.asignaturaId === asignatura.id && temasTexto.some((x) => !a.temario!.temas.includes(x))) {
+            a.temario = { ...a.temario, unidad: unidad.nombre, temas: temasTexto };
+            cambio = true;
+          }
+          if (cambio) cambios += 1;
+        }
+      };
+      poner(g.general, -1);
+      g.subtemas.forEach((lista, k) => poner(lista, k));
+    });
+  });
+  return cambios;
 }
 
 /** Páginas de un rango que propone la IA, dentro del libro y en orden; undefined si no sirve. */
@@ -285,28 +407,41 @@ export function conteoVacio(): ConteoTipos {
 }
 
 /** Recursos del libro de cada tipo en la unidad (o solo en un tema). `libres`: sin usar todavía. */
-export function contarRecursos(recursos: RecursoLibro[], opciones: { tema?: number; libres?: boolean } = {}): ConteoTipos {
+export function contarRecursos(recursos: RecursoLibro[], opciones: { tema?: number; libres?: boolean; /** Solo los de este subtema (-1 = los del tema en general). */ subtema?: number } = {}): ConteoTipos {
   const c = conteoVacio();
   for (const r of recursos) {
     if (opciones.tema !== undefined && r.tema !== opciones.tema) continue;
+    if (opciones.subtema !== undefined && (opciones.subtema < 0 ? r.subtema !== undefined && r.subtema >= 0 : r.subtema !== opciones.subtema)) continue;
     if (opciones.libres && r.actividadId) continue;
     c[r.tipo] += 1;
   }
   return c;
 }
 
-/** Cuántas actividades de un tipo se pueden pedir en un tema: las del libro sin usar, o unas cuantas con IA si el libro no trae. */
-export function maximoPedido(unidad: Pick<UnidadPlaneacion, "recursos">, tema: number, tipo: TipoRecursoLibro, hayLibro: boolean): number {
-  const libres = unidad.recursos.filter((r) => r.tema === tema && r.tipo === tipo && !r.actividadId).length;
+// Recursos que sirven a un subtema: los suyos y los del tema en general (sin subtema). Con -1 o sin
+// subtema, todos los del tema.
+const sirveA = (r: RecursoLibro, tema: number, subtema?: number) =>
+  r.tema === tema && (subtema === undefined || subtema < 0 || r.subtema === undefined || r.subtema < 0 || r.subtema === subtema);
+
+/**
+ * Cuántas actividades de un tipo se pueden pedir en un tema (o en uno de sus subtemas): las del libro
+ * sin usar, o unas cuantas con IA si el libro no trae.
+ */
+export function maximoPedido(unidad: Pick<UnidadPlaneacion, "recursos">, tema: number, tipo: TipoRecursoLibro, hayLibro: boolean, subtema?: number): number {
+  const propios = unidad.recursos.filter((r) => r.tipo === tipo && sirveA(r, tema, subtema));
+  const libres = propios.filter((r) => !r.actividadId).length;
   if (libres > 0) return libres;
-  const usados = unidad.recursos.some((r) => r.tema === tema && r.tipo === tipo);
   // Con libro y ya usados todos sus recursos de ese tipo, no se inventan más; sin libro, con IA.
-  return hayLibro && usados ? 0 : MAX_SIN_LIBRO;
+  return hayLibro && propios.length > 0 ? 0 : MAX_SIN_LIBRO;
 }
 
-/** Siguiente recurso del libro sin usar para un tema y tipo; undefined si no queda (se genera con IA). */
-export function siguienteRecurso(unidad: Pick<UnidadPlaneacion, "recursos">, tema: number, tipo: TipoRecursoLibro): RecursoLibro | undefined {
-  return unidad.recursos.find((r) => r.tema === tema && r.tipo === tipo && !r.actividadId);
+/**
+ * Siguiente recurso del libro sin usar para un tema (o subtema: primero los suyos, luego los del tema
+ * en general) y tipo; undefined si no queda (se genera con IA).
+ */
+export function siguienteRecurso(unidad: Pick<UnidadPlaneacion, "recursos">, tema: number, tipo: TipoRecursoLibro, subtema?: number): RecursoLibro | undefined {
+  const libres = unidad.recursos.filter((r) => r.tipo === tipo && !r.actividadId && sirveA(r, tema, subtema));
+  return libres.find((r) => subtema !== undefined && subtema >= 0 && r.subtema === subtema) ?? libres[0];
 }
 
 /** Lee lo que pide el profesor: cantidad entera entre 0 y el máximo. */

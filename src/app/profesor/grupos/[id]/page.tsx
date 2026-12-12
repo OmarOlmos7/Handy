@@ -13,13 +13,15 @@ import { ResumenCategoria } from "@/components/resumen-categoria";
 import { BotonLink, Encabezado, Tarjeta, colorCalificacion, fechaLarga } from "@/components/ui";
 import { entregasDe, estadoActividad, grupoDe } from "@/lib/almacen";
 import { avanceActividadGrupo, resumenActividadesGrupo } from "@/lib/avance-actividades-grupo";
-import { agruparPorEtiqueta } from "@/lib/colores";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { avanceGrupo } from "@/lib/avance-grupo";
 import { agruparPorUnidad, avanceDelPeriodo, iconoUnidad, lineaTiempoCurso } from "@/lib/linea-tiempo";
 import { colorUnidad } from "@/lib/mapa-temario";
 import { iconoTipoActividad } from "@/lib/iconos-tipo";
+import { agruparTemaSubtema, porFecha } from "@/lib/planeacion";
+import { sincronizarPendientes } from "@/app/acciones-planeacion";
+import { TemasDeUnidad } from "@/components/temas-curso";
 import { reporteGrupo } from "@/lib/estadisticas";
 import { datosProfesor } from "@/lib/sesion";
 import { perfilActivo } from "@/lib/banderas";
@@ -40,6 +42,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VistaCurso({ params, searchParams }: PageProps<"/profesor/grupos/[id]">) {
   const { id } = await params;
   const vista = vistaPedida((await searchParams).vista);
+  // Planeaciones de antes de la línea de tiempo: sus actividades toman la fecha y el subtema (una vez).
+  await sincronizarPendientes(id);
   const { db, profesor } = await datosProfesor();
   const { t, locale } = await textos();
   const c = t.profesor.comun;
@@ -85,6 +89,7 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
         estado={estadoActividad(db, a)}
         recibidas={entregas.filter((e) => e.estado !== "sin_entregar").length}
         color={a.color}
+        icono={iconoTipoActividad(a.etiqueta ?? "")}
         etiqueta={a.etiqueta}
         etiquetasCurso={etiquetasCurso}
         copiar={{
@@ -99,6 +104,7 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
   // Con temario: actividades agrupadas por unidad (en orden) y las tarjetas de la línea son botones.
   const porUnidad = asignatura && asignatura.unidades.length > 0 && actividades.length > 0 ? agruparPorUnidad(asignatura, actividades) : null;
   const tu = t.marco.unidades;
+  const tf = t.profesor.filaActividad;
   // Al entrar se ve solo la unidad vigente (la que se desarrolla hoy), si la hay.
   const vigente = porUnidad ? linea?.findIndex((u) => u.estado === "en_curso") : undefined;
 
@@ -188,7 +194,7 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
             const tramo = indice === null ? undefined : linea?.[indice];
             const resumen = resumenActividadesGrupo(items, db.entregas, alumnos, ahora);
             const abierta = tramo?.estado === "en_curso" || items.some((a) => avanceActividadGrupo(a, db.entregas, alumnos, ahora) === "en_proceso");
-            const tipos = agruparPorEtiqueta(items);
+            const porTema = indice === null ? null : agruparTemaSubtema(indice, asignatura!.unidades[indice].temas, items);
             return (
               <SeccionUnidad
                 key={indice ?? "sin-unidad"}
@@ -225,50 +231,16 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
                 {items.length === 0 ? (
                   <p className="px-5 py-4 text-sm text-slate-500">{tu.vacia}</p>
                 ) : (
-                  tipos.map(({ etiqueta, items: deTipo }) => (
-                    <div key={etiqueta ?? "sin-etiqueta"}>
-                      <p className="flex items-center gap-2 bg-slate-50 px-5 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <span aria-hidden className="text-sm normal-case">
-                          {etiqueta ? iconoTipoActividad(etiqueta) : "🏷️"}
-                        </span>
-                        {etiqueta ?? tc.sinEtiqueta}
-                        <span className="font-normal normal-case text-slate-400">· {deTipo.length}</span>
-                      </p>
-                      <ul className="divide-y divide-slate-100">{deTipo.map(fila)}</ul>
-                    </div>
-                  ))
+                  <TemasDeUnidad porTema={porTema} items={items} fila={fila} textos={{ general: tf.temaGeneral, otras: tf.otrasUnidad, n: (n: number) => formato(n === 1 ? tu.actividades1 : tu.actividadesN, { n }) }} />
                 )}
               </SeccionUnidad>
             );
           })}
         </div>
       ) : (
-        <div className="space-y-3">
-          {/* Sin temario: una sección plegable por tipo de actividad, con su resumen de avance del grupo. */}
-          {agruparPorEtiqueta(actividades).map(({ etiqueta, items }) => {
-            const resumen = resumenActividadesGrupo(items, db.entregas, alumnos, ahora);
-            // Abierta si tiene actividades en proceso (recibiendo entregas o por revisar).
-            const abierta = items.some((a) => avanceActividadGrupo(a, db.entregas, alumnos, ahora) === "en_proceso");
-            return (
-              <details key={etiqueta ?? "sin-etiqueta"} open={abierta} className="group rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-5 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                  <span aria-hidden className="text-slate-400 transition group-open:rotate-90">
-                    ▸
-                  </span>
-                  <span className="text-xl" aria-hidden>
-                    {etiqueta ? iconoTipoActividad(etiqueta) : "🏷️"}
-                  </span>
-                  <h2 className="text-base font-semibold text-slate-900">{etiqueta ?? tc.sinEtiqueta}</h2>
-                  <ResumenCategoria resumen={resumen} t={t} />
-                </summary>
-                <div className="border-t border-slate-100">
-                  <ul className="divide-y divide-slate-100">
-                    {items.map(fila)}
-                  </ul>
-                </div>
-              </details>
-            );
-          })}
+        // Sin temario: todas en orden de fecha, con el ícono de su tipo (sin agrupar por tipo).
+        <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+          <ul className="divide-y divide-slate-100">{porFecha(actividades).map(fila)}</ul>
         </div>
       )}
       </>
