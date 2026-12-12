@@ -226,3 +226,18 @@ export function IconoPerfilTrio({ className = "h-[18px] w-[18px] shrink-0" }: { 
     </svg>
   );
 }
+
+/**
+ * Ícono "PA+iA" (Planeación Académica con IA) de la franja izquierda: en Crear y en Administración
+ * del curso (pedido de Omar, 2026-12-12). Más ancho que los demás para que se lea el texto.
+ */
+export function IconoPAIA({ className = "h-[18px] w-[27px]" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 24" aria-hidden className={`shrink-0 ${className}`}>
+      <rect x="1" y="3.5" width="34" height="17" rx="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <text x="18" y="15.6" textAnchor="middle" fontSize="9.5" fontWeight="700" fontFamily="system-ui, sans-serif" letterSpacing="-0.3" fill="currentColor">
+        PA+iA
+      </text>
+    </svg>
+  );
+}

@@ -99,6 +99,7 @@ const planeacion: typeof es = {
     noSeGuardo: "Not saved",
     maximo: "Max {n}",
     conIA: "with AI",
+    generalTema: "Whole topic",
   },
   unidad: {
     titulo: "Unit {n}",
@@ -124,6 +125,7 @@ const planeacion: typeof es = {
     listo: "Done: {n} activities are now in Unit {u} of the class timeline, ready for you to review and adjust.",
     irCurso: "See class and timeline",
     nota: "Handwritten: the book crop becomes the activity sheet (upload your solution later). Digital: the AI transcribes the activity to the platform. Readings: the crop becomes reading material.",
+    deUnidad: "Whole unit",
   },
   errores: {
     sinSesion: "Sign in.",

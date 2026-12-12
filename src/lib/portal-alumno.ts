@@ -5,6 +5,7 @@ import { APROBATORIA, mediana } from "./analiticas";
 import { cuadernoCurso, type Celda, type Cuaderno } from "./cuaderno";
 import { calificacion, calificada, escalaDe } from "./estadisticas";
 import { conPuntaje } from "./modalidad";
+import { esSoloMaterial } from "./contenido";
 import { notaFinal, pesoDe } from "./plan-evaluacion";
 import { notaConAutoestudio } from "./autoestudio";
 import { agruparPorUnidad } from "./linea-tiempo";
@@ -356,7 +357,9 @@ export type AvanceActividad = "terminada" | "en_proceso" | "sin_iniciar";
  * Terminada si ya la envió y el profesor la aprobó; en proceso si la envió y falta evaluarla o si
  * empezó a contestarla (páginas o respuestas en la app sin enviar); sin iniciar en otro caso.
  */
-export function avanceActividad(entrega?: Entrega): AvanceActividad {
+export function avanceActividad(entrega?: Entrega, actividad?: Actividad): AvanceActividad {
+  // Contenido solo para consultar: no hay nada que entregar.
+  if (actividad && esSoloMaterial(actividad)) return "terminada";
   if (enviada(entrega)) return entrega!.estado === "aprobada" ? "terminada" : "en_proceso";
   if (entrega && (entrega.paginasRecibidas > 0 || (entrega.respuestas?.length ?? 0) > 0)) return "en_proceso";
   return "sin_iniciar";
@@ -398,7 +401,7 @@ export function categoriasAlumno(items: ActividadDelAlumno[], ahora: Date = new 
     const etiqueta = i.actividad.etiqueta?.trim() ?? "";
     const clave = etiqueta.toLocaleLowerCase("es");
     const c = mapa.get(clave) ?? { etiqueta, items: [], resumen: resumenAvance([]) };
-    c.items.push({ ...i, avance: avanceActividad(i.entrega) });
+    c.items.push({ ...i, avance: avanceActividad(i.entrega, i.actividad) });
     mapa.set(clave, c);
   }
   const lista = [...mapa.values()].map((c) => ({ ...c, resumen: resumenAvance(c.items.map((x) => x.avance)) }));
@@ -433,13 +436,13 @@ export function unidadesAlumno(
   ).map(({ indice, items: acts }) => {
     const deUnidad = acts.map((a) => porActividad.get(a)!);
     const categorias = categoriasAlumno(deUnidad, ahora);
-    const resumen = resumenAvance(deUnidad.map((i) => avanceActividad(i.entrega)));
+    const resumen = resumenAvance(deUnidad.map((i) => avanceActividad(i.entrega, i.actividad)));
     return {
       indice,
       categorias,
       resumen,
       avance: resumen.total ? Math.round((resumen.terminadas / resumen.total) * 100) : null,
-      porEntregar: categorias.some((c) => c.items.some((x) => x.avance === "sin_iniciar" && estadoEnvio(x.actividad, ahora) === "abierto")),
+      porEntregar: categorias.some((c) => c.items.some((x) => x.avance === "sin_iniciar" && !esSoloMaterial(x.actividad) && estadoEnvio(x.actividad, ahora) === "abierto")),
     };
   });
 }
@@ -450,7 +453,7 @@ export function unidadesAlumno(
  */
 export function pendientesPorEntregar(items: ActividadDelAlumno[], ahora: Date = new Date()): ActividadDelAlumno[] {
   return items
-    .filter((i) => !enviada(i.entrega) && !i.actividad.entregasSuspendidas && estadoEnvio(i.actividad, ahora) === "abierto")
+    .filter((i) => !enviada(i.entrega) && !i.actividad.entregasSuspendidas && !esSoloMaterial(i.actividad) && estadoEnvio(i.actividad, ahora) === "abierto")
     .sort((x, y) => {
       const a = x.actividad.envioHasta;
       const b = y.actividad.envioHasta;

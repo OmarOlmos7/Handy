@@ -111,7 +111,7 @@ const profesor: Diccionario["profesor"] = {
   },
   curso: {
     meta: "コース",
-    analiticas: "クラスの学習分析",
+    analiticas: "クラス分析",
     cuaderno: "成績表",
     avanceTemario: "シラバスの進捗",
     nuevaActividad: "+ 新しい課題",
@@ -181,6 +181,9 @@ const profesor: Diccionario["profesor"] = {
   flujo: {
     avance: "課題の進行状況",
     estasAqui: "現在の位置",
+    soloMaterial: ["活動の作成", "閲覧用の教材：解答、ルーブリック、提出、評価は不要です。"],
+    solucionCuestionario: ["解答", "各問題の正解。作成時から用意されています。"],
+    resultadosCuestionario: ["結果", "生徒ごとの即時採点（1回）。"],
     pasos: [
       ["課題の作成", "課題を作成またはアップロードし、QR付きシートを印刷します。"],
       ["解答", "解答をスキャンするか、AIで作成します。"],
@@ -201,6 +204,7 @@ const profesor: Diccionario["profesor"] = {
     evaluandoN: "AIが {n} 件の提出を採点中です。このページは自動で更新されます。",
     evaluando1: "AIが 1 件の提出を採点中です。このページは自動で更新されます。",
     automatica: "自動採点がオンです。生徒が写真を送るとすぐに、AIが各提出を採点します。",
+    automaticaCuestionario: "即時採点：生徒はアプリで多肢選択問題に1回だけ回答し、正解キーですぐに採点されます（AI・クレジット不要）。",
     esperaCreditos1: "1 件の提出がクレジット待ちで未採点です。残高が戻り次第（購入・調整・更新）自動で採点されます。採点済みの提出は再度課金されません。",
     esperaCreditosN: "{n} 件の提出がクレジット待ちで未採点です。残高が戻り次第（購入・調整・更新）自動で採点されます。採点済みの提出は再度課金されません。",
     verCreditos: "クレジットを見る",

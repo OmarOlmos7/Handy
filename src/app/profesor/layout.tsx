@@ -35,7 +35,7 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
       <PermisoArchivos nivel={1} />
       <BarraApp
         enlaces={[
-          // Panel primero; luego Herramientas (cuadrícula de íconos con globo de nombre) y Crear, cada grupo con su línea y rótulo.
+          // Panel primero; luego Herramientas y Crear como cuadrícula de íconos con globo de nombre, cada grupo con su línea y rótulo.
           { href: "/profesor", texto: t.barra.panel, exacto: true, icono: "panel" },
           { href: "/profesor/agenda", texto: t.asesorias.calendario.titulo, icono: "calendario", aviso: nuevosCalendario, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: nuevosCalendario }), seccion: tm.herramientas, compacto: true },
           { href: "/profesor/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos", seccion: tm.herramientas, compacto: true },
@@ -43,13 +43,13 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
           { href: "/profesor/asesorias", texto: t.asesorias.meta, icono: "asesorias", seccion: tm.herramientas, compacto: true },
           { href: "/profesor/temporizador", texto: tm.temporizador, icono: "temporizador", seccion: tm.herramientas, compacto: true },
           // Antes de Crear queda el hueco de la sección Alumnos del curso (solo dentro de un curso).
-          { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, destacado: true, icono: "nueva", seccion: tm.crear, ranuraAntes: true },
+          { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, destacado: true, icono: "nueva", seccion: tm.crear, ranuraAntes: true, compacto: true },
           // Planeación con IA: lee el programa y el libro, da de alta asignatura, curso y actividades por unidad.
-          { href: "/profesor/planeacion", texto: t.planeacion.menu, icono: "ia", seccion: tm.crear },
-          { href: "/profesor/proyectos/nuevo", texto: tm.nuevoProyecto, icono: "proyecto", seccion: tm.crear },
-          { href: "/profesor/grupos/nuevo", texto: t.barra.nuevoCurso, icono: "curso", seccion: tm.crear },
+          { href: "/profesor/planeacion", texto: t.planeacion.menu, icono: "ia", seccion: tm.crear, compacto: true },
+          { href: "/profesor/proyectos/nuevo", texto: tm.nuevoProyecto, icono: "proyecto", seccion: tm.crear, compacto: true },
+          { href: "/profesor/grupos/nuevo", texto: t.barra.nuevoCurso, icono: "curso", seccion: tm.crear, compacto: true },
           // La lista de asignaturas queda a un paso (migas de "Nueva asignatura"); se marca en toda la sección.
-          { href: "/profesor/asignaturas/nueva", texto: tm.nuevaAsignatura, icono: "asignaturas", seccion: tm.crear, activoEn: "/profesor/asignaturas" },
+          { href: "/profesor/asignaturas/nueva", texto: tm.nuevaAsignatura, icono: "asignaturas", seccion: tm.crear, compacto: true, activoEn: "/profesor/asignaturas" },
           ...(esAdmin(profesor.correo) ? [{ href: "/admin", texto: t.barra.administracion, icono: "admin" as const, seccion: t.barra.administracion }] : []),
         ]}
         usuario={{ nombre: profesor.nombre, tipo: t.barra.tipos[profesor.tipo], rol: profesor.correo }}

@@ -1667,6 +1667,8 @@ export interface RecursoLibro {
   titulo: string;
   /** Índice del tema en la unidad del temario; -1 si es de toda la unidad. */
   tema: number;
+  /** Índice del subtema dentro del tema, si la IA lo reconoció (sin valor = todo el tema). */
+  subtema?: number;
   /** Páginas del PDF del libro (desde 1, ambas incluidas). */
   desde: number;
   hasta: number;

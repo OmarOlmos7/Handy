@@ -1,6 +1,6 @@
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
 import { modelosDe } from "@/lib/configuracion";
-import { leerPreguntasComprension, reactivoContenido, reactivosComprension } from "@/lib/contenido";
+import { camposContenidoSimple, cuestionarioContenido, leerPreguntasComprension } from "@/lib/contenido";
 import { paginasEstimadas } from "@/lib/cuadros-hoja";
 import { ErrorIA, generarActividad, iaDisponible, preguntasComprension } from "@/lib/ia";
 import { hayQueLeer, materialParaIA } from "@/lib/material-ia";
@@ -10,7 +10,7 @@ import { textos } from "@/lib/i18n/servidor";
 import { recortarContenido, recortarPdf } from "@/lib/pdf-texto";
 import { esTipoRecurso, maximoPedido, periodosPlaneacion, siguienteRecurso, textoDePaginas } from "@/lib/planeacion";
 import { profesorActual } from "@/lib/sesion";
-import type { Actividad } from "@/lib/tipos";
+import type { Actividad, Reactivo } from "@/lib/tipos";
 
 export const maxDuration = 300;
 
@@ -87,25 +87,21 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
         const { pdf: recorte } = await recortarContenido(leerArchivo(libro.ruta), recurso.desde, recurso.hasta, recurso.inicio, recurso.fin);
         const ruta = guardarArchivo(`actividades/${actId}/anexos/1.pdf`, recorte);
         const instrucciones = [formato(tp.generar.instruccionLectura, { titulo: recurso.titulo, desde: recurso.desde, hasta: recurso.hasta }), ...(recurso.descripcion ? [recurso.descripcion] : [])];
-        const criteriosBase = diccionarioDe(idioma).contenido.criteriosBase;
-        const reactivo = reactivoContenido(titulo, instrucciones, 100, true);
-        reactivo.respuesta = criteriosBase.map((c) => c.descripcion).join(" ");
         const nombre = `${recurso.titulo.slice(0, 100)}.pdf`;
-        // Preguntas de comprensión de opción múltiple sobre la lectura (si el profesor las pidió).
+        // Contenido simplificado: sin preguntas es solo material para consultar; con preguntas, un
+        // cuestionario de opción múltiple (1 intento, calificación inmediata, sin rúbrica ni entregas).
         const cantidad = leerPreguntasComprension(Number(cuerpo.preguntas) > 0, cuerpo.preguntas);
-        let preguntas: ReturnType<typeof reactivosComprension> = [];
+        let preguntas: Reactivo[] = [];
         if (cantidad && iaDisponible()) {
           const material = await materialParaIA([{ ruta, nombre }]);
-          if (hayQueLeer(material)) preguntas = reactivosComprension(reactivo, await preguntasComprension({ titulo, materia: grupo.materia, cantidad, material }, uso), cantidad);
+          if (hayQueLeer(material)) preguntas = cuestionarioContenido(titulo, await preguntasComprension({ titulo, materia: grupo.materia, cantidad, material }, uso), 100, cantidad);
         }
+        const tc = diccionarioDe(idioma).contenido;
         Object.assign(base, {
           origen: "contenido",
-          contenido: { anexos: [{ ruta, nombre, clase: "pdf", bytes: recorte.length }], entrega: "manuscrita", ...(preguntas.length ? { comprension: preguntas.length } : {}) },
-          ...(preguntas.length ? { formato: "plataforma" } : {}),
-          instruccionesAlumno: instrucciones,
-          sinSolucion: true,
-          reactivos: [reactivo, ...preguntas],
-          criterios: criteriosBase.map((c) => ({ ...c })),
+          contenido: { anexos: [{ ruta, nombre, clase: "pdf", bytes: recorte.length }], entrega: "digital", ...(preguntas.length ? { comprension: preguntas.length } : {}) },
+          instruccionesAlumno: [...instrucciones, preguntas.length ? tc.instruccionesCuestionario : tc.instruccionesMaterial],
+          ...camposContenidoSimple(preguntas),
         });
       } else if (recurso.formato === "plataforma" && !libro.sinTexto) {
         const paginas = JSON.parse(leerArchivo(libro.textos).toString("utf8")) as string[];

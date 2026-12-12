@@ -17,6 +17,7 @@ import { ResponderActividad } from "@/components/responder-actividad";
 import { esPlataforma, reactivosParaAlumno } from "@/lib/plataforma";
 import { formato } from "@/lib/i18n/idiomas";
 import { MaterialContenido } from "@/components/material-contenido";
+import { esCuestionarioContenido, esSoloMaterial } from "@/lib/contenido";
 import { FichaInstrucciones, HojaRubrica, HojaWeb } from "@/components/ficha-instrucciones";
 
 /** Enlace de la página de entrega, al pie de la ficha, para compartirlo con los alumnos. */
@@ -47,7 +48,12 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
   const versiones = actividad.versiones?.length
     ? await Promise.all(versionesCompletas(actividad).map(async (v) => ({ ...v, qr: await qrDataUrl(`${base}/entregar/${id}?v=${v.letra}`) })))
     : undefined;
-  const siguiente = actividad.sinSolucion ? (
+  // Contenido simplificado: solo material no tiene más pasos; el cuestionario pasa a sus resultados.
+  const siguiente = esSoloMaterial(actividad) ? null : esCuestionarioContenido(actividad) ? (
+    <BotonLink href={`/profesor/actividades/${id}`} variante="paso">
+      {t.profesor.flujo.resultadosCuestionario[0]}
+    </BotonLink>
+  ) : actividad.sinSolucion ? (
     <BotonLink href={`/profesor/actividades/${id}/rubrica`} variante="paso">
       {th.irRubrica}
     </BotonLink>
@@ -92,7 +98,7 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
               <HojaRubrica actividad={actividad} t={impreso.t} />
               {esPlataforma(actividad) && (
                 <HojaWeb antetitulo={impreso.t.contenido.ficha.entregaTitulo} titulo={actividad.titulo}>
-                  <ResponderActividad actividadId={id} reactivos={reactivosParaAlumno(actividad)} vistaPrevia evidenciaDigital />
+                  <ResponderActividad actividadId={id} reactivos={reactivosParaAlumno(actividad)} vistaPrevia evidenciaDigital={!esCuestionarioContenido(actividad)} />
                 </HojaWeb>
               )}
             </ProveedorTextos>

@@ -13,7 +13,7 @@ import { fechaHoraLarga } from "@/lib/resultados";
 import { alumnoActual } from "@/lib/sesion";
 import type { Alumno, RespuestaPlataforma } from "@/lib/tipos";
 import { actividadDeVersion } from "@/lib/versiones";
-import { MAX_EVIDENCIAS, seRespondeEnApp, revisarArchivos } from "@/lib/contenido";
+import { MAX_EVIDENCIAS, esCuestionarioContenido, seRespondeEnApp, revisarArchivos } from "@/lib/contenido";
 import { guardarArchivosContenido } from "@/lib/subir-contenido";
 import { revisarEquipo } from "@/lib/equipo-entrega";
 
@@ -85,7 +85,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/respuestas/[id]
   const porReactivo = new Map<number, Buffer[]>();
   // Evidencia digital (actividad de contenido): los archivos se guardan tal cual (PDF, Word,
   // Excel, PowerPoint, imágenes, audio o video) para verlos con el previsualizador.
-  const digital = seRespondeEnApp(actividad);
+  // El cuestionario de contenido (solo opción múltiple) no lleva evidencia: se califica al instante.
+  const digital = seRespondeEnApp(actividad) && !esCuestionarioContenido(actividad);
   const evidencias = new Map<number, File[]>();
   // Carga de archivo: igual que la evidencia digital, el archivo se guarda tal cual.
   for (const r of suya.reactivos.filter((x) => x.tipo === "carga_archivo" || (digital && (x.tipo === "desarrollo" || x.tipo === "abierto")))) {

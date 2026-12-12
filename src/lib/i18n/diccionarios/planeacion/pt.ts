@@ -99,6 +99,7 @@ const planeacion: typeof es = {
     noSeGuardo: "Não salvo",
     maximo: "Máx. {n}",
     conIA: "com IA",
+    generalTema: "Tema em geral",
   },
   unidad: {
     titulo: "Unidade {n}",
@@ -124,6 +125,7 @@ const planeacion: typeof es = {
     listo: "Pronto: {n} atividades ficaram na Unidade {u} da linha do tempo da turma para você revisar e ajustar.",
     irCurso: "Ver turma e linha do tempo",
     nota: "À mão: o recorte do livro vira a folha da atividade (envie depois sua solução). Digital: a IA transcreve a atividade para a plataforma. Leituras: o recorte vira material de leitura.",
+    deUnidad: "Toda a unidade",
   },
   errores: {
     sinSesion: "Entre na sua conta.",

@@ -111,7 +111,7 @@ const profesor: Diccionario["profesor"] = {
   },
   curso: {
     meta: "Curso",
-    analiticas: "Análises de aprendizagem da turma",
+    analiticas: "Análise da turma",
     cuaderno: "Diário de notas",
     avanceTemario: "Progresso do programa",
     nuevaActividad: "+ Nova atividade",
@@ -181,6 +181,9 @@ const profesor: Diccionario["profesor"] = {
   flujo: {
     avance: "Andamento da atividade",
     estasAqui: "Você está aqui",
+    soloMaterial: ["Cadastro da atividade", "Material para consulta: não requer gabarito, rubrica, entregas nem avaliação."],
+    solucionCuestionario: ["Solução", "O gabarito de cada pergunta, pronto desde o cadastro."],
+    resultadosCuestionario: ["Resultados", "Nota imediata de cada aluno (1 tentativa)."],
     pasos: [
       ["Criação da atividade", "Gere ou envie a atividade e imprima a folha com QR."],
       ["Solução", "Digitalize sua solução ou gere com IA."],
@@ -201,6 +204,7 @@ const profesor: Diccionario["profesor"] = {
     evaluandoN: "A IA está corrigindo {n} entregas. Esta página se atualiza sozinha.",
     evaluando1: "A IA está corrigindo 1 entrega. Esta página se atualiza sozinha.",
     automatica: "Correção automática ativada: cada entrega é corrigida pela IA assim que o aluno envia as fotos.",
+    automaticaCuestionario: "Correção imediata: cada aluno responde às perguntas de múltipla escolha no app (1 tentativa) e recebe a nota na hora com o gabarito, sem IA nem créditos.",
     esperaCreditos1: "1 entrega aguarda créditos para ser corrigida. Será corrigida automaticamente assim que você tiver saldo novamente (compra, ajuste ou renovação); as já corrigidas não são cobradas de novo.",
     esperaCreditosN: "{n} entregas aguardam créditos para serem corrigidas. Serão corrigidas automaticamente assim que você tiver saldo novamente (compra, ajuste ou renovação); as já corrigidas não são cobradas de novo.",
     verCreditos: "Ver créditos",

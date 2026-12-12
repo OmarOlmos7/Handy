@@ -25,7 +25,7 @@ import { CronometroPlataforma } from "@/components/cronometro-plataforma";
 import { MaterialContenido } from "@/components/material-contenido";
 import { ReactivosWeb } from "@/components/hoja-actividad";
 import { IconoDescargar } from "@/components/iconos";
-import { seRespondeEnApp } from "@/lib/contenido";
+import { esCuestionarioContenido, esSoloMaterial, seRespondeEnApp } from "@/lib/contenido";
 import { permiteEntrega, reactivosConArchivo } from "@/lib/alta-reactivos";
 import { esEnEquipo } from "@/lib/equipos-actividad";
 
@@ -169,8 +169,8 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
       <div className="mt-5">
         <HojaRubrica actividad={actividad} t={tf} />
       </div>
-      {/* 4. Entrega al final. */}
-      {alumno && (
+      {/* 4. Entrega al final (el contenido solo para consultar no se entrega). */}
+      {alumno && !esSoloMaterial(actividad) && (
         <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-tinta-50 px-4 py-3 text-sm">
           <span>
             {t.alumno.entregar.entregasComo} <strong>{alumno.nombre}</strong>
@@ -185,7 +185,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
       )}
       {/* La entrega va al final, en una hoja del mismo ancho que la actividad; en plataforma el
           alumno ya responde sobre la actividad misma. */}
-      {esPlataforma(actividad) && !actividad.contenido ? (
+      {esSoloMaterial(actividad) ? null : esPlataforma(actividad) && !actividad.contenido ? (
         <div className="mt-5">{vistaEntrega}</div>
       ) : (
         <HojaWeb className="hoja-entrega mt-5" antetitulo={tf.contenido.ficha.entregaTitulo} titulo={actividad.titulo}>
@@ -208,7 +208,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           reactivos={reactivosParaAlumno(suya)}
           version={version}
           vistaPrevia
-          evidenciaDigital={seRespondeEnApp(actividad)}
+          evidenciaDigital={seRespondeEnApp(actividad) && !esCuestionarioContenido(actividad)}
           limiteMinutos={actividad.tiempoMinutos}
           intento={intentosDe(actividad) > 1 ? { n: 1, total: intentosDe(actividad) } : undefined}
           permite={permiteEntrega(actividad)}
@@ -278,7 +278,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           actividadId={id}
           reactivos={reactivosParaAlumno(suya).filter((r) => !conFijos || !unSoloIntento(r.tipo))}
           version={actividad.versiones?.length ? (version ?? "A") : undefined}
-          evidenciaDigital={seRespondeEnApp(actividad)}
+          evidenciaDigital={seRespondeEnApp(actividad) && !esCuestionarioContenido(actividad)}
           limiteMinutos={actividad.tiempoMinutos}
           intento={total > 1 ? { n: numero, total } : undefined}
           nuevoIntento={nuevo}

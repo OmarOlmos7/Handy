@@ -111,7 +111,7 @@ const profesor: Diccionario["profesor"] = {
   },
   curso: {
     meta: "Kurs",
-    analiticas: "Lernanalysen der Klasse",
+    analiticas: "Klassenanalyse",
     cuaderno: "Notenbuch",
     avanceTemario: "Lehrplanfortschritt",
     nuevaActividad: "+ Neue Aufgabe",
@@ -181,6 +181,9 @@ const profesor: Diccionario["profesor"] = {
   flujo: {
     avance: "Fortschritt der Aufgabe",
     estasAqui: "Du bist hier",
+    soloMaterial: ["Aktivität anlegen", "Material zum Ansehen: keine Lösung, Rubrik, Abgaben oder Bewertung nötig."],
+    solucionCuestionario: ["Lösung", "Der Schlüssel jeder Frage, ab dem Anlegen bereit."],
+    resultadosCuestionario: ["Ergebnisse", "Sofortige Note für jede Person (1 Versuch)."],
     pasos: [
       ["Aufgabe anlegen", "Aufgabe erstellen oder hochladen und den Bogen mit QR drucken."],
       ["Lösung", "Deine Lösung scannen oder mit KI erstellen."],
@@ -201,6 +204,7 @@ const profesor: Diccionario["profesor"] = {
     evaluandoN: "Die KI bewertet {n} Abgaben. Diese Seite aktualisiert sich selbst.",
     evaluando1: "Die KI bewertet 1 Abgabe. Diese Seite aktualisiert sich selbst.",
     automatica: "Automatische Bewertung aktiv: Jede Abgabe wird von der KI bewertet, sobald die Fotos eintreffen.",
+    automaticaCuestionario: "Sofortige Bewertung: Jede Person beantwortet die Multiple-Choice-Fragen in der App (1 Versuch) und wird sofort mit dem Schlüssel bewertet, ohne KI oder Credits.",
     esperaCreditos1: "1 Abgabe wartet auf Credits für die Bewertung. Sie wird automatisch bewertet, sobald Sie wieder Guthaben haben (Kauf, Anpassung oder Verlängerung); bereits bewertete Abgaben werden nicht erneut berechnet.",
     esperaCreditosN: "{n} Abgaben warten auf Credits für die Bewertung. Sie werden automatisch bewertet, sobald Sie wieder Guthaben haben (Kauf, Anpassung oder Verlängerung); bereits bewertete Abgaben werden nicht erneut berechnet.",
     verCreditos: "Credits ansehen",

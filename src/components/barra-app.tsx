@@ -14,6 +14,7 @@ import { useTextos } from "./proveedor-textos";
 import { SelectorIdioma } from "./selector-idioma";
 import { NombreApp } from "./ui";
 import { CuadriculaIconos } from "./cuadricula-iconos";
+import { IconoPAIA } from "./iconos";
 import { enlaceNuevaActividad, useUnidadElegida } from "./unidad-elegida";
 
 export type IconoMenu =
@@ -166,13 +167,8 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
         </svg>
       );
     case "ia":
-      // "iA" dentro de un recuadro: herramientas que arma la IA (Planeación Didáctica iA).
-      return (
-        <svg {...trazo}>
-          <rect x="2" y="4" width="20" height="16" rx="4" />
-          <path d="M7.5 10v6M7.5 7.6v.1M11.5 16l2.75-8 2.75 8M12.5 13.2h3.5" />
-        </svg>
-      );
+      // "PA+iA" (Planeación Académica con IA) en un recuadro.
+      return <IconoPAIA />;
     case "profesor":
       return (
         <svg {...trazo}>
@@ -267,15 +263,16 @@ function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: 
             <Fragment key={e.href}>
               {e.ranuraAntes && <div ref={ranura} className="empty:hidden" />}
               {nuevaSeccion && (
-                <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
+                <p className="!mt-2 border-t border-slate-200 px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
               )}
               <CuadriculaIconos
                 etiqueta={e.seccion}
                 iconos={serie.map((x) => ({
-                  href: x.href,
+                  href: curso && CON_CURSO.has(x.href) ? enlaceNuevaActividad(x.href, curso, x.href === "/profesor/actividades/nueva" ? unidad : undefined) : x.href,
+                  destacado: x.destacado,
                   texto: x.texto,
                   icono: x.icono ? <Icono nombre={x.icono} /> : null,
-                  activo: ruta === x.href || ruta.startsWith(`${x.href}/`) || (!!x.activoEn && (ruta === x.activoEn || ruta.startsWith(`${x.activoEn}/`))),
+                  activo: (x.exacto ? ruta === x.href : ruta === x.href || ruta.startsWith(`${x.href}/`)) || (!!x.activoEn && (ruta === x.activoEn || ruta.startsWith(`${x.activoEn}/`))),
                   aviso: x.aviso,
                   avisoTexto: x.avisoTexto,
                 }))}
@@ -287,7 +284,7 @@ function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: 
           <Fragment key={e.href}>
           {e.ranuraAntes && <div ref={ranura} className="empty:hidden" />}
           {nuevaSeccion && (
-            <p className="!mt-3 border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
+            <p className="!mt-2 border-t border-slate-200 px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
           )}
           <Link
             href={
@@ -480,7 +477,7 @@ export function BarraApp({
         {!plegada && (
           <aside className="no-imprimir hidden w-64 flex-none overflow-y-auto border-r border-slate-200 bg-white px-3 py-4 lg:block">
             <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioFranja} />
-            <div ref={setNodoFranja} className="mt-4 border-t border-slate-200 pt-4 empty:hidden" />
+            <div ref={setNodoFranja} className="mt-2 border-t border-slate-200 pt-2 empty:hidden" />
           </aside>
         )}
 
@@ -524,7 +521,7 @@ export function BarraApp({
             </div>
             <div className="mb-3 flex flex-wrap items-center gap-2 px-1 sm:hidden">{extra}</div>
             <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioCajon} />
-            <div ref={setNodoCajon} className="mt-4 border-t border-slate-200 pt-4 empty:hidden" />
+            <div ref={setNodoCajon} className="mt-2 border-t border-slate-200 pt-2 empty:hidden" />
           </div>
         </div>
       )}

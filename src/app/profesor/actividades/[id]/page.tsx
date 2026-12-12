@@ -3,7 +3,8 @@ import { guardarModeloEvaluacion } from "@/app/acciones";
 import { estadoEnvio } from "@/lib/periodo";
 import { IconoGrafica } from "@/components/iconos";
 import { ConFlujo } from "@/components/flujo-actividad";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { esCuestionarioContenido, esSoloMaterial } from "@/lib/contenido";
 import Link from "next/link";
 import { AutoActualizar } from "@/components/auto-actualizar";
 import { BorrarEntrega } from "@/components/borrar-entrega";
@@ -43,6 +44,10 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
   const { db, profesor } = await datosProfesor();
   const actividad = actividadDe(db, id);
   if (!actividad) notFound();
+  // Contenido solo para consultar: no hay evaluación; su única vista es el material.
+  if (esSoloMaterial(actividad)) redirect(`/profesor/actividades/${id}/hoja`);
+  // Cuestionario de contenido: se califica por código al instante (sin modelo de IA que elegir).
+  const cuestionario = esCuestionarioContenido(actividad);
   const grupo = grupoDe(db, actividad.grupoId)!;
   const entregas = entregasDe(db, id);
   const recibidas = entregas.filter((e) => e.estado !== "sin_entregar");
@@ -165,18 +170,22 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
             ? evaluando.length > 1
               ? formato(ta.evaluandoN, { n: evaluando.length })
               : ta.evaluando1
-            : ta.automatica}
+            : cuestionario
+              ? ta.automaticaCuestionario
+              : ta.automatica}
         </p>
       )}
 
+      {!cuestionario && (
       <ModeloEvaluacionActividad
         actual={precisionEvaluacion(actividad, profesor.config)}
         propio={esPrecision(actividad.precision)}
         general={conf.modelos[usoEvaluacion(actividad)]}
         guardar={guardarModeloEvaluacion.bind(null, id)}
       />
+      )}
 
-      {actividad.rubricaConfirmada && (
+      {actividad.rubricaConfirmada && !cuestionario && (
         <ReevaluarActividad
           actividadId={id}
           motor={precisionEvaluacion(actividad, profesor.config).motor}

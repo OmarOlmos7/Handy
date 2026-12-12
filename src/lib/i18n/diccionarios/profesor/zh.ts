@@ -110,7 +110,7 @@ const profesor: Diccionario["profesor"] = {
   },
   curso: {
     meta: "课程",
-    analiticas: "班级学习分析",
+    analiticas: "班级分析",
     cuaderno: "成绩册",
     avanceTemario: "教学大纲进度",
     nuevaActividad: "+ 新建作业",
@@ -178,6 +178,9 @@ const profesor: Diccionario["profesor"] = {
   flujo: {
     avance: "作业进度",
     estasAqui: "当前位置",
+    soloMaterial: ["创建活动", "仅供查看的资料：无需答案、评分量规、提交或评价。"],
+    solucionCuestionario: ["答案", "每道题的答案，创建时即已就绪。"],
+    resultadosCuestionario: ["结果", "每位学生即时评分（1 次）。"],
     pasos: [
       ["创建作业", "生成或上传作业，并打印带二维码的页面。"],
       ["答案", "扫描你的答案或用 AI 生成。"],
@@ -198,6 +201,7 @@ const profesor: Diccionario["profesor"] = {
     evaluandoN: "AI 正在批改 {n} 份提交。本页会自动刷新。",
     evaluando1: "AI 正在批改 1 份提交。本页会自动刷新。",
     automatica: "已开启自动批改：学生发送照片后，AI 会立即批改每份提交。",
+    automaticaCuestionario: "即时评分：学生在应用中回答选择题（1 次），系统按答案立即评分，不使用 AI，不消耗积分。",
     esperaCreditos1: "1 份提交正在等待点数以便批改。一旦你重新有余额（购买、调整或续订），将自动批改；已批改的提交不会重复扣费。",
     esperaCreditosN: "{n} 份提交正在等待点数以便批改。一旦你重新有余额（购买、调整或续订），将自动批改；已批改的提交不会重复扣费。",
     verCreditos: "查看点数",

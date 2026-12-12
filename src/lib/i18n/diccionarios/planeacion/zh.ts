@@ -99,6 +99,7 @@ const planeacion: typeof es = {
     noSeGuardo: "未保存",
     maximo: "最多 {n}",
     conIA: "用 AI",
+    generalTema: "整个主题",
   },
   unidad: {
     titulo: "第 {n} 单元",
@@ -124,6 +125,7 @@ const planeacion: typeof es = {
     listo: "完成：{n} 个活动已放入课程时间线的第 {u} 单元，供你查看和调整。",
     irCurso: "查看课程和时间线",
     nota: "手写：教科书裁剪页成为活动作业纸（之后上传你的答案）。数字：AI 将活动转录到平台。阅读：裁剪页成为阅读材料。",
+    deUnidad: "整个单元",
   },
   errores: {
     sinSesion: "请登录。",

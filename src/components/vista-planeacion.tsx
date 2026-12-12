@@ -6,7 +6,7 @@ import { BorrarPlaneacion, TablaPlaneacion, type UnidadTabla } from "./tabla-pla
 import { BotonLink, Encabezado, fechaLarga } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { TIPOS_RECURSO, contarRecursos, maximoPedido, periodosPlaneacion, semanasDe, type Periodo } from "@/lib/planeacion";
+import { TIPOS_RECURSO, agruparPorTema, contarRecursos, maximoPedido, periodosPlaneacion, semanasDe, type Periodo } from "@/lib/planeacion";
 import { datosProfesor } from "@/lib/sesion";
 import type { TipoRecursoLibro } from "@/lib/tipos";
 
@@ -51,14 +51,25 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
           ) as Record<TipoRecursoLibro, { max: number; conIA: boolean }>,
         };
       }),
-      // Solo las actividades que siguen existiendo (el profesor pudo borrar alguna).
-      generadas: up.generadas
-        .map((aid) => actividades.get(aid))
-        .filter((a) => a !== undefined)
-        .map((a) => {
-          const r = up.recursos.find((x) => x.actividadId === a.id);
-          return { id: a.id, titulo: a.titulo, detalle: `${a.etiqueta ?? ""} · ${r ? formato(tp.generar.conLibro, { desde: r.desde, hasta: r.hasta }) : tp.generar.conIA}` };
-        }),
+      // Solo las actividades que siguen existiendo (el profesor pudo borrar alguna), acomodadas en su
+      // tema (el del recurso del libro o el del temario de la actividad) y su subtema.
+      generadas: agruparPorTema(
+        u.temas,
+        up.generadas
+          .map((aid) => actividades.get(aid))
+          .filter((a) => a !== undefined)
+          .map((a) => {
+            const r = up.recursos.find((x) => x.actividadId === a.id);
+            const temaNombre = a.temario?.temas?.[0];
+            const tema = r ? r.tema : temaNombre !== undefined ? u.temas.findIndex((x) => x.nombre === temaNombre) : -1;
+            return {
+              tema,
+              subtema: r?.subtema,
+              texto: [a.titulo, r?.descripcion ?? ""].join(" "),
+              valor: { id: a.id, titulo: a.titulo, detalle: `${a.etiqueta ?? ""} · ${r ? formato(tp.generar.conLibro, { desde: r.desde, hasta: r.hasta }) : tp.generar.conIA}` },
+            };
+          }),
+      ),
     };
   });
 
