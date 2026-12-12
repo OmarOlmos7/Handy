@@ -3,7 +3,7 @@
 // del libro (exámenes diagnóstico, lecturas, actividades…). Todo lo que se cuenta o se reparte en el
 // tiempo (periodos, cantidades disponibles, qué recurso sigue) lo calcula este archivo, sin IA.
 import { lineaTiempoCurso } from "./linea-tiempo";
-import type { ClaseDocumentoPlaneacion, FilaPlaneacion, RecursoLibro, TipoRecursoLibro, UnidadPlaneacion } from "./tipos";
+import type { Actividad, ClaseDocumentoPlaneacion, FilaPlaneacion, RecursoLibro, TipoRecursoLibro, UnidadPlaneacion } from "./tipos";
 
 export const TIPOS_RECURSO: TipoRecursoLibro[] = ["diagnostico", "lectura", "actividad", "familia", "practica", "ejercicio"];
 export const CLASES_DOCUMENTO: ClaseDocumentoPlaneacion[] = ["programa", "syllabus", "libro", "trabajo", "temario"];
@@ -150,6 +150,50 @@ export function agruparPorTema<T>(temas: { subtemas: string[] }[], elementos: El
   return { unidad, temas: grupos };
 }
 
+/** Actividad dada de alta desde la planeación, con su recurso del libro si salió de uno. */
+export interface GeneradaPlaneacion {
+  actividad: Actividad;
+  recurso?: RecursoLibro;
+}
+
+/**
+ * Las actividades que se dieron de alta desde una unidad (solo las que siguen existiendo),
+ * acomodadas en su tema (el del recurso del libro o el del temario de la actividad) y su subtema.
+ */
+export function generadasPorTema(
+  temas: { nombre: string; subtemas: string[] }[],
+  unidad: Pick<UnidadPlaneacion, "generadas" | "recursos">,
+  actividades: Map<string, Actividad>,
+): { unidad: GeneradaPlaneacion[]; temas: GrupoTema<GeneradaPlaneacion>[] } {
+  return agruparPorTema(
+    temas,
+    unidad.generadas
+      .map((id) => actividades.get(id))
+      .filter((a) => a !== undefined)
+      .map((a) => {
+        const r = unidad.recursos.find((x) => x.actividadId === a.id);
+        const temaNombre = a.temario?.temas?.[0];
+        const tema = r ? r.tema : temaNombre !== undefined ? temas.findIndex((x) => x.nombre === temaNombre) : -1;
+        return { tema, subtema: r?.subtema, texto: [a.titulo, r?.descripcion ?? ""].join(" "), valor: { actividad: a, recurso: r } };
+      }),
+  );
+}
+
+/**
+ * Las actividades de cada punto de la línea de tiempo, por su clave ("tema.subtema"). Las del tema en
+ * general van al primer punto del tema; las de toda la unidad no tienen punto.
+ */
+export function generadasPorPunto<T>(temas: { subtemas: string[] }[], grupos: GrupoTema<T>[]): Map<string, T[]> {
+  const mapa = new Map<string, T[]>();
+  const poner = (clave: string, lista: T[]) => mapa.set(clave, [...(mapa.get(clave) ?? []), ...lista]);
+  grupos.forEach((g, it) => {
+    const conSub = (temas[it]?.subtemas.length ?? 0) > 0;
+    poner(clavePunto(it, conSub ? 0 : -1), g.general);
+    g.subtemas.forEach((lista, k) => poner(clavePunto(it, k), lista));
+  });
+  return mapa;
+}
+
 /** Páginas de un rango que propone la IA, dentro del libro y en orden; undefined si no sirve. */
 export function rangoValido(desde: unknown, hasta: unknown, total: number): { desde: number; hasta: number } | undefined {
   let a = Math.round(Number(desde));
@@ -293,6 +337,107 @@ export function periodosPlaneacion(unidades: { temas: unknown[] }[], inicio: str
     );
     return { unidad: { desde: tramo.desde, hasta: tramo.hasta }, temas: u.temas.map((_, j) => (temas?.[j] ? { desde: temas[j].desde, hasta: temas[j].hasta } : undefined)) };
   });
+}
+
+const DIA = 86_400_000;
+const aDia = (f: string) => {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(f) ? Date.parse(`${f}T00:00:00Z`) : NaN;
+  return Number.isFinite(t) ? Math.round(t / DIA) : null;
+};
+const aFecha = (d: number) => new Date(d * DIA).toISOString().slice(0, 10);
+
+/**
+ * Punto de la línea de tiempo de la planeación: un subtema (o el tema, si no tiene subtemas), con
+ * su número dentro de la unidad ("1.1", "1.2"…) y la fecha en que se trabaja.
+ */
+export interface PuntoPlaneacion {
+  tema: number;
+  /** Índice del subtema; -1 = el tema completo (no tiene subtemas). */
+  subtema: number;
+  /** "tema.subtema", con la que se guarda la fecha que movió el profesor. */
+  clave: string;
+  numero: string;
+  nombre: string;
+  desde: string;
+  hasta: string;
+  /** El profesor movió la fecha (no es la propuesta en partes iguales). */
+  movido: boolean;
+}
+
+export interface CalendarioUnidad {
+  unidad?: Periodo;
+  /** Del primer al último día de sus subtemas. */
+  temas: (Periodo | undefined)[];
+  /** En el orden del temario; vacío si el curso no tiene fechas. */
+  puntos: PuntoPlaneacion[];
+}
+
+export const clavePunto = (tema: number, subtema: number) => `${tema}.${subtema}`;
+
+/**
+ * Fechas de la planeación (pedido de Omar, 2026-12-12): cada unidad y cada tema en partes iguales
+ * como siempre y, dentro del tema, cada subtema en partes iguales; luego, las fechas que el profesor
+ * movió en la línea de tiempo. Cada subtema dura hasta el día antes del siguiente; el último, hasta
+ * el fin de la unidad. Las fechas fuera de la unidad o fuera de orden se ajustan.
+ */
+export function calendarioPlaneacion(
+  unidades: { temas: { nombre: string; subtemas: string[] }[] }[],
+  inicio: string | undefined,
+  fin: string | undefined,
+  fechas: (Record<string, string> | undefined)[] = [],
+): CalendarioUnidad[] {
+  const base = periodosPlaneacion(unidades, inicio, fin);
+  return unidades.map((u, iu) => {
+    const periodo = base[iu]?.unidad;
+    if (!periodo) return { temas: u.temas.map(() => undefined), puntos: [] };
+    const a = aDia(periodo.desde)!;
+    const b = aDia(periodo.hasta)!;
+    const movidas = fechas[iu] ?? {};
+    const crudos: Omit<PuntoPlaneacion, "hasta" | "numero">[] = [];
+    u.temas.forEach((tema, it) => {
+      const pt = base[iu].temas[it] ?? periodo;
+      const nombres = tema.subtemas.length ? tema.subtemas : [tema.nombre];
+      const partes = lineaTiempoCurso(nombres.map(String), pt.desde, pt.hasta, pt.desde) ?? [];
+      nombres.forEach((nombre, k) => {
+        const subtema = tema.subtemas.length ? k : -1;
+        const clave = clavePunto(it, subtema);
+        const propia = movidas[clave] ? aDia(movidas[clave]) : null;
+        const movido = propia !== null;
+        crudos.push({ tema: it, subtema, clave, nombre, desde: aFecha(movido ? propia : aDia(partes[k]?.desde ?? pt.desde)!), movido });
+      });
+    });
+    // En orden y dentro de la unidad.
+    let previo = a;
+    const dias = crudos.map((p) => {
+      const d = Math.min(b, Math.max(previo, aDia(p.desde)!));
+      previo = d;
+      return d;
+    });
+    const puntos: PuntoPlaneacion[] = crudos.map((p, k) => ({
+      ...p,
+      numero: `${iu + 1}.${k + 1}`,
+      desde: aFecha(dias[k]),
+      hasta: aFecha(k + 1 < dias.length ? Math.max(dias[k], dias[k + 1] - 1) : b),
+    }));
+    const temas = u.temas.map((_, it) => {
+      const propios = puntos.filter((p) => p.tema === it);
+      return propios.length ? { desde: propios[0].desde, hasta: propios[propios.length - 1].hasta } : undefined;
+    });
+    return { unidad: periodo, temas, puntos };
+  });
+}
+
+/**
+ * Fecha a la que se puede mover un punto: dentro de su unidad y sin pasar al punto anterior ni al
+ * siguiente (pueden compartir día). null si el punto no existe o la fecha no es válida.
+ */
+export function limitarFechaPunto(cal: CalendarioUnidad | undefined, clave: string, fecha: string): string | null {
+  const k = cal?.puntos.findIndex((p) => p.clave === clave) ?? -1;
+  const d = aDia(fecha);
+  if (!cal?.unidad || k < 0 || d === null) return null;
+  const min = k > 0 ? aDia(cal.puntos[k - 1].desde)! : aDia(cal.unidad.desde)!;
+  const max = k + 1 < cal.puntos.length ? aDia(cal.puntos[k + 1].desde)! : aDia(cal.unidad.hasta)!;
+  return aFecha(Math.min(max, Math.max(min, d)));
 }
 
 /** Semanas (redondeadas hacia arriba) entre dos fechas AAAA-MM-DD, ambas incluidas. */
