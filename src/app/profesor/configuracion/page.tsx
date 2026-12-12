@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { COOKIE_CIUDAD_CLIMA, ciudadPorId } from "@/lib/ciudades-clima";
 import { desarchivarGrupo } from "@/app/acciones";
 import { guardarCuenta, guardarPrecision, guardarRangos } from "@/app/acciones-configuracion";
 import { cambiarIdioma } from "@/app/acciones-idioma";
+import { ElegirCiudadClima } from "@/components/elegir-ciudad-clima";
 import { ElegirLogo } from "@/components/elegir-logo";
 import { ConfigModelos } from "@/components/precision-ia";
 import { IconoDesarchivar } from "@/components/iconos";
@@ -47,6 +50,7 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
   const { profesor, db } = await datosProfesor();
   const { idioma, t, locale } = await textos();
   const c = t.configuracion;
+  const ciudadClima = ciudadPorId((await cookies()).get(COOKIE_CIUDAD_CLIMA)?.value)?.id ?? "";
   const ahora = new Date();
   const conservacion = db.actividades
     .filter((a) => !a.demo)
@@ -119,6 +123,13 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
             </div>
           </form>
           <Aviso seccion="idioma" {...aviso} />
+        </Tarjeta>
+
+        <Tarjeta>
+          <h2 id="clima" className="scroll-mt-6 text-lg font-semibold">
+            🌤️ {t.barra.clima.ciudad}
+          </h2>
+          <ElegirCiudadClima inicial={ciudadClima} className="mt-3 max-w-sm [&>span:first-child]:sr-only" />
         </Tarjeta>
 
         <Tarjeta>
