@@ -22,6 +22,7 @@ import analiticasAlumno from "./analiticas-alumno/es";
 import permisoArchivos from "./permiso-archivos/es";
 import altaReactivos from "./alta-reactivos/es";
 import modelosIA from "./modelos-ia/es";
+import planeacion from "./planeacion/es";
 
 const es = {
   comun: {
@@ -500,6 +501,7 @@ const es = {
   permisoArchivos,
   altaReactivos,
   modelosIA,
+  planeacion,
 };
 
 export default es;

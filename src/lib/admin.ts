@@ -106,6 +106,8 @@ export const NOMBRE_TIPO_CONSUMO: Record<TipoConsumoIA, string> = {
   proyecto_evaluar: "Proyecto: sugerencia de evaluación",
   perfil_ruta: "Perfil CREAR: ruta de mejora",
   pascal_chat: "Pascal: consultas del alumno",
+  planeacion: "Planeación didáctica: leer documentos",
+  planeacion_unidad: "Planeación didáctica: leer unidad del libro",
 };
 
 export interface TotalTokens {

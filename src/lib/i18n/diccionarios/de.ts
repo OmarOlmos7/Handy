@@ -21,6 +21,7 @@ import analiticasAlumno from "./analiticas-alumno/de";
 import permisoArchivos from "./permiso-archivos/de";
 import altaReactivos from "./alta-reactivos/de";
 import modelosIA from "./modelos-ia/de";
+import planeacion from "./planeacion/de";
 
 const de: Diccionario = {
   comun: {
@@ -498,6 +499,7 @@ const de: Diccionario = {
   permisoArchivos,
   altaReactivos,
   modelosIA,
+  planeacion,
 };
 
 export default de;

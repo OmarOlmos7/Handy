@@ -29,7 +29,8 @@ export type IconoMenu =
   | "actividades"
   | "profesor"
   | "asesorias"
-  | "calificaciones";
+  | "calificaciones"
+  | "ia";
 
 export interface EnlaceMenu {
   href: string;
@@ -159,6 +160,14 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
       return (
         <svg {...trazo}>
           <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
+        </svg>
+      );
+    case "ia":
+      // "iA" dentro de un recuadro: herramientas que arma la IA (Planeación Didáctica iA).
+      return (
+        <svg {...trazo}>
+          <rect x="2" y="4" width="20" height="16" rx="4" />
+          <path d="M7.5 10v6M7.5 7.6v.1M11.5 16l2.75-8 2.75 8M12.5 13.2h3.5" />
         </svg>
       );
     case "profesor":

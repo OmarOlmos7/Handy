@@ -44,6 +44,8 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
           { href: "/profesor/temporizador", texto: tm.temporizador, icono: "temporizador", seccion: tm.herramientas },
           // Antes de Crear queda el hueco de la sección Alumnos del curso (solo dentro de un curso).
           { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, destacado: true, icono: "nueva", seccion: tm.crear, ranuraAntes: true },
+          // Planeación con IA: lee el programa y el libro, da de alta asignatura, curso y actividades por unidad.
+          { href: "/profesor/planeacion", texto: t.planeacion.menu, icono: "ia", seccion: tm.crear },
           { href: "/profesor/proyectos/nuevo", texto: tm.nuevoProyecto, icono: "proyecto", seccion: tm.crear },
           { href: "/profesor/grupos/nuevo", texto: t.barra.nuevoCurso, icono: "curso", seccion: tm.crear },
           // La lista de asignaturas queda a un paso (migas de "Nueva asignatura"); se marca en toda la sección.

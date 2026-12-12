@@ -21,6 +21,7 @@ import analiticasAlumno from "./analiticas-alumno/zh";
 import permisoArchivos from "./permiso-archivos/zh";
 import altaReactivos from "./alta-reactivos/zh";
 import modelosIA from "./modelos-ia/zh";
+import planeacion from "./planeacion/zh";
 
 const zh: Diccionario = {
   comun: {
@@ -478,6 +479,7 @@ const zh: Diccionario = {
   permisoArchivos,
   altaReactivos,
   modelosIA,
+  planeacion,
 };
 
 export default zh;
