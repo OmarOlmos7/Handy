@@ -11,6 +11,7 @@ import { textos } from "@/lib/i18n/servidor";
 import { paginasDePdf, recortarPdf, textosDePdf } from "@/lib/pdf-texto";
 import {
   MAX_BYTES_DOCUMENTO,
+  MAX_BYTES_PLANEACION,
   MAX_DOCUMENTOS,
   esClaseDocumento,
   indiceDeLibro,
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
   if (fin < inicio) return Response.json({ error: te.fechasAlReves }, { status: 400 });
   if (archivos.length === 0) return Response.json({ error: te.sinDocumentos }, { status: 400 });
   if (archivos.length > MAX_DOCUMENTOS) return Response.json({ error: formato(te.muchos, { n: MAX_DOCUMENTOS }) }, { status: 400 });
+  if (archivos.reduce((s, f) => s + f.size, 0) > MAX_BYTES_PLANEACION) return Response.json({ error: te.total }, { status: 400 });
   if (!iaDisponible()) return Response.json({ error: te.sinIA }, { status: 503 });
 
   const id = slug(`planeacion-${nombreDado || grupo}`);

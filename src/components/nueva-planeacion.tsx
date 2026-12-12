@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { formato } from "@/lib/i18n/idiomas";
-import { CLASES_DOCUMENTO, MAX_DOCUMENTOS } from "@/lib/planeacion";
+import { CLASES_DOCUMENTO, MAX_BYTES_DOCUMENTO, MAX_BYTES_PLANEACION, MAX_DOCUMENTOS } from "@/lib/planeacion";
 import type { ClaseDocumentoPlaneacion } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
 import { Boton, campo } from "./ui";
@@ -49,6 +49,14 @@ export function NuevaPlaneacion() {
     if (documentos.length === 0) {
       setEstado("error");
       setMensaje(tp.errores.sinDocumentos);
+      return;
+    }
+    // Se revisa el tamaño antes de subir: así no se espera la subida completa para saber que no cabe.
+    const grande = documentos.find((d) => d.archivo.size > MAX_BYTES_DOCUMENTO);
+    const total = documentos.reduce((s, d) => s + d.archivo.size, 0);
+    if (grande || total > MAX_BYTES_PLANEACION) {
+      setEstado("error");
+      setMensaje(grande ? formato(tp.errores.archivoGrande, { nombre: grande.archivo.name }) : tp.errores.total);
       return;
     }
     const datos = new FormData(e.currentTarget);
