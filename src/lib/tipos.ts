@@ -698,7 +698,9 @@ export type TipoConsumoIA =
   | "proyecto_rubrica"
   | "proyecto_evaluar"
   | "perfil_ruta"
-  | "pascal_chat";
+  | "pascal_chat"
+  | "planeacion"
+  | "planeacion_unidad";
 
 /** Tokens que gastó una llamada a la IA. No guarda textos ni datos del alumno. */
 export interface ConsumoIA {
@@ -838,6 +840,8 @@ export interface BaseDeDatos {
   stroop?: AplicacionStroop[];
   /** Modelo CREAR adaptado por el profesor a la disciplina de cada curso. */
   modelosCrear?: ModeloCrearCurso[];
+  /** Planeaciones didácticas con IA de cada profesor (ver lib/planeacion). */
+  planeaciones?: Planeacion[];
   /** Plantillas CREAR con nombre que guardó cada profesor para usarlas en sus cursos. */
   plantillasCrear?: PlantillaCrearProfesor[];
   /** Cada intento del alumno en una actividad o en sus casos equivalentes (ver lib/perfil/intentos). */
@@ -1626,4 +1630,84 @@ export interface RutaMejora {
   areas: string[];
   recomendaciones: string[];
   creditos: number;
+}
+
+// ---------- Planeación didáctica con IA ----------
+
+/** Para qué sirve cada documento que sube el profesor a la planeación. */
+export type ClaseDocumentoPlaneacion = "programa" | "syllabus" | "libro" | "trabajo" | "temario";
+
+export interface DocumentoPlaneacion {
+  /** Ruta relativa a la carpeta de datos del archivo original. */
+  ruta: string;
+  nombre: string;
+  clase: ClaseDocumentoPlaneacion;
+  /** Páginas del PDF (1 en Word o texto). */
+  paginas: number;
+  /** Ruta del JSON con el texto de cada página (lo extrae el código, sin IA). */
+  textos: string;
+  /** El PDF no trae texto seleccionable (libro escaneado): la IA lo lee como documento. */
+  sinTexto?: boolean;
+}
+
+/** Tipos de recurso que se cuentan en el libro de texto, por unidad. */
+export type TipoRecursoLibro = "diagnostico" | "lectura" | "actividad" | "familia" | "practica" | "ejercicio";
+
+/** Recurso del libro de texto (examen diagnóstico, lectura, actividad…) que la IA ubicó en sus páginas. */
+export interface RecursoLibro {
+  id: string;
+  tipo: TipoRecursoLibro;
+  titulo: string;
+  /** Índice del tema en la unidad del temario; -1 si es de toda la unidad. */
+  tema: number;
+  /** Páginas del PDF del libro (desde 1, ambas incluidas). */
+  desde: number;
+  hasta: number;
+  /** Cómo se contesta según el libro: a mano o en digital (plataforma). */
+  formato: "manuscrita" | "plataforma";
+  /** Qué pide el recurso, en pocas palabras. */
+  descripcion: string;
+  /** Actividad dada de alta con este recurso (no se vuelve a usar). */
+  actividadId?: string;
+}
+
+/** Renglón de la tabla de planeación: un tema de la unidad con su actividad y estrategias. */
+export interface FilaPlaneacion {
+  /** Índice del tema en la unidad del temario. */
+  tema: number;
+  /** Nombre de la actividad propuesta a partir del libro de texto. */
+  actividad: string;
+  /** Estrategia de enseñanza (docente). */
+  ensenanza: string;
+  /** Estrategia de aprendizaje (alumno). */
+  aprendizaje: string;
+}
+
+export interface UnidadPlaneacion {
+  /** Páginas del PDF del libro que corresponden a la unidad, si hay libro. */
+  paginas?: { desde: number; hasta: number };
+  /** La IA ya leyó la unidad en el libro (filas y recursos listos). */
+  analizada?: boolean;
+  filas: FilaPlaneacion[];
+  recursos: RecursoLibro[];
+  /** Actividades que se dieron de alta desde esta unidad (con recurso del libro o solo con IA). */
+  generadas: string[];
+}
+
+export interface Planeacion {
+  id: string;
+  profesorId: string;
+  /** Curso y asignatura que se dieron de alta con la planeación. */
+  grupoId: string;
+  asignaturaId: string;
+  /** Lo que el profesor pidió sobre cómo leer los documentos. */
+  prompt: string;
+  documentos: DocumentoPlaneacion[];
+  /** Una por unidad de la asignatura, en el mismo orden. */
+  unidades: UnidadPlaneacion[];
+  /** Datos del encabezado (como en el formato de planeación docente). */
+  programa?: string;
+  nivel?: string;
+  creadaEn: string;
+  actualizadaEn: string;
 }

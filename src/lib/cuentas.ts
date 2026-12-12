@@ -101,6 +101,7 @@ export function datosDeProfesor(db: BaseDeDatos, profesorId: string): BaseDeDato
     eventosCalendario: (db.eventosCalendario ?? []).filter((e) => (e.creador.tipo === "profesor" && e.creador.id === profesorId) || e.invitados.some((i) => i.tipo === "profesor" && i.id === profesorId)),
     modelosCrear: (db.modelosCrear ?? []).filter((m) => idsGrupos.has(m.grupoId)),
     plantillasCrear: (db.plantillasCrear ?? []).filter((p) => p.profesorId === profesorId),
+    planeaciones: (db.planeaciones ?? []).filter((p) => p.profesorId === profesorId),
     asistencias: (db.asistencias ?? []).filter((a) => idsGrupos.has(a.grupoId)),
   };
 }
