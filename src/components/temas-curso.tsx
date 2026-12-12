@@ -64,15 +64,29 @@ export function TemasDeUnidad<A>({
     <div>
       {porTema.temas.map((tema) => (
         <div key={tema.indice}>
-          {/* Título del tema (soltar aquí = el tema en general). */}
-          <ZonaSoltar unidad={unidad} tema={tema.indice} className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-5 py-2 text-sm font-semibold text-slate-900">
-            {tema.numero && <span className="rounded-full bg-tinta-100 px-1.5 text-[11px] font-semibold text-tinta-800 tabular-nums">{tema.numero}</span>}
-            {tema.nombre}
-          </ZonaSoltar>
           {tema.subtemas.length === 0 ? (
-            tema.general.length > 0 && <ul className="divide-y divide-slate-100 pl-4">{tema.general.map(fila)}</ul>
+            // Tema sin subtemas: él mismo es el desplegable con sus actividades (pedido de Omar,
+            // 2026-12-12: poder plegarlas para una vista más simple). Soltar aquí = este tema.
+            <ZonaSoltar unidad={unidad} tema={tema.indice}>
+              <details open={tema.general.length > 0} className="group/tema border-t border-slate-200">
+                <summary className="flex cursor-pointer list-none items-center gap-2 bg-slate-50 px-5 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
+                  <span aria-hidden className="font-normal text-slate-400 transition group-open/tema:rotate-90">
+                    ▸
+                  </span>
+                  {tema.numero && <span className="rounded-full bg-tinta-100 px-1.5 text-[11px] font-semibold text-tinta-800 tabular-nums">{tema.numero}</span>}
+                  {tema.nombre}
+                  <span className="text-xs font-normal text-slate-400">· {textos.n(tema.general.length)}</span>
+                </summary>
+                {tema.general.length > 0 && <ul className="divide-y divide-slate-100 pl-4">{tema.general.map(fila)}</ul>}
+              </details>
+            </ZonaSoltar>
           ) : (
             <>
+              {/* Título del tema (soltar aquí = el tema en general). */}
+              <ZonaSoltar unidad={unidad} tema={tema.indice} className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-5 py-2 text-sm font-semibold text-slate-900">
+                {tema.numero && <span className="rounded-full bg-tinta-100 px-1.5 text-[11px] font-semibold text-tinta-800 tabular-nums">{tema.numero}</span>}
+                {tema.nombre}
+              </ZonaSoltar>
               {tema.general.length > 0 && <Desplegable titulo={textos.general} items={tema.general} fila={fila} textos={textos} destino={{ unidad, tema: tema.indice, subtema: -1 }} />}
               {tema.subtemas.map((s) => (
                 <Desplegable key={s.indice} titulo={s.nombre} numero={s.numero} items={s.items} fila={fila} textos={textos} destino={{ unidad, tema: tema.indice, subtema: s.indice }} />
