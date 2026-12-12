@@ -11,19 +11,19 @@ import type { AvisoVista } from "@/lib/avisos-vista";
 import { ACEPTA_ARCHIVOS, MAX_BYTES_ARCHIVO, claseDeArchivo } from "@/lib/contenido";
 import { formato } from "@/lib/i18n/idiomas";
 import { useErrorArchivos } from "./alta-contenido";
-import { IconoSobre } from "./iconos";
+import { Globo, IconoSobre, type LadoGlobo } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 import { Boton, campo } from "./ui";
 import { VisorArchivos, type ArchivoVisor } from "./visor-archivos";
 
 /** Sobre de la tarjeta del curso: abre sus avisos y muestra cuántos hay sin leer. */
-export function SobreAvisos({ href, sinLeer }: { href: string; sinLeer: number }) {
+export function SobreAvisos({ href, sinLeer, globo }: { href: string; sinLeer: number; globo?: LadoGlobo }) {
   const ta = useTextos().t.avisos;
   const etiqueta = sinLeer ? formato(ta.sobreSinLeer, { n: sinLeer }) : ta.sobre;
-  return (
+  const enlace = (
     <Link
       href={href}
-      title={etiqueta}
+      title={globo ? undefined : etiqueta}
       aria-label={etiqueta}
       className={`relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg transition hover:bg-tinta-50 hover:text-tinta-700 ${
         sinLeer ? "text-tinta-700" : "text-slate-500"
@@ -36,6 +36,13 @@ export function SobreAvisos({ href, sinLeer }: { href: string; sinLeer: number }
         </span>
       )}
     </Link>
+  );
+  return globo ? (
+    <Globo texto={etiqueta} lado={globo}>
+      {enlace}
+    </Globo>
+  ) : (
+    enlace
   );
 }
 

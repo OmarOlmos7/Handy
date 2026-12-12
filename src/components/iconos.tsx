@@ -195,18 +195,89 @@ export function IconoDescargar() {
 export function BotonIcono({
   etiqueta,
   peligro = false,
+  globo,
   ...props
-}: React.ComponentProps<"button"> & { etiqueta: string; peligro?: boolean }) {
-  return (
+}: React.ComponentProps<"button"> & { etiqueta: string; peligro?: boolean; globo?: LadoGlobo }) {
+  const boton = (
     <button
       type="button"
-      title={etiqueta}
+      title={globo ? undefined : etiqueta}
       aria-label={etiqueta}
       className={`relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition disabled:opacity-40 ${
         peligro ? "hover:bg-error-suave hover:text-error" : "hover:bg-tinta-50 hover:text-tinta-700"
       }`}
       {...props}
     />
+  );
+  return globo ? (
+    <Globo texto={etiqueta} lado={globo}>
+      {boton}
+    </Globo>
+  ) : (
+    boton
+  );
+}
+
+/** Dónde aparece el globo de un ícono: arriba o abajo, centrado o pegado a un borde. */
+export type LadoGlobo = "arriba" | "abajo" | "arriba-izq" | "arriba-der" | "abajo-izq" | "abajo-der";
+
+const POSICION_GLOBO: Record<LadoGlobo, string> = {
+  arriba: "bottom-full mb-1.5 left-1/2 -translate-x-1/2",
+  abajo: "top-full mt-1.5 left-1/2 -translate-x-1/2",
+  "arriba-izq": "bottom-full mb-1.5 left-0",
+  "arriba-der": "bottom-full mb-1.5 right-0",
+  "abajo-izq": "top-full mt-1.5 left-0",
+  "abajo-der": "top-full mt-1.5 right-0",
+};
+
+/**
+ * Globo (tooltip) con la etiqueta de un ícono: aparece al pasar el ratón o al llegar con el
+ * teclado, sin esperar como el `title` del navegador.
+ */
+export function Globo({
+  texto,
+  lado = "arriba",
+  activo = true,
+  children,
+}: {
+  texto: string;
+  lado?: LadoGlobo;
+  /** Con false no aparece el globo (p. ej. mientras el menú del ícono está abierto). */
+  activo?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="group/globo relative z-10 inline-flex hover:z-30 focus-within:z-30">
+      {children}
+      <span
+        role="tooltip"
+        className={`pointer-events-none absolute z-50 hidden whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-xs font-medium text-white shadow-lg ${activo ? "group-hover/globo:block group-has-[:focus-visible]/globo:block" : ""} ${POSICION_GLOBO[lado]}`}
+      >
+        {texto}
+      </span>
+    </span>
+  );
+}
+
+/** Asesorías: persona con globo de diálogo (el mismo dibujo del menú Herramientas). */
+export function IconoAsesorias() {
+  return (
+    <svg {...base}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5" />
+      <path d="M14 4.5h6.5v5H17l-2 1.8V9.5h-1Z" />
+    </svg>
+  );
+}
+
+/** Imagen: marco con montaña y sol. */
+export function IconoImagen() {
+  return (
+    <svg {...base}>
+      <rect x="3" y="4.5" width="18" height="15" rx="2" />
+      <circle cx="8.5" cy="9.5" r="1.6" />
+      <path d="m3.5 17 5-5 4 4 3-3 5 5" />
+    </svg>
   );
 }
 

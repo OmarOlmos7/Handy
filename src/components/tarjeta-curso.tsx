@@ -6,32 +6,36 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { archivarGrupo, borrarGrupo, colorGrupo, renombrarGrupo } from "@/app/acciones";
 import { duplicarGrupo } from "@/app/acciones-copiar";
-import { colorDe } from "@/lib/colores";
-import { BotonIcono, IconoAlumnos, IconoArchivar, IconoBasura, IconoDuplicar, IconoLapiz } from "./iconos";
+import { degradadoCurso } from "@/lib/colores";
+import { BotonIcono, Globo, IconoAlumnos, IconoArchivar, IconoBasura, IconoDuplicar, IconoImagen, IconoLapiz } from "./iconos";
 import { SobreAvisos } from "./avisos";
-import { AjustesCurso, BotonAsesoriasCurso, BotonCalendario } from "./asesorias";
+import { AjustesCurso, BotonCalendario, IconoAsesoriasCurso } from "./asesorias";
 import { SelectorColor } from "./selector-color";
 import { SelectorAsignaturaCurso, type AsignaturaOpcion } from "./asignatura-curso";
 import { Boton } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
 
+/** Peso máximo de la imagen de la tarjeta (el servidor vuelve a revisarlo). */
+const MAX_BYTES_IMAGEN = 8 * 1024 * 1024;
+
 const campoChico = "w-full rounded-md border border-slate-300 px-2 py-1 text-sm outline-none focus:border-tinta-500 focus:ring-2 focus:ring-tinta-100";
 
 /**
- * Tarjeta de un curso en el panel: abre la vista del curso; botón a la lista de alumnos; lápiz para
- * renombrar (y entrar a altas, bajas y cambios de alumnos), sobre de avisos, duplicar (copia vacía),
- * caja para archivar y bote para borrar.
+ * Tarjeta de un curso en el panel: título y fechas del curso; al centro, sin texto, la imagen del
+ * curso teñida con el degradado de su color; abajo los íconos de mensajes, calendario, asesorías y
+ * lista de alumnos, y los números del curso. El engrane reúne en un renglón editar, color, duplicar,
+ * archivar y borrar, la imagen de la tarjeta y las fechas y horario. Todos los íconos llevan globo.
  */
 export function TarjetaCurso({
   id,
   materia,
   nombre,
-  ciclo,
   actividades,
   alumnos,
   porRevisar,
   color,
+  imagen,
   avisosSinLeer = 0,
   inicio,
   fin,
@@ -45,11 +49,12 @@ export function TarjetaCurso({
   id: string;
   materia: string;
   nombre: string;
-  ciclo: string;
   actividades: number;
   alumnos: number;
   porRevisar: number;
   color?: string;
+  /** Versión de la imagen de la tarjeta (sin valor, solo el degradado). */
+  imagen?: string;
   /** Mensajes de alumnos del curso que el profesor aún no abre (número en el sobre). */
   avisosSinLeer?: number;
   /** Fechas del curso (engrane) y su texto ya formateado. */
@@ -150,16 +155,116 @@ export function TarjetaCurso({
     });
   }
 
+  // Imagen de la tarjeta (engrane): se sube o se quita sin salir del panel.
+  async function enviarImagen(datos: FormData) {
+    setError("");
+    iniciar(async () => {
+      try {
+        const r = await fetch(`/api/cursos/${encodeURIComponent(id)}/imagen`, { method: "POST", body: datos });
+        const j = (await r.json().catch(() => ({}))) as { error?: string };
+        if (!r.ok) {
+          setError(j.error === "falta" ? tc.imagenFalta : j.error === "grande" ? tc.imagenGrande : j.error === "invalida" ? tc.imagenInvalida : tc.imagenError);
+          return;
+        }
+        router.refresh();
+      } catch {
+        setError(tc.imagenError);
+      }
+    });
+  }
+
+  function subirImagen(archivo: File | undefined) {
+    if (!archivo) return;
+    if (archivo.size > MAX_BYTES_IMAGEN) return setError(tc.imagenGrande);
+    const datos = new FormData();
+    datos.set("archivo", archivo);
+    enviarImagen(datos);
+  }
+
+  function quitarImagen() {
+    const datos = new FormData();
+    datos.set("accion", "quitar");
+    enviarImagen(datos);
+  }
+
+  const srcImagen = imagen ? `/api/cursos/${encodeURIComponent(id)}/imagen?v=${encodeURIComponent(imagen)}` : undefined;
+
+  // Lo que va arriba del engrane: las acciones del curso en un renglón y la imagen de la tarjeta.
+  const encabezadoEngrane = (cerrar: () => void) => (
+    <section className="mb-3 space-y-3 border-b border-slate-200 pb-3">
+      <div>
+        <p className="text-sm font-semibold text-slate-900">{tc.acciones}</p>
+        <div className="mt-1 flex items-center gap-1">
+          <BotonIcono
+            etiqueta={tc.editar}
+            globo="abajo-izq"
+            onClick={() => {
+              cerrar();
+              setEditando(true);
+            }}
+            disabled={pendiente}
+          >
+            <IconoLapiz />
+          </BotonIcono>
+          <SelectorColor valor={color} etiqueta={tc.cambiarColor} onElegir={pintar} disabled={pendiente} globo="abajo" abajo />
+          <BotonIcono etiqueta={tdu.duplicar} globo="abajo" onClick={duplicar} disabled={pendiente}>
+            <IconoDuplicar />
+          </BotonIcono>
+          <BotonIcono etiqueta={ta.archivar} globo="abajo" onClick={archivar} disabled={pendiente}>
+            <IconoArchivar />
+          </BotonIcono>
+          <BotonIcono etiqueta={tc.borrar} globo="abajo" peligro onClick={borrar} disabled={pendiente}>
+            <IconoBasura />
+          </BotonIcono>
+        </div>
+      </div>
+      <div>
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+          <IconoImagen /> {tc.imagen}
+        </p>
+        <FranjaImagen color={color} src={srcImagen} className="mt-2 h-16 rounded-lg" />
+        <div className="mt-2 flex flex-wrap gap-2">
+          <label
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-tinta-50 hover:text-tinta-700 hover:ring-tinta-300 ${pendiente ? "pointer-events-none opacity-50" : ""}`}
+          >
+            <IconoImagen /> {imagen ? tc.cambiarImagen : tc.subirImagen}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="sr-only"
+              disabled={pendiente}
+              onChange={(e) => {
+                subirImagen(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {imagen && (
+            <button
+              type="button"
+              onClick={quitarImagen}
+              disabled={pendiente}
+              className="rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-error-suave hover:text-error disabled:opacity-50"
+            >
+              {tc.quitarImagen}
+            </button>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-slate-500">{tc.imagenAyuda}</p>
+        {error && <p className="mt-1 text-xs text-error">{error}</p>}
+      </div>
+    </section>
+  );
+
   return (
     <div
       data-tarjeta-curso=""
-      className={`relative flex min-w-0 flex-col overflow-visible rounded-2xl bg-white p-4 pt-5 shadow-sm ring-1 ring-slate-200 transition ${
+      className={`relative flex min-w-0 flex-col overflow-visible rounded-2xl bg-white shadow-sm has-[[aria-expanded=true]]:z-40 ring-1 ring-slate-200 transition ${
         editando ? "" : "hover:-translate-y-0.5 hover:shadow-md hover:ring-tinta-300"
       } ${pendiente ? "opacity-60" : ""}`}
     >
-      {colorDe(color) && <span className={`absolute inset-x-0 top-0 h-2 rounded-t-2xl ${colorDe(color)!.franja}`} aria-hidden />}
       {editando ? (
-        <form onSubmit={guardar} className="space-y-2">
+        <form onSubmit={guardar} className="space-y-2 p-4">
           <label className="block text-xs font-medium text-slate-500">
             {c.materia}
             <input name="materia" defaultValue={materia} required autoFocus className={campoChico} />
@@ -183,72 +288,92 @@ export function TarjetaCurso({
               {c.cancelar}
             </Boton>
           </div>
+          {error && <p className="text-xs text-error">{error}</p>}
         </form>
       ) : (
         <>
-          {/* El enlace cubre toda la tarjeta; los botones de abajo quedan encima. */}
-          <Link href={`/profesor/grupos/${id}`} className="min-w-0 pr-20 after:absolute after:inset-0 after:rounded-2xl" title={`${materia} · ${nombre}`}>
+          {/* El enlace cubre toda la tarjeta; los íconos quedan encima. */}
+          <Link
+            href={`/profesor/grupos/${id}`}
+            className="block min-w-0 px-4 pt-4 pb-3 pr-14 after:absolute after:inset-0 after:rounded-2xl"
+            title={`${materia} · ${nombre}`}
+          >
             <span className="line-clamp-2 text-xs font-semibold uppercase tracking-wider text-tinta-600">{materia}</span>
-            <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <span className="min-w-0 max-w-full truncate text-lg font-semibold text-slate-900">{nombre}</span>
-              <span className="shrink-0 text-xs text-slate-500">{formato(c.ciclo, { c: ciclo })}</span>
-            </span>
+            <span className="mt-0.5 block truncate text-lg font-semibold text-slate-900">{nombre}</span>
+            <span className={`block truncate text-xs ${periodo ? "text-slate-500" : "text-slate-400 italic"}`}>{periodo ?? tc.sinFechas}</span>
           </Link>
-          {/* Lista de alumnos y Asesorías (LED rojo parpadeante si hay asesorías solicitadas). */}
-          <div className="flex flex-wrap items-start gap-x-2">
-            <Link
-              href={`/profesor/grupos/${id}/alumnos`}
-              className="relative z-10 mt-2 inline-flex w-fit items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-tinta-50 hover:text-tinta-700 hover:ring-tinta-300"
-            >
-              <IconoAlumnos /> {tal.boton}
-            </Link>
-            <BotonAsesoriasCurso href={`/profesor/grupos/${id}/asesorias`} solicitadas={asesorias?.proximas ?? 0} periodo={periodo} />
+          {/* Arriba a la derecha: el engrane con acciones, imagen, fechas y horario del curso. */}
+          <div className="absolute top-3 right-3 z-30">
+            <AjustesCurso
+              grupoId={id}
+              inicio={inicio}
+              fin={fin}
+              horario={horario}
+              cadaSemanas={cadaSemanas}
+              globo="abajo-der"
+              angosto
+              encabezado={encabezadoEngrane}
+            />
           </div>
-          {/* Arriba a la derecha: agenda de asesorías y ajustes del curso (fechas de inicio y fin). */}
-          <div className="absolute top-3 right-3 z-30 flex gap-0.5">
-            <BotonCalendario href={`/profesor/agenda?curso=${id}`} etiqueta={tas.agendaBoton} pendientes={asesorias?.proximas ?? 0} />
-            <AjustesCurso grupoId={id} inicio={inicio} fin={fin} horario={horario} cadaSemanas={cadaSemanas} />
+          {/* Al centro, sin texto: la imagen del curso teñida con el degradado de su color. */}
+          <FranjaImagen color={color} src={srcImagen} className="h-28" />
+          <div className="flex flex-col gap-2 px-3 pt-2 pb-3">
+            {/* Primera línea: mensajes, calendario, asesorías y lista de alumnos. */}
+            <div className="flex items-center gap-1">
+              <SobreAvisos href={`/profesor/grupos/${id}/avisos`} sinLeer={avisosSinLeer} globo="arriba-izq" />
+              <BotonCalendario href={`/profesor/agenda?curso=${id}`} etiqueta={tas.agendaBoton} pendientes={asesorias?.proximas ?? 0} globo="arriba" />
+              <IconoAsesoriasCurso href={`/profesor/grupos/${id}/asesorias`} solicitadas={asesorias?.proximas ?? 0} />
+              <Globo texto={tal.boton} lado="arriba">
+                <Link
+                  href={`/profesor/grupos/${id}/alumnos`}
+                  aria-label={tal.boton}
+                  className="relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-tinta-50 hover:text-tinta-700"
+                >
+                  <IconoAlumnos />
+                </Link>
+              </Globo>
+            </div>
+            <dl className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm">
+              <div className="flex flex-row-reverse items-baseline justify-end gap-1">
+                <dt className="whitespace-nowrap text-xs text-slate-500">{c.actividades}</dt>
+                <dd className="text-lg font-semibold leading-none text-slate-900">{actividades}</dd>
+              </div>
+              <div className="flex flex-row-reverse items-baseline justify-end gap-1">
+                <dt className="whitespace-nowrap text-xs text-slate-500">{c.alumnos}</dt>
+                <dd className="text-lg font-semibold leading-none text-slate-900">{alumnos}</dd>
+              </div>
+              {porRevisar > 0 && (
+                <div className="flex flex-row-reverse items-baseline justify-end gap-1">
+                  <dt className="whitespace-nowrap text-xs text-slate-500">{tc.porRevisar}</dt>
+                  <dd className="text-lg font-semibold leading-none text-aviso">{porRevisar}</dd>
+                </div>
+              )}
+            </dl>
           </div>
         </>
       )}
-      {error && <p className="relative z-10 mt-2 text-xs text-error">{error}</p>}
-      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-2">
-        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <div className="flex flex-row-reverse items-baseline justify-end gap-1">
-            <dt className="whitespace-nowrap text-xs text-slate-500">{c.actividades}</dt>
-            <dd className="text-xl font-semibold leading-none text-slate-900">{actividades}</dd>
-          </div>
-          <div className="flex flex-row-reverse items-baseline justify-end gap-1">
-            <dt className="whitespace-nowrap text-xs text-slate-500">{c.alumnos}</dt>
-            <dd className="text-xl font-semibold leading-none text-slate-900">{alumnos}</dd>
-          </div>
-          {porRevisar > 0 && (
-            <div className="flex flex-row-reverse items-baseline justify-end gap-1">
-              <dt className="whitespace-nowrap text-xs text-slate-500">{tc.porRevisar}</dt>
-              <dd className="text-xl font-semibold leading-none text-aviso">{porRevisar}</dd>
-            </div>
-          )}
-        </dl>
-        {!editando && (
-          // Fila propia a lo ancho de la tarjeta: los seis íconos caben en un renglón (sin espacio extra entre ellos).
-          <div className="relative z-10 -mx-1 flex w-full flex-wrap items-center justify-between gap-x-0 gap-y-1 border-t border-slate-100 pt-1.5">
-            <SobreAvisos href={`/profesor/grupos/${id}/avisos`} sinLeer={avisosSinLeer} />
-            <BotonIcono etiqueta={tc.editar} onClick={() => setEditando(true)} disabled={pendiente}>
-              <IconoLapiz />
-            </BotonIcono>
-            <SelectorColor valor={color} etiqueta={tc.cambiarColor} onElegir={pintar} disabled={pendiente} />
-            <BotonIcono etiqueta={tdu.duplicar} onClick={duplicar} disabled={pendiente}>
-              <IconoDuplicar />
-            </BotonIcono>
-            <BotonIcono etiqueta={ta.archivar} onClick={archivar} disabled={pendiente}>
-              <IconoArchivar />
-            </BotonIcono>
-            <BotonIcono etiqueta={tc.borrar} peligro onClick={borrar} disabled={pendiente}>
-              <IconoBasura />
-            </BotonIcono>
-          </div>
-        )}
-      </div>
+    </div>
+  );
+}
+
+/**
+ * Franja de imagen de la tarjeta: degradado del claro al oscuro del color del curso, con trazos
+ * suaves como de lápiz de color. Con imagen, la imagen queda debajo teñida por el degradado.
+ */
+function FranjaImagen({ color, src, className = "" }: { color?: string; src?: string; className?: string }) {
+  return (
+    <div className={`relative overflow-hidden ${className}`} style={{ background: degradadoCurso(color) }} aria-hidden>
+      {src && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+          <div className="absolute inset-0 mix-blend-multiply" style={{ background: degradadoCurso(color, true) }} />
+        </>
+      )}
+      <div
+        className="absolute inset-0 opacity-25 mix-blend-soft-light"
+        style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 1px, transparent 1px 5px)" }}
+      />
     </div>
   );
 }

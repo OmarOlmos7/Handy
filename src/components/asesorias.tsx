@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   agendarAsesoria,
@@ -20,7 +20,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { colorDe, coloresPorMateria } from "@/lib/colores";
 import type { ClaseHorario } from "@/lib/tipos";
 import { Basculante } from "./basculante";
-import { BotonIcono, IconoCalendario, IconoEngrane } from "./iconos";
+import { BotonIcono, Globo, IconoAsesorias, IconoCalendario, IconoEngrane, type LadoGlobo } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 import { Boton, Insignia, campo, type Tono } from "./ui";
 
@@ -38,11 +38,11 @@ export function InsigniaAsesoria({ estado }: { estado: EstadoVista }) {
 }
 
 /** Ícono de calendario de la tarjeta del curso (agenda de asesorías). */
-export function BotonCalendario({ href, etiqueta, pendientes = 0 }: { href: string; etiqueta: string; pendientes?: number }) {
-  return (
+export function BotonCalendario({ href, etiqueta, pendientes = 0, globo }: { href: string; etiqueta: string; pendientes?: number; globo?: LadoGlobo }) {
+  const enlace = (
     <Link
       href={href}
-      title={etiqueta}
+      title={globo ? undefined : etiqueta}
       aria-label={pendientes ? `${etiqueta} (${pendientes})` : etiqueta}
       className={`relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg transition hover:bg-tinta-50 hover:text-tinta-700 ${pendientes ? "text-tinta-700" : "text-slate-500"}`}
     >
@@ -53,6 +53,13 @@ export function BotonCalendario({ href, etiqueta, pendientes = 0 }: { href: stri
         </span>
       )}
     </Link>
+  );
+  return globo ? (
+    <Globo texto={etiqueta} lado={globo}>
+      {enlace}
+    </Globo>
+  ) : (
+    enlace
   );
 }
 
@@ -97,6 +104,28 @@ export function BotonAsesoriasCurso({ href, solicitadas, periodo }: { href: stri
 }
 
 /**
+ * Ícono de Asesorías de la tarjeta del curso del profesor (con globo): con asesorías solicitadas
+ * lleva un LED rojo parpadeante en la esquina.
+ */
+export function IconoAsesoriasCurso({ href, solicitadas, globo = "arriba" }: { href: string; solicitadas: number; globo?: LadoGlobo }) {
+  const ta = useTextos().t.asesorias;
+  const aviso = solicitadas > 0 ? formato(solicitadas === 1 ? ta.boton.solicitada1 : ta.boton.solicitadasN, { n: solicitadas }) : undefined;
+  const etiqueta = aviso ? `${ta.boton.texto} · ${aviso}` : ta.boton.texto;
+  return (
+    <Globo texto={etiqueta} lado={globo}>
+      <Link
+        href={href}
+        aria-label={etiqueta}
+        className={`relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg transition hover:bg-tinta-50 hover:text-tinta-700 ${solicitadas ? "text-tinta-700" : "text-slate-500"}`}
+      >
+        <IconoAsesorias />
+        {solicitadas > 0 && <span aria-hidden className="luz-en-curso absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />}
+      </Link>
+    </Globo>
+  );
+}
+
+/**
  * Engrane de la tarjeta del curso: fechas de inicio y fin del curso y su horario de clase (días,
  * horas y frecuencia), con el que se arma la lista de asistencia. Abre un panelito sobre la tarjeta
  * para no cambiar su tamaño.
@@ -107,12 +136,24 @@ export function AjustesCurso({
   fin,
   horario,
   cadaSemanas,
+  encabezado,
+  globo,
+  angosto = false,
 }: {
   grupoId: string;
   inicio?: string;
   fin?: string;
   horario?: ClaseHorario[];
   cadaSemanas?: number;
+  /**
+   * Contenido arriba de las fechas (p. ej. en la tarjeta del panel: acciones del curso e imagen).
+   * Recibe la función para cerrar el panel.
+   */
+  encabezado?: (cerrar: () => void) => ReactNode;
+  /** Etiqueta del engrane en globo en lugar del `title` del navegador. */
+  globo?: LadoGlobo;
+  /** Panel más angosto, para que quepa dentro de la tarjeta del panel. */
+  angosto?: boolean;
 }) {
   const router = useRouter();
   const { t } = useTextos();
@@ -123,6 +164,18 @@ export function AjustesCurso({
   const [pendiente, iniciar] = useTransition();
   const inicial = () => (horario ?? []).map((c) => ({ dia: c.dia, inicio: horaCampo(c.inicio), fin: horaCampo(c.fin) }));
   const [clases, setClases] = useState(inicial);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // En la tarjeta del panel, si el panel se sale por la izquierda de la tarjeta, se recorre a la derecha.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!abierto || !angosto || !el) return;
+    const tarjeta = el.closest("[data-tarjeta-curso]");
+    if (!tarjeta) return;
+    const caja = el.getBoundingClientRect();
+    const dx = Math.min(tarjeta.getBoundingClientRect().left - caja.left, window.innerWidth - 8 - caja.right);
+    if (dx > 0) el.style.transform = `translateX(${dx}px)`;
+  }, [abierto, angosto]);
 
   function abrir() {
     if (!abierto) setClases(inicial());
@@ -159,20 +212,22 @@ export function AjustesCurso({
 
   return (
     <span className="relative inline-flex">
-      <BotonIcono etiqueta={ta.titulo} onClick={abrir} aria-expanded={abierto}>
+      <BotonIcono etiqueta={ta.titulo} onClick={abrir} aria-expanded={abierto} globo={abierto ? undefined : globo}>
         <IconoEngrane />
       </BotonIcono>
       {abierto && (
-        <form
-          onSubmit={guardar}
-          className="absolute top-10 right-0 z-30 max-h-[75vh] w-[min(24rem,calc(100vw-2rem))] space-y-2 overflow-x-hidden overflow-y-auto rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200"
+        <div
+          ref={panel}
+          className={`absolute top-10 right-0 z-40 max-h-[75vh] ${angosto ? "w-[min(21rem,calc(100vw-2rem))]" : "w-[min(24rem,calc(100vw-2rem))]"} overflow-x-hidden overflow-y-auto rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200`}
           onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}
         >
+          {encabezado?.(() => setAbierto(false))}
+        <form onSubmit={guardar} className="space-y-2">
           <p className="font-semibold text-slate-900">⚙️ {ta.titulo}</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="block text-xs font-medium text-slate-500">
               {ta.inicio}
-              <input type="date" name="inicio" defaultValue={inicio} className={`${campo} !px-2 !py-1.5`} autoFocus />
+              <input type="date" name="inicio" defaultValue={inicio} className={`${campo} !px-2 !py-1.5`} autoFocus={!encabezado} />
             </label>
             <label className="block text-xs font-medium text-slate-500">
               {ta.fin}
@@ -249,6 +304,7 @@ export function AjustesCurso({
             </Boton>
           </div>
         </form>
+        </div>
       )}
     </span>
   );

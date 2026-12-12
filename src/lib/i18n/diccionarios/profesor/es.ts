@@ -88,6 +88,17 @@ const profesor = {
     confirmarConActividades:
       '¿Borrar el curso "{curso}"? También se borrarán sus {n} actividades con todas las entregas y calificaciones. No se puede deshacer.',
     confirmar: '¿Borrar el curso "{curso}"? No se puede deshacer.',
+    acciones: "Acciones del curso",
+    imagen: "Imagen de la tarjeta",
+    subirImagen: "Subir imagen",
+    cambiarImagen: "Cambiar imagen",
+    quitarImagen: "Quitar imagen",
+    imagenAyuda: "Va entre el título y los íconos, teñida con el degradado del color del curso. JPG, PNG o WebP de hasta 8 MB.",
+    imagenFalta: "Elige una imagen.",
+    imagenGrande: "La imagen pesa más de 8 MB.",
+    imagenInvalida: "El archivo no es una imagen válida.",
+    imagenError: "No se pudo guardar la imagen.",
+    sinFechas: "Sin fechas del curso",
   },
   nuevoCurso: {
     titulo: "Nuevo curso",

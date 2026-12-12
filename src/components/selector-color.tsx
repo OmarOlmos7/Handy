@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { COLORES, colorDe } from "@/lib/colores";
+import { Globo, type LadoGlobo } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 
 /** Círculo de color que abre la paleta para elegir otro (o quitarlo). */
@@ -10,11 +11,17 @@ export function SelectorColor({
   etiqueta,
   onElegir,
   disabled,
+  globo,
+  abajo = false,
 }: {
   valor?: string;
   etiqueta: string;
   onElegir: (clave: string) => void;
   disabled?: boolean;
+  /** Etiqueta en globo (tooltip) en lugar del `title` del navegador. */
+  globo?: LadoGlobo;
+  /** Abre la paleta hacia abajo (p. ej. dentro del engrane de la tarjeta). */
+  abajo?: boolean;
 }) {
   const { t } = useTextos();
   const c = t.profesor.comun;
@@ -37,9 +44,10 @@ export function SelectorColor({
 
   return (
     <div ref={caja} className={`relative ${abierto ? "z-40" : "z-20"}`}>
+      <Globo texto={etiqueta} lado={globo ?? "arriba"} activo={Boolean(globo) && !abierto}>
       <button
         type="button"
-        title={etiqueta}
+        title={globo ? undefined : etiqueta}
         aria-label={etiqueta}
         aria-expanded={abierto}
         disabled={disabled}
@@ -50,11 +58,12 @@ export function SelectorColor({
           className={`block h-[18px] w-[18px] rounded-full ${actual ? actual.punto : "border-2 border-dashed border-slate-400"}`}
         />
       </button>
+      </Globo>
       {abierto && (
         <div
           role="listbox"
           aria-label={c.colores}
-          className="absolute bottom-11 right-0 w-48 rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-200"
+          className={`absolute ${abajo ? "top-11 left-0" : "bottom-11 right-0"} w-48 rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-200`}
         >
           <div className="grid grid-cols-4 gap-2">
             {COLORES.map((col) => (

@@ -19,6 +19,7 @@ import { leerFechas } from "@/lib/periodo";
 import { limpiarEtiqueta } from "@/lib/etiquetas";
 import { NUEVA_ASIGNATURA, asignaturaDelCurso, leerAsignaturaCurso, leerTemarioActividad } from "@/lib/asignaturas";
 import { cambioEstructura, limpiarCriterios, limpiarRecomendaciones, reacomodarValores, type CambiosRubrica } from "@/lib/rubrica";
+import { carpetaCurso } from "@/lib/imagen-curso";
 
 /** Corre el cambio solo si la actividad es de un curso del profesor con sesión. */
 async function enActividadPropia<T>(actividadId: string, cambio: (db: BaseDeDatos) => T) {
@@ -203,7 +204,12 @@ export async function borrarGrupo(grupoId: string) {
     db.asesorias = (db.asesorias ?? []).filter((a) => a.grupoId !== grupoId);
     // Listas de asistencia del curso.
     db.asistencias = (db.asistencias ?? []).filter((a) => a.grupoId !== grupoId);
-    return [...acts.map((id) => `actividades/${id}`), ...proyectos.map((id) => `proyectos/${id}`), ...avisos.map((id) => `avisos/${id}`)];
+    return [
+      ...acts.map((id) => `actividades/${id}`),
+      ...proyectos.map((id) => `proyectos/${id}`),
+      ...avisos.map((id) => `avisos/${id}`),
+      carpetaCurso(grupoId),
+    ];
   });
   ids.forEach((carpeta) => borrarCarpeta(carpeta));
   revalidatePath("/profesor", "layout");
