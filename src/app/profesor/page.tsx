@@ -144,8 +144,8 @@ export default async function PanelProfesor() {
                       id={g.id}
                       materia={g.materia}
                       nombre={g.nombre}
-                      ciclo={g.ciclo}
                       color={g.color}
+                      imagen={g.imagen}
                       actividades={actividadesDeGrupo(g.id).length}
                       alumnos={new Set(g.alumnos.map((a) => a.matricula)).size}
                       porRevisar={porRevisar.filter((a) => a.grupoId === g.id).length}

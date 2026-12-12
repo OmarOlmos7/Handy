@@ -7,6 +7,7 @@ import { modificar, rutaAbsoluta } from "@/lib/almacen";
 import { esDelProfesor, nuevoCodigoCurso } from "@/lib/cuentas";
 import { copiaDeActividad, copiaDeGrupo, copiaDeProyecto, idUnico, tituloCopia } from "@/lib/copiar";
 import { textos } from "@/lib/i18n/servidor";
+import { rutaImagenCurso } from "@/lib/imagen-curso";
 import { requerirProfesor } from "@/lib/sesion";
 import type { BaseDeDatos } from "@/lib/tipos";
 
@@ -94,6 +95,16 @@ export async function duplicarGrupo(grupoId: string): Promise<Resultado<{ id: st
     return { error: t.copiar.noSeDuplico };
   }
   for (const p of pares) copiarArchivosActividad(p.origen, p.destino);
+  // La imagen de la tarjeta también pasa a la copia (si el archivo se perdió, la copia queda sin imagen).
+  const imagen = rutaAbsoluta(rutaImagenCurso(grupoId));
+  if (fs.existsSync(imagen)) {
+    fs.mkdirSync(path.dirname(rutaAbsoluta(rutaImagenCurso(nuevoId))), { recursive: true });
+    fs.copyFileSync(imagen, rutaAbsoluta(rutaImagenCurso(nuevoId)));
+  } else
+    modificar((db) => {
+      const g = db.grupos.find((x) => x.id === nuevoId);
+      if (g) delete g.imagen;
+    });
   revalidatePath("/profesor", "layout");
   return { id: nuevoId };
 }

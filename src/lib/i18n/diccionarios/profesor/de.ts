@@ -90,6 +90,17 @@ const profesor: Diccionario["profesor"] = {
     confirmarConActividades:
       "Kurs „{curso}“ löschen? Seine {n} Aufgaben werden mit allen Abgaben und Noten ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.",
     confirmar: "Kurs „{curso}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+    acciones: "Kursaktionen",
+    imagen: "Kartenbild",
+    subirImagen: "Bild hochladen",
+    cambiarImagen: "Bild ändern",
+    quitarImagen: "Bild entfernen",
+    imagenAyuda: "Erscheint zwischen Titel und Symbolen, getönt mit dem Farbverlauf der Kursfarbe. JPG, PNG oder WebP bis 8 MB.",
+    imagenFalta: "Wähle ein Bild.",
+    imagenGrande: "Das Bild ist größer als 8 MB.",
+    imagenInvalida: "Die Datei ist kein gültiges Bild.",
+    imagenError: "Das Bild konnte nicht gespeichert werden.",
+    sinFechas: "Keine Kursdaten",
   },
   nuevoCurso: {
     titulo: "Neuer Kurs",

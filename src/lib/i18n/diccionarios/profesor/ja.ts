@@ -90,6 +90,17 @@ const profesor: Diccionario["profesor"] = {
     confirmarConActividades:
       "コース「{curso}」を削除しますか？ {n} 件の課題も、すべての提出と評価とともに削除されます。元に戻せません。",
     confirmar: "コース「{curso}」を削除しますか？ 元に戻せません。",
+    acciones: "コースの操作",
+    imagen: "カードの画像",
+    subirImagen: "画像をアップロード",
+    cambiarImagen: "画像を変更",
+    quitarImagen: "画像を削除",
+    imagenAyuda: "タイトルとアイコンの間に、コースの色のグラデーションで表示されます。JPG、PNG、WebP（8 MBまで）。",
+    imagenFalta: "画像を選んでください。",
+    imagenGrande: "画像が8 MBを超えています。",
+    imagenInvalida: "有効な画像ファイルではありません。",
+    imagenError: "画像を保存できませんでした。",
+    sinFechas: "コースの日付なし",
   },
   nuevoCurso: {
     titulo: "新しいコース",

@@ -90,6 +90,17 @@ const profesor: Diccionario["profesor"] = {
     confirmarConActividades:
       'Excluir o curso "{curso}"? Suas {n} atividades também serão excluídas, com todas as entregas e notas. Não é possível desfazer.',
     confirmar: 'Excluir o curso "{curso}"? Não é possível desfazer.',
+    acciones: "Ações do curso",
+    imagen: "Imagem do cartão",
+    subirImagen: "Enviar imagem",
+    cambiarImagen: "Trocar imagem",
+    quitarImagen: "Remover imagem",
+    imagenAyuda: "Aparece entre o título e os ícones, tingida com o degradê da cor do curso. JPG, PNG ou WebP de até 8 MB.",
+    imagenFalta: "Escolha uma imagem.",
+    imagenGrande: "A imagem tem mais de 8 MB.",
+    imagenInvalida: "O arquivo não é uma imagem válida.",
+    imagenError: "Não foi possível salvar a imagem.",
+    sinFechas: "Sem datas do curso",
   },
   nuevoCurso: {
     titulo: "Novo curso",

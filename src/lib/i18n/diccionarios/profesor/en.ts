@@ -90,6 +90,17 @@ const profesor: Diccionario["profesor"] = {
     confirmarConActividades:
       'Delete the course "{curso}"? Its {n} activities will also be deleted, with all submissions and grades. This cannot be undone.',
     confirmar: 'Delete the course "{curso}"? This cannot be undone.',
+    acciones: "Course actions",
+    imagen: "Card image",
+    subirImagen: "Upload image",
+    cambiarImagen: "Change image",
+    quitarImagen: "Remove image",
+    imagenAyuda: "Shown between the title and the icons, tinted with the course color gradient. JPG, PNG or WebP up to 8 MB.",
+    imagenFalta: "Choose an image.",
+    imagenGrande: "The image is larger than 8 MB.",
+    imagenInvalida: "The file is not a valid image.",
+    imagenError: "The image could not be saved.",
+    sinFechas: "No course dates",
   },
   nuevoCurso: {
     titulo: "New course",

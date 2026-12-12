@@ -121,6 +121,11 @@ export interface Grupo {
   ciclo: string;
   /** Color de la tarjeta en el panel (clave de la paleta en lib/colores). */
   color?: string;
+  /**
+   * Versión de la imagen ilustrativa de la tarjeta (se sube en el engrane; archivo en
+   * grupos/<id>/imagen.webp). Sin valor, la tarjeta muestra solo el degradado del color.
+   */
+  imagen?: string;
   alumnos: Alumno[];
   /** Ponderación de cada tipo de actividad para la nota final del curso. */
   planEvaluacion?: PlanEvaluacion;
