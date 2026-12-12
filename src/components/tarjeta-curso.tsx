@@ -24,7 +24,7 @@ const campoChico = "w-full rounded-md border border-slate-300 px-2 py-1 text-sm 
 /**
  * Tarjeta de un curso en el panel: título y fechas del curso; al centro, sin texto, la imagen del
  * curso teñida con el degradado de su color; abajo los íconos de mensajes, calendario, asesorías y
- * lista de alumnos, y los números del curso. El engrane reúne en un renglón editar, color, duplicar,
+ * lista de alumnos, repartidos a lo ancho, y al final el engrane, que reúne en un renglón editar, color, duplicar,
  * archivar y borrar, la imagen de la tarjeta y las fechas y horario. Todos los íconos llevan globo.
  */
 export function TarjetaCurso({
@@ -32,7 +32,6 @@ export function TarjetaCurso({
   materia,
   nombre,
   actividades,
-  alumnos,
   porRevisar,
   color,
   imagen,
@@ -50,7 +49,6 @@ export function TarjetaCurso({
   materia: string;
   nombre: string;
   actividades: number;
-  alumnos: number;
   porRevisar: number;
   color?: string;
   /** Versión de la imagen de la tarjeta (sin valor, solo el degradado). */
@@ -295,60 +293,47 @@ export function TarjetaCurso({
           {/* El enlace cubre toda la tarjeta; los íconos quedan encima. */}
           <Link
             href={`/profesor/grupos/${id}`}
-            className="block min-w-0 px-4 pt-4 pb-3 pr-14 after:absolute after:inset-0 after:rounded-2xl"
+            className="block min-w-0 px-4 pt-4 pb-3 after:absolute after:inset-0 after:rounded-2xl"
             title={`${materia} · ${nombre}`}
           >
             <span className="line-clamp-2 text-xs font-semibold uppercase tracking-wider text-tinta-600">{materia}</span>
             <span className="mt-0.5 block truncate text-lg font-semibold text-slate-900">{nombre}</span>
             <span className={`block truncate text-xs ${periodo ? "text-slate-500" : "text-slate-400 italic"}`}>{periodo ?? tc.sinFechas}</span>
+            {porRevisar > 0 && (
+              <span className="mt-0.5 block text-xs font-medium text-aviso">
+                {porRevisar} {tc.porRevisar.toLocaleLowerCase()}
+              </span>
+            )}
           </Link>
-          {/* Arriba a la derecha: el engrane con acciones, imagen, fechas y horario del curso. */}
-          <div className="absolute top-3 right-3 z-30">
-            <AjustesCurso
-              grupoId={id}
-              inicio={inicio}
-              fin={fin}
-              horario={horario}
-              cadaSemanas={cadaSemanas}
-              globo="abajo-der"
-              angosto
-              encabezado={encabezadoEngrane}
-            />
-          </div>
           {/* Al centro, sin texto: la imagen del curso teñida con el degradado de su color. */}
-          <FranjaImagen color={color} src={srcImagen} className="h-28" />
-          <div className="flex flex-col gap-2 px-3 pt-2 pb-3">
-            {/* Primera línea: mensajes, calendario, asesorías y lista de alumnos. */}
-            <div className="flex items-center gap-1">
-              <SobreAvisos href={`/profesor/grupos/${id}/avisos`} sinLeer={avisosSinLeer} globo="arriba-izq" />
-              <BotonCalendario href={`/profesor/agenda?curso=${id}`} etiqueta={tas.agendaBoton} pendientes={asesorias?.proximas ?? 0} globo="arriba" />
-              <IconoAsesoriasCurso href={`/profesor/grupos/${id}/asesorias`} solicitadas={asesorias?.proximas ?? 0} />
-              <Globo texto={tal.boton} lado="arriba">
-                <Link
-                  href={`/profesor/grupos/${id}/alumnos`}
-                  aria-label={tal.boton}
-                  className="relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-tinta-50 hover:text-tinta-700"
-                >
-                  <IconoAlumnos />
-                </Link>
-              </Globo>
-            </div>
-            <dl className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm">
-              <div className="flex flex-row-reverse items-baseline justify-end gap-1">
-                <dt className="whitespace-nowrap text-xs text-slate-500">{c.actividades}</dt>
-                <dd className="text-lg font-semibold leading-none text-slate-900">{actividades}</dd>
-              </div>
-              <div className="flex flex-row-reverse items-baseline justify-end gap-1">
-                <dt className="whitespace-nowrap text-xs text-slate-500">{c.alumnos}</dt>
-                <dd className="text-lg font-semibold leading-none text-slate-900">{alumnos}</dd>
-              </div>
-              {porRevisar > 0 && (
-                <div className="flex flex-row-reverse items-baseline justify-end gap-1">
-                  <dt className="whitespace-nowrap text-xs text-slate-500">{tc.porRevisar}</dt>
-                  <dd className="text-lg font-semibold leading-none text-aviso">{porRevisar}</dd>
-                </div>
-              )}
-            </dl>
+          <FranjaImagen color={color} src={srcImagen} className="min-h-40 flex-1" />
+          {/* Hasta abajo, repartidos a lo ancho: mensajes, calendario, asesorías, lista de alumnos y el engrane. */}
+          <div className="flex items-center justify-between px-3 py-2">
+            <SobreAvisos href={`/profesor/grupos/${id}/avisos`} sinLeer={avisosSinLeer} globo="arriba-izq" />
+            <BotonCalendario href={`/profesor/agenda?curso=${id}`} etiqueta={tas.agendaBoton} pendientes={asesorias?.proximas ?? 0} globo="arriba" />
+            <IconoAsesoriasCurso href={`/profesor/grupos/${id}/asesorias`} solicitadas={asesorias?.proximas ?? 0} />
+            <Globo texto={tal.boton} lado="arriba">
+              <Link
+                href={`/profesor/grupos/${id}/alumnos`}
+                aria-label={tal.boton}
+                className="relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-tinta-50 hover:text-tinta-700"
+              >
+                <IconoAlumnos />
+              </Link>
+            </Globo>
+            {/* El engrane: acciones, imagen, fechas y horario del curso. */}
+            <span className="relative z-30 inline-flex">
+              <AjustesCurso
+                grupoId={id}
+                inicio={inicio}
+                fin={fin}
+                horario={horario}
+                cadaSemanas={cadaSemanas}
+                globo="arriba-der"
+                angosto
+                encabezado={encabezadoEngrane}
+              />
+            </span>
           </div>
         </>
       )}
