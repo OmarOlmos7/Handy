@@ -8,7 +8,7 @@ import { diccionarioDe } from "@/lib/i18n/diccionario";
 import { esIdioma, formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { recortarContenido, recortarPdf } from "@/lib/pdf-texto";
-import { esTipoRecurso, maximoPedido, periodosPlaneacion, siguienteRecurso, textoDePaginas } from "@/lib/planeacion";
+import { calendarioPlaneacion, clavePunto, esTipoRecurso, maximoPedido, siguienteRecurso, textoDePaginas } from "@/lib/planeacion";
 import { profesorActual } from "@/lib/sesion";
 import type { Actividad, Reactivo } from "@/lib/tipos";
 
@@ -49,7 +49,11 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
   const idioma = esIdioma(idiomaGuardado) ? idiomaGuardado : "es";
   const tp = diccionarioDe(idioma).planeacion;
   const fila = unidadPlan.filas.find((f) => f.tema === it);
-  const periodo = periodosPlaneacion(asignatura.unidades, grupo.inicio, grupo.fin)[iu]?.temas[it];
+  // Fecha del subtema en la línea de tiempo de la planeación (la que movió el profesor, si la movió).
+  const cal = calendarioPlaneacion(asignatura.unidades, grupo.inicio, grupo.fin, plan.unidades.map((u) => u.fechas))[iu];
+  const conSub = tema.subtemas.length > 0;
+  const sub = conSub && recurso?.subtema !== undefined && recurso.subtema >= 0 ? recurso.subtema : conSub ? 0 : -1;
+  const periodo = cal?.puntos.find((p) => p.clave === clavePunto(it, sub)) ?? cal?.temas[it];
   // Sin recurso del libro: el tipo y el tema (el nombre de la fila es de la actividad del libro que se propuso).
   const titulo = (recurso?.titulo || `${tp.tipos[tipo]}: ${tema.nombre}`).slice(0, 120);
   const actId = slug(titulo);

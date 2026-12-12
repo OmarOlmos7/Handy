@@ -1704,6 +1704,8 @@ export interface UnidadPlaneacion {
   recursos: RecursoLibro[];
   /** Actividades que se dieron de alta desde esta unidad (con recurso del libro o solo con IA). */
   generadas: string[];
+  /** Fechas que el profesor movió en la línea de tiempo, por "tema.subtema" (AAAA-MM-DD). */
+  fechas?: Record<string, string>;
 }
 
 export interface Planeacion {

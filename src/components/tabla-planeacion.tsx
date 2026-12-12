@@ -5,23 +5,21 @@
 // Al abrirla, la IA lee en fila las unidades que aún no ha leído en el libro.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_PREGUNTAS_COMPRENSION, PREGUNTAS_COMPRENSION_INICIAL } from "@/lib/contenido";
-import { borrarPlaneacion, guardarCeldaPlaneacion } from "@/app/acciones-planeacion";
+import { borrarPlaneacion, guardarCeldaPlaneacion, guardarFechaPlaneacion, restablecerFechasPlaneacion } from "@/app/acciones-planeacion";
 import { formato } from "@/lib/i18n/idiomas";
-import { TIPOS_RECURSO, leerCantidad, type ConteoTipos, type GrupoTema } from "@/lib/planeacion";
+import { TIPOS_RECURSO, calendarioPlaneacion, leerCantidad, semanasDe, type CalendarioUnidad, type ConteoTipos, type GrupoTema, type PuntoPlaneacion } from "@/lib/planeacion";
 import type { FilaPlaneacion, TipoRecursoLibro } from "@/lib/tipos";
+import { LineaTiempoPlaneacion, fechaCorta, nombreUnidad } from "./linea-planeacion";
 import { IconoIA } from "./nueva-planeacion";
 import { useTextos } from "./proveedor-textos";
 import { TextoAjustable } from "./texto-ajustable";
-import { Boton } from "./ui";
+import { Boton, fechaLarga } from "./ui";
 
 export interface TemaTabla {
   nombre: string;
   subtemas: string[];
-  /** Periodo ya escrito ("3 mar al 14 mar") y semanas. */
-  periodo?: string;
-  semanas?: number;
   /** Recursos del libro sin usar, por tipo. */
   libres: ConteoTipos;
   /** Máximo que se puede pedir por tipo (0 = no se puede) y si sería solo con IA. */
@@ -64,47 +62,146 @@ function ListaGeneradas({ lista }: { lista: ActividadGenerada[] }) {
   );
 }
 
-/**
- * Tema con sus subtemas y, debajo de cada uno, sus actividades ya dadas de alta (las del tema en
- * general van bajo el nombre del tema).
- */
-function TemaConActividades({ tema, grupo }: { tema: TemaTabla; grupo?: GrupoTema<ActividadGenerada> }) {
-  const { t } = useTextos();
-  const tp = t.planeacion;
-  const general = grupo?.general ?? [];
+/** Número del punto de la línea de tiempo ("1.3"), como insignia. */
+function Numero({ punto }: { punto?: PuntoPlaneacion }) {
+  if (!punto) return null;
+  return <span className={`mr-1 inline-block rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${punto.movido ? "bg-amber-100 text-amber-900" : "bg-tinta-100 text-tinta-800"}`}>{punto.numero}</span>;
+}
+
+/** Tema con sus subtemas numerados como en la línea de tiempo (1.1, 1.2…). */
+function TemaConSubtemas({ tema, puntos }: { tema: TemaTabla; puntos: PuntoPlaneacion[] }) {
+  const punto = (k: number) => puntos.find((p) => p.subtema === k);
   return (
     <div>
-      <p className="font-medium text-slate-900">{tema.nombre}</p>
-      {general.length > 0 && (
-        <div className="mt-1 rounded bg-tinta-50/60 px-1.5 py-1">
-          <p className="mb-0.5 text-[10px] font-semibold tracking-wide text-slate-500 uppercase">{tp.tabla.generalTema}</p>
-          <ListaGeneradas lista={general} />
-        </div>
-      )}
+      <p className="font-medium text-slate-900">
+        {tema.subtemas.length === 0 && <Numero punto={punto(-1)} />}
+        {tema.nombre}
+      </p>
       {tema.subtemas.length > 0 && (
-        <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-600">
-          {tema.subtemas.map((s, k) => {
-            const lista = grupo?.subtemas[k] ?? [];
-            return (
-              <li key={`${k}-${s}`}>
-                {s}
-                {lista.length > 0 && (
-                  <div className="mt-0.5 mb-1 border-l-2 border-tinta-300 pl-1.5">
-                    <ListaGeneradas lista={lista} />
-                  </div>
-                )}
-              </li>
-            );
-          })}
+        <ul className="mt-1 space-y-1 text-xs text-slate-600">
+          {tema.subtemas.map((s, k) => (
+            <li key={`${k}-${s}`} className="flex items-start">
+              {punto(k) ? <Numero punto={punto(k)} /> : <span className="mr-1">•</span>}
+              <span>{s}</span>
+            </li>
+          ))}
         </ul>
       )}
     </div>
   );
 }
 
+/**
+ * Columna "Actividades": vacía al inicio; al generar con IA, cada actividad aparece bajo el número de
+ * su subtema (las del tema en general, arriba) con la fecha de la línea de tiempo.
+ */
+function ActividadesDelTema({ tema, grupo, puntos, unidad }: { tema: TemaTabla; grupo?: GrupoTema<ActividadGenerada>; puntos: PuntoPlaneacion[]; unidad?: ActividadGenerada[] }) {
+  const { t, locale } = useTextos();
+  const tp = t.planeacion;
+  const general = grupo?.general ?? [];
+  const bloques = tema.subtemas.length
+    ? tema.subtemas.map((nombre, k) => ({ k, nombre, lista: grupo?.subtemas[k] ?? [], punto: puntos.find((p) => p.subtema === k) })).filter((b) => b.lista.length > 0)
+    : [];
+  const sinSub = tema.subtemas.length === 0 ? puntos.find((p) => p.subtema === -1) : undefined;
+  const vacio = general.length === 0 && bloques.length === 0 && !unidad?.length;
+  if (vacio) return <p className="text-[11px] text-slate-400 italic">{tp.tabla.sinActividades}</p>;
+  return (
+    <div className="space-y-1.5">
+      {unidad && unidad.length > 0 && (
+        <div className="rounded bg-slate-100 px-1.5 py-1">
+          <p className="mb-0.5 text-[10px] font-semibold tracking-wide text-slate-500 uppercase">{tp.generar.deUnidad}</p>
+          <ListaGeneradas lista={unidad} />
+        </div>
+      )}
+      {general.length > 0 && (
+        <div className="rounded bg-tinta-50/60 px-1.5 py-1">
+          <p className="mb-0.5 text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
+            <Numero punto={sinSub} />
+            {sinSub ? fechaCorta(sinSub.desde, locale) : tp.tabla.generalTema}
+          </p>
+          <ListaGeneradas lista={general} />
+        </div>
+      )}
+      {bloques.map((b) => (
+        <div key={b.k} className="border-l-2 border-tinta-300 pl-1.5" title={b.nombre}>
+          <p className="mb-0.5 text-[10px] font-semibold text-slate-500">
+            <Numero punto={b.punto} />
+            {b.punto ? fechaCorta(b.punto.desde, locale) : b.nombre}
+          </p>
+          <ListaGeneradas lista={b.lista} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * La línea de tiempo y la tabla juntas: al arrastrar un subtema en la línea, los periodos de la tabla
+ * cambian al momento; al soltarlo se guarda (y las actividades de ese subtema toman la fecha nueva).
+ */
+export function PlaneacionInteractiva({
+  planId,
+  grupoId,
+  hayLibro,
+  unidades,
+  inicio,
+  fin,
+  fechas: fechasGuardadas,
+}: {
+  planId: string;
+  grupoId: string;
+  hayLibro: boolean;
+  unidades: UnidadTabla[];
+  inicio?: string;
+  fin?: string;
+  fechas: Record<string, string>[];
+}) {
+  const { t } = useTextos();
+  const [fechas, setFechas] = useState(fechasGuardadas);
+  const [previas, setPrevias] = useState(fechasGuardadas);
+  const [aviso, setAviso] = useState<"" | "guardando" | "ok" | "error">("");
+  if (JSON.stringify(fechasGuardadas) !== JSON.stringify(previas)) {
+    setPrevias(fechasGuardadas);
+    setFechas(fechasGuardadas);
+  }
+  const calendario = useMemo(() => calendarioPlaneacion(unidades, inicio, fin, fechas), [unidades, inicio, fin, fechas]);
+
+  function mover(iu: number, clave: string, fecha: string) {
+    setFechas((f) => f.map((x, i) => (i === iu ? { ...x, [clave]: fecha } : x)));
+  }
+  async function soltar(iu: number, clave: string, fecha: string) {
+    mover(iu, clave, fecha);
+    setAviso("guardando");
+    const quedo = await guardarFechaPlaneacion(planId, iu, clave, fecha).catch(() => null);
+    if (quedo) mover(iu, clave, quedo);
+    setAviso(quedo ? "ok" : "error");
+  }
+  async function restablecer() {
+    if (!confirm(t.planeacion.linea.confirmarRestablecer)) return;
+    setAviso("guardando");
+    const ok = await restablecerFechasPlaneacion(planId).catch(() => false);
+    if (ok) setFechas((f) => f.map(() => ({})));
+    setAviso(ok ? "ok" : "error");
+  }
+
+  return (
+    <>
+      <LineaTiempoPlaneacion
+        unidades={unidades.map((u) => nombreUnidad(u.nombre, u.indice, t.planeacion.unidad.titulo))}
+        calendario={calendario}
+        aviso={aviso}
+        onMover={mover}
+        onSoltar={soltar}
+        onRestablecer={calendario.some((c) => c.puntos.some((p) => p.movido)) ? restablecer : undefined}
+      />
+      <TablaPlaneacion planId={planId} grupoId={grupoId} hayLibro={hayLibro} unidades={unidades} calendario={calendario} />
+    </>
+  );
+}
+
 type EstadoLectura = { tipo: "fila" } | { tipo: "leyendo" } | { tipo: "error"; mensaje: string };
 
-export function TablaPlaneacion({ planId, grupoId, hayLibro, unidades }: { planId: string; grupoId: string; hayLibro: boolean; unidades: UnidadTabla[] }) {
+export function TablaPlaneacion({ planId, grupoId, hayLibro, unidades, calendario }: { planId: string; grupoId: string; hayLibro: boolean; unidades: UnidadTabla[]; calendario: CalendarioUnidad[] }) {
   const router = useRouter();
   const { t } = useTextos();
   const tp = t.planeacion;
@@ -147,15 +244,15 @@ export function TablaPlaneacion({ planId, grupoId, hayLibro, unidades }: { planI
       <p className="text-sm text-slate-600">{tp.tabla.ayuda}</p>
       {!hayLibro && <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">{tp.tabla.sinLibro}</p>}
       {unidades.map((u) => (
-        <BloqueUnidad key={u.indice} planId={planId} grupoId={grupoId} unidad={u} lectura={lecturas[u.indice]} onLeer={() => leerUnidad(u.indice)} />
+        <BloqueUnidad key={u.indice} planId={planId} grupoId={grupoId} unidad={u} calendario={calendario[u.indice]} lectura={lecturas[u.indice]} onLeer={() => leerUnidad(u.indice)} />
       ))}
     </div>
   );
 }
 
-function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId: string; grupoId: string; unidad: UnidadTabla; lectura?: EstadoLectura; onLeer: () => void }) {
+function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer }: { planId: string; grupoId: string; unidad: UnidadTabla; calendario?: CalendarioUnidad; lectura?: EstadoLectura; onLeer: () => void }) {
   const router = useRouter();
-  const { t } = useTextos();
+  const { t, locale } = useTextos();
   const tp = t.planeacion;
   const [cantidades, setCantidades] = useState<Record<string, number>>({});
   const [progreso, setProgreso] = useState<{ i: number; n: number } | null>(null);
@@ -197,8 +294,7 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
       {/* Franja de la unidad, como en el formato de planeación docente. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-[#2c4a74] px-4 py-3 text-white">
         <h2 className="text-base font-semibold">
-          {/* "Unidad 1. Números…" ya trae su número: no se repite. */}
-          {/^(unidad|unit|unité|unidade|einheit|bloque|módulo|modulo|parcial|\d)/i.test(u.nombre) ? u.nombre : `${formato(tp.unidad.titulo, { n: u.indice + 1 })} · ${u.nombre}`}
+          {nombreUnidad(u.nombre, u.indice, tp.unidad.titulo)}
         </h2>
         {u.periodo && (
           <span className="text-sm text-blue-100">
@@ -234,10 +330,10 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
         ))}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1360px] border-collapse text-sm">
+        <table className="w-full min-w-[1480px] border-collapse text-sm">
           <thead>
             <tr className="bg-[#c5d6ec] text-left text-xs font-semibold text-slate-800">
-              {[tp.tabla.unidad, tp.tabla.temas, tp.tabla.actividad, tp.tabla.ensenanza, tp.tabla.aprendizaje, tp.tabla.periodo, tp.tabla.disponibles, tp.tabla.agregar, tp.tabla.generar].map((h) => (
+              {[tp.tabla.unidad, tp.tabla.temas, tp.tabla.actividad, tp.tabla.ensenanza, tp.tabla.aprendizaje, tp.tabla.periodo, tp.tabla.disponibles, tp.tabla.agregar, tp.tabla.actividades, tp.tabla.generar].map((h) => (
                 <th key={h} scope="col" className="border border-slate-300 px-2 py-2 align-middle">
                   {h}
                 </th>
@@ -247,6 +343,8 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
           <tbody>
             {u.temas.map((tema, it) => {
               const fila = u.filas.find((f) => f.tema === it);
+              const puntos = calendario?.puntos.filter((p) => p.tema === it) ?? [];
+              const periodo = calendario?.temas[it];
               return (
                 <tr key={it} className="align-top odd:bg-white even:bg-slate-50">
                   {it === 0 && (
@@ -255,8 +353,7 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                     </th>
                   )}
                   <td className="w-72 border border-slate-300 px-2 py-2">
-                    {/* Cada actividad ya dada de alta va bajo su tema y su subtema. */}
-                    <TemaConActividades tema={tema} grupo={u.generadas.temas[it]} />
+                    <TemaConSubtemas tema={tema} puntos={puntos} />
                   </td>
                   {(["actividad", "ensenanza", "aprendizaje"] as const).map((campo) => (
                     <td key={campo} className="w-52 border border-slate-300 px-1 py-1">
@@ -267,9 +364,21 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                       )}
                     </td>
                   ))}
-                  <td className="w-32 border border-slate-300 px-2 py-2 text-xs text-slate-700">
-                    {tema.periodo ?? tp.tabla.sinPeriodo}
-                    {tema.semanas ? <span className="block text-slate-500">{formato(tp.tabla.semanas, { n: tema.semanas })}</span> : null}
+                  <td className="w-40 border border-slate-300 px-2 py-2 text-xs text-slate-700">
+                    {/* Cambia al mover los subtemas en la línea de tiempo. */}
+                    {periodo ? formato(tp.tabla.del, { desde: fechaLarga(periodo.desde, locale), hasta: fechaLarga(periodo.hasta, locale) }) : tp.tabla.sinPeriodo}
+                    {periodo ? <span className="block text-slate-500">{formato(tp.tabla.semanas, { n: semanasDe(periodo) })}</span> : null}
+                    {puntos.length > 1 || puntos.some((p) => p.subtema >= 0) ? (
+                      <ul className="mt-1 space-y-0.5 border-t border-slate-200 pt-1 text-[11px]">
+                        {puntos.map((p) => (
+                          <li key={p.clave} className={`whitespace-nowrap ${p.movido ? "font-medium text-amber-800" : "text-slate-600"}`} title={p.nombre}>
+                            <Numero punto={p} />
+                            {fechaCorta(p.desde, locale)}
+                            {p.hasta !== p.desde ? ` – ${fechaCorta(p.hasta, locale)}` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </td>
                   <td className="w-36 border border-slate-300 px-2 py-2 text-xs">
                     <ul className="space-y-0.5">
@@ -281,8 +390,9 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                       {TIPOS_RECURSO.every((tipo) => tema.libres[tipo] === 0) && <li className="text-slate-400">—</li>}
                     </ul>
                   </td>
-                  <td className="min-w-[17rem] border border-slate-300 px-2 py-2">
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                  <td className="w-40 border border-slate-300 px-2 py-2">
+                    {/* Una sola columna para ahorrar espacio a lo ancho (pedido de Omar). */}
+                    <div className="flex flex-col gap-1.5">
                       {TIPOS_RECURSO.filter((tipo) => tema.maximos[tipo].max > 0).map((tipo) => {
                         const m = tema.maximos[tipo];
                         return (
@@ -306,6 +416,9 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                         );
                       })}
                     </div>
+                  </td>
+                  <td className="w-60 border border-slate-300 px-2 py-2">
+                    <ActividadesDelTema tema={tema} grupo={u.generadas.temas[it]} puntos={puntos} unidad={it === 0 ? u.generadas.unidad : undefined} />
                   </td>
                   {it === 0 && (
                     <td rowSpan={u.temas.length} className="w-56 border border-slate-300 px-2 py-2">
@@ -353,12 +466,6 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                           {e}
                         </p>
                       ))}
-                      {u.generadas.unidad.length > 0 && (
-                        <div className="mt-3">
-                          <p className="mb-1 text-xs font-semibold text-slate-700">{tp.generar.deUnidad}</p>
-                          <ListaGeneradas lista={u.generadas.unidad} />
-                        </div>
-                      )}
                     </td>
                   )}
                 </tr>

@@ -2,11 +2,11 @@
 // unidad. La usan la página de la planeación y la vista "Planeación académica" del curso.
 import { notFound } from "next/navigation";
 import { IconoIA } from "./nueva-planeacion";
-import { BorrarPlaneacion, TablaPlaneacion, type UnidadTabla } from "./tabla-planeacion";
+import { BorrarPlaneacion, PlaneacionInteractiva, type ActividadGenerada, type UnidadTabla } from "./tabla-planeacion";
 import { BotonLink, Encabezado, fechaLarga } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
-import { TIPOS_RECURSO, agruparPorTema, contarRecursos, maximoPedido, periodosPlaneacion, semanasDe, type Periodo } from "@/lib/planeacion";
+import { TIPOS_RECURSO, contarRecursos, generadasPorTema, maximoPedido, periodosPlaneacion, semanasDe, type GeneradaPlaneacion, type Periodo } from "@/lib/planeacion";
 import { datosProfesor } from "@/lib/sesion";
 import type { TipoRecursoLibro } from "@/lib/tipos";
 
@@ -24,6 +24,11 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
   const libro = plan.documentos.find((d) => d.clase === "libro");
   const escribir = (p?: Periodo) => (p ? formato(tp.tabla.del, { desde: fechaLarga(p.desde, locale), hasta: fechaLarga(p.hasta, locale) }) : undefined);
   const actividades = new Map(db.actividades.map((a) => [a.id, a]));
+  const aTabla = ({ actividad: a, recurso: r }: GeneradaPlaneacion): ActividadGenerada => ({
+    id: a.id,
+    titulo: a.titulo,
+    detalle: `${a.etiqueta ?? ""} · ${r ? formato(tp.generar.conLibro, { desde: r.desde, hasta: r.hasta }) : tp.generar.conIA}`,
+  });
 
   const unidades: UnidadTabla[] = unidadesTemario.map((u, i) => {
     const up = plan.unidades[i] ?? { filas: [], recursos: [], generadas: [] };
@@ -38,13 +43,10 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
       filas: up.filas,
       totales: contarRecursos(up.recursos),
       temas: u.temas.map((tema, it) => {
-        const p = periodos[i]?.temas[it];
         const libres = contarRecursos(up.recursos, { tema: it, libres: true });
         return {
           nombre: tema.nombre,
           subtemas: tema.subtemas,
-          periodo: escribir(p),
-          semanas: p ? semanasDe(p) : undefined,
           libres,
           maximos: Object.fromEntries(
             TIPOS_RECURSO.map((tipo) => [tipo, { max: up.analizada ? maximoPedido(up, it, tipo, hayLibro) : 0, conIA: libres[tipo] === 0 }]),
@@ -52,24 +54,11 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
         };
       }),
       // Solo las actividades que siguen existiendo (el profesor pudo borrar alguna), acomodadas en su
-      // tema (el del recurso del libro o el del temario de la actividad) y su subtema.
-      generadas: agruparPorTema(
-        u.temas,
-        up.generadas
-          .map((aid) => actividades.get(aid))
-          .filter((a) => a !== undefined)
-          .map((a) => {
-            const r = up.recursos.find((x) => x.actividadId === a.id);
-            const temaNombre = a.temario?.temas?.[0];
-            const tema = r ? r.tema : temaNombre !== undefined ? u.temas.findIndex((x) => x.nombre === temaNombre) : -1;
-            return {
-              tema,
-              subtema: r?.subtema,
-              texto: [a.titulo, r?.descripcion ?? ""].join(" "),
-              valor: { id: a.id, titulo: a.titulo, detalle: `${a.etiqueta ?? ""} · ${r ? formato(tp.generar.conLibro, { desde: r.desde, hasta: r.hasta }) : tp.generar.conIA}` },
-            };
-          }),
-      ),
+      // tema y su subtema; van en la columna "Actividades".
+      generadas: (() => {
+        const g = generadasPorTema(u.temas, up, actividades);
+        return { unidad: g.unidad.map(aTabla), temas: g.temas.map((x) => ({ general: x.general.map(aTabla), subtemas: x.subtemas.map((l) => l.map(aTabla)) })) };
+      })(),
     };
   });
 
@@ -135,7 +124,16 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
           </p>
         )}
       </div>
-      <TablaPlaneacion planId={plan.id} grupoId={plan.grupoId} hayLibro={Boolean(libro)} unidades={unidades} />
+      {/* Línea de tiempo (debajo de los datos) y la tabla por unidad: comparten las fechas de los subtemas. */}
+      <PlaneacionInteractiva
+        planId={plan.id}
+        grupoId={plan.grupoId}
+        hayLibro={Boolean(libro)}
+        unidades={unidades}
+        inicio={grupo?.inicio}
+        fin={grupo?.fin}
+        fechas={unidadesTemario.map((_, i) => plan.unidades[i]?.fechas ?? {})}
+      />
       <p className="mt-4 text-xs text-slate-500">{tp.generar.nota}</p>
       <div className="mt-8 text-right">
         <BorrarPlaneacion id={plan.id} />
