@@ -25,6 +25,20 @@ function mayuscula(s: string) {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 
+/**
+ * Fecha corta del encabezado: "Sábado, 12 dic" (día de la semana completo, día y mes corto). En los
+ * idiomas que escriben el día antes del mes se arma así; en los demás, como lo da el idioma.
+ */
+export function fechaEncabezado(fecha: Date, locale: string) {
+  const partes = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "short" }).formatToParts(fecha);
+  const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value ?? "";
+  if (/^(es|pt|fr|de|it)\b/i.test(locale)) {
+    const mes = parte("month").replace(/\.$/, "");
+    return `${mayuscula(parte("weekday"))}, ${parte("day")}${locale.toLowerCase().startsWith("de") ? "." : ""} ${mes}`;
+  }
+  return mayuscula(partes.map((p) => p.value).join(""));
+}
+
 export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande (encabezado). */ grande?: boolean }) {
   const { t, locale } = useTextos();
   const tick = useSyncExternalStore(suscribirReloj, instante, instanteServidor);
@@ -74,17 +88,16 @@ export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande
   }, [abierto]);
 
   const ahora = tick ? new Date(tick * PASO_RELOJ_MS) : null;
-  const fechaLarga = ahora && mayuscula(ahora.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
-  const fechaCorta = ahora && mayuscula(ahora.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" }));
+  const fecha = ahora && fechaEncabezado(ahora, locale);
   const hora = ahora?.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
   const nombreEstado = clima && textoEstado(clima.estado, clima.noche, t.barra.clima);
 
   return (
-    <div className={`flex min-h-6 items-center justify-end gap-x-2 text-slate-600 ${grande ? "text-lg" : "text-xs"}`} aria-live="off">
+    <div className={`flex min-h-6 items-center justify-center gap-x-3 text-slate-600 ${grande ? "text-lg" : "text-xs"}`} aria-live="off">
+      {/* Primero la fecha, luego la hora y al final el clima. */}
       {ahora && (
-        <time dateTime={ahora.toISOString()} className="flex items-center gap-x-2 whitespace-nowrap">
-          <span className={`hidden ${grande ? "xl:inline" : "lg:inline"}`}>{fechaLarga}</span>
-          <span className={grande ? "xl:hidden" : "lg:hidden"}>{fechaCorta}</span>
+        <time dateTime={ahora.toISOString()} className="flex items-center gap-x-3 whitespace-nowrap">
+          <span>{fecha}</span>
           <span className="font-semibold tabular-nums text-slate-800">{hora}</span>
         </time>
       )}
@@ -94,7 +107,7 @@ export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande
             type="button"
             onClick={() => setAbierto((a) => !a)}
             aria-expanded={abierto}
-            className={`flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-50 ring-1 ring-slate-200 transition hover:bg-slate-100 hover:ring-slate-300 focus-visible:outline-2 focus-visible:outline-tinta-500 ${grande ? "py-1 pl-1.5 pr-3" : "py-0.5 pl-1 pr-2"}`}
+            className={`flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-tinta-500 ${grande ? "py-0.5 pl-1 pr-2.5" : "py-0.5 pl-1 pr-2"}`}
             title={`${nombreEstado} · ${t.barra.clima.cambiar} · ${t.barra.clima.fuente}`}
           >
             <IconoClima estado={clima.estado} noche={clima.noche} etiqueta={nombreEstado!} grande={grande} />
@@ -102,7 +115,7 @@ export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande
             <span className={`truncate text-slate-600 ${grande ? "max-w-[12rem] xl:max-w-[16rem]" : "max-w-[9rem] sm:max-w-[14rem]"}`}>{clima.ciudad}</span>
           </button>
           {abierto && (
-            <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200">
+            <div className="absolute left-1/2 top-full z-50 mt-2 w-72 -translate-x-1/2 rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200">
               <ElegirCiudadClima inicial={ciudadFija} alCambiar={() => setAbierto(false)} />
             </div>
           )}

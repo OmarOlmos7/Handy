@@ -181,7 +181,7 @@ const asesorias: typeof es = {
     titulo: "Heute",
     vacio: "Heute ist nichts geplant.",
     proximas: "Demnächst",
-    vacioProximas: "Morgen ist nichts geplant.",
+    vacioProximas: "In den nächsten 3 Tagen ist nichts geplant.",
     entrega: "Abgabeschluss",
     cita: "Sprechstunde",
     verAgenda: "Meinen Wochenplan öffnen",

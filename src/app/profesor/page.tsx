@@ -14,19 +14,12 @@ import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { datosProfesor } from "@/lib/sesion";
 import { formato } from "@/lib/i18n/idiomas";
 import { ipDeCabeceras, textos } from "@/lib/i18n/servidor";
-import { hoyProfesor } from "@/lib/agenda-hoy";
-import { diaLargoLocal } from "@/lib/asesorias-vista";
+import { hoyProfesor, proximosDias } from "@/lib/agenda-hoy";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { paisDeIp } from "@/lib/clima-servidor";
 import { proyectosComoEvaluador } from "@/lib/proyectos-servidor";
 import { esperaCreditosDe } from "@/lib/espera-creditos";
 
-/** Fecha AAAA-MM-DD del día siguiente. */
-function diaSiguiente(fecha: string) {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
@@ -61,9 +54,8 @@ export default async function PanelProfesor() {
     etiquetas: new Map((agenda?.etiquetas ?? []).map((e) => [e.id, e.nombre])),
   };
   const hoy = hoyProfesor(datosAgenda);
-  // "Actividades próximas": lo del día siguiente.
-  const fechaManana = diaSiguiente(ahoraEnMexico().fecha);
-  const manana = hoyProfesor({ ...datosAgenda, fecha: fechaManana });
+  // "Actividades próximas": lo de los siguientes 3 días, cada uno con su día/mes.
+  const proximas = proximosDias(ahoraEnMexico().fecha, (fecha) => hoyProfesor({ ...datosAgenda, fecha }));
 
   return (
     <>
@@ -105,10 +97,8 @@ export default async function PanelProfesor() {
         <ColumnaAlineada objetivo="cursos-panel" filas={2}>
           <AgendaHoyProximas
             hoy={hoy}
-            proximas={manana}
+            proximas={proximas}
             t={t}
-            fechaHoy={diaLargoLocal(ahoraEnMexico().fecha, locale)}
-            fechaProximas={diaLargoLocal(fechaManana, locale)}
             agendaHref="/profesor/agenda"
             llenar
           />

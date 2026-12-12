@@ -4,9 +4,8 @@ import { COOKIE_CIUDAD_CLIMA, ciudadPorId } from "@/lib/ciudades-clima";
 import { redirect } from "next/navigation";
 import { guardarCuentaAlumno } from "@/app/acciones-alumno";
 import { ElegirCiudadClima } from "@/components/elegir-ciudad-clima";
-import { num } from "@/components/tablero";
 import { TarjetaCursoAlumno } from "@/components/tarjeta-curso-alumno";
-import { Boton, Encabezado, Tarjeta, campo, colorCalificacion } from "@/components/ui";
+import { Boton, Encabezado, Tarjeta, campo } from "@/components/ui";
 import { leer } from "@/lib/almacen";
 import { sinLeerAlumno } from "@/lib/avisos";
 import { LARGO_MINIMO_CLAVE } from "@/lib/cuentas-alumno";
@@ -113,12 +112,9 @@ export default async function AjustesAlumno({ searchParams }: PageProps<"/alumno
                     id={grupo.id}
                     materia={grupo.materia}
                     nombre={grupo.nombre}
-                    ciclo={grupo.ciclo}
                     color={color}
-                    actividades={resumen.actividades}
+                    imagen={grupo.imagen}
                     porEntregar={resumen.porEntregar}
-                    promedio={resumen.promedio === null ? undefined : num(resumen.promedio)}
-                    colorPromedio={resumen.promedio === null ? undefined : colorCalificacion(resumen.promedio, 100)}
                     avisosSinLeer={avisos}
                     archivado
                   />

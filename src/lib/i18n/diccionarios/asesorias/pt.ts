@@ -181,7 +181,7 @@ const asesorias: typeof es = {
     titulo: "Atividades de hoje",
     vacio: "Nada programado para hoje.",
     proximas: "Próximas atividades",
-    vacioProximas: "Nada programado para amanhã.",
+    vacioProximas: "Nada programado para os próximos 3 dias.",
     entrega: "Fim do prazo de entrega",
     cita: "Atendimento",
     verAgenda: "Ver minha agenda",

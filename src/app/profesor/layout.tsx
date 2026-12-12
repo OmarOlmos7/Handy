@@ -56,15 +56,7 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
         configuracion="/profesor/configuracion"
         logo={srcLogo(profesor.config)}
         textoConfiguracion={t.comun.configuracion}
-        extra={
-          <>
-            <form action={salirProfesor}>
-              <button type="submit" className="rounded-lg px-2 py-1 text-lg font-semibold text-tinta-700 hover:bg-tinta-50 hover:text-tinta-800">
-                {t.comun.salir}
-              </button>
-            </form>
-          </>
-        }
+        salir={{ accion: salirProfesor, texto: t.comun.salir }}
       >
         {children}
       </BarraApp>

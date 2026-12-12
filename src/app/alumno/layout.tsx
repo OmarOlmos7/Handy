@@ -42,15 +42,7 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
         idioma={{ actual: idioma, etiqueta: t.comun.idioma }}
         configuracion={alumno ? "/alumno/configuracion" : undefined}
         textoConfiguracion={t.ajustesAlumno.titulo}
-        extra={
-          alumno && (
-            <form action={salirAlumno}>
-              <button type="submit" className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-800">
-                {t.comun.salir}
-              </button>
-            </form>
-          )
-        }
+        salir={alumno ? { accion: salirAlumno, texto: t.comun.salir } : undefined}
       >
         {children}
       </BarraApp>

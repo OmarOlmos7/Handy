@@ -180,7 +180,7 @@ const asesorias: typeof es = {
     titulo: "今日安排",
     vacio: "今天没有安排。",
     proximas: "明日安排",
-    vacioProximas: "明天没有安排。",
+    vacioProximas: "未来 3 天没有安排。",
     entrega: "提交截止",
     cita: "答疑",
     verAgenda: "打开我的日程",
