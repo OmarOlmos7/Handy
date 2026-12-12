@@ -3,8 +3,9 @@
 // Fecha, hora y clima del encabezado (encima del nombre del usuario).
 // La fecha y la hora son las del dispositivo del usuario; el clima y la ciudad los da /api/clima
 // según su IP. Si el clima no está disponible, solo se ve la fecha y la hora.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Clima, EstadoClima } from "@/lib/clima";
+import { ElegirCiudadClima, EVENTO_CIUDAD_CLIMA } from "./elegir-ciudad-clima";
 import { useTextos } from "./proveedor-textos";
 
 /** Se vuelve a pedir el clima cada 30 minutos mientras la página sigue abierta. */
@@ -28,25 +29,49 @@ export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande
   const { t, locale } = useTextos();
   const tick = useSyncExternalStore(suscribirReloj, instante, instanteServidor);
   const [clima, setClima] = useState<Clima | null>(null);
+  const [ciudadFija, setCiudadFija] = useState("");
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let vivo = true;
-    const pedir = () =>
-      fetch("/api/clima")
+    const pedir = (recargar = false) =>
+      // Tras cambiar la ciudad se salta la copia guardada del navegador (y se reemplaza).
+      fetch("/api/clima", recargar ? { cache: "reload" } : undefined)
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { clima?: Clima | null } | null) => {
-          if (vivo && d?.clima) setClima(d.clima);
+        .then((d: { clima?: Clima | null; ciudadFija?: string } | null) => {
+          if (!vivo || !d) return;
+          if (d.clima) setClima(d.clima);
+          setCiudadFija(d.ciudadFija ?? "");
         })
         .catch(() => {
           // Sin red o sin servicio: se queda lo último que se mostró.
         });
     pedir();
     const id = setInterval(pedir, REFRESCO_CLIMA_MS);
+    const cambio = () => pedir(true);
+    window.addEventListener(EVENTO_CIUDAD_CLIMA, cambio);
     return () => {
       vivo = false;
       clearInterval(id);
+      window.removeEventListener(EVENTO_CIUDAD_CLIMA, cambio);
     };
   }, []);
+
+  // El cuadro para cambiar de ciudad se cierra con Escape o al hacer clic fuera.
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => {
+      if (caja.current && !caja.current.contains(e.target as Node)) setAbierto(false);
+    };
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [abierto]);
 
   const ahora = tick ? new Date(tick * PASO_RELOJ_MS) : null;
   const fechaLarga = ahora && mayuscula(ahora.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
@@ -64,14 +89,24 @@ export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande
         </time>
       )}
       {clima && (
-        <span
-          className={`flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-50 ring-1 ring-slate-200 ${grande ? "py-1 pl-1.5 pr-3" : "py-0.5 pl-1 pr-2"}`}
-          title={`${nombreEstado} · ${t.barra.clima.fuente}`}
-        >
-          <IconoClima estado={clima.estado} noche={clima.noche} etiqueta={nombreEstado!} grande={grande} />
-          <span className="font-semibold tabular-nums text-slate-800">{clima.temperatura} °C</span>
-          <span className={`truncate text-slate-600 ${grande ? "max-w-[12rem] xl:max-w-[16rem]" : "max-w-[9rem] sm:max-w-[14rem]"}`}>{clima.ciudad}</span>
-        </span>
+        <div ref={caja} className="relative min-w-0">
+          <button
+            type="button"
+            onClick={() => setAbierto((a) => !a)}
+            aria-expanded={abierto}
+            className={`flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-50 ring-1 ring-slate-200 transition hover:bg-slate-100 hover:ring-slate-300 focus-visible:outline-2 focus-visible:outline-tinta-500 ${grande ? "py-1 pl-1.5 pr-3" : "py-0.5 pl-1 pr-2"}`}
+            title={`${nombreEstado} · ${t.barra.clima.cambiar} · ${t.barra.clima.fuente}`}
+          >
+            <IconoClima estado={clima.estado} noche={clima.noche} etiqueta={nombreEstado!} grande={grande} />
+            <span className="font-semibold tabular-nums text-slate-800">{clima.temperatura} °C</span>
+            <span className={`truncate text-slate-600 ${grande ? "max-w-[12rem] xl:max-w-[16rem]" : "max-w-[9rem] sm:max-w-[14rem]"}`}>{clima.ciudad}</span>
+          </button>
+          {abierto && (
+            <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200">
+              <ElegirCiudadClima inicial={ciudadFija} alCambiar={() => setAbierto(false)} />
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

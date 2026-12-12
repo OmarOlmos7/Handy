@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { open, type CityResponse, type Reader } from "maxmind";
 import { claveLugar, climaDeMet, esIpLocal, type Clima } from "./clima";
+import { zonaMetropolitana } from "./ciudades-clima";
 
 interface Ubicacion {
   ciudad: string;
@@ -57,6 +58,9 @@ export async function ubicacionDeIp(ip: string | undefined, idioma = "es"): Prom
   const lon = r?.location?.longitude;
   const ciudad = nombre(r?.city?.names, idioma) ?? nombre(r?.subdivisions?.[0]?.names, idioma);
   if (typeof lat !== "number" || typeof lon !== "number" || !ciudad) return undefined;
+  // García, Apodaca, Zapopan…: dentro de una zona metropolitana se muestra la ciudad principal.
+  const zona = zonaMetropolitana(lat, lon);
+  if (zona) return { ciudad: zona.nombre, lat: zona.lat, lon: zona.lon };
   return { ciudad, lat, lon };
 }
 

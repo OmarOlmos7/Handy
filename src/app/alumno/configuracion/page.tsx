@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { COOKIE_CIUDAD_CLIMA, ciudadPorId } from "@/lib/ciudades-clima";
 import { redirect } from "next/navigation";
 import { guardarCuentaAlumno } from "@/app/acciones-alumno";
+import { ElegirCiudadClima } from "@/components/elegir-ciudad-clima";
 import { num } from "@/components/tablero";
 import { TarjetaCursoAlumno } from "@/components/tarjeta-curso-alumno";
 import { Boton, Encabezado, Tarjeta, campo, colorCalificacion } from "@/components/ui";
@@ -24,6 +27,7 @@ export default async function AjustesAlumno({ searchParams }: PageProps<"/alumno
   const { t } = await textos();
   const a = t.ajustesAlumno;
   const ta = t.archivados;
+  const ciudadClima = ciudadPorId((await cookies()).get(COOKIE_CIUDAD_CLIMA)?.value)?.id ?? "";
   const db = await leer();
   const cuenta = db.cuentasAlumno.find((c) => c.id === alumno.id);
   const ahora = new Date();
@@ -82,6 +86,13 @@ export default async function AjustesAlumno({ searchParams }: PageProps<"/alumno
               {aviso(ok)}
             </p>
           )}
+        </Tarjeta>
+
+        <Tarjeta>
+          <h2 id="clima" className="scroll-mt-6 text-lg font-semibold">
+            🌤️ {t.barra.clima.ciudad}
+          </h2>
+          <ElegirCiudadClima inicial={ciudadClima} className="mt-3 max-w-sm [&>span:first-child]:sr-only" />
         </Tarjeta>
 
         <Tarjeta>
