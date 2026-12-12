@@ -11,7 +11,7 @@ export function BotonSalir({ accion, texto }: { accion: () => void | Promise<voi
   const [saliendo, setSaliendo] = useState(false);
   return (
     <form action={accion} onSubmit={() => setSaliendo(true)}>
-      <Globo texto={texto} lado="arriba-izq" activo={!saliendo}>
+      <Globo texto={texto} lado="arriba" activo={!saliendo}>
         <button
           type="submit"
           aria-label={texto}

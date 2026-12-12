@@ -94,7 +94,7 @@ export default async function PanelProfesor() {
       {/* A la derecha (arriba en el teléfono): lo de hoy y lo de mañana. */}
       <aside className="mb-6 xl:col-start-2 xl:row-start-1 xl:mb-0">
         {/* Una sola tarjeta verde con lo de hoy y lo de mañana, a la altura de dos filas de cursos. */}
-        <ColumnaAlineada objetivo="cursos-panel" filas={2}>
+        <ColumnaAlineada objetivo="cursos-panel" filas={2} desde="titulo-mis-cursos">
           <AgendaHoyProximas
             hoy={hoy}
             proximas={proximas}
@@ -116,7 +116,7 @@ export default async function PanelProfesor() {
 
       {grupos.length > 0 && (
         <>
-          <h2 className="mb-3 text-lg font-semibold">{tp.misCursos}</h2>
+          <h2 id="titulo-mis-cursos" className="mb-3 text-lg font-semibold">{tp.misCursos}</h2>
           <div className="space-y-6">
             {agruparPorColor(grupos).map(({ color, items }, _i, todos) => (
               <section key={color?.clave ?? "sin-color"}>

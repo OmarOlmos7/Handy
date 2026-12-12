@@ -119,3 +119,12 @@ describe("franjas del día", () => {
     expect(f.historial.at(-1)!.dias).toHaveLength(7);
   });
 });
+
+describe("ordenHallazgos", () => {
+  it("muestra primero lo favorable, luego recomendaciones y al final las áreas de mejora", async () => {
+    const { ordenHallazgos } = await import("../analiticas-alumno");
+    const h = (clave: string, tono: "bien" | "info" | "atencion" | "alerta") => ({ clave, tono, icono: "", valores: {} }) as never;
+    const r = ordenHallazgos([h("a", "alerta"), h("b", "info"), h("c", "bien"), h("d", "atencion"), h("e", "bien")]);
+    expect(r.map((x: { clave: string }) => x.clave)).toEqual(["c", "e", "b", "d", "a"]);
+  });
+});

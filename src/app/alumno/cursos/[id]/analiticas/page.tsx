@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FrecuenciaSemanal, Hallazgos, HistogramaTiempoAlumno, Recomendaciones, TopTemas } from "@/components/analiticas-alumno";
 import { BarrasH, Columnas, LeyendaDesempeno, Radar } from "@/components/graficas";
 import { BotonMisActividades } from "@/components/vista-actividades";
-import { Cifra, Seccion, num, tonoPuntaje } from "@/components/tablero";
+import { Seccion } from "@/components/tablero";
 import { Encabezado, Tarjeta, fechaLarga } from "@/components/ui";
 import { YoVsGrupo } from "@/components/yo-vs-grupo";
 import { leer } from "@/lib/almacen";
@@ -13,7 +12,6 @@ import { desempenoPorUnidad, hallazgosCurso, recomendacionesAutoestudio, topTema
 import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { APROBATORIA } from "@/lib/analiticas";
-import { formatoCal } from "@/lib/estadisticas";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { MINIMO_COMPARACION, actividadesVisibles, analiticasAlumnoCurso, pendientesPorEntregar } from "@/lib/portal-alumno";
@@ -92,20 +90,6 @@ export default async function AnaliticasCursoAlumno({ params }: PageProps<"/alum
         acciones={<BotonMisActividades grupoId={grupo.id} t={t} />}
       />
       <div className="min-w-0 space-y-6">
-        {a.evaluadas.length > 0 && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <Cifra titulo={ta.miPromedio} valor={num(a.promedio!)} detalle={ta.sobre100} />
-            <Cifra titulo={ta.mediana} valor={num(a.mediana!)} detalle={ta.deMisCalificaciones} />
-            <Cifra
-              titulo={ta.promedioGrupo}
-              valor={a.promedioGrupo === null ? "—" : num(a.promedioGrupo)}
-              detalle={a.promedioGrupo === null ? formato(ta.sinGrupo, { n: MINIMO_COMPARACION }) : ta.sobre100}
-            />
-            <Cifra titulo={ta.aprobadas} valor={String(a.aprobadas)} detalle={formato(ta.deEvaluadas, { n: a.evaluadas.length, a: APROBATORIA })} />
-            <Cifra titulo={ta.entrega} valor={`${a.tasaEntrega}%`} detalle={formato(ta.deEsperadas, { a: a.entregadas, b: a.esperadas })} />
-          </div>
-        )}
-
         {/* Lo primero: qué dicen sus datos. */}
         <Seccion titulo={`💡 ${tm.hallazgos.titulo}`} nota={tm.hallazgos.nota}>
           <Hallazgos hallazgos={hallazgos} t={t} />
@@ -197,39 +181,8 @@ export default async function AnaliticasCursoAlumno({ params }: PageProps<"/alum
               <Seccion titulo={ta.temas} nota={ta.temasNota}>
                 <BarrasH aprobatoria={APROBATORIA} sufijo="%" filas={a.temas.map((x) => ({ nombre: x.nombre, valor: x.acierto }))} />
               </Seccion>
-              <Seccion titulo={ta.porTipo} nota={ta.porTipoNota}>
-                <BarrasH
-                  aprobatoria={APROBATORIA}
-                  filas={a.porTipo.map((x) => ({
-                    nombre: x.nombre,
-                    valor: x.valor,
-                    detalle: formato(x.cantidad === 1 ? t.profesor.comun.actividad1 : t.profesor.comun.actividadN, { n: x.cantidad }),
-                  }))}
-                />
-              </Seccion>
-              {a.habilidades.length > 0 && (
-                <Seccion titulo={ta.habilidades} nota={ta.habilidadesNota}>
-                  <BarrasH aprobatoria={APROBATORIA} sufijo="%" filas={a.habilidades.map((x) => ({ nombre: x.nombre, valor: x.acierto }))} />
-                </Seccion>
-              )}
             </div>
 
-            <Seccion titulo={t.alumno.cuaderno.titulo}>
-              <ul className="divide-y divide-slate-100 text-sm">
-                {[...a.evaluadas].reverse().map((x) => (
-                  <li key={x.id} className="flex items-center justify-between gap-3 py-2">
-                    <Link href={`/alumno/reporte/${x.id}/analiticas`} className="min-w-0 hover:text-tinta-700">
-                      <span className="block truncate font-medium text-slate-800">{x.titulo}</span>
-                      <span className="block text-xs text-slate-500">{fechaLarga(x.fecha, locale)}</span>
-                    </Link>
-                    <span className={`shrink-0 font-semibold tabular-nums ${tonoPuntaje(x.sobre100)}`}>
-                      {formatoCal(x.calificacion, x.escala)}
-                      <span className="text-xs font-normal text-slate-400"> / {x.escala}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Seccion>
           </>
         )}
       </div>

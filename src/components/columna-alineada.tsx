@@ -13,12 +13,15 @@ type Lugar = { top: number; height?: number };
 export function ColumnaAlineada({
   objetivo,
   filas = 1,
+  desde,
   children,
 }: {
   /** id del contenedor con las tarjetas de curso. */
   objetivo: string;
   /** Filas de tarjetas de curso que abarca cada hijo (la tarjeta verde del panel abarca 2). */
   filas?: number;
+  /** id de un elemento (p. ej. el título "Mis cursos"): el primer hijo empieza a su altura en lugar de en la primera fila. */
+  desde?: string;
   children: ReactNode;
 }) {
   const caja = useRef<HTMLDivElement>(null);
@@ -48,7 +51,9 @@ export function ColumnaAlineada({
         const f = filasCurso[i * filas];
         // Hasta la última fila que abarca (o la última que haya).
         const ultima = filasCurso[Math.min(i * filas + filas, filasCurso.length) - 1];
-        if (f && ultima) nuevos.push({ top: f.top - base, height: ultima.bottom - f.top });
+        // El primero puede empezar más arriba, a la altura del título de la sección.
+        const arriba = i === 0 && desde ? (document.getElementById(desde)?.getBoundingClientRect().top ?? f?.top) : f?.top;
+        if (f && ultima && arriba !== undefined) nuevos.push({ top: arriba - base, height: ultima.bottom - arriba });
         else {
           // Sin otra fila de cursos: va debajo de la anterior con su altura natural.
           const prev = nuevos[i - 1];
@@ -65,7 +70,7 @@ export function ColumnaAlineada({
       obs.disconnect();
       window.removeEventListener("resize", medir);
     };
-  }, [objetivo, cuantos, filas]);
+  }, [objetivo, cuantos, filas, desde]);
 
   if (!lugares) {
     return (
