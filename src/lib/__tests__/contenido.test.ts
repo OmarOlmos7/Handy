@@ -47,7 +47,8 @@ describe("archivos de una actividad de contenido", () => {
     expect(revisarArchivos([f("a.pdf"), f("b.pdf")], 1)).toEqual({ error: "cantidad" });
     expect(revisarArchivos([f("virus.exe")], 5)).toEqual({ error: "tipo", nombre: "virus.exe" });
     expect(revisarArchivos([f("largo.mp4", MAX_BYTES_ARCHIVO + 1)], 5)).toEqual({ error: "tamano", nombre: "largo.mp4" });
-    expect(revisarArchivos([f("a.mp4", 40 * 1024 * 1024), f("b.mp4", 40 * 1024 * 1024)], 5)).toEqual({ error: "total" });
+    expect(revisarArchivos([f("a.mp4", 90 * 1024 * 1024), f("b.mp4", 90 * 1024 * 1024)], 5)).toBeUndefined();
+    expect(revisarArchivos([f("a.mp4", 90 * 1024 * 1024), f("b.mp4", 90 * 1024 * 1024), f("c.mp4", 90 * 1024 * 1024)], 5)).toEqual({ error: "total" });
   });
 
   it("muestra tamaños legibles", () => {

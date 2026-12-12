@@ -9,8 +9,9 @@ export const TIPOS_RECURSO: TipoRecursoLibro[] = ["diagnostico", "lectura", "act
 export const CLASES_DOCUMENTO: ClaseDocumentoPlaneacion[] = ["programa", "syllabus", "libro", "trabajo", "temario"];
 
 export const MAX_DOCUMENTOS = 8;
-/** Tamaño máximo de cada documento (el proxy acepta 60 MB por petición en total). */
-export const MAX_BYTES_DOCUMENTO = 55 * 1024 * 1024;
+/** Tamaño máximo de cada documento y de todos juntos (Caddy y el proxy aceptan 210 MB por petición). */
+export const MAX_BYTES_DOCUMENTO = 100 * 1024 * 1024;
+export const MAX_BYTES_PLANEACION = 200 * 1024 * 1024;
 /** Páginas que se leen como máximo de un libro escaneado (sin texto) en una sola unidad. */
 export const MAX_PAGINAS_ESCANEADAS = 40;
 /** Actividades que se piden como máximo de un tipo en un tema cuando el libro no trae ese recurso. */

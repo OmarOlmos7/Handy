@@ -7,9 +7,9 @@ import type { Actividad, ClaseArchivo, EntregaContenido, Escala, Reactivo } from
 export const MAX_ANEXOS = 10;
 export const MAX_EVIDENCIAS = 5;
 /** Tamaño máximo de cada archivo (los videos son los más pesados). */
-export const MAX_BYTES_ARCHIVO = 50 * 1024 * 1024;
-/** Tamaño máximo de todo lo que se sube de una vez (el servidor acepta 60 MB por petición). */
-export const MAX_BYTES_TOTAL = 55 * 1024 * 1024;
+export const MAX_BYTES_ARCHIVO = 100 * 1024 * 1024;
+/** Tamaño máximo de todo lo que se sube de una vez (el servidor acepta 210 MB por petición). */
+export const MAX_BYTES_TOTAL = 200 * 1024 * 1024;
 
 const EXTENSIONES: Record<ClaseArchivo, string[]> = {
   pdf: ["pdf"],
