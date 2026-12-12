@@ -54,6 +54,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
       unidadTemario.temas.map((x) => x.nombre),
       rango,
       (k) => `r${i + 1}-${sello}-${k}`,
+      unidadTemario.temas.map((x) => x.subtemas),
     );
     modificar((db) => {
       const p = db.planeaciones?.find((x) => x.id === id && x.profesorId === profesor.id);

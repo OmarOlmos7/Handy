@@ -99,6 +99,7 @@ const planeacion: typeof es = {
     noSeGuardo: "保存できませんでした",
     maximo: "最大 {n}",
     conIA: "AI で",
+    generalTema: "テーマ全体",
   },
   unidad: {
     titulo: "単元 {n}",
@@ -124,6 +125,7 @@ const planeacion: typeof es = {
     listo: "完了：{n} 件の課題がクラスのタイムラインの単元 {u} に入りました。確認と調整をしてください。",
     irCurso: "クラスとタイムラインを見る",
     nota: "手書き：教科書の切り抜きが課題シートになります（後で解答をアップロード）。デジタル：AI が課題をプラットフォームに書き写します。読み物：切り抜きが読み物資料になります。",
+    deUnidad: "単元全体",
   },
   errores: {
     sinSesion: "ログインしてください。",

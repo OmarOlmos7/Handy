@@ -57,6 +57,99 @@ export function indiceTema(valor: unknown, temas: string[]): number {
   return 0;
 }
 
+/**
+ * Índice del subtema (desde 0) que nombra la IA dentro de su tema: un número (desde 1) o el nombre.
+ * 0, vacío o lo que no se reconoce = -1 (trabaja todo el tema).
+ */
+export function indiceSubtema(valor: unknown, subtemas: string[]): number {
+  if (subtemas.length === 0) return -1;
+  const n = typeof valor === "number" ? valor : /^\s*\d+\s*$/.test(String(valor ?? "")) ? Number(valor) : NaN;
+  if (Number.isInteger(n)) return n >= 1 && n <= subtemas.length ? n - 1 : -1;
+  const buscado = normal(String(valor ?? ""));
+  if (!buscado) return -1;
+  const exacto = subtemas.findIndex((t) => normal(t) === buscado);
+  if (exacto >= 0) return exacto;
+  return subtemas.findIndex((t) => normal(t).includes(buscado) || buscado.includes(normal(t)));
+}
+
+// Palabras que no distinguen un subtema de otro.
+const VACIAS = new Set(
+  "para como cual cuales con del las los que por una uno unos unas sus entre sobre desde hasta este esta estos estas otra otras otro otros forma valor calculo calcular representar representacion resolver solucion problemas problema actividad actividades lectura practica ejercicios ejercicio".split(" "),
+);
+// Sin plural ("volúmenes" y "volumen" cuentan igual).
+const palabrasClave = (s: string) =>
+  new Set(
+    normal(s)
+      .split(" ")
+      .filter((w) => w.length >= 4 && !VACIAS.has(w))
+      .map((w) => w.replace(/(es|s)$/, "")),
+  );
+
+/**
+ * Subtema al que se parece más un texto (título y descripción de una actividad), por palabras en
+ * común con el nombre del subtema. -1 si ninguno se parece lo suficiente o hay empate.
+ */
+export function subtemaPorTexto(texto: string, subtemas: string[]): number {
+  const enTexto = palabrasClave(texto);
+  if (enTexto.size === 0) return -1;
+  let mejor = -1;
+  let puntos = 0;
+  let empate = false;
+  subtemas.forEach((s, i) => {
+    const propias = [...palabrasClave(s)];
+    if (propias.length === 0) return;
+    const comunes = propias.filter((w) => enTexto.has(w)).length;
+    // Al menos dos palabras en común (o la única que tiene) y la mitad de las del subtema.
+    if (comunes < Math.min(2, propias.length) || comunes / propias.length < 0.5) return;
+    const p = comunes / propias.length + comunes / 100;
+    if (p > puntos) {
+      mejor = i;
+      puntos = p;
+      empate = false;
+    } else if (p === puntos) empate = true;
+  });
+  return empate ? -1 : mejor;
+}
+
+/** Elemento que se acomoda por tema y subtema en la tabla de planeación. */
+export interface ElementoTema<T> {
+  /** Índice del tema; -1 = de toda la unidad. */
+  tema: number;
+  /** Índice del subtema si ya se sabe (la IA lo dio al leer el libro); -1 = todo el tema. */
+  subtema?: number;
+  /** Título y descripción, para ubicar el subtema cuando no se sabe. */
+  texto: string;
+  valor: T;
+}
+
+export interface GrupoTema<T> {
+  /** Del tema en general (sin subtema reconocible). */
+  general: T[];
+  /** Una lista por subtema, en el orden del temario. */
+  subtemas: T[][];
+}
+
+/**
+ * Acomoda las actividades de una unidad en su tema y subtema (pedido de Omar, 2026-12-12): lo que
+ * es de toda la unidad va aparte; dentro del tema, al subtema que dio la IA o al que se parece.
+ */
+export function agruparPorTema<T>(temas: { subtemas: string[] }[], elementos: ElementoTema<T>[]): { unidad: T[]; temas: GrupoTema<T>[] } {
+  const grupos: GrupoTema<T>[] = temas.map((t) => ({ general: [], subtemas: t.subtemas.map(() => []) }));
+  const unidad: T[] = [];
+  for (const e of elementos) {
+    const g = grupos[e.tema];
+    if (!g) {
+      unidad.push(e.valor);
+      continue;
+    }
+    const subtemas = temas[e.tema].subtemas;
+    const s = e.subtema !== undefined && e.subtema >= 0 && e.subtema < subtemas.length ? e.subtema : subtemaPorTexto(e.texto, subtemas);
+    if (s >= 0) g.subtemas[s].push(e.valor);
+    else g.general.push(e.valor);
+  }
+  return { unidad, temas: grupos };
+}
+
 /** Páginas de un rango que propone la IA, dentro del libro y en orden; undefined si no sirve. */
 export function rangoValido(desde: unknown, hasta: unknown, total: number): { desde: number; hasta: number } | undefined {
   let a = Math.round(Number(desde));
@@ -92,11 +185,13 @@ export function paginasDeUnidades(propuestas: ({ desde?: number; hasta?: number 
 export function limpiarUnidadIA(
   salida: {
     filas: { tema: unknown; actividad: unknown; ensenanza: unknown; aprendizaje: unknown }[];
-    recursos: { tipo: unknown; titulo: unknown; tema: unknown; desde: unknown; hasta: unknown; formato: unknown; descripcion: unknown; inicio?: unknown; fin?: unknown }[];
+    recursos: { tipo: unknown; titulo: unknown; tema: unknown; subtema?: unknown; desde: unknown; hasta: unknown; formato: unknown; descripcion: unknown; inicio?: unknown; fin?: unknown }[];
   },
   temas: string[],
   rango: { desde: number; hasta: number } | undefined,
   nuevoId: (i: number) => string,
+  /** Subtemas de cada tema (para ubicar el subtema de cada recurso). */
+  subtemas: string[][] = [],
 ): { filas: FilaPlaneacion[]; recursos: RecursoLibro[] } {
   const porTema = new Map<number, FilaPlaneacion>();
   for (const f of salida.filas ?? []) {
@@ -119,11 +214,14 @@ export function limpiarUnidadIA(
     const clave = `${r.tipo}|${normal(titulo)}|${desde}`;
     if (vistos.has(clave)) continue;
     vistos.add(clave);
+    const tema = indiceTema(r.tema, temas);
+    const subtema = indiceSubtema(r.subtema, subtemas[tema] ?? []);
     recursos.push({
       id: nuevoId(recursos.length),
       tipo: r.tipo,
       titulo,
-      tema: indiceTema(r.tema, temas),
+      tema,
+      ...(subtema >= 0 ? { subtema } : {}),
       desde,
       hasta,
       formato: r.formato === "plataforma" || r.formato === "digital" ? "plataforma" : "manuscrita",
@@ -309,6 +407,19 @@ export function ubicarFrase(textos: Pick<TextoPosicionado, "texto">[], frase: st
   return -1;
 }
 
+// Rótulos de otras secciones del libro que no son parte de la lectura (actividades, trabajo en
+// familia, prácticas, ejercicios, evaluaciones…): el recorte termina antes de ellos.
+const SECCION_AJENA =
+  /^(actividades?|en familia|con tu familia|trabajo en familia|practicas?|practica de laboratorio|experimento|ejercicios|ejercicios (adicionales|de repaso|de reforzamiento|de practica)|evaluacion|evaluacion diagnostica|autoevaluacion|coevaluacion|que se|que aprendi|recupera lo que sabes|resuelve|aplica|aplica lo aprendido|integra lo aprendido|pon a prueba lo aprendido|manos a la obra|proyecto|glosario|bibliografia)$/;
+const SECCION_AJENA_NUMERADA = /^(actividad(es)?|practica|ejercicios?|proyecto) \d+\b/;
+
+/** El fragmento es el rótulo de otra sección del libro (p. ej. "Actividades", "Actividad 3. …", "En familia"). */
+export function esSeccionAjena(texto: string): boolean {
+  const n = normal(texto).replace(/^\d+ /, "");
+  if (!n) return false;
+  return (n.length <= 40 && SECCION_AJENA.test(n)) || (n.length <= 80 && SECCION_AJENA_NUMERADA.test(n));
+}
+
 /**
  * Rectángulo de cada página que contiene solo el texto de la lectura: en la primera página desde
  * el renglón donde empieza, en la última hasta el renglón donde termina, sin encabezados ni
@@ -328,6 +439,17 @@ export function cajasRecorte(paginas: PaginaPosicionada[], inicio = "", fin = ""
     if (n === paginas.length - 1 && fin) {
       const i = ubicarFrase(pag.textos, fin, "fin");
       if (i >= 0) abajo = pag.textos[i].y;
+    }
+    // La lectura termina antes del primer rótulo de otra sección que aparezca debajo de su inicio
+    // (aunque la IA haya dado un final que se pasa). En la primera página solo si se ubicó el inicio;
+    // en las de en medio no se busca (la lectura sigue completa).
+    const ultima = n === paginas.length - 1;
+    if ((n === 0 && arriba < Infinity) || (n > 0 && ultima)) {
+      const rotulos = pag.textos.filter((t) => t.y < arriba - 2 && esSeccionAjena(t.texto));
+      if (rotulos.length) {
+        const primero = Math.max(...rotulos.map((t) => t.y));
+        abajo = Math.max(abajo, primero + 3);
+      }
     }
     // Si las frases quedaron al revés (o fuera de orden), no se recorta verticalmente.
     if (arriba < abajo) {

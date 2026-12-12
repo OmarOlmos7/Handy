@@ -10,6 +10,8 @@ export interface IconoCuadricula {
   texto: string;
   icono: ReactNode;
   activo: boolean;
+  /** Botón azul (p. ej. Nueva actividad). */
+  destacado?: boolean;
   /** Número del aviso rojo sobre el ícono. */
   aviso?: number;
   /** Texto del aviso para lectores de pantalla. */
@@ -25,12 +27,16 @@ export function CuadriculaIconos({ iconos, etiqueta }: { iconos: IconoCuadricula
         const lado = columna === 0 ? "left-0" : columna === 3 ? "right-0" : "left-1/2 -translate-x-1/2";
         return (
           <Link
-            key={e.href}
+            key={`${i}-${e.href}`}
             href={e.href}
             aria-label={e.avisoTexto ? `${e.texto} · ${e.avisoTexto}` : e.texto}
             aria-current={e.activo ? "page" : undefined}
             className={`group relative flex h-10 items-center justify-center rounded-lg ${
-              e.activo ? "bg-tinta-50 text-tinta-700 ring-1 ring-tinta-200" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              e.destacado
+                ? `bg-tinta-600 text-white shadow-sm hover:bg-tinta-700 ${e.activo ? "ring-2 ring-tinta-300" : ""}`
+                : e.activo
+                  ? "bg-tinta-50 text-tinta-700 ring-1 ring-tinta-200"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             }`}
           >
             <span className="relative flex">

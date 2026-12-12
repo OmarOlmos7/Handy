@@ -100,6 +100,7 @@ const planeacion = {
     noSeGuardo: "No se guardó",
     maximo: "Máximo {n}",
     conIA: "con IA",
+    generalTema: "Tema en general",
   },
   unidad: {
     titulo: "Unidad {n}",
@@ -125,6 +126,7 @@ const planeacion = {
     listo: "Listo: {n} actividades quedaron en la Unidad {u} de la línea de tiempo del curso, para que las revises y ajustes.",
     irCurso: "Ver curso y línea de tiempo",
     nota: "A mano: el recorte del libro queda como hoja de la actividad (sube después tu solución). Digital: la IA transcribe la actividad a la plataforma. Lecturas: el recorte queda como material de lectura.",
+    deUnidad: "De toda la unidad",
   },
   errores: {
     sinSesion: "Inicia sesión.",

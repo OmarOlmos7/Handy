@@ -15,7 +15,7 @@ import { diccionarioDe } from "./i18n/diccionario";
 import { idiomaDeActividad } from "./i18n/detectar";
 import { calificarSinIA, creditosPlataforma, esPlataforma, loCalificaProfesor } from "./plataforma";
 import type { Actividad, Entrega, Grupo, PrecisionIA, Reactivo, ResultadoReactivo } from "./tipos";
-import { seRespondeEnApp } from "./contenido";
+import { esCuestionarioContenido, seRespondeEnApp } from "./contenido";
 import { perfilActivo } from "./banderas";
 import { registrarIntentoEntrega } from "./perfil/intentos";
 import { hayQueLeer, materialParaIA, type MaterialParaIA } from "./material-ia";
@@ -184,7 +184,7 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
   const materiales = new Map<number, MaterialParaIA>();
   let paraIA: Reactivo[] = pendientes;
   let manuales = 0;
-  const digital = seRespondeEnApp(actividad);
+  const digital = seRespondeEnApp(actividad) && !esCuestionarioContenido(actividad);
   if (digital || pendientes.some((r) => r.tipo === "carga_archivo")) {
     const tc = diccionarioDe(idiomaDeActividad(actividad) ?? "es").contenido;
     paraIA = [];

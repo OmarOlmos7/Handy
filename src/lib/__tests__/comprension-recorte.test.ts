@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { leerPreguntasComprension, reactivoContenido, reactivosComprension, seRespondeEnApp } from "../contenido";
-import { cajasRecorte, ubicarFrase, type PaginaPosicionada } from "../planeacion";
+import { camposContenidoSimple, cuestionarioContenido, esCuestionarioContenido, esSoloMaterial, leerPreguntasComprension, puntosPorPregunta, reactivoContenido, reactivosComprension, seRespondeEnApp } from "../contenido";
+import type { Actividad } from "../tipos";
+import { agruparPorTema, cajasRecorte, esSeccionAjena, indiceSubtema, subtemaPorTexto, ubicarFrase, type PaginaPosicionada } from "../planeacion";
 
 describe("preguntas de comprensión", () => {
   const tarea = reactivoContenido("Lectura 1", ["Lee el texto"], 100, true);
@@ -87,5 +88,103 @@ describe("recorte del texto de una lectura", () => {
 
   it("sin texto (página escaneada) deja la página completa", () => {
     expect(cajasRecorte([{ caja: pagina.caja, textos: [] }], "x", "y")).toEqual([null]);
+  });
+
+  it("reconoce los rótulos de otras secciones del libro", () => {
+    expect(esSeccionAjena("Actividades")).toBe(true);
+    expect(esSeccionAjena("Actividad 1. Áreas sombreadas en función de a y b")).toBe(true);
+    expect(esSeccionAjena("En familia")).toBe(true);
+    expect(esSeccionAjena("Ejercicios adicionales")).toBe(true);
+    expect(esSeccionAjena("La actividad física es parte de la salud y del bienestar.")).toBe(false);
+    expect(esSeccionAjena("Lectura: La historia del cero")).toBe(false);
+  });
+
+  it("termina el recorte antes de la sección de actividades aunque el final de la IA se pase", () => {
+    const libro: PaginaPosicionada = {
+      caja: pagina.caja,
+      textos: [
+        linea("Lección 1. Álgebra con figuras", 700, 90, 300),
+        linea("Los griegos usaron figuras para representar magnitudes", 660, 90, 400),
+        linea("¿Qué ventajas tiene calcular el valor de una variable?", 600, 90, 400),
+        linea("Actividades", 520, 200, 120),
+        linea("1. En parejas, sustituyan los valores en la fórmula", 500, 90, 420),
+        linea("2. Representen las áreas de las figuras", 400, 90, 420),
+      ],
+    };
+    // Sin final: corta en el rótulo.
+    const [a] = cajasRecorte([libro], "Lección 1. Álgebra con figuras", "");
+    expect(a!.y).toBe(600 - 14);
+    // Con un final que cae dentro de las actividades: también corta en el rótulo.
+    const [b] = cajasRecorte([libro], "Lección 1. Álgebra con figuras", "Representen las áreas de las figuras");
+    expect(b!.y).toBe(600 - 14);
+    // Sin inicio ubicado no se corta (la lectura podría estar debajo de la actividad).
+    const [c] = cajasRecorte([libro], "texto que no está", "");
+    expect(c!.y).toBe(400 - 14);
+  });
+});
+
+describe("actividades por tema y subtema", () => {
+  const temas = [
+    { subtemas: ["Representación algebraica de áreas de figuras", "Volúmenes de prismas"] },
+    { subtemas: [] },
+  ];
+
+  it("lee el subtema que da la IA", () => {
+    expect(indiceSubtema(2, temas[0].subtemas)).toBe(1);
+    expect(indiceSubtema(0, temas[0].subtemas)).toBe(-1);
+    expect(indiceSubtema("volúmenes de prismas", temas[0].subtemas)).toBe(1);
+    expect(indiceSubtema(1, [])).toBe(-1);
+  });
+
+  it("ubica el subtema por palabras en común", () => {
+    expect(subtemaPorTexto("Actividades 3 y 4. Volumen de prismas y tabla", temas[0].subtemas)).toBe(1);
+    expect(subtemaPorTexto("Calcula volúmenes de prismas rectangulares", temas[0].subtemas)).toBe(1);
+    expect(subtemaPorTexto("Áreas sombreadas: representación algebraica de figuras", temas[0].subtemas)).toBe(0);
+    expect(subtemaPorTexto("Introducción", temas[0].subtemas)).toBe(-1);
+  });
+
+  it("acomoda por tema, subtema y unidad", () => {
+    const g = agruparPorTema(temas, [
+      { tema: 0, subtema: 1, texto: "x", valor: "a" },
+      { tema: 0, texto: "Representación algebraica de áreas de figuras", valor: "b" },
+      { tema: 0, texto: "Introducción al álgebra", valor: "c" },
+      { tema: 1, texto: "Ecuaciones", valor: "d" },
+      { tema: -1, texto: "Diagnóstico", valor: "e" },
+    ]);
+    expect(g.unidad).toEqual(["e"]);
+    expect(g.temas[0]).toEqual({ general: ["c"], subtemas: [["b"], ["a"]] });
+    expect(g.temas[1]).toEqual({ general: ["d"], subtemas: [] });
+  });
+});
+
+describe("contenido simplificado", () => {
+  const p = (correcta: number) => ({ enunciado: `¿Pregunta ${correcta}?`, opciones: ["Uno", "Dos", "Tres"], correcta });
+
+  it("reparte la escala entre las preguntas en puntos enteros", () => {
+    expect(puntosPorPregunta(3, 100)).toEqual([34, 33, 33]);
+    expect(puntosPorPregunta(4, 10)).toEqual([3, 3, 2, 2]);
+    expect(puntosPorPregunta(0, 100)).toEqual([]);
+  });
+
+  it("arma un cuestionario de opción múltiple numerado desde 1 que suma la escala", () => {
+    const r = cuestionarioContenido("Lectura", [p(0), p(1), p(2)], 100);
+    expect(r.map((x) => x.numero)).toEqual([1, 2, 3]);
+    expect(r.every((x) => x.tipo === "opcion_multiple")).toBe(true);
+    expect(r.reduce((s, x) => s + x.puntos, 0)).toBe(100);
+  });
+
+  it("sin preguntas es solo material; con preguntas, cuestionario de 1 intento sin rúbrica que revisar", () => {
+    const solo = { contenido: { anexos: [], entrega: "digital" as const }, ...camposContenidoSimple([]) } as Pick<Actividad, "contenido" | "reactivos">;
+    expect(esSoloMaterial(solo)).toBe(true);
+    expect(esCuestionarioContenido(solo)).toBe(false);
+    const preguntas = cuestionarioContenido("L", [p(0), p(1)], 10);
+    const campos = camposContenidoSimple(preguntas);
+    expect(campos).toMatchObject({ intentos: 1, rubricaConfirmada: true, formato: "plataforma", sinPuntaje: false });
+    const quiz = { contenido: { anexos: [], entrega: "digital" as const, comprension: 2 }, reactivos: preguntas };
+    expect(esCuestionarioContenido(quiz)).toBe(true);
+    expect(esSoloMaterial(quiz)).toBe(false);
+    // Las actividades de contenido de antes (tarea con evidencia) siguen igual.
+    const tarea = reactivoContenido("T", ["x"], 100, true);
+    expect(esCuestionarioContenido({ contenido: quiz.contenido, reactivos: [tarea, ...preguntas] })).toBe(false);
   });
 });

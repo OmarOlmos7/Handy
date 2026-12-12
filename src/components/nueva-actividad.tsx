@@ -74,11 +74,10 @@ export function NuevaActividad({
   const [intentos, setIntentos] = useState(1);
   const [estado, setEstado] = useState<"listo" | "enviando" | "error">("listo");
   const [mensaje, setMensaje] = useState("");
-  // Actividad de contenido (tipo "Contenido"): material anexo, instrucciones y tipo de entrega.
+  // Actividad de contenido (tipo "Contenido"): material anexo, texto opcional y preguntas de comprensión.
   const tc = t.contenido;
   const esContenido = esEtiquetaContenido(etiqueta) || etiqueta.trim().toLowerCase() === tc.chip.toLowerCase();
   const [anexos, setAnexos] = useState<File[]>([]);
-  const [entregaContenido, setEntregaContenido] = useState<"manuscrita" | "digital">("manuscrita");
   const [instruccionesAlumno, setInstruccionesAlumno] = useState("");
   const [comprension, setComprension] = useState(0);
   const errorArchivos = useErrorArchivos();
@@ -113,19 +112,18 @@ export function NuevaActividad({
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     if (esContenido) {
-      const problema = errorArchivos(anexos, MAX_ANEXOS) || (instruccionesAlumno.trim() ? "" : tc.errores.instrucciones);
+      // Basta el material o el texto para el alumno (las instrucciones son opcionales).
+      const problema = errorArchivos(anexos, MAX_ANEXOS) || (instruccionesAlumno.trim() || anexos.length ? "" : tc.errorVacio);
       if (problema) {
         setEstado("error");
         setMensaje(problema);
         return;
       }
       datos.set("modo", "contenido");
-      datos.set("formato", entregaContenido === "digital" || comprension > 0 ? "plataforma" : "manuscrita");
-      datos.set("entregaContenido", entregaContenido);
+      datos.set("formato", comprension > 0 ? "plataforma" : "manuscrita");
       datos.set("instruccionesAlumno", instruccionesAlumno);
       datos.set("comprension", comprension > 0 ? "1" : "");
       datos.set("preguntasComprension", String(comprension));
-      datos.set("sinSolucion", sinSolucion ? "1" : "");
       datos.set("estiloCorreccion", estilo);
       datos.set("escala", escala);
       datos.delete("anexos");
@@ -368,12 +366,12 @@ export function NuevaActividad({
 
         {esContenido ? (
           <>
+            {/* Marca para la ruta del alta (globals.css): solo material = solo Alta; con preguntas = Alta, Solución y Evaluación. */}
+            <span hidden data-ruta-contenido={comprension > 0 ? "cuestionario" : "material"} />
             {modoEspecial("📎", tc.modoTitulo, tc.modoTexto)}
             <AltaContenido
               anexos={anexos}
               onAnexos={setAnexos}
-              entrega={entregaContenido}
-              onEntrega={setEntregaContenido}
               instrucciones={instruccionesAlumno}
               onInstrucciones={setInstruccionesAlumno}
               comprension={comprension}
@@ -440,6 +438,8 @@ export function NuevaActividad({
 
         {/* f) En la misma línea: requiere solución, cómo se señalan los comentarios y la escala. */}
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+          {/* Contenido: la solución es la clave de las preguntas y no hay comentarios que señalar. */}
+          {!esContenido && (
           <Basculante
             etiqueta={tn.requiereSolucion}
             valor={!sinSolucion}
@@ -455,7 +455,8 @@ export function NuevaActividad({
             className="max-w-[15rem]"
             ayuda={sinSolucion ? tm.sinSolucionTexto : tm.incluirSolucionTexto}
           />
-          {(esContenido ? entregaContenido === "manuscrita" && comprension === 0 : !enPlataforma) && (
+          )}
+          {!esContenido && !enPlataforma && (
             <Basculante
               etiqueta={tn.comoComentarios}
               valor={estilo}
@@ -468,18 +469,21 @@ export function NuevaActividad({
               ayuda={estilo === "subrayado" ? tm.estiloSubrayadoTexto : tm.estiloMargenTexto}
             />
           )}
-          <Basculante
-            etiqueta={tn.escalaActividad}
-            valor={escala}
-            onCambio={setEscala}
-            opciones={[
-              { valor: "100", texto: "100" },
-              { valor: "10", texto: "10" },
-              { valor: "sin", texto: tn.sinPuntos },
-            ]}
-            className="max-w-[16rem]"
-            ayuda={tn.escalaTexto}
-          />
+          {/* Contenido sin preguntas no se califica; con preguntas, sobre 100 o sobre 10. */}
+          {(!esContenido || comprension > 0) && (
+            <Basculante
+              etiqueta={tn.escalaActividad}
+              valor={esContenido && escala === "sin" ? "100" : escala}
+              onCambio={setEscala}
+              opciones={[
+                { valor: "100" as const, texto: "100" },
+                { valor: "10" as const, texto: "10" },
+                ...(esContenido ? [] : [{ valor: "sin" as const, texto: tn.sinPuntos }]),
+              ]}
+              className="max-w-[16rem]"
+              ayuda={tn.escalaTexto}
+            />
+          )}
         </div>
 
         <PrecisionConfigurada modelos={modelos} plataforma={enPlataforma} />

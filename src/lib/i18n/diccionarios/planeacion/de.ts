@@ -99,6 +99,7 @@ const planeacion: typeof es = {
     noSeGuardo: "Nicht gespeichert",
     maximo: "Max. {n}",
     conIA: "mit KI",
+    generalTema: "Ganzes Thema",
   },
   unidad: {
     titulo: "Einheit {n}",
@@ -124,6 +125,7 @@ const planeacion: typeof es = {
     listo: "Fertig: {n} Aufgaben liegen in Einheit {u} der Kurs-Zeitleiste zum Prüfen bereit.",
     irCurso: "Kurs und Zeitleiste ansehen",
     nota: "Handschriftlich: Der Buchausschnitt wird zum Aufgabenblatt (lade später deine Lösung hoch). Digital: Die KI überträgt die Aufgabe auf die Plattform. Lesetexte: Der Ausschnitt wird zum Lesematerial.",
+    deUnidad: "Ganze Einheit",
   },
   errores: {
     sinSesion: "Melde dich an.",

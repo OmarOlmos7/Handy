@@ -9,7 +9,7 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { formato } from "@/lib/i18n/idiomas";
 import { conPuntaje } from "@/lib/modalidad";
 import { esPlataforma } from "@/lib/plataforma";
-import { esEvidenciaDigital } from "@/lib/contenido";
+import { esContenidoSimple, esCuestionarioContenido, esEvidenciaDigital, esSoloMaterial } from "@/lib/contenido";
 import { palabrasClave, permiteEntrega } from "@/lib/alta-reactivos";
 import { TextoMat } from "./texto-mat";
 import { InstruccionesActividad } from "./instrucciones-actividad";
@@ -52,6 +52,8 @@ export function HojaWeb({
 export function HojaRubrica({ actividad, t }: { actividad: Actividad; t: Diccionario }) {
   const tf = t.contenido.ficha;
   const th = t.profesor.hojaImpresa;
+  // Contenido simplificado (solo material o cuestionario): sin rúbrica.
+  if (esContenidoSimple(actividad)) return null;
   const criterios = (actividad.criterios ?? []).filter((c) => c.nombre.trim());
   const puntos = conPuntaje(actividad) && actividad.reactivos.length > 1 ? actividad.reactivos : [];
   if (!criterios.length && !puntos.length) return null;
@@ -115,6 +117,8 @@ const conFlechas = (s: string) => s.replace(/\s->\s/g, " → ").replace(/\s=>\s/
 export function modalidadEntrega(actividad: Actividad, t: Diccionario): { icono: string; texto: string } {
   const tf = t.contenido.ficha;
   if (actividad.contenido) {
+    if (esSoloMaterial(actividad)) return { icono: "📖", texto: tf.soloConsulta };
+    if (esCuestionarioContenido(actividad)) return { icono: "💻", texto: tf.cuestionario };
     return esEvidenciaDigital(actividad) ? { icono: "💻", texto: tf.digital } : { icono: "✍️", texto: tf.manuscrita };
   }
   if (esPlataforma(actividad)) return { icono: "💻", texto: tf.enPlataforma };

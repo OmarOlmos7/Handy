@@ -111,7 +111,7 @@ const profesor: Diccionario["profesor"] = {
   },
   curso: {
     meta: "Cours",
-    analiticas: "Analyses d'apprentissage de la classe",
+    analiticas: "Analyse du groupe",
     cuaderno: "Carnet de notes",
     avanceTemario: "Avancement du programme",
     nuevaActividad: "+ Nouvelle activité",
@@ -181,6 +181,9 @@ const profesor: Diccionario["profesor"] = {
   flujo: {
     avance: "Avancement de l'activité",
     estasAqui: "Vous êtes ici",
+    soloMaterial: ["Création de l'activité", "Matériel à consulter : pas de solution, de grille, de rendus ni d'évaluation."],
+    solucionCuestionario: ["Solution", "La clé de chaque question, prête dès la création."],
+    resultadosCuestionario: ["Résultats", "Note immédiate de chaque élève (1 tentative)."],
     pasos: [
       ["Création", "Générez ou importez l'activité et imprimez la feuille avec QR."],
       ["Solution", "Numérisez votre solution ou générez-la avec l'IA."],
@@ -201,6 +204,7 @@ const profesor: Diccionario["profesor"] = {
     evaluandoN: "L'IA corrige {n} rendus. Cette page se met à jour toute seule.",
     evaluando1: "L'IA corrige 1 rendu. Cette page se met à jour toute seule.",
     automatica: "Correction automatique activée : chaque rendu est corrigé par l'IA dès que l'élève envoie ses photos.",
+    automaticaCuestionario: "Correction immédiate : chaque élève répond aux QCM dans l'app (1 tentative) et est noté aussitôt avec la clé, sans IA ni crédits.",
     esperaCreditos1: "1 rendu attend des crédits pour être corrigé. Il sera corrigé automatiquement dès que vous aurez de nouveau du solde (achat, ajustement ou renouvellement) ; les rendus déjà corrigés ne sont pas facturés à nouveau.",
     esperaCreditosN: "{n} rendus attendent des crédits pour être corrigés. Ils seront corrigés automatiquement dès que vous aurez de nouveau du solde (achat, ajustement ou renouvellement) ; les rendus déjà corrigés ne sont pas facturés à nouveau.",
     verCreditos: "Voir les crédits",

@@ -1,7 +1,9 @@
 "use client";
 
-// Parte del alta de una actividad de contenido: material anexo con vista previa, tipo de entrega
-// del alumno e instrucciones (escritas por el profesor o redactadas con IA a partir del material).
+// Parte del alta de una actividad de contenido: material anexo con vista previa, preguntas de
+// comprensión opcionales e instrucciones (escritas por el profesor o redactadas con IA a partir del
+// material). Sin preguntas es solo material para consultar; con preguntas, un cuestionario de opción
+// múltiple que se califica al instante (pedido de Omar, 2026-12-12).
 import { useState } from "react";
 import {
   ACEPTA_ARCHIVOS,
@@ -40,8 +42,7 @@ export function useErrorArchivos() {
 export function AltaContenido({
   anexos,
   onAnexos,
-  entrega,
-  onEntrega,
+  entrega = "digital",
   instrucciones,
   onInstrucciones,
   datosIA,
@@ -51,8 +52,8 @@ export function AltaContenido({
 }: {
   anexos: File[];
   onAnexos: (f: File[]) => void;
-  entrega: EntregaContenido;
-  onEntrega: (e: EntregaContenido) => void;
+  /** Contenido simplificado: el alumno no entrega evidencia (solo consulta o contesta preguntas). */
+  entrega?: EntregaContenido;
   instrucciones: string;
   onInstrucciones: (v: string) => void;
   /** Título, curso e idioma para que la IA redacte las instrucciones. */
@@ -130,40 +131,12 @@ export function AltaContenido({
         )}
       </div>
 
-      <fieldset>
-        <legend className="text-sm font-medium text-slate-700">{tc.entrega}</legend>
-        <div className="mt-1 grid gap-3 sm:grid-cols-2" role="radiogroup">
-          {(["manuscrita", "digital"] as const).map((e) => (
-            <button
-              key={e}
-              type="button"
-              role="radio"
-              aria-checked={entrega === e}
-              onClick={() => onEntrega(e)}
-              className={`flex items-start gap-3 rounded-xl p-4 text-left ring-2 transition ${
-                entrega === e ? "bg-tinta-50 ring-tinta-500" : "bg-white ring-slate-200 hover:ring-slate-300"
-              }`}
-            >
-              <span className="text-2xl" aria-hidden>
-                {e === "manuscrita" ? "✍️" : "💻"}
-              </span>
-              <span>
-                <span className="block font-semibold text-slate-900">{e === "manuscrita" ? tc.manuscrita : tc.digital}</span>
-                <span className="mt-1 block text-sm text-slate-600">{e === "manuscrita" ? tc.manuscritaTexto : tc.digitalTexto}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        {entrega === "digital" && <p className="mt-2 text-xs text-slate-500">{tc.notaAudioVideo}</p>}
-      </fieldset>
-
       {onComprension && (
         <PreguntasComprension
           valor={comprension}
           onCambio={onComprension}
           puntosTarea={puntosTarea}
           sinMaterialLegible={anexos.length > 0 && !anexos.some((f) => laIALee(claseDeArchivo(f.name, f.type) ?? "audio"))}
-          manuscrita={entrega === "manuscrita"}
         />
       )}
 
@@ -192,7 +165,6 @@ export function AltaContenido({
         <textarea
           name="instruccionesAlumno"
           rows={6}
-          required
           value={instrucciones}
           onChange={(e) => onInstrucciones(e.target.value)}
           className={campo}
@@ -210,17 +182,16 @@ function PreguntasComprension({
   onCambio,
   puntosTarea,
   sinMaterialLegible,
-  manuscrita,
 }: {
   valor: number;
   onCambio: (n: number) => void;
   puntosTarea: number;
   sinMaterialLegible: boolean;
-  manuscrita: boolean;
 }) {
   const tq = useTextos().t.contenido.comprension;
   const activa = valor > 0;
-  const puntos = Math.max(1, Math.round(puntosTarea / 10));
+  // La calificación se reparte entre las preguntas (el código fija los puntos de cada una).
+  const puntos = activa ? Math.max(1, Math.round(puntosTarea / valor)) : 0;
   return (
     <div className="rounded-xl bg-emerald-50/60 p-4 ring-1 ring-emerald-100">
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
@@ -251,7 +222,6 @@ function PreguntasComprension({
       {activa && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-500">
           <li>{formato(tq.valor, { p: puntos, t: puntosTarea })}</li>
-          {manuscrita && <li>{tq.enApp}</li>}
         </ul>
       )}
       {activa && sinMaterialLegible && <p className="mt-2 rounded-lg bg-aviso-suave px-3 py-2 text-xs text-aviso">{tq.soloLegible}</p>}

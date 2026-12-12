@@ -271,3 +271,53 @@ export function reactivosComprension(tarea: Reactivo, preguntas: PreguntaCompren
 function sinLetraOpcion(texto: string): string {
   return texto.trim().replace(/^\(?[a-eA-E][).]\s+/, "").trim();
 }
+
+// ── Contenido simplificado (pedido de Omar, 2026-12-12) ─────────────────────────────────────────
+// Sin preguntas de comprensión, la actividad de contenido es solo material para consultar (texto,
+// archivo o video): no tiene solución, rúbrica, entregas ni evaluación. Con preguntas, es un
+// cuestionario de opción múltiple de 1 intento que se califica al instante por código: tiene
+// solución (la clave de cada pregunta) y resultados, pero no rúbrica ni entregas de evidencia.
+
+/** Contenido solo para consultar: sin reactivos (ni tarea ni preguntas). */
+export function esSoloMaterial(act: Pick<Actividad, "contenido" | "reactivos">): boolean {
+  return Boolean(act.contenido) && act.reactivos.length === 0;
+}
+
+/** Contenido con preguntas de comprensión y sin tarea de evidencia: cuestionario de opción múltiple. */
+export function esCuestionarioContenido(act: Pick<Actividad, "contenido" | "reactivos">): boolean {
+  return Boolean(act.contenido) && act.reactivos.length > 0 && act.reactivos.every((r) => r.tipo === "opcion_multiple");
+}
+
+/** Contenido de la forma simplificada (solo material o cuestionario): sin rúbrica ni entregas de evidencia. */
+export function esContenidoSimple(act: Pick<Actividad, "contenido" | "reactivos">): boolean {
+  return esSoloMaterial(act) || esCuestionarioContenido(act);
+}
+
+/** Reparte la escala entre las preguntas en puntos enteros (los primeros llevan el sobrante). */
+export function puntosPorPregunta(n: number, escala: number): number[] {
+  if (n <= 0) return [];
+  const base = Math.floor(escala / n);
+  const resto = escala - base * n;
+  return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0)).map((p) => Math.max(1, p));
+}
+
+/**
+ * Cuestionario de opción múltiple de una actividad de contenido: las preguntas que redactó la IA,
+ * numeradas desde 1, con la clave acomodada por código y la escala repartida entre ellas.
+ */
+export function cuestionarioContenido(titulo: string, preguntas: PreguntaComprension[], escala: Escala, max = MAX_PREGUNTAS_COMPRENSION): Reactivo[] {
+  const ancla: Reactivo = { ...reactivoContenido(titulo, [], escala, true), numero: 0 };
+  const reactivos = reactivosComprension(ancla, preguntas, max);
+  const puntos = puntosPorPregunta(reactivos.length, escala === 10 ? 10 : 100);
+  return reactivos.map((r, i) => ({ ...r, numero: i + 1, puntos: puntos[i] }));
+}
+
+/** Campos de la actividad para un contenido simplificado (con o sin preguntas). */
+export function camposContenidoSimple(preguntas: Reactivo[]): Partial<Actividad> {
+  if (!preguntas.length) {
+    // Solo material: nada que entregar ni calificar.
+    return { reactivos: [], sinSolucion: true, sinPuntaje: true, rubricaConfirmada: true, criterios: undefined, formato: undefined, intentos: 1 };
+  }
+  // Cuestionario: 1 intento, en la app, se califica al instante con la clave (sin rúbrica que revisar).
+  return { reactivos: preguntas, sinSolucion: false, sinPuntaje: false, rubricaConfirmada: true, criterios: undefined, formato: "plataforma", intentos: 1 };
+}

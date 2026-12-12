@@ -9,10 +9,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Diccionario } from "@/lib/i18n/diccionario";
-import { IconoActividades, IconoAlumnos, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoPerfilTrio, IconoRuta } from "./iconos";
+import { IconoActividades, IconoAlumnos, IconoPAIA, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoPerfilTrio, IconoRuta } from "./iconos";
 import { CuadriculaIconos } from "./cuadricula-iconos";
 import { LateralMedio } from "./franja-lateral";
-import { IconoIA } from "./nueva-planeacion";
 import { useTextos } from "./proveedor-textos";
 
 /** Estilo de los enlaces del curso: solo texto con ícono, sin contorno de botón (como el menú general). */
@@ -21,7 +20,7 @@ export const claseEnlaceCurso = (activo: boolean) =>
     activo ? "bg-tinta-50 font-medium text-tinta-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
   }`;
 
-const claseRotulo = "border-t border-slate-200 px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400";
+const claseRotulo = "border-t border-slate-200 px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400";
 
 interface VistaCurso {
   href: string;
@@ -56,9 +55,10 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
     },
     {
       titulo: tm.administracion,
+      compacto: true,
       vistas: [
         // Planeación académica del curso arriba de Actividades (pedido de Omar, 2026-12-12).
-        { href: `${base}/planeacion`, texto: t.planeacion.curso.titulo, icono: <IconoIA /> },
+        { href: `${base}/planeacion`, texto: t.planeacion.curso.titulo, icono: <IconoPAIA /> },
         { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
         { href: `${base}/asistencia`, texto: t.asistencia.boton, icono: <IconoAsistencia /> },
         { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
@@ -84,6 +84,7 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
     // Mi aprendizaje va primero (pedido de Omar, 2026-12-05).
     {
       titulo: tm.miAprendizaje,
+      compacto: true,
       vistas: [
         { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <span aria-hidden className="w-[18px] text-center">✨</span> },
         ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <IconoPerfilTrio /> }] : []),
@@ -91,6 +92,7 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
     },
     {
       titulo: tm.miCurso,
+      compacto: true,
       vistas: [
         { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
         // Su propia asistencia, justo debajo de Actividades.
@@ -113,11 +115,11 @@ function useActiva() {
 function FranjaCurso({ grupos, enMenu = false }: { grupos: GrupoCurso[]; enMenu?: boolean }) {
   const activa = useActiva();
   return (
-    <div className={enMenu ? "!mt-3 space-y-3" : "space-y-3"}>
+    <div className={enMenu ? "!mt-2 space-y-2" : "space-y-2"}>
       {grupos.map((g, i) => (
         <nav key={g.titulo} aria-label={g.titulo} className="space-y-0.5">
           {/* El primer grupo ya queda bajo la línea del menú general (salvo a media franja, que lleva la suya). */}
-          <p className={i === 0 && !enMenu ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-4", "pt-0") : claseRotulo}>{g.titulo}</p>
+          <p className={i === 0 && !enMenu ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-2", "pt-0") : claseRotulo}>{g.titulo}</p>
           {g.compacto ? (
             <CuadriculaIconos iconos={g.vistas.map((v) => ({ href: v.href, texto: v.texto, icono: v.icono, activo: activa(v) }))} />
           ) : (

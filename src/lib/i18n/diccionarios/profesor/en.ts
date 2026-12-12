@@ -111,7 +111,7 @@ const profesor: Diccionario["profesor"] = {
   },
   curso: {
     meta: "Course",
-    analiticas: "Class learning analytics",
+    analiticas: "Group analytics",
     cuaderno: "Gradebook",
     avanceTemario: "Syllabus progress",
     nuevaActividad: "+ New activity",
@@ -181,6 +181,9 @@ const profesor: Diccionario["profesor"] = {
   flujo: {
     avance: "Activity progress",
     estasAqui: "You are here",
+    soloMaterial: ["Create activity", "View-only material: no answer key, rubric, submissions or assessment needed."],
+    solucionCuestionario: ["Answer key", "The key of each question, ready from creation."],
+    resultadosCuestionario: ["Results", "Instant grade for each student (1 attempt)."],
     pasos: [
       ["Create activity", "Generate or upload the activity and print the sheet with QR."],
       ["Solution", "Scan your solution or generate it with AI."],
@@ -201,6 +204,7 @@ const profesor: Diccionario["profesor"] = {
     evaluandoN: "The AI is grading {n} submissions. This page refreshes on its own.",
     evaluando1: "The AI is grading 1 submission. This page refreshes on its own.",
     automatica: "Automatic grading is on: each submission is graded by AI as soon as the student sends their photos.",
+    automaticaCuestionario: "Instant grading: each student answers the multiple-choice questions in the app (1 attempt) and is graded instantly with the key, with no AI or credits.",
     esperaCreditos1: "1 submission is waiting for credits to be graded. It will be graded automatically as soon as you have credits again (purchase, adjustment or renewal); graded ones are not charged again.",
     esperaCreditosN: "{n} submissions are waiting for credits to be graded. They will be graded automatically as soon as you have credits again (purchase, adjustment or renewal); graded ones are not charged again.",
     verCreditos: "See credits",

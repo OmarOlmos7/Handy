@@ -82,6 +82,7 @@ const EsquemaUnidad = z.object({
       tipo: z.enum(["diagnostico", "lectura", "actividad", "familia", "practica", "ejercicio"]),
       titulo: z.string(),
       tema: z.number(),
+      subtema: z.number(),
       desde: z.number(),
       hasta: z.number(),
       formato: z.enum(["manuscrita", "plataforma"]),
@@ -105,7 +106,7 @@ const SISTEMA_UNIDAD = `Eres un asistente de planeación didáctica. Recibes una
 - familia: actividad para hacer en familia o en casa con la familia ("En familia", "Con tu familia").
 - practica: práctica, experimento o práctica de laboratorio.
 - ejercicio: ejercicios adicionales, de repaso, de reforzamiento o autoevaluación al final.
-Para cada recurso: titulo (como aparece en el libro, con su número si tiene), tema (el número del tema que trabaja), desde y hasta (páginas DEL PDF donde empieza y termina; casi siempre 1 o 2 páginas), formato ("manuscrita" si el alumno contesta a mano en el libro o en su cuaderno; "plataforma" si pide un trabajo digital, en computadora o en línea) descripcion (qué pide, en una frase), inicio (las primeras 8 a 10 palabras del recurso, copiadas tal cual del libro, empezando por su título) y fin (sus últimas 8 a 10 palabras, copiadas tal cual). inicio y fin sirven para recortar solo el texto del recurso cuando comparte página con otros contenidos; si recibes el PDF escaneado y no las puedes copiar, déjalas vacías.
+Para cada recurso: titulo (como aparece en el libro, con su número si tiene), tema (el número del tema que trabaja), subtema (el número del subtema de ese tema que trabaja, desde 1; 0 si trabaja todo el tema o varios subtemas), desde y hasta (páginas DEL PDF donde empieza y termina; casi siempre 1 o 2 páginas), formato ("manuscrita" si el alumno contesta a mano en el libro o en su cuaderno; "plataforma" si pide un trabajo digital, en computadora o en línea) descripcion (qué pide, en una frase), inicio (las primeras 8 a 10 palabras del recurso, copiadas tal cual del libro, empezando por su título) y fin (sus últimas 8 a 10 palabras, copiadas tal cual; en una lectura, las últimas de la lectura misma, antes de cualquier sección que siga como "Actividades", "En familia" o ejercicios, que no forman parte de ella). inicio y fin sirven para recortar solo el texto del recurso cuando comparte página con otros contenidos; si recibes el PDF escaneado y no las puedes copiar, déjalas vacías.
 No inventes recursos que no estén en las páginas. Usa solo números de página que aparezcan en las marcas "=== Página N del PDF ===" (o, si recibes el PDF, cuenta sus páginas a partir de la primera indicada).`;
 
 /** Segundo análisis, por unidad: tabla de planeación y recursos del libro con sus páginas. */
@@ -126,7 +127,7 @@ export async function analizarUnidadLibro(
     contenido.push({ type: "text", text: `Páginas del libro de la unidad. La primera página de este documento es la página ${entrada.pdfUnidad.primeraPagina} del PDF del libro.` });
     contenido.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: entrada.pdfUnidad.datos.toString("base64") } });
   }
-  const temas = entrada.temas.map((t, i) => `${i + 1}. ${t.nombre}${t.subtemas.length ? ` (subtemas: ${t.subtemas.join("; ")})` : ""}`).join("\n");
+  const temas = entrada.temas.map((t, i) => `${i + 1}. ${t.nombre}${t.subtemas.length ? ` (subtemas: ${t.subtemas.map((s, k) => `${k + 1}) ${s}`).join("; ")})` : ""}`).join("\n");
   const partes = [
     `Asignatura: ${entrada.asignatura}`,
     `Unidad: ${entrada.unidad}`,

@@ -109,7 +109,7 @@ const profesor = {
   },
   curso: {
     meta: "Curso",
-    analiticas: "Analíticas de aprendizaje grupo",
+    analiticas: "Analítica Grupo",
     cuaderno: "Cuaderno de calificaciones",
     avanceTemario: "Avance del temario",
     nuevaActividad: "+ Nueva actividad",
@@ -179,6 +179,9 @@ const profesor = {
   flujo: {
     avance: "Avance de la actividad",
     estasAqui: "Estás aquí",
+    soloMaterial: ["Alta de actividad", "Material para consultar: no requiere solución, rúbrica, entregas ni evaluación."],
+    solucionCuestionario: ["Solución", "La clave de cada pregunta, lista desde el alta."],
+    resultadosCuestionario: ["Resultados", "Calificación inmediata de cada alumno (1 intento)."],
     pasos: [
       ["Alta de actividad", "Genera o carga la actividad e imprime la hoja con QR."],
       ["Solución", "Escanea tu solución o genérala con IA."],
@@ -199,6 +202,7 @@ const profesor = {
     evaluandoN: "La IA está evaluando {n} entregas. Esta página se actualiza sola.",
     evaluando1: "La IA está evaluando 1 entrega. Esta página se actualiza sola.",
     automatica: "Evaluación automática activada: cada entrega se califica con IA en cuanto el alumno envía sus fotos.",
+    automaticaCuestionario: "Calificación inmediata: cada alumno contesta las preguntas de opción múltiple en la app (1 intento) y se califica al instante con la clave, sin IA ni créditos.",
     esperaCreditos1: "1 entrega espera créditos para evaluarse. Se evaluará sola en cuanto vuelvas a tener saldo (compra, ajuste o renovación); las ya evaluadas no se cobran de nuevo.",
     esperaCreditosN: "{n} entregas esperan créditos para evaluarse. Se evaluarán solas en cuanto vuelvas a tener saldo (compra, ajuste o renovación); las ya evaluadas no se cobran de nuevo.",
     verCreditos: "Ver créditos",

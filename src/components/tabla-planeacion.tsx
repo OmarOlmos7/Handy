@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { MAX_PREGUNTAS_COMPRENSION, PREGUNTAS_COMPRENSION_INICIAL } from "@/lib/contenido";
 import { borrarPlaneacion, guardarCeldaPlaneacion } from "@/app/acciones-planeacion";
 import { formato } from "@/lib/i18n/idiomas";
-import { TIPOS_RECURSO, leerCantidad, type ConteoTipos } from "@/lib/planeacion";
+import { TIPOS_RECURSO, leerCantidad, type ConteoTipos, type GrupoTema } from "@/lib/planeacion";
 import type { FilaPlaneacion, TipoRecursoLibro } from "@/lib/tipos";
 import { IconoIA } from "./nueva-planeacion";
 import { useTextos } from "./proveedor-textos";
@@ -39,7 +39,67 @@ export interface UnidadTabla {
   filas: FilaPlaneacion[];
   /** Recursos del libro de toda la unidad por tipo (usados o no). */
   totales: ConteoTipos;
-  generadas: { id: string; titulo: string; detalle: string }[];
+  /** Actividades ya dadas de alta, por tema y subtema (y las de toda la unidad). */
+  generadas: { unidad: ActividadGenerada[]; temas: GrupoTema<ActividadGenerada>[] };
+}
+
+export interface ActividadGenerada {
+  id: string;
+  titulo: string;
+  detalle: string;
+}
+
+function ListaGeneradas({ lista }: { lista: ActividadGenerada[] }) {
+  return (
+    <ul className="space-y-1">
+      {lista.map((g) => (
+        <li key={g.id} className="text-xs">
+          <Link href={`/profesor/actividades/${g.id}/hoja`} className="font-medium text-tinta-700 hover:underline">
+            {g.titulo}
+          </Link>
+          <span className="block text-[11px] text-slate-500">{g.detalle}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Tema con sus subtemas y, debajo de cada uno, sus actividades ya dadas de alta (las del tema en
+ * general van bajo el nombre del tema).
+ */
+function TemaConActividades({ tema, grupo }: { tema: TemaTabla; grupo?: GrupoTema<ActividadGenerada> }) {
+  const { t } = useTextos();
+  const tp = t.planeacion;
+  const general = grupo?.general ?? [];
+  return (
+    <div>
+      <p className="font-medium text-slate-900">{tema.nombre}</p>
+      {general.length > 0 && (
+        <div className="mt-1 rounded bg-tinta-50/60 px-1.5 py-1">
+          <p className="mb-0.5 text-[10px] font-semibold tracking-wide text-slate-500 uppercase">{tp.tabla.generalTema}</p>
+          <ListaGeneradas lista={general} />
+        </div>
+      )}
+      {tema.subtemas.length > 0 && (
+        <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-600">
+          {tema.subtemas.map((s, k) => {
+            const lista = grupo?.subtemas[k] ?? [];
+            return (
+              <li key={`${k}-${s}`}>
+                {s}
+                {lista.length > 0 && (
+                  <div className="mt-0.5 mb-1 border-l-2 border-tinta-300 pl-1.5">
+                    <ListaGeneradas lista={lista} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 type EstadoLectura = { tipo: "fila" } | { tipo: "leyendo" } | { tipo: "error"; mensaje: string };
@@ -174,7 +234,7 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
         ))}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1280px] border-collapse text-sm">
+        <table className="w-full min-w-[1360px] border-collapse text-sm">
           <thead>
             <tr className="bg-[#c5d6ec] text-left text-xs font-semibold text-slate-800">
               {[tp.tabla.unidad, tp.tabla.temas, tp.tabla.actividad, tp.tabla.ensenanza, tp.tabla.aprendizaje, tp.tabla.periodo, tp.tabla.disponibles, tp.tabla.agregar, tp.tabla.generar].map((h) => (
@@ -194,15 +254,9 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                       {u.nombre}
                     </th>
                   )}
-                  <td className="w-52 border border-slate-300 px-2 py-2">
-                    <p className="font-medium text-slate-900">{tema.nombre}</p>
-                    {tema.subtemas.length > 0 && (
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-600">
-                        {tema.subtemas.map((s) => (
-                          <li key={s}>{s}</li>
-                        ))}
-                      </ul>
-                    )}
+                  <td className="w-72 border border-slate-300 px-2 py-2">
+                    {/* Cada actividad ya dada de alta va bajo su tema y su subtema. */}
+                    <TemaConActividades tema={tema} grupo={u.generadas.temas[it]} />
                   </td>
                   {(["actividad", "ensenanza", "aprendizaje"] as const).map((campo) => (
                     <td key={campo} className="w-52 border border-slate-300 px-1 py-1">
@@ -299,19 +353,10 @@ function BloqueUnidad({ planId, grupoId, unidad: u, lectura, onLeer }: { planId:
                           {e}
                         </p>
                       ))}
-                      {u.generadas.length > 0 && (
+                      {u.generadas.unidad.length > 0 && (
                         <div className="mt-3">
-                          <p className="text-xs font-semibold text-slate-700">{tp.generar.listas}</p>
-                          <ul className="mt-1 space-y-1">
-                            {u.generadas.map((g) => (
-                              <li key={g.id} className="text-xs">
-                                <Link href={`/profesor/actividades/${g.id}/hoja`} className="font-medium text-tinta-700 hover:underline">
-                                  {g.titulo}
-                                </Link>
-                                <span className="block text-[11px] text-slate-500">{g.detalle}</span>
-                              </li>
-                            ))}
-                          </ul>
+                          <p className="mb-1 text-xs font-semibold text-slate-700">{tp.generar.deUnidad}</p>
+                          <ListaGeneradas lista={u.generadas.unidad} />
                         </div>
                       )}
                     </td>

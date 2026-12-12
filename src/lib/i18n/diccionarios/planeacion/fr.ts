@@ -99,6 +99,7 @@ const planeacion: typeof es = {
     noSeGuardo: "Non enregistré",
     maximo: "Max {n}",
     conIA: "avec l’IA",
+    generalTema: "Thème en général",
   },
   unidad: {
     titulo: "Unité {n}",
@@ -124,6 +125,7 @@ const planeacion: typeof es = {
     listo: "Terminé : {n} activités sont dans l’unité {u} de la frise du cours, prêtes à être révisées.",
     irCurso: "Voir le cours et la frise",
     nota: "À la main : l’extrait du manuel devient la feuille de l’activité (téléversez ensuite votre solution). Numérique : l’IA transcrit l’activité sur la plateforme. Lectures : l’extrait devient le support de lecture.",
+    deUnidad: "Toute l'unité",
   },
   errores: {
     sinSesion: "Connectez-vous.",

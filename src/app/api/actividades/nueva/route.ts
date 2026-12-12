@@ -15,7 +15,7 @@ import { leerVariante } from "@/lib/i18n/variantes";
 import { limpiarEtiqueta } from "@/lib/etiquetas";
 import { leerFormato } from "@/lib/plataforma";
 import { leerTemarioActividad, temarioComoTexto } from "@/lib/asignaturas";
-import { MAX_ANEXOS, leerEntregaContenido, leerPreguntasComprension, reactivoContenido, reactivosComprension, renglonesInstrucciones } from "@/lib/contenido";
+import { MAX_ANEXOS, camposContenidoSimple, cuestionarioContenido, leerPreguntasComprension, renglonesInstrucciones } from "@/lib/contenido";
 import { hayQueLeer, materialParaIA } from "@/lib/material-ia";
 import { ErrorArchivos, guardarArchivosContenido } from "@/lib/subir-contenido";
 import { diccionarioDe } from "@/lib/i18n/diccionario";
@@ -176,10 +176,10 @@ export async function POST(req: Request) {
       return Response.json({ error: "Algún archivo no es una imagen o PDF válido" }, { status: 400 });
     }
   } else if (modo === "contenido") {
-    const instruccionesAlumno = renglonesInstrucciones(String(form.get("instruccionesAlumno") ?? "").slice(0, 6000));
-    if (!instruccionesAlumno.length) return Response.json({ error: "Escribe las instrucciones para el alumno" }, { status: 400 });
-    const entrega = leerEntregaContenido(form.get("entregaContenido"));
+    // Contenido simplificado: material para consultar (texto, archivo o video) y, si se piden,
+    // preguntas de comprensión de opción múltiple que se califican al instante (1 intento).
     const archivos = form.getAll("anexos").filter((f): f is File => f instanceof File && f.size > 0);
+    const instruccionesEscritas = renglonesInstrucciones(String(form.get("instruccionesAlumno") ?? "").slice(0, 6000));
     let anexos;
     try {
       anexos = (await guardarArchivosContenido(archivos, `actividades/${id}/anexos`, MAX_ANEXOS)).anexos;
@@ -191,27 +191,29 @@ export async function POST(req: Request) {
       }
       throw e;
     }
-    const idioma = (esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${instruccionesAlumno.join("\n")}`)) ?? "es";
-    const reactivo = reactivoContenido(titulo, instruccionesAlumno, base.escala ?? 100, Boolean(base.sinSolucion));
-    // Sin solución: criterios de partida, que el profesor ajusta en la rúbrica.
-    const criteriosBase = diccionarioDe(idioma).contenido.criteriosBase;
-    if (base.sinSolucion) reactivo.respuesta = criteriosBase.map((c) => c.descripcion).join(" ");
-    // Preguntas de comprensión (opción múltiple): la IA las redacta con el material y el código
-    // las convierte en reactivos que se califican solos.
+    if (!anexos.length && !instruccionesEscritas.length) {
+      borrarCarpeta(`actividades/${id}`);
+      return Response.json({ error: "Anexa el material o escribe el texto para el alumno" }, { status: 400 });
+    }
+    const idioma = (esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${instruccionesEscritas.join("\n")}`)) ?? "es";
+    const tc = diccionarioDe(idioma).contenido;
     const cantidad = leerPreguntasComprension(form.get("comprension"), form.get("preguntasComprension"));
-    let preguntas: ReturnType<typeof reactivosComprension> = [];
+    // Con preguntas siempre hay calificación (si eligió "sin puntos", sobre 100).
+    const escala = cantidad && base.sinPuntaje ? 100 : (base.escala ?? 100);
+    const instruccionesAlumno = instruccionesEscritas.length ? instruccionesEscritas : [cantidad ? tc.instruccionesCuestionario : tc.instruccionesMaterial];
+    let preguntas: ReturnType<typeof cuestionarioContenido> = [];
     if (cantidad) {
       try {
         const material = await materialParaIA(anexos.map((a) => ({ ruta: a.ruta, nombre: a.nombre })));
-        if (!hayQueLeer(material)) {
+        if (!hayQueLeer(material) && !instruccionesEscritas.length) {
           borrarCarpeta(`actividades/${id}`);
           return Response.json({ error: "Para las preguntas de comprensión anexa material que se pueda leer (PDF, Word, PowerPoint, Excel o imágenes)" }, { status: 400 });
         }
         const redactadas = await preguntasComprension(
-          { titulo, materia: grupo.materia, cantidad, material },
+          { titulo, materia: grupo.materia, cantidad, material, texto: instruccionesEscritas.join("\n") },
           { profesorId: profesor.id, actividadId: id, precision: base.precisionDiseno, idioma, variante },
         );
-        preguntas = reactivosComprension(reactivo, redactadas, cantidad);
+        preguntas = cuestionarioContenido(titulo, redactadas, escala === 10 ? 10 : 100, cantidad);
       } catch (e) {
         console.error(e);
         borrarCarpeta(`actividades/${id}`);
@@ -224,14 +226,11 @@ export async function POST(req: Request) {
     }
     Object.assign(base, {
       origen: "contenido",
-      contenido: { anexos, entrega, ...(preguntas.length ? { comprension: preguntas.length } : {}) },
+      contenido: { anexos, entrega: "digital", ...(preguntas.length ? { comprension: preguntas.length } : {}) },
       instruccionesAlumno,
-      // Evidencia digital o con preguntas: el alumno responde en la app (como en plataforma);
-      // manuscrita sin preguntas, con fotos.
-      formato: entrega === "digital" || preguntas.length ? "plataforma" : undefined,
       paginas: 1,
-      reactivos: [reactivo, ...preguntas],
-      criterios: base.sinSolucion ? criteriosBase.map((c) => ({ ...c })) : undefined,
+      escala,
+      ...camposContenidoSimple(preguntas),
       idioma: base.idioma ?? idioma,
     });
   } else {
