@@ -174,6 +174,14 @@ export function hallazgosCurso(
   return [...alertas, ...atencion, ...buenas, ...info].slice(0, max);
 }
 
+/** Orden para mostrar los insights: favorables (verde), recomendaciones (azul) y al final las áreas de mejora (ámbar y rojo). */
+const ORDEN_TONO: Record<TonoHallazgo, number> = { bien: 0, info: 1, atencion: 2, alerta: 3 };
+
+/** Los insights ya elegidos, en el orden en que se muestran (estable dentro de cada tono). */
+export function ordenHallazgos(hallazgos: Hallazgo[]): Hallazgo[] {
+  return [...hallazgos].sort((x, y) => ORDEN_TONO[x.tono] - ORDEN_TONO[y.tono]);
+}
+
 export interface DesempenoUnidad {
   indice: number;
   nombre: string;

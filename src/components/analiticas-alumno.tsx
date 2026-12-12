@@ -4,7 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { FrecuenciaAcceso } from "@/lib/accesos";
-import type { Hallazgo, Recomendacion, TonoHallazgo } from "@/lib/analiticas-alumno";
+import { ordenHallazgos, type Hallazgo, type Recomendacion, type TonoHallazgo } from "@/lib/analiticas-alumno";
 import type { Acierto } from "@/lib/portal-alumno";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { formato } from "@/lib/i18n/idiomas";
@@ -22,13 +22,13 @@ const ESTILO_TONO: Record<TonoHallazgo, { caja: string; barra: string }> = {
   info: { caja: "bg-sky-50 ring-sky-200 text-sky-950", barra: "bg-sky-500" },
 };
 
-/** Tarjetas de insights del curso, de lo más urgente a lo informativo. */
+/** Tarjetas de insights del curso: primero lo favorable, luego las recomendaciones y al final las áreas de mejora. */
 export function Hallazgos({ hallazgos, t }: { hallazgos: Hallazgo[]; t: Diccionario }) {
   const th = t.analiticasAlumno.hallazgos;
   if (hallazgos.length === 0) return <p className="text-sm text-slate-500">{th.sinDatos}</p>;
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {hallazgos.map((h) => {
+      {ordenHallazgos(hallazgos).map((h) => {
         const e = ESTILO_TONO[h.tono];
         return (
           <li key={h.clave} className={`relative flex gap-3 overflow-hidden rounded-xl py-3 pr-4 pl-5 ring-1 ${e.caja}`}>

@@ -485,7 +485,7 @@ export function BarraApp({
             <div ref={setNodoFranja} className="mt-2 border-t border-slate-200 pt-2 empty:hidden" />
             {/* Salir al fondo de la barra de herramientas. */}
             {salir && (
-              <div className="mt-auto border-t border-slate-200 px-2 pt-3">
+              <div className="mt-auto flex justify-center border-t border-slate-200 px-2 pt-3">
                 <BotonSalir accion={salir.accion} texto={salir.texto} />
               </div>
             )}
@@ -534,7 +534,7 @@ export function BarraApp({
             <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioCajon} />
             <div ref={setNodoCajon} className="mt-2 border-t border-slate-200 pt-2 empty:hidden" />
             {salir && (
-              <div className="mt-auto border-t border-slate-200 px-2 pt-3">
+              <div className="mt-auto flex justify-center border-t border-slate-200 px-2 pt-3">
                 <BotonSalir accion={salir.accion} texto={salir.texto} />
               </div>
             )}
