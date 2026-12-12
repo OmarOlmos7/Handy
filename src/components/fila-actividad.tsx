@@ -13,9 +13,7 @@ import { Boton, BotonLink, fechaLarga } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
 import { CopiarActividad } from "./copiar-elemento";
-
-/** Tipo de dato al arrastrar una actividad (lo leen las zonas para soltar). */
-export const TIPO_ARRASTRE = "application/x-actividad";
+import { vigilarArrastre } from "./arrastre-actividad";
 
 const campoChico = "w-full rounded-md border border-slate-300 px-2 py-1 text-sm outline-none focus:border-tinta-500 focus:ring-2 focus:ring-tinta-100";
 
@@ -178,11 +176,10 @@ export function FilaActividad({
   const franja = colorDe(color) ?? colorDe(colorTipo);
   return (
     <li
-      draggable={Boolean(arrastrable) && !pendiente}
-      onDragStart={(e) => {
-        e.dataTransfer.setData(TIPO_ARRASTRE, id);
-        e.dataTransfer.effectAllowed = "move";
-      }}
+      data-actividad={id}
+      onPointerDown={arrastrable && !pendiente ? (e) => vigilarArrastre(e.nativeEvent, e.currentTarget, id) : undefined}
+      // El arrastre lo hacemos con la actividad flotando; se evita el arrastre nativo del enlace.
+      onDragStart={arrastrable ? (e) => e.preventDefault() : undefined}
       title={arrastrable ? tf.arrastrar : undefined}
       className={`relative grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 pr-5 pl-6 first:rounded-t-xl last:rounded-b-xl hover:bg-slate-50 lg:grid-cols-[2rem_minmax(0,1fr)_6rem_8.5rem_7rem_auto] ${arrastrable ? "cursor-grab active:cursor-grabbing" : ""} ${pendiente ? "opacity-60" : ""}`}
     >
