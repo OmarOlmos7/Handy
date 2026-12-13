@@ -36,7 +36,7 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
       <BarraApp
         enlaces={[
           // Panel primero; luego Herramientas y Crear como cuadrícula de íconos con globo de nombre, cada grupo con su línea y rótulo.
-          { href: "/profesor", texto: t.barra.panel, exacto: true, icono: "panel" },
+          { href: "/profesor", texto: t.barra.misActividades, exacto: true, icono: "panel" },
           { href: "/profesor/agenda", texto: t.asesorias.calendario.titulo, icono: "calendario", aviso: nuevosCalendario, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: nuevosCalendario }), seccion: tm.herramientas, compacto: true },
           { href: "/profesor/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos", seccion: tm.herramientas, compacto: true },
           // Asesorías de todos sus cursos (en el curso, el botón de la tarjeta lleva a las de ese curso).

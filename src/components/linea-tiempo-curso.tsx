@@ -154,6 +154,15 @@ function IconoDeUnidad({ icono, className }: { icono: IconoUnidad; className?: s
   }
 }
 
+/** Fecha corta sin el año (para las marcas de la barra en el teléfono). */
+function sinAnio(iso: string, locale: string) {
+  const [a, m, d] = iso.split("-").map(Number);
+  if (!locale.startsWith("es")) {
+    return new Date(Date.UTC(a, m - 1, d)).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  }
+  return fechaLarga(iso, locale).replace(/ \d{4}$/, "");
+}
+
 function SinBoton({ children }: { indice: number; nombre: string; children: React.ReactNode }) {
   return <>{children}</>;
 }
@@ -318,9 +327,21 @@ export function LineaTiempoCurso({
                 <span className="h-5 w-0.5 rounded bg-slate-900" />
               </span>
             )}
-            <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-              <span>{inicio && corta(inicio)}</span>
-              <span>{fin && corta(fin)}</span>
+            {/* Fecha de inicio de cada unidad bajo su tramo (y el término del curso al final), para ver
+                cada intervalo (pedido de Omar, 2026-12-13). En el teléfono, sin el año ni el término. */}
+            <div className="mt-1 flex text-[11px] leading-tight text-slate-500">
+              {unidades.map((u, i) => (
+                <span key={u.indice} className="flex min-w-0 flex-1 justify-between gap-1">
+                  <span className="truncate" title={`${formato(tl.unidad, { n: u.indice + 1 })} · ${corta(u.desde)}`}>
+                    <span className="hidden sm:inline">{corta(u.desde)}</span>
+                    <span className="sm:hidden">{sinAnio(u.desde, locale)}</span>
+                  </span>
+                  {i === unidades.length - 1 && fin && (
+                    // En el teléfono no cabe junto a la última fecha: el término ya va en el subtítulo.
+                    <span className="hidden shrink-0 text-right sm:inline">{corta(fin)}</span>
+                  )}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -369,24 +390,19 @@ export function LineaTiempoCurso({
                         <span className="sr-only">{formato(tl.unidad, { n: u.indice + 1 })}: </span>
                         {u.nombre}
                       </p>
-                      <p className="text-[10px] leading-tight text-slate-500">
-                        {corta(u.desde)} – {corta(u.hasta)}
-                      </p>
                       {conteos && (
                         <p className={`text-[10px] font-medium ${conteos[u.indice] ? "text-tinta-700" : "text-slate-400"}`}>
                           {conteos[u.indice] === 1 ? tu.actividades1 : formato(tu.actividadesN, { n: conteos[u.indice] ?? 0 })}
                         </p>
                       )}
-                      {u.avance === null ? (
-                        !conteos && <p className="text-[10px] text-slate-400">{tl.sinActividades}</p>
-                      ) : (
-                        <div className="mt-auto" title={formato(textoAvance, { p: u.avance })}>
-                          <div className="h-1 overflow-hidden rounded-full bg-slate-100">
-                            <div className="h-full rounded-full" style={{ width: `${u.avance}%`, background: colorProgreso(u.avance) }} />
-                          </div>
-                          <p className="mt-0.5 text-[10px] text-slate-500">{u.avance} %</p>
+                      {u.avance === null && !conteos && <p className="text-[10px] text-slate-400">{tl.sinActividades}</p>}
+                      {/* Avance de la unidad; en 0 % (o sin actividades) la línea queda en gris claro con su "0 %". */}
+                      <div className="mt-auto" title={formato(textoAvance, { p: u.avance ?? 0 })}>
+                        <div className="h-1 overflow-hidden rounded-full bg-slate-200">
+                          {!!u.avance && <div className="h-full rounded-full" style={{ width: `${u.avance}%`, background: colorProgreso(u.avance) }} />}
                         </div>
-                      )}
+                        <p className="mt-0.5 text-[10px] text-slate-500">{u.avance ?? 0} %</p>
+                      </div>
                     </div>
                   </div>
                   </Envoltura>

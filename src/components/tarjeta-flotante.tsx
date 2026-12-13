@@ -36,6 +36,7 @@ export function TarjetaFlotante({
   icono,
   textos,
   anclada = false,
+  abiertaAlInicio = false,
   children,
 }: {
   /** Nombre con el que se recuerda la posición. */
@@ -45,6 +46,8 @@ export function TarjetaFlotante({
   textos: { mover: string; minimizar: string; mostrar: string; acomodar?: string };
   /** Empieza dentro de la página (en su columna) y solo flota cuando el alumno la arrastra. */
   anclada?: boolean;
+  /** Siempre empieza abierta al cargar la página (se puede minimizar durante la visita). */
+  abiertaAlInicio?: boolean;
   children: ReactNode;
 }) {
   const caja = useRef<HTMLDivElement>(null);
@@ -68,7 +71,7 @@ export function TarjetaFlotante({
     const cuadro = requestAnimationFrame(() => {
       const e = leerEstado(clave);
       // En el teléfono empieza minimizada para no tapar ni empujar el contenido.
-      setMinimizada(e?.minimizada ?? window.innerWidth < 640);
+      setMinimizada(abiertaAlInicio ? false : (e?.minimizada ?? window.innerWidth < 640));
       if (e?.x !== undefined && e.y !== undefined) setPos(acotar(e.x, e.y));
     });
     const alCambiar = () => setPos((p) => (p ? acotar(p.x, p.y) : p));
@@ -77,7 +80,7 @@ export function TarjetaFlotante({
       cancelAnimationFrame(cuadro);
       window.removeEventListener("resize", alCambiar);
     };
-  }, [clave, acotar]);
+  }, [clave, acotar, abiertaAlInicio]);
 
   function empezar(ev: React.PointerEvent<HTMLDivElement>) {
     if ((ev.target as HTMLElement).closest("button")) return;
