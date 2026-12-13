@@ -121,7 +121,7 @@ function FranjaCurso({ grupos, enMenu = false }: { grupos: GrupoCurso[]; enMenu?
           {/* El primer grupo ya queda bajo la línea del menú general (salvo a media franja, que lleva la suya). */}
           <p className={i === 0 && !enMenu ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-2", "pt-0") : claseRotulo}>{g.titulo}</p>
           {g.compacto ? (
-            <CuadriculaIconos iconos={g.vistas.map((v) => ({ href: v.href, texto: v.texto, icono: v.icono, activo: activa(v) }))} />
+            <CuadriculaIconos centrar iconos={g.vistas.map((v) => ({ href: v.href, texto: v.texto, icono: v.icono, activo: activa(v) }))} />
           ) : (
             g.vistas.map((v) => (
               <Link key={v.href} href={v.href} aria-current={activa(v) ? "page" : undefined} className={claseEnlaceCurso(activa(v))}>

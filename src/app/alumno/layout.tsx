@@ -28,7 +28,7 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
       <BarraApp
         enlaces={[
           // Homologado con el profesor: Panel primero y luego Herramientas, con su línea y rótulo.
-          { href: "/alumno", texto: t.barra.panel, exacto: true, icono: "panel" },
+          { href: "/alumno", texto: t.barra.misActividades, exacto: true, icono: "panel" },
           ...(alumno
             ? [
                 { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const, aviso: invitaciones, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: invitaciones }), seccion: tm.herramientas, compacto: true },

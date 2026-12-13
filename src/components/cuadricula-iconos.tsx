@@ -18,20 +18,36 @@ export interface IconoCuadricula {
   avisoTexto?: string;
 }
 
-export function CuadriculaIconos({ iconos, etiqueta }: { iconos: IconoCuadricula[]; etiqueta?: string }) {
+export function CuadriculaIconos({
+  iconos,
+  etiqueta,
+  centrar = false,
+}: {
+  iconos: IconoCuadricula[];
+  etiqueta?: string;
+  /** El renglón incompleto (p. ej. 2 íconos) va centrado en la franja (pedido de Omar, 2026-12-13). */
+  centrar?: boolean;
+}) {
+  const completos = Math.floor(iconos.length / 4) * 4;
+  const resto = iconos.length - completos;
   return (
-    <div role={etiqueta ? "group" : undefined} aria-label={etiqueta} className="grid grid-cols-4 gap-1 px-1">
+    <div
+      role={etiqueta ? "group" : undefined}
+      aria-label={etiqueta}
+      className={centrar ? "flex flex-wrap justify-center gap-1 px-1" : "grid grid-cols-4 gap-1 px-1"}
+    >
       {iconos.map((e, i) => {
         // El globo no se sale de la franja: alineado a la izquierda en la 1.ª columna y a la derecha en la 4.ª.
-        const columna = i % 4;
-        const lado = columna === 0 ? "left-0" : columna === 3 ? "right-0" : "left-1/2 -translate-x-1/2";
+        // Centrado, el último renglón se recorre medio hueco por cada ícono que falta.
+        const columna = centrar && i >= completos ? (4 - resto) / 2 + (i - completos) : i % 4;
+        const lado = columna < 1 ? "left-0" : columna >= 3 ? "right-0" : "left-1/2 -translate-x-1/2";
         return (
           <Link
             key={`${i}-${e.href}`}
             href={e.href}
             aria-label={e.avisoTexto ? `${e.texto} · ${e.avisoTexto}` : e.texto}
             aria-current={e.activo ? "page" : undefined}
-            className={`group relative flex h-10 items-center justify-center rounded-lg ${
+            className={`group relative flex h-10 items-center${centrar ? " w-[calc((100%-0.75rem)/4)]" : ""} justify-center rounded-lg ${
               e.destacado
                 ? `bg-tinta-600 text-white shadow-sm hover:bg-tinta-700 ${e.activo ? "ring-2 ring-tinta-300" : ""}`
                 : e.activo

@@ -1,7 +1,7 @@
 // Textos de las vistas del profesor (etapa 2), en español. Los demás idiomas tienen la misma forma.
 const profesor = {
   comun: {
-    panel: "Panel",
+    panel: "Mis cursos",
     guardar: "Guardar",
     cancelar: "Cancelar",
     noSeGuardo: "No se pudo guardar",

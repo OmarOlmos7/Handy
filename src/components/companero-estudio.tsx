@@ -388,6 +388,8 @@ export function CompaneroEstudio({
     <TarjetaFlotante
       clave={anclada ? `companero-${anclada}` : "companero-flotante"}
       anclada={!!anclada}
+      // En la vista principal del alumno Pascal siempre empieza abierto.
+      abiertaAlInicio={anclada === "inicio"}
       titulo={conCreditos ? ta.companero.flotantePascal : ta.companero.flotanteOjitos}
       icono={<span aria-hidden>{conCreditos ? "🐶" : "👀"}</span>}
       textos={{ mover: ta.companero.mover, minimizar: ta.companero.minimizar, mostrar: ta.companero.mostrar, acomodar: ta.companero.acomodar }}

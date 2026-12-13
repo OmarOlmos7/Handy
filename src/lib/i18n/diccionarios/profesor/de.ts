@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const profesor: Diccionario["profesor"] = {
   comun: {
-    panel: "Übersicht",
+    panel: "Meine Kurse",
     guardar: "Speichern",
     cancelar: "Abbrechen",
     noSeGuardo: "Speichern fehlgeschlagen",

@@ -81,10 +81,7 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
   const proximas = proximosDias(ahoraEnMexico(ahora).fecha, (fecha) => hoyAlumno({ ...datosAgenda, fecha }));
   return (
     <>
-      <Encabezado
-        titulo={tp.titulo}
-        subtitulo={`${alumno.nombre} · ${alumno.correo}. ${tp.subtituloSesion}`}
-      />
+      <Encabezado titulo={tp.titulo} />
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
       {/* A la derecha (arriba en el teléfono), lo que toca hoy y, debajo, la tarjeta de Pascal. */}
       <aside className="mb-6 space-y-4 xl:col-start-2 xl:row-start-1 xl:mb-0">

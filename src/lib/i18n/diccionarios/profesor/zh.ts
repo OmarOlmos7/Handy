@@ -3,7 +3,7 @@ import type { Diccionario } from "../../diccionario";
 
 const profesor: Diccionario["profesor"] = {
   comun: {
-    panel: "主页",
+    panel: "我的课程",
     guardar: "保存",
     cancelar: "取消",
     noSeGuardo: "无法保存",
