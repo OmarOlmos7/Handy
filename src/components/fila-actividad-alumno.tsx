@@ -7,6 +7,7 @@ import { conPuntaje } from "@/lib/modalidad";
 import { aperturaEnvio, estadoEnvio } from "@/lib/periodo";
 import { fechaHoraLarga, resultadosDisponibles } from "@/lib/resultados";
 import { colorDe } from "@/lib/colores";
+import { iconoTipoActividad } from "@/lib/iconos-tipo";
 import { IconoDescargar } from "@/components/iconos";
 import type { Actividad, Entrega } from "@/lib/tipos";
 
@@ -107,5 +108,95 @@ export async function FilaActividadAlumno({ actividad: a, entrega: e, ahora }: {
         <IconoDescargar />
       </a>
     </li>
+  );
+}
+
+/**
+ * La misma actividad como postal de la corredera de su unidad: franja de color con el ícono del tipo
+ * y su estado; abajo, título, fecha y la acción que toca (entregar, ver la retroalimentación) con el
+ * PDF a un lado.
+ */
+export async function PostalActividadAlumno({
+  actividad: a,
+  entrega: e,
+  ahora,
+  color,
+}: {
+  actividad: Actividad;
+  entrega?: Entrega;
+  ahora: Date;
+  /** Color de la unidad (franja); sin él, el de la actividad o el azul de la app. */
+  color?: { borde: string; nodo: string };
+}) {
+  const { t, locale } = await textos();
+  const tp = t.alumno.panel;
+  const tc = t.alumno.cursos;
+  const enviada = Boolean(e && e.estado !== "sin_entregar");
+  const publicada = e?.estado === "aprobada" && resultadosDisponibles(a, ahora);
+  const recepcion = estadoEnvio(a, ahora);
+  const apertura = aperturaEnvio(a);
+  const fondo = color ? `linear-gradient(135deg, ${color.borde}, ${color.nodo})` : "linear-gradient(135deg, #3b82f6, #4338ca)";
+  const estado = publicada
+    ? { texto: tp.solucionRetro, clase: "bg-acierto-suave text-acierto" }
+    : enviada
+      ? { texto: tp.enviado, clase: "bg-tinta-50 text-tinta-700" }
+      : recepcion === "abierto"
+        ? { texto: tp.abierta, clase: "bg-white text-acierto" }
+        : recepcion === "proximo"
+          ? { texto: formato(tp.abre, { f: fechaHoraLarga(apertura!, locale) }), clase: "bg-white text-slate-700" }
+          : { texto: tp.cerrada, clase: "bg-white text-error" };
+  const nota = publicada && conPuntaje(a) ? calificacion(a, e!) : undefined;
+  return (
+    <article className="flex w-[78vw] max-w-[17rem] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_2px_4px_rgba(15,23,42,0.05),0_10px_24px_rgba(15,23,42,0.08)] ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-[0_4px_8px_rgba(15,23,42,0.06),0_16px_32px_rgba(15,23,42,0.12)] sm:w-[16.5rem]">
+      <div className="relative flex h-24 items-end justify-between gap-2 overflow-hidden px-4 pb-3 text-white" style={{ background: fondo }}>
+        <span aria-hidden className="absolute -top-6 -right-6 h-24 w-24 rounded-full bg-white/15" />
+        <span aria-hidden className="absolute -bottom-10 left-16 h-20 w-20 rounded-full bg-white/10" />
+        <span aria-hidden className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/90 text-2xl shadow-sm">
+          {a.etiqueta ? iconoTipoActividad(a.etiqueta) : "📄"}
+        </span>
+        {nota !== undefined ? (
+          <span className="relative rounded-2xl bg-white px-2.5 py-1 text-right leading-none shadow-sm">
+            <span className={`text-xl font-black ${colorCalificacion(nota, escalaDe(a))}`}>{formatoCal(nota, escalaDe(a))}</span>
+            <span className="text-xs font-medium text-slate-400"> / {escalaDe(a)}</span>
+          </span>
+        ) : (
+          <span className={`relative max-w-[60%] truncate rounded-full px-2.5 py-0.5 text-[11px] font-bold ${estado.clase}`}>{estado.texto}</span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 px-4 pt-3 pb-4">
+        <h3 className="line-clamp-2 text-[15px] leading-snug font-bold text-slate-900" title={a.titulo}>
+          {a.titulo}
+        </h3>
+        <p className="text-xs text-slate-500">
+          {a.etiqueta && <span className="font-medium">{a.etiqueta} · </span>}
+          {fechaLarga(a.fechaAplicacion, locale)}
+        </p>
+        {!enviada && a.envioHasta && recepcion !== "cerrado" && (
+          <p className="text-xs text-slate-500">{formato(tc.venceEl, { f: fechaHoraLarga(a.envioHasta, locale) })}</p>
+        )}
+        {enviada && !publicada && <p className="text-xs text-slate-500">{e!.estado === "aprobada" ? tp.listosEnFecha : tp.evaluando}</p>}
+        <div className="mt-auto flex items-center gap-2 pt-3">
+          {publicada ? (
+            <Link href={`/alumno/reporte/${a.id}`} className="flex-1 rounded-full bg-acierto px-4 py-2 text-center text-sm font-bold text-white shadow-sm transition hover:opacity-90">
+              {tp.solucionRetro}
+            </Link>
+          ) : !enviada && recepcion === "abierto" ? (
+            <Link href={`/entregar/${a.id}`} className="flex-1 rounded-full bg-tinta-600 px-4 py-2 text-center text-sm font-bold text-white shadow-sm transition hover:bg-tinta-700">
+              {tc.entregar}
+            </Link>
+          ) : (
+            <span className="flex-1" />
+          )}
+          <a
+            href={`/api/actividades/${a.id}/pdf`}
+            title={tc.descargarPdf}
+            aria-label={`${tc.descargarPdf}: ${a.titulo}`}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-tinta-50 hover:text-tinta-700"
+          >
+            <IconoDescargar />
+          </a>
+        </div>
+      </div>
+    </article>
   );
 }

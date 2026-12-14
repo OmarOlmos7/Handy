@@ -75,6 +75,8 @@ const alumno: Diccionario["alumno"] = {
     evaluadasN: "已评分 {n} 项",
     actividad1: "1 项作业",
     actividadN: "{n} 项作业",
+    correderaAnterior: "上一组",
+    correderaSiguiente: "下一组",
   },
   analiticas: {
     tituloCurso: "我的分析",

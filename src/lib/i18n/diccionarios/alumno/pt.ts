@@ -76,6 +76,8 @@ const alumno: Diccionario["alumno"] = {
     evaluadasN: "{n} avaliadas",
     actividad1: "1 atividade",
     actividadN: "{n} atividades",
+    correderaAnterior: "Anteriores",
+    correderaSiguiente: "Próximos",
   },
   analiticas: {
     tituloCurso: "Minhas análises",

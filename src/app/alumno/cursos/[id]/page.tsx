@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CompaneroDelAlumno } from "@/components/companero-servidor";
 import { LineaTiempoCurso } from "@/components/linea-tiempo-curso";
-import { BarraUnidades, SeccionUnidad, SeleccionUnidades } from "@/components/unidades-curso";
-import { FilaActividadAlumno } from "@/components/fila-actividad-alumno";
-import { PendientesAlumno, ProximasAlumno } from "@/components/pendientes-alumno";
+import { BarraUnidades, FilaUnidad, SeleccionUnidades } from "@/components/unidades-curso";
+import { PostalActividadAlumno } from "@/components/fila-actividad-alumno";
+import { Corredera, EncabezadoCorredera } from "@/components/corredera";
+import { PendientesAlumno, PostalVacia, ProximasAlumno } from "@/components/pendientes-alumno";
 import { proximasActividades, semanaSiguiente } from "@/lib/proximas-actividades";
 import { TablaAutoestudio } from "@/components/tabla-autoestudio";
 import { AccesosCursoMovil } from "@/components/herramientas-curso";
@@ -12,7 +13,7 @@ import { ActividadesProyecto } from "@/components/actividades-proyecto";
 import { BasculanteVista, BotonMisActividades, vistaPedida } from "@/components/vista-actividades";
 import { avanceRuta, resumenAlumno, rutaAlumno } from "@/lib/proyectos";
 import { ResumenCategoria } from "@/components/resumen-categoria";
-import { BotonLink, Encabezado, Tarjeta, fechaLarga } from "@/components/ui";
+import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
 import { leer } from "@/lib/almacen";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
@@ -21,8 +22,7 @@ import { colorUnidad } from "@/lib/mapa-temario";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { iconoTipoActividad } from "@/lib/iconos-tipo";
-import { estadoEnvio } from "@/lib/periodo";
-import { actividadesVisibles, categoriasAlumno, pendientesPorEntregar, resumenAvance, seccionesAlumno, unidadesAlumno, type CategoriaAlumno } from "@/lib/portal-alumno";
+import { actividadesVisibles, categoriasAlumno, pendientesPorEntregar, resumenAvance, seccionesAlumno, unidadesAlumno } from "@/lib/portal-alumno";
 import { alumnoActual } from "@/lib/sesion";
 import { perfilActivo } from "@/lib/banderas";
 import { alumnoEnGrupo } from "@/lib/cuentas";
@@ -183,85 +183,69 @@ export default async function CursoAlumno({ params, searchParams }: PageProps<"/
       {actividades.length === 0 ? (
         <Tarjeta className="text-sm text-slate-600">{tc.sinActividadesCurso}</Tarjeta>
       ) : porUnidad ? (
-        <div className="space-y-3">
+        <div>
           <BarraUnidades nombres={asignatura!.unidades.map((u) => u.nombre)} />
-          {/* Una sección plegable por unidad, en el orden del temario; dentro, las actividades por tipo. */}
-          {porUnidad.map(({ indice, categorias: deUnidad, resumen, porEntregar }) => {
+          {/* Una corredera de postales por unidad, en el orden del temario (las actividades van
+              ordenadas por tipo). Con una unidad elegida en la línea de tiempo, solo la suya. */}
+          {porUnidad.map(({ indice, categorias: deUnidad, resumen }) => {
             const color = indice === null ? null : colorUnidad(indice);
             const tramo = indice === null ? undefined : linea?.[indice];
+            const nombre = indice === null ? tu.sinUnidad : asignatura!.unidades[indice].nombre;
             return (
-              <SeccionUnidad
-                key={indice ?? "sin-unidad"}
-                indice={indice}
-                abierta={tramo?.estado === "en_curso" || porEntregar}
-                encabezado={
-                  <>
-                    <span
-                      aria-hidden
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
-                      style={color ? { background: tramo?.estado === "pendiente" ? color.fondo : color.nodo, color: tramo?.estado === "pendiente" ? color.nodo : "#fff" } : { background: "#e2e8f0", color: "#475569" }}
-                    >
-                      {indice === null ? "–" : indice + 1}
+              <FilaUnidad key={indice ?? "sin-unidad"} indice={indice}>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <span
+                    aria-hidden
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black shadow-sm"
+                    style={
+                      color
+                        ? tramo?.estado === "pendiente"
+                          ? { background: color.fondo, color: color.nodo }
+                          : { background: `linear-gradient(135deg, ${color.borde}, ${color.nodo})`, color: "#fff" }
+                        : { background: "#e2e8f0", color: "#475569" }
+                    }
+                  >
+                    {indice === null ? "–" : indice + 1}
+                  </span>
+                  <h3 className="min-w-0 text-base font-bold text-slate-900">{nombre}</h3>
+                  {tramo?.estado === "en_curso" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                      <span className="luz-en-curso h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden />
+                      {t.marco.lineaTiempo.enCurso}
                     </span>
-                    <span className="min-w-0">
-                      <h2 className="text-base font-semibold leading-snug text-slate-900">{indice === null ? tu.sinUnidad : asignatura!.unidades[indice].nombre}</h2>
-                      {tramo && (
-                        <span className="block text-xs text-slate-500">
-                          {fechaLarga(tramo.desde, locale)} – {fechaLarga(tramo.hasta, locale)}
-                        </span>
-                      )}
-                    </span>
-                    {resumen.total > 0 ? (
-                      <ResumenCategoria resumen={resumen} t={t} />
-                    ) : (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{formato(tu.actividadesN, { n: 0 })}</span>
-                    )}
-                  </>
-                }
-              >
-                {deUnidad.length === 0 ? (
-                  <p className="px-5 py-4 text-sm text-slate-500">{tu.vaciaAlumno}</p>
-                ) : (
-                  deUnidad.map((c) => (
-                    <div key={c.etiqueta || "-"}>
-                      <p className="flex items-center gap-2 bg-slate-50 px-5 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <span aria-hidden className="text-sm normal-case">
-                          {c.etiqueta ? iconoTipoActividad(c.etiqueta) : "🏷️"}
-                        </span>
-                        {c.etiqueta || tc.categoriaSinTipo}
-                        <span className="font-normal normal-case text-slate-400">· {c.items.length}</span>
-                      </p>
-                      <Filas categoria={c} ahora={ahora} />
-                    </div>
-                  ))
-                )}
-              </SeccionUnidad>
+                  )}
+                  {resumen.total > 0 && <ResumenCategoria resumen={resumen} t={t} />}
+                </div>
+                <Corredera etiqueta={nombre}>
+                  {deUnidad.length === 0 ? (
+                    <PostalVacia icono="📭" texto={tu.vaciaAlumno} />
+                  ) : (
+                    deUnidad.flatMap((cat) =>
+                      cat.items.map(({ actividad, entrega }) => (
+                        <PostalActividadAlumno key={actividad.id} actividad={actividad} entrega={entrega} ahora={ahora} color={color ?? undefined} />
+                      )),
+                    )
+                  )}
+                </Corredera>
+              </FilaUnidad>
             );
           })}
         </div>
       ) : (
-        <div className="space-y-3">
-          {/* Sin temario: una sección plegable por tipo de actividad. */}
-          {categorias.map((c) => {
-            // Abierta si tiene algo que puede entregar ya; si no, plegada con su resumen.
-            const abierta = c.items.some((x) => x.avance === "sin_iniciar" && estadoEnvio(x.actividad, ahora) === "abierto");
-            const titulo = c.etiqueta || tc.categoriaSinTipo;
-            return (
-              <details key={c.etiqueta || "-"} open={abierta} className="group overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                  <span aria-hidden className="text-slate-400 transition group-open:rotate-90">▸</span>
-                  <span className="text-xl" aria-hidden>
-                    {c.etiqueta ? iconoTipoActividad(c.etiqueta) : "🏷️"}
-                  </span>
-                  <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
-                  <ResumenCategoria resumen={c.resumen} t={t} />
-                </summary>
-                <div className="border-t border-slate-100">
-                  <Filas categoria={c} ahora={ahora} />
-                </div>
-              </details>
-            );
-          })}
+        <div>
+          {/* Sin temario: una corredera de postales por tipo de actividad. */}
+          {categorias.map((c) => (
+            <section key={c.etiqueta || "-"} className="mb-4">
+              <EncabezadoCorredera icono={c.etiqueta ? iconoTipoActividad(c.etiqueta) : "🏷️"} degradado="from-slate-100 to-slate-200" titulo={c.etiqueta || tc.categoriaSinTipo}>
+                <ResumenCategoria resumen={c.resumen} t={t} />
+              </EncabezadoCorredera>
+              <Corredera etiqueta={c.etiqueta || tc.categoriaSinTipo}>
+                {c.items.map(({ actividad, entrega }) => (
+                  <PostalActividadAlumno key={actividad.id} actividad={actividad} entrega={entrega} ahora={ahora} />
+                ))}
+              </Corredera>
+            </section>
+          ))}
         </div>
       )}
       <details className="group mt-3 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
@@ -281,16 +265,5 @@ export default async function CursoAlumno({ params, searchParams }: PageProps<"/
       </>
       )}
     </SeleccionUnidades>
-  );
-}
-
-/** Renglones de las actividades de una categoría. */
-function Filas({ categoria, ahora }: { categoria: CategoriaAlumno; ahora: Date }) {
-  return (
-    <ul className="divide-y divide-slate-100">
-      {categoria.items.map(({ actividad, entrega }) => (
-        <FilaActividadAlumno key={actividad.id} actividad={actividad} entrega={entrega} ahora={ahora} />
-      ))}
-    </ul>
   );
 }

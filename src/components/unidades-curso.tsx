@@ -150,3 +150,14 @@ export function BotonNuevaActividad({ curso, ...props }: Omit<ComponentProps<typ
   const unidad = useUnidadElegida(curso);
   return <BotonLink {...props} href={enlaceNuevaActividad("/profesor/actividades/nueva", curso, unidad)} />;
 }
+
+/**
+ * Fila de una unidad en la vista del alumno (corredera de postales): con una unidad elegida en la
+ * línea de tiempo solo se ve la suya; con todas, se ven todas, una debajo de otra.
+ */
+export function FilaUnidad({ indice, children }: { indice: number | null; children: React.ReactNode }) {
+  const { elegida } = useEleccion();
+  const propia: Eleccion = indice === null ? "sin" : indice;
+  if (elegida !== null && elegida !== propia) return null;
+  return <section className="mt-2">{children}</section>;
+}

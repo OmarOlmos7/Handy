@@ -76,6 +76,8 @@ const alumno = {
     evaluadasN: "{n} evaluadas",
     actividad1: "1 actividad",
     actividadN: "{n} actividades",
+    correderaAnterior: "Anteriores",
+    correderaSiguiente: "Siguientes",
   },
   analiticas: {
     tituloCurso: "Mis analíticas",
