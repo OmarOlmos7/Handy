@@ -154,7 +154,7 @@ export function LineaTiempoPlaneacion({
           )}
         </span>
       </div>
-      <div className="overflow-x-auto bg-white px-8 pt-3 pb-3">
+      <div className="overflow-x-auto bg-white px-8 pt-3 pb-8">
         <div className="relative" style={{ minWidth: ancho }}>
           {/* Unidades a lo ancho, con número y nombre completo. */}
           <div className="relative h-14">
@@ -212,7 +212,8 @@ export function LineaTiempoPlaneacion({
                     {fechaCorta(p.desde, locale)}
                   </span>
                   {abierto && (
-                    <div role="tooltip" className={`pointer-events-none absolute bottom-5 w-56 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg ${
+                    // Globo debajo de la fecha de abajo, para ver cómo se mueve el círculo al cambiar la fecha (pedido de Omar, 2026-12-14).
+                    <div role="tooltip" className={`pointer-events-none absolute top-9 w-44 rounded-md bg-slate-900 px-2 py-1 text-[10px] leading-snug text-white shadow-lg ${
                         x(p.desde) < 10 ? "-left-5" : x(p.desde) > 90 ? "-right-5" : "left-0 -translate-x-1/2"
                       }`}>
                       <p className="font-semibold">

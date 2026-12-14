@@ -15,7 +15,7 @@ import { useTextos } from "./proveedor-textos";
 import { SelectorIdioma } from "./selector-idioma";
 import { NombreApp } from "./ui";
 import { CuadriculaIconos } from "./cuadricula-iconos";
-import { IconoPAIA } from "./iconos";
+import { IconoPlaneacion } from "./iconos";
 import { enlaceNuevaActividad, useUnidadElegida } from "./unidad-elegida";
 
 export type IconoMenu =
@@ -57,6 +57,8 @@ export interface EnlaceMenu {
   ranuraAntes?: boolean;
   /** Los enlaces seguidos con `compacto` del mismo grupo van como cuadrícula de íconos con globo de nombre. */
   compacto?: boolean;
+  /** En la cuadrícula, empieza un renglón nuevo en esta columna (1-4). */
+  columna?: number;
 }
 
 const trazo = {
@@ -168,8 +170,8 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
         </svg>
       );
     case "ia":
-      // "PA+iA" (Planeación Académica con IA) en un recuadro.
-      return <IconoPAIA />;
+      // Planeación académica con IA: tabla como la de la planeación.
+      return <IconoPlaneacion />;
     case "profesor":
       return (
         <svg {...trazo}>
@@ -271,6 +273,7 @@ function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: 
                 iconos={serie.map((x) => ({
                   href: curso && CON_CURSO.has(x.href) ? enlaceNuevaActividad(x.href, curso, x.href === "/profesor/actividades/nueva" ? unidad : undefined) : x.href,
                   destacado: x.destacado,
+                  columna: x.columna,
                   texto: x.texto,
                   icono: x.icono ? <Icono nombre={x.icono} /> : null,
                   activo: (x.exacto ? ruta === x.href : ruta === x.href || ruta.startsWith(`${x.href}/`)) || (!!x.activoEn && (ruta === x.activoEn || ruta.startsWith(`${x.activoEn}/`))),
