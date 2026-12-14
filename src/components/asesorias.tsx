@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, useTransition, type FormEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   agendarAsesoria,
@@ -20,6 +20,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { colorDe, coloresPorMateria } from "@/lib/colores";
 import type { ClaseHorario } from "@/lib/tipos";
 import { Basculante } from "./basculante";
+import { PanelFlotante } from "./panel-flotante";
 import { BotonIcono, Globo, IconoAsesorias, IconoCalendario, IconoEngrane, type LadoGlobo } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 import { Boton, Insignia, campo, type Tono } from "./ui";
@@ -178,16 +179,8 @@ export function AjustesCurso({
   const [clases, setClases] = useState(inicial);
   const panel = useRef<HTMLDivElement>(null);
 
-  // En la tarjeta del panel, si el panel se sale por la izquierda de la tarjeta, se recorre a la derecha.
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!abierto || !angosto || !el) return;
-    const tarjeta = el.closest("[data-tarjeta-curso]");
-    if (!tarjeta) return;
-    const caja = el.getBoundingClientRect();
-    const dx = Math.min(tarjeta.getBoundingClientRect().left - caja.left, window.innerWidth - 8 - caja.right);
-    if (dx > 0) el.style.transform = `translateX(${dx}px)`;
-  }, [abierto, angosto]);
+  // En la tarjeta del panel ("Mis cursos", dentro de una corredera) el panel se pinta sobre la página.
+  const ancla = useRef<HTMLSpanElement>(null);
 
   function abrir() {
     if (!abierto) setClases(inicial());
@@ -223,14 +216,15 @@ export function AjustesCurso({
   }
 
   return (
-    <span className="relative inline-flex">
+    <span ref={ancla} className="relative inline-flex">
       <BotonIcono etiqueta={ta.titulo} onClick={abrir} aria-expanded={abierto} globo={abierto ? undefined : globo}>
         <IconoEngrane />
       </BotonIcono>
       {abierto && (
+        <Envoltura ancla={ancla} angosto={angosto}>
         <div
           ref={panel}
-          className={`absolute top-10 right-0 z-40 max-h-[75vh] ${angosto ? "w-[min(21rem,calc(100vw-2rem))]" : "w-[min(24rem,calc(100vw-2rem))]"} overflow-x-hidden overflow-y-auto rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200`}
+          className={`${angosto ? "w-[min(21rem,calc(100vw-2rem))]" : "absolute top-10 right-0 z-40 w-[min(24rem,calc(100vw-2rem))]"} max-h-[75vh] overflow-x-hidden overflow-y-auto rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200`}
           onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}
         >
           {encabezado?.(() => setAbierto(false))}
@@ -317,8 +311,19 @@ export function AjustesCurso({
           </div>
         </form>
         </div>
+        </Envoltura>
       )}
     </span>
+  );
+}
+
+/** En la tarjeta del panel, el panel del engrane flota sobre la página (no lo recorta la corredera). */
+function Envoltura({ ancla, angosto, children }: { ancla: RefObject<HTMLSpanElement | null>; angosto: boolean; children: ReactNode }) {
+  if (!angosto) return <>{children}</>;
+  return (
+    <PanelFlotante ancla={ancla} lado="abajo">
+      {children}
+    </PanelFlotante>
   );
 }
 

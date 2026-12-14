@@ -6,6 +6,7 @@ import { CompaneroDelAlumno } from "@/components/companero-servidor";
 import { InstalarApp } from "@/components/instalar-app";
 import { BotonLink, Encabezado } from "@/components/ui";
 import { TarjetaCursoAlumno } from "@/components/tarjeta-curso-alumno";
+import { Corredera } from "@/components/corredera";
 import { IconoPerfilTrio } from "@/components/iconos";
 import { sinLeerAlumno } from "@/lib/avisos";
 import { hoyAlumno, proximosDias } from "@/lib/agenda-hoy";
@@ -131,7 +132,8 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
                     {color ? t.profesor.comun.nombresColores[color.clave as keyof typeof t.profesor.comun.nombresColores] : t.profesor.comun.sinColor}
                   </h3>
                 )}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Cada grupo de color es una corredera de tarjetas que se desliza con el dedo (flechas en la computadora). */}
+                <Corredera etiqueta={color ? t.profesor.comun.nombresColores[color.clave as keyof typeof t.profesor.comun.nombresColores] : t.profesor.comun.sinColor} separacion="gap-4" claseItem="w-[82vw] max-w-[20rem] sm:w-[18.5rem] [&>*]:w-full">
                   {items.map(({ grupo, color: c, resumen, avisos, asesorias }) => (
                     <TarjetaCursoAlumno
                       key={grupo.id}
@@ -146,7 +148,7 @@ export default async function PanelAlumno({ searchParams }: PageProps<"/alumno">
                       asesorias={asesorias}
                     />
                   ))}
-                </div>
+                </Corredera>
               </section>
             ))}
           </div>

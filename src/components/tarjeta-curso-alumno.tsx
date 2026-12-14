@@ -10,6 +10,7 @@ import { SobreAvisos } from "./avisos";
 import { IconoAsesoriasCurso } from "./asesorias";
 import { FranjaImagen } from "./franja-imagen";
 import { SelectorColor } from "./selector-color";
+import { PanelFlotante } from "./panel-flotante";
 import { useTextos } from "./proveedor-textos";
 
 /**
@@ -54,12 +55,13 @@ export function TarjetaCursoAlumno({
   const [pendiente, iniciar] = useTransition();
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
 
   // El menú del engrane se cierra con Escape o al hacer clic fuera.
   useEffect(() => {
     if (!abierto) return;
     const cerrar = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !caja.current?.contains(e.target as Node)) setAbierto(false);
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !caja.current?.contains(e.target as Node) && !menu.current?.contains(e.target as Node)) setAbierto(false);
     };
     document.addEventListener("mousedown", cerrar);
     document.addEventListener("keydown", cerrar);
@@ -148,7 +150,9 @@ export function TarjetaCursoAlumno({
             <IconoEngrane />
           </BotonIcono>
           {abierto && (
-            <div className="absolute right-0 bottom-11 z-40 rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-200">
+            // Se pinta sobre la página para que no lo recorte la corredera de "Mis cursos".
+            <PanelFlotante ancla={caja} lado="arriba" separacion={6}>
+            <div ref={menu} className="rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-200">
               <p className="mb-1 text-sm font-semibold whitespace-nowrap text-slate-900">{ajustes}</p>
               <div className="flex items-center gap-1">
                 <SelectorColor valor={color} etiqueta={tc.cambiarColor} onElegir={pintar} disabled={pendiente} globo="abajo-izq" abajo />
@@ -160,6 +164,7 @@ export function TarjetaCursoAlumno({
                 </BotonIcono>
               </div>
             </div>
+            </PanelFlotante>
           )}
         </span>
       </div>
