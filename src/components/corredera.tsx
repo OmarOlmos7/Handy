@@ -12,6 +12,7 @@ export function Corredera({
   etiqueta,
   inicio,
   separacion = "gap-3",
+  claseItem = "",
   className = "",
 }: {
   children: React.ReactNode;
@@ -20,6 +21,8 @@ export function Corredera({
   /** Postal que se muestra al entrar (por ejemplo, la unidad de hoy). */
   inicio?: number;
   separacion?: string;
+  /** Clases de cada casilla (p. ej. un ancho fijo para tarjetas que llenan su casilla). */
+  claseItem?: string;
   className?: string;
 }) {
   const tc = useTextos().t.alumno.cursos;
@@ -70,7 +73,7 @@ export function Corredera({
         className={`flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain scroll-smooth px-1 pt-2 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${separacion}`}
       >
         {postales.map((p, i) => (
-          <li key={i} className="flex shrink-0 snap-start">
+          <li key={i} className={`flex shrink-0 snap-start ${claseItem}`}>
             {p}
           </li>
         ))}

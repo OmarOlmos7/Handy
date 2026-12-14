@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { AgendaHoyProximas } from "@/components/actividades-hoy";
 import { TarjetaCurso } from "@/components/tarjeta-curso";
+import { Corredera } from "@/components/corredera";
 import { ColumnaAlineada } from "@/components/columna-alineada";
 import { Encabezado, Tarjeta } from "@/components/ui";
 import { estadoActividad, leer } from "@/lib/almacen";
@@ -127,7 +128,8 @@ export default async function PanelProfesor() {
                     {color ? t.profesor.comun.nombresColores[color.clave as keyof typeof t.profesor.comun.nombresColores] : t.profesor.comun.sinColor}
                   </h3>
                 )}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Cada grupo de color es una corredera de tarjetas que se desliza con el dedo (flechas en la computadora). */}
+                <Corredera etiqueta={color ? t.profesor.comun.nombresColores[color.clave as keyof typeof t.profesor.comun.nombresColores] : t.profesor.comun.sinColor} separacion="gap-4" claseItem="w-[82vw] max-w-[20rem] sm:w-[18.5rem] [&>*]:w-full">
                   {items.map((g) => (
                     <TarjetaCurso
                       key={g.id}
@@ -149,7 +151,7 @@ export default async function PanelProfesor() {
                       asignaturaId={asignaturaDelCurso(db, g)?.id ?? ""}
                     />
                   ))}
-                </div>
+                </Corredera>
               </section>
             ))}
           </div>
