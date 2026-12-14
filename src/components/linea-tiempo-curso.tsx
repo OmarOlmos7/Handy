@@ -10,6 +10,7 @@ import { columnasParejas, type IconoUnidad, type UnidadEnTiempo } from "@/lib/li
 import { colorProgreso, colorUnidad } from "@/lib/mapa-temario";
 import { AjustesCurso } from "./asesorias";
 import { BotonUnidad } from "./unidades-curso";
+import { Corredera } from "./corredera";
 import { fechaLarga } from "./ui";
 
 const trazoBase = {
@@ -345,8 +346,19 @@ export function LineaTiempoCurso({
             </div>
           </div>
 
-          {/* Tarjetas de las unidades, en orden, unidas por flechas. Ocupan todo el ancho y se
-              reparten en renglones parejos según el espacio (7 unidades: 4 + 3), centrados. */}
+          {alumno ? (
+            // El alumno explora sus unidades en una corredera de postales que se desliza con el dedo
+            // (y con flechas en la computadora); al entrar queda a la vista la unidad de hoy.
+            <Corredera etiqueta={tl.titulo} separacion="gap-3 sm:gap-4" className="[--fondo-corredera:#fff]" inicio={Math.max(0, unidades.findIndex((u) => u.estado === "en_curso"))}>
+              {unidades.map((u) => (
+                <Envoltura key={u.indice} indice={u.indice} nombre={u.nombre}>
+                  <PostalUnidad u={u} conteo={conteos?.[u.indice]} t={t} />
+                </Envoltura>
+              ))}
+            </Corredera>
+          ) : (
+          /* Tarjetas de las unidades, en orden, unidas por flechas. Ocupan todo el ancho y se
+              reparten en renglones parejos según el espacio (7 unidades: 4 + 3), centrados. */
           <div className="@container">
           <ol
             className={`flex flex-wrap justify-center gap-x-7 gap-y-4 overflow-x-clip p-1 ${CLASE_COLUMNAS}`}
@@ -416,8 +428,70 @@ export function LineaTiempoCurso({
             })}
           </ol>
           </div>
+          )}
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Postal de una unidad en la corredera del alumno: "imagen" de color con el número grande y el ícono
+ * del tema; abajo, el nombre, cuántas actividades tiene y su avance (0 % en gris claro). Sin fechas:
+ * la de inicio va en la barra de arriba.
+ */
+function PostalUnidad({ u, conteo, t }: { u: UnidadLinea; conteo?: number; t: Diccionario }) {
+  const tl = t.marco.lineaTiempo;
+  const tu = t.marco.unidades;
+  const c = colorUnidad(u.indice);
+  const enCurso = u.estado === "en_curso";
+  const pendiente = u.estado === "pendiente";
+  const estado = u.estado === "cubierta" ? tl.cubierta : enCurso ? tl.enCurso : tl.pendiente;
+  const fondo = pendiente ? `linear-gradient(145deg, ${c.fondo}, ${c.borde})` : `linear-gradient(145deg, ${c.borde}, ${c.nodo})`;
+  return (
+    <div
+      className={`flex h-full w-40 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_2px_4px_rgba(15,23,42,0.05),0_8px_20px_rgba(15,23,42,0.08)] sm:w-44 ${
+        enCurso ? "unidad-en-curso ring-2 ring-red-600" : "ring-1 ring-slate-200/80"
+      }`}
+      title={`${formato(tl.unidad, { n: u.indice + 1 })} · ${estado}`}
+    >
+      <div className="relative h-28 overflow-hidden text-white" style={{ background: fondo }}>
+        <span aria-hidden className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-white/20" />
+        <span aria-hidden className="absolute -bottom-6 -left-4 h-16 w-16 rounded-full bg-white/10" />
+        <span aria-hidden className="absolute top-2 left-3 text-5xl leading-none font-black drop-shadow-sm" style={pendiente ? { color: c.nodo } : undefined}>
+          {u.indice + 1}
+        </span>
+        <span aria-hidden className="absolute right-3 bottom-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/90 shadow-sm" style={{ color: c.nodo }}>
+          <IconoDeUnidad icono={u.icono} className="h-7 w-7" />
+        </span>
+        {enCurso ? (
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-red-700">
+            <span className="luz-en-curso h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden />
+            {estado}
+          </span>
+        ) : (
+          <span className="sr-only">{estado}</span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 px-3 pt-2 pb-3 text-left">
+        <p className="line-clamp-2 text-[13px] leading-tight font-bold text-slate-900" title={u.nombre}>
+          <span className="sr-only">{formato(tl.unidad, { n: u.indice + 1 })}: </span>
+          {u.nombre}
+        </p>
+        {conteo !== undefined && (
+          <p className={`text-[11px] font-semibold ${conteo ? "text-tinta-700" : "text-slate-400"}`}>
+            {conteo === 1 ? tu.actividades1 : formato(tu.actividadesN, { n: conteo })}
+          </p>
+        )}
+        {u.avance === null && conteo === undefined && <p className="text-[11px] text-slate-400">{tl.sinActividades}</p>}
+        {/* Avance propio en la unidad; en 0 % (o sin actividades) la línea queda en gris claro con su "0 %". */}
+        <div className="mt-auto flex items-center gap-2 pt-1" title={formato(tl.avanceAlumno, { p: u.avance ?? 0 })}>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+            {!!u.avance && <div className="h-full rounded-full" style={{ width: `${u.avance}%`, background: colorProgreso(u.avance) }} />}
+          </div>
+          <span className={`text-[11px] font-semibold ${u.avance ? "text-slate-700" : "text-slate-400"}`}>{u.avance ?? 0} %</span>
+        </div>
+      </div>
+    </div>
   );
 }
