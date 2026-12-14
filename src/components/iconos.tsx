@@ -299,16 +299,18 @@ export function IconoPerfilTrio({ className = "h-[18px] w-[18px] shrink-0" }: { 
 }
 
 /**
- * Ícono "PA+iA" (Planeación Académica con IA) de la franja izquierda: en Crear y en Administración
- * del curso (pedido de Omar, 2026-12-12). Más ancho que los demás para que se lea el texto.
+ * Ícono de Planeación académica: la tabla de la planeación (encabezado relleno como la franja azul
+ * de la tabla, columnas de unidad/temas/actividades). Sustituye a "PA+iA" (pedido de Omar, 2026-12-14).
  */
-export function IconoPAIA({ className = "h-[18px] w-[27px]" }: { className?: string }) {
+export function IconoPlaneacion({ className = "h-[18px] w-[18px]" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 36 24" aria-hidden className={`shrink-0 ${className}`}>
-      <rect x="1" y="3.5" width="34" height="17" rx="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <text x="18" y="15.6" textAnchor="middle" fontSize="9.5" fontWeight="700" fontFamily="system-ui, sans-serif" letterSpacing="-0.3" fill="currentColor">
-        PA+iA
-      </text>
+    <svg viewBox="0 0 24 24" aria-hidden className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3.5" width="18" height="17" rx="2" />
+      <path d="M3 8.5h18" />
+      <rect x="3.9" y="4.4" width="16.2" height="3.4" rx="1" fill="currentColor" stroke="none" />
+      <path d="M9 8.5v12M3 14.5h18" />
+      <path d="M12 11.5h6M12 17.5h4" strokeWidth={1.4} />
     </svg>
   );
 }
+

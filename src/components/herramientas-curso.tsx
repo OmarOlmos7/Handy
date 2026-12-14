@@ -1,15 +1,15 @@
 "use client";
 
 // Herramientas de un curso en la franja izquierda, en grupos con línea y rótulo. Profesor, en el
-// orden que pidió Omar: Alumnos (Lista y Perfil de aprendizaje) entre Herramientas y Crear del menú
-// general, y al final Administración del curso (Actividades, Asistencia, Cuaderno, Analíticas, Ruta
-// de aprendizaje, Avance del temario). El alumno tiene los mismos grupos con sus vistas. Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
+// orden que pidió Omar (2026-12-14): Alumnos (Lista y Perfil de aprendizaje) y Administración del curso
+// (Planeación, Actividades, Asistencia, Cuaderno, Analíticas, Rutas, Avance) entre Herramientas y
+// Crear del menú general. El alumno tiene los mismos grupos con sus vistas. Lo que se crea (Nueva actividad, Nuevo proyecto…) está en el menú
 // general "Crear", que desde un curso llega con ese curso elegido. Solo texto.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Diccionario } from "@/lib/i18n/diccionario";
-import { IconoActividades, IconoAlumnos, IconoPAIA, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoPerfilTrio, IconoRuta } from "./iconos";
+import { IconoActividades, IconoAlumnos, IconoPlaneacion, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoPerfilTrio, IconoRuta } from "./iconos";
 import { CuadriculaIconos } from "./cuadricula-iconos";
 import { LateralMedio } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
@@ -58,7 +58,7 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
       compacto: true,
       vistas: [
         // Planeación académica del curso arriba de Actividades (pedido de Omar, 2026-12-12).
-        { href: `${base}/planeacion`, texto: t.planeacion.curso.titulo, icono: <IconoPAIA /> },
+        { href: `${base}/planeacion`, texto: t.planeacion.curso.titulo, icono: <IconoPlaneacion /> },
         { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
         { href: `${base}/asistencia`, texto: t.asistencia.boton, icono: <IconoAsistencia /> },
         { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
@@ -149,11 +149,10 @@ export function HerramientasCurso({
   const [alumnos, ...resto] = gruposCursoProfesor(t, grupoId, perfil);
   return (
     <>
-      {/* Alumnos va a media franja: después de Herramientas y antes de Crear. */}
+      {/* Orden que pidió Omar (2026-12-14): Mis cursos, Herramientas, Alumnos, Administración del curso y al final Crear. */}
       <LateralMedio>
-        <FranjaCurso grupos={[alumnos]} enMenu />
+        <FranjaCurso grupos={[alumnos, ...resto]} enMenu />
       </LateralMedio>
-      <FranjaCurso grupos={resto} />
     </>
   );
 }
