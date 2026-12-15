@@ -43,7 +43,7 @@ const marco: typeof es = {
     subtituloPeriodo: "Período do curso: de {inicio} a {fin}.",
     irAsignaturas: "Ir para Disciplinas",
     verAvance: "Ver progresso do programa",
-    verMapa: "Ver mapa do programa",
+    verMapa: "Ver mapa do curso",
     avanceAlumno: "Seu progresso: {p} % concluído",
     sinFechasAlumno: "Seu professor ainda não definiu as datas de início e término do curso; quando definir, você verá aqui as unidades no tempo.",
   },

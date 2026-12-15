@@ -43,7 +43,7 @@ const marco: typeof es = {
     subtituloPeriodo: "课程期间：{inicio} 至 {fin}。",
     irAsignaturas: "前往科目",
     verAvance: "查看大纲进度",
-    verMapa: "查看大纲地图",
+    verMapa: "查看课程地图",
     avanceAlumno: "你的进度：已完成 {p} %",
     sinFechasAlumno: "老师还没有设置课程的开始和结束日期；设置后你会在这里看到各单元的时间安排。",
   },

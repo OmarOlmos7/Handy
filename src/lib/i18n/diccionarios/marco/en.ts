@@ -43,7 +43,7 @@ const marco: typeof es = {
     subtituloPeriodo: "Class period: {inicio} to {fin}.",
     irAsignaturas: "Go to Subjects",
     verAvance: "See syllabus progress",
-    verMapa: "See syllabus map",
+    verMapa: "See course map",
     avanceAlumno: "Your progress: {p} % done",
     sinFechasAlumno: "Your teacher hasn't set the class start and end dates yet; once they do, you'll see the units over time here.",
   },

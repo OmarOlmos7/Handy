@@ -45,7 +45,7 @@ const marco = {
     subtituloPeriodo: "Periodo del curso: del {inicio} al {fin}.",
     irAsignaturas: "Ir a Asignaturas",
     verAvance: "Ver avance del temario",
-    verMapa: "Ver mapa del temario",
+    verMapa: "Ver mapa del curso",
     avanceAlumno: "Tu avance: {p} % terminado",
     sinFechasAlumno: "Tu profesor aún no pone las fechas de inicio y término del curso; cuando las ponga verás aquí las unidades en el tiempo.",
   },

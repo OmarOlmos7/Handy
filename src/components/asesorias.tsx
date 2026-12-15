@@ -20,7 +20,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { colorDe, coloresPorMateria } from "@/lib/colores";
 import type { ClaseHorario } from "@/lib/tipos";
 import { Basculante } from "./basculante";
-import { PanelFlotante } from "./panel-flotante";
+import { PanelArrastrable } from "./panel-flotante";
 import { BotonIcono, Globo, IconoAsesorias, IconoCalendario, IconoEngrane, type LadoGlobo } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 import { Boton, Insignia, campo, type Tono } from "./ui";
@@ -221,10 +221,10 @@ export function AjustesCurso({
         <IconoEngrane />
       </BotonIcono>
       {abierto && (
-        <Envoltura ancla={ancla} angosto={angosto}>
+        <Envoltura ancla={ancla} angosto={angosto} etiquetaMover={t.autoestudio.companero.mover}>
         <div
           ref={panel}
-          className={`${angosto ? "w-[min(21rem,calc(100vw-2rem))]" : "absolute top-10 right-0 z-40 w-[min(24rem,calc(100vw-2rem))]"} max-h-[75vh] overflow-x-hidden overflow-y-auto rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200`}
+          className={`${angosto ? "w-[min(21rem,calc(100vw-2rem))] rounded-b-xl" : "absolute top-10 right-0 z-40 w-[min(24rem,calc(100vw-2rem))] max-h-[75vh] overflow-y-auto rounded-xl shadow-lg ring-1 ring-slate-200"} overflow-x-hidden bg-white p-4 text-left`}
           onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}
         >
           {encabezado?.(() => setAbierto(false))}
@@ -317,13 +317,13 @@ export function AjustesCurso({
   );
 }
 
-/** En la tarjeta del panel, el panel del engrane flota sobre la página (no lo recorta la corredera). */
-function Envoltura({ ancla, angosto, children }: { ancla: RefObject<HTMLSpanElement | null>; angosto: boolean; children: ReactNode }) {
+/** En la tarjeta del panel, el panel del engrane flota a la derecha de la tarjeta y se puede arrastrar. */
+function Envoltura({ ancla, angosto, etiquetaMover, children }: { ancla: RefObject<HTMLSpanElement | null>; angosto: boolean; etiquetaMover: string; children: ReactNode }) {
   if (!angosto) return <>{children}</>;
   return (
-    <PanelFlotante ancla={ancla} lado="abajo">
+    <PanelArrastrable ancla={ancla} etiquetaMover={etiquetaMover}>
       {children}
-    </PanelFlotante>
+    </PanelArrastrable>
   );
 }
 

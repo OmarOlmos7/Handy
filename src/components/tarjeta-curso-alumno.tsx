@@ -10,7 +10,7 @@ import { SobreAvisos } from "./avisos";
 import { IconoAsesoriasCurso } from "./asesorias";
 import { FranjaImagen } from "./franja-imagen";
 import { SelectorColor } from "./selector-color";
-import { PanelFlotante } from "./panel-flotante";
+import { PanelArrastrable } from "./panel-flotante";
 import { useTextos } from "./proveedor-textos";
 
 /**
@@ -61,7 +61,7 @@ export function TarjetaCursoAlumno({
   useEffect(() => {
     if (!abierto) return;
     const cerrar = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !caja.current?.contains(e.target as Node) && !menu.current?.contains(e.target as Node)) setAbierto(false);
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !caja.current?.contains(e.target as Node) && !menu.current?.contains(e.target as Node) && !(e.target as Element).closest?.("[data-panel-arrastrable]")) setAbierto(false);
     };
     document.addEventListener("mousedown", cerrar);
     document.addEventListener("keydown", cerrar);
@@ -111,6 +111,7 @@ export function TarjetaCursoAlumno({
 
   return (
     <div
+      data-tarjeta-curso=""
       className={`relative flex min-w-0 flex-col overflow-visible rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-tinta-300 ${
         abierto ? "z-40" : ""
       } ${pendiente ? "opacity-60" : ""}`}
@@ -127,32 +128,32 @@ export function TarjetaCursoAlumno({
         )}
       </Link>
       {/* La imagen también abre el curso. */}
-      <Link href={href} tabIndex={-1} aria-hidden className="relative flex min-h-40 flex-1 flex-col">
+      <Link href={href} tabIndex={-1} aria-hidden data-postal="" className="relative flex min-h-40 flex-1 flex-col">
         <FranjaImagen color={color} src={srcImagen} className="flex-1" />
       </Link>
       {error && <p className="relative z-10 px-4 pt-2 text-xs text-error">{error}</p>}
       {/* Hasta abajo, repartidos a lo ancho: mensajes, calendario, asesorías, calificaciones y el engrane. */}
       <div className="flex items-center justify-between px-3 py-2">
-        <SobreAvisos href={`${href}/avisos`} sinLeer={avisosSinLeer} globo="arriba-izq" />
-        <Globo texto={t.asesorias.calendario.titulo} lado="arriba">
+        <SobreAvisos href={`${href}/avisos`} sinLeer={avisosSinLeer} globo="abajo-izq" />
+        <Globo texto={t.asesorias.calendario.titulo} lado="abajo">
           <Link href={`/alumno/calendario?curso=${encodeURIComponent(id)}`} aria-label={t.asesorias.calendario.titulo} className={claseIcono}>
             <IconoCalendario />
           </Link>
         </Globo>
-        <IconoAsesoriasCurso href={`${href}/asesorias`} solicitadas={asesorias?.proximas ?? 0} etiqueta={t.asesorias.agendaAlumnoBoton} />
-        <Globo texto={tc.cuaderno} lado="arriba">
+        <IconoAsesoriasCurso href={`${href}/asesorias`} solicitadas={asesorias?.proximas ?? 0} etiqueta={t.asesorias.agendaAlumnoBoton} globo="abajo" />
+        <Globo texto={tc.cuaderno} lado="abajo">
           <Link href={`${href}/cuaderno`} aria-label={tc.cuaderno} className={claseIcono}>
             <IconoCalificaciones />
           </Link>
         </Globo>
         <span ref={caja} className="relative z-30 inline-flex">
-          <BotonIcono etiqueta={ajustes} globo={abierto ? undefined : "arriba-der"} aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
+          <BotonIcono etiqueta={ajustes} globo={abierto ? undefined : "abajo-der"} aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
             <IconoEngrane />
           </BotonIcono>
           {abierto && (
-            // Se pinta sobre la página para que no lo recorte la corredera de "Mis cursos".
-            <PanelFlotante ancla={caja} lado="arriba" separacion={6}>
-            <div ref={menu} className="rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-200">
+            // Flota a la derecha de la tarjeta, a la altura de la postal, y se arrastra a otro lugar.
+            <PanelArrastrable ancla={caja} etiquetaMover={t.autoestudio.companero.mover}>
+            <div ref={menu} className="rounded-b-xl bg-white p-3">
               <p className="mb-1 text-sm font-semibold whitespace-nowrap text-slate-900">{ajustes}</p>
               <div className="flex items-center gap-1">
                 <SelectorColor valor={color} etiqueta={tc.cambiarColor} onElegir={pintar} disabled={pendiente} globo="abajo-izq" abajo />
@@ -164,7 +165,7 @@ export function TarjetaCursoAlumno({
                 </BotonIcono>
               </div>
             </div>
-            </PanelFlotante>
+            </PanelArrastrable>
           )}
         </span>
       </div>

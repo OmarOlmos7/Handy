@@ -58,7 +58,7 @@ const alumno: Diccionario["alumno"] = {
     vacioSeccion: "No assignments in this section.",
     analiticas: "Analytics",
     cuaderno: "Gradebook",
-    mapa: "Syllabus map",
+    mapa: "Course map",
     sinMapa: "Your teacher has not loaded the syllabus for this subject yet.",
     sinActividadesCurso: "This course has no assignments yet.",
     pendientesTitulo: "Due soon",

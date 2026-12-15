@@ -6,7 +6,9 @@ import { leer } from "@/lib/almacen";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { calificacion, escalaDe } from "@/lib/estadisticas";
 import { textos } from "@/lib/i18n/servidor";
+import { fechasDelCurso } from "@/lib/mapa-carriles";
 import { aPorcentaje, avanceTemario, relacionesValidas } from "@/lib/mapa-temario";
+import { ahoraEnMexico } from "@/lib/asesorias";
 import { actividadesVisibles } from "@/lib/portal-alumno";
 import { resultadosDisponibles } from "@/lib/resultados";
 import { alumnoActual } from "@/lib/sesion";
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Mapa del temario para el alumno: su propio avance por tema (solo calificaciones ya liberadas)
+ * Mapa del curso para el alumno: su propio avance por tema (solo calificaciones ya liberadas)
  * y la ruta de estudio que arma eligiendo temas.
  */
 export default async function MapaCursoAlumno({ params, searchParams }: PageProps<"/alumno/cursos/[id]/mapa">) {
@@ -82,6 +84,7 @@ export default async function MapaCursoAlumno({ params, searchParams }: PageProp
         preliminar={guardada?.origen === "valoracion"}
         certificaciones={certificaciones}
         directas={directas}
+        fechas={fechasDelCurso(db.planeaciones, grupo, asignatura, ahoraEnMexico(ahora).fecha)}
       />
     </>
   );

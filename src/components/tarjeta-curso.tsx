@@ -307,15 +307,15 @@ export function TarjetaCurso({
           </Link>
           {/* Al centro, sin texto: la imagen del curso teñida con el degradado de su color. */}
           {/* La imagen también abre el curso (el título ya lo anuncia a los lectores de pantalla). */}
-          <Link href={`/profesor/grupos/${id}`} tabIndex={-1} aria-hidden className="relative flex min-h-40 flex-1 flex-col">
+          <Link href={`/profesor/grupos/${id}`} tabIndex={-1} aria-hidden data-postal="" className="relative flex min-h-40 flex-1 flex-col">
             <FranjaImagen color={color} src={srcImagen} className="flex-1" />
           </Link>
           {/* Hasta abajo, repartidos a lo ancho: mensajes, calendario, asesorías, lista de alumnos y el engrane. */}
           <div className="flex items-center justify-between px-3 py-2">
-            <SobreAvisos href={`/profesor/grupos/${id}/avisos`} sinLeer={avisosSinLeer} globo="arriba-izq" />
-            <BotonCalendario href={`/profesor/agenda?curso=${id}`} etiqueta={tas.agendaBoton} pendientes={asesorias?.proximas ?? 0} globo="arriba" />
-            <IconoAsesoriasCurso href={`/profesor/grupos/${id}/asesorias`} solicitadas={asesorias?.proximas ?? 0} />
-            <Globo texto={tal.boton} lado="arriba">
+            <SobreAvisos href={`/profesor/grupos/${id}/avisos`} sinLeer={avisosSinLeer} globo="abajo-izq" />
+            <BotonCalendario href={`/profesor/agenda?curso=${id}`} etiqueta={tas.agendaBoton} pendientes={asesorias?.proximas ?? 0} globo="abajo" />
+            <IconoAsesoriasCurso href={`/profesor/grupos/${id}/asesorias`} solicitadas={asesorias?.proximas ?? 0} globo="abajo" />
+            <Globo texto={tal.boton} lado="abajo">
               <Link
                 href={`/profesor/grupos/${id}/alumnos`}
                 aria-label={tal.boton}
@@ -332,7 +332,7 @@ export function TarjetaCurso({
                 fin={fin}
                 horario={horario}
                 cadaSemanas={cadaSemanas}
-                globo="arriba-der"
+                globo="abajo-der"
                 angosto
                 encabezado={encabezadoEngrane}
               />
