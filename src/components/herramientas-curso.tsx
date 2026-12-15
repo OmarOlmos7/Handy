@@ -9,7 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Diccionario } from "@/lib/i18n/diccionario";
-import { IconoActividades, IconoAlumnos, IconoPlaneacion, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoPerfilTrio, IconoRuta } from "./iconos";
+import { IconoActividades, IconoAlumnos, IconoPlaneacion, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoMisActividades, IconoPerfilTrio, IconoRuta } from "./iconos";
 import { CuadriculaIconos } from "./cuadricula-iconos";
 import { LateralMedio } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
@@ -72,9 +72,9 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
 }
 
 /**
- * Accesos del curso del alumno: primero Mi aprendizaje (Mis actividades y Perfil de aprendizaje) y
- * luego Mi curso (Actividades, con su línea de tiempo y la del proyecto; Asistencia, Cuaderno,
- * Analíticas, Ruta y Mapa del temario). Los usa la franja izquierda y el menú del teléfono.
+ * Accesos del curso del alumno: primero Mi aprendizaje (Perfil de aprendizaje, Ruta, Mapa del temario
+ * y Mis actividades) y luego Mi curso (Actividades, con su línea de tiempo y la del proyecto;
+ * Asistencia, Cuaderno y Analíticas). Los usa la franja izquierda y el menú del teléfono.
  */
 export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boolean): GrupoCurso[] {
   const tm = t.marco.curso;
@@ -85,9 +85,12 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
     {
       titulo: tm.miAprendizaje,
       compacto: true,
+      // Orden que pidió Omar (2026-12-15): Perfil de aprendizaje, Ruta, Mapa del temario y Mis actividades.
       vistas: [
-        { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <span aria-hidden className="w-[18px] text-center">✨</span> },
         ...(perfil ? [{ href: `${base}/perfil`, texto: t.perfil.boton, icono: <IconoPerfilTrio /> }] : []),
+        { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
+        { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
+        { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <IconoMisActividades /> },
       ],
     },
     {
@@ -99,8 +102,6 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
         { href: `${base}/asistencia`, texto: t.asistencia.boton, icono: <IconoAsistencia /> },
         { href: `${base}/cuaderno`, texto: tc.cuaderno, icono: <IconoCuaderno /> },
         { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
-        { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
-        { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
       ],
     },
   ];

@@ -33,6 +33,7 @@ const ruta: typeof es = {
   nadaPorTrabajar: "Keine Themen in dieser Einheit zu bearbeiten.",
   opcionales: "Optionale Themen (du hast dich gut eingeschätzt): {temas}",
   rehacer: "Selbsteinschätzung wiederholen",
+  verMapa: "Lehrplankarte ansehen",
   felicidades: "Du hast den Pfad abgeschlossen! Alle Einheiten sind zertifiziert.",
   detalle: "Details pro Einheit",
   comoFunciona: "Tippe auf eine Einheit oder ein Thema, um deine Aktivitäten und Leistungen zu sehen und dir eine Lernaktivität zuzuweisen. Jede Einheit wird mit der Prüfung oder dem Quiz deiner Lehrkraft zertifiziert; der Pfad ändert sich mit deinem Fortschritt.",

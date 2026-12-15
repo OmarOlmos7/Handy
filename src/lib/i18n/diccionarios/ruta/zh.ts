@@ -33,6 +33,7 @@ const ruta: typeof es = {
   nadaPorTrabajar: "本单元没有待学习的主题。",
   opcionales: "可选主题（你自评水平较好）：{temas}",
   rehacer: "重新自评",
+  verMapa: "查看课程地图",
   felicidades: "你完成了整条路线！所有单元都已认证。",
   detalle: "各单元详情",
   comoFunciona: "点击单元或主题即可查看你的活动和成绩，并为自己布置学习活动。每个单元通过老师布置的考试或测验获得认证；路线会随你的进度变化。",

@@ -39,6 +39,10 @@ export function MapaTemario({
   relacionesIA,
   escala = "calificacion",
   indicadores,
+  capaInicial = 0,
+  preliminar = false,
+  certificaciones,
+  directas = [],
 }: {
   asignatura: Pick<Asignatura, "id" | "nombre" | "unidades">;
   relaciones: RelacionTemario[];
@@ -55,13 +59,22 @@ export function MapaTemario({
   escala?: "calificacion" | "progreso";
   /** Porcentaje de avance de cada unidad (por nombre): minipie bajo el nombre de la unidad. */
   indicadores?: Record<string, number | null>;
+  /** Capa con que abre: índice de la unidad, o null para "Todas las unidades" (por omisión, la Unidad 1). */
+  capaInicial?: number | null;
+  /** true si la ruta inicial es la preliminar que salió de la valoración del alumno. */
+  preliminar?: boolean;
+  /** Exámenes de certificación por nombre de unidad (se marcan en la ruta al terminar los temas de la unidad). */
+  certificaciones?: Record<string, string[]>;
+  /** Unidades que el alumno domina (Avanzado): van directo a su certificación. */
+  directas?: string[];
 }) {
   const { t } = useTextos();
   const tm = t.profesor.mapa;
   const nodos = useMemo(() => nodosTemario(asignatura), [asignatura]);
   const porClave = useMemo(() => new Map(nodos.map((n) => [n.clave, n])), [nodos]);
   // Abre siempre en la Unidad 1; "Todas las unidades" queda al final del selector.
-  const [capa, setCapa] = useState<number | null>(asignatura.unidades.length > 0 ? 0 : null);
+  // Con ?unidad=todas (p. ej., desde Mi ruta de aprendizaje) abre en "Todas las unidades".
+  const [capa, setCapa] = useState<number | null>(asignatura.unidades.length > 0 && capaInicial !== null ? Math.min(Math.max(0, capaInicial), asignatura.unidades.length - 1) : null);
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [ruta, setRuta] = useState<string[]>(rutaInicial);
   const [rutaGuardada, setRutaGuardada] = useState(JSON.stringify(rutaInicial));
@@ -685,6 +698,9 @@ export function MapaTemario({
           {modo === "alumno" && (
             <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
               <h3 className="text-sm font-semibold text-slate-800">{tm.miRuta}</h3>
+              {preliminar && JSON.stringify(ruta) === JSON.stringify(rutaInicial) && (
+                <p className="mt-1 rounded-lg bg-tinta-50 px-2.5 py-1.5 text-xs text-tinta-800 ring-1 ring-tinta-200">{tm.rutaPreliminar}</p>
+              )}
               {ruta.length === 0 ? (
                 <p className="mt-1 text-sm text-slate-500">{tm.rutaVacia}</p>
               ) : (
@@ -692,7 +708,11 @@ export function MapaTemario({
                   {ruta.map((c, i) => {
                     const n = porClave.get(c);
                     if (!n) return null;
-                    return (
+                    // Al terminar los temas de una unidad en la ruta, su examen de certificación.
+                    const siguiente = porClave.get(ruta[i + 1] ?? "");
+                    const nombreUnidad = asignatura.unidades[n.unidad]?.nombre ?? "";
+                    const certs = !siguiente || siguiente.unidad !== n.unidad ? (certificaciones?.[nombreUnidad] ?? []) : [];
+                    return [
                       <li key={c} className="flex items-center gap-2">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-tinta-600 text-[10px] font-bold text-white">{i + 1}</span>
                         <button type="button" onClick={() => irA(c)} className="min-w-0 flex-1 truncate text-left text-slate-800 hover:underline" title={n.nombre}>
@@ -708,10 +728,24 @@ export function MapaTemario({
                         <button type="button" aria-label={tm.quitarDeRuta} onClick={() => alternarRuta(c)} className="px-1 text-slate-400 hover:text-error">
                           ✕
                         </button>
-                      </li>
-                    );
+                      </li>,
+                      ...certs.map((titulo) => (
+                        <li key={`${c}|${titulo}`} className="ml-7 truncate text-xs font-semibold text-blue-700" title={titulo}>
+                          🎓 {formato(tm.certificacionRuta, { titulo })}
+                        </li>
+                      )),
+                    ];
                   })}
                 </ol>
+              )}
+              {directas.length > 0 && (
+                <ul className="mt-2 space-y-0.5 text-xs text-blue-700">
+                  {directas.map((u) => (
+                    <li key={u} className="truncate" title={u}>
+                      🎓 {formato(tm.directoCertificacion, { unidad: u })}
+                    </li>
+                  ))}
+                </ul>
               )}
               <Boton type="button" className="mt-3 w-full" onClick={guardar} disabled={ocupado || !rutaSinGuardar}>
                 {ocupado ? tm.guardando : tm.guardarRuta}
