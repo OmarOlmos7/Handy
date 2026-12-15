@@ -1727,6 +1727,11 @@ export interface Planeacion {
   asignaturaId: string;
   /** Lo que el profesor pidió sobre cómo leer los documentos. */
   prompt: string;
+  /**
+   * Tipos de actividad que se ofrecen en la columna "Actividades IA" (claves de
+   * lib/catalogo-planeacion). Sin valor (planeaciones anteriores): el catálogo inicial.
+   */
+  catalogo?: string[];
   documentos: DocumentoPlaneacion[];
   /** Una por unidad de la asignatura, en el mismo orden. */
   unidades: UnidadPlaneacion[];

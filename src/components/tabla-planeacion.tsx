@@ -1,31 +1,43 @@
 "use client";
 
-// Tabla de planeación didáctica por unidad: temas, actividad propuesta, estrategias, periodo,
-// recursos disponibles en el libro, cuántas actividades agregar y el botón para generarlas con IA.
-// Al abrirla, la IA lee en fila las unidades que aún no ha leído en el libro.
+// Tabla de planeación didáctica por unidad: temas y subtemas, estrategias, periodo, actividades del
+// libro de texto (se eligen una por una en una ventana), actividades con IA por tipo del catálogo
+// (cada tipo con sus opciones) y las actividades ya generadas. Al abrirla, la IA lee en fila las
+// unidades que aún no ha leído en el libro.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MAX_PREGUNTAS_COMPRENSION, PREGUNTAS_COMPRENSION_INICIAL } from "@/lib/contenido";
-import { borrarPlaneacion, guardarCeldaPlaneacion, guardarFechaPlaneacion, restablecerFechasPlaneacion } from "@/app/acciones-planeacion";
+import { borrarPlaneacion, guardarCatalogoPlaneacion, guardarCeldaPlaneacion, guardarFechaPlaneacion, restablecerFechasPlaneacion } from "@/app/acciones-planeacion";
+import { MAX_IA_POR_TIPO, OPCIONES_TIPO, VALORES, opcionesIniciales, type OpcionesIA, type TipoCatalogo } from "@/lib/catalogo-planeacion";
 import { formato } from "@/lib/i18n/idiomas";
-import { TIPOS_RECURSO, calendarioPlaneacion, leerCantidad, semanasDe, type CalendarioUnidad, type ConteoTipos, type PuntoPlaneacion } from "@/lib/planeacion";
+import { TIPOS_RECURSO, calendarioPlaneacion, leerCantidad, type CalendarioUnidad, type ConteoTipos, type PuntoPlaneacion } from "@/lib/planeacion";
 import type { FilaPlaneacion, TipoRecursoLibro } from "@/lib/tipos";
 import { LineaTiempoPlaneacion, fechaCorta, nombreUnidad } from "./linea-planeacion";
-import { IconoIA } from "./nueva-planeacion";
+import { CasillasCatalogo, IconoIA } from "./nueva-planeacion";
 import { useTextos } from "./proveedor-textos";
 import { TextoAjustable } from "./texto-ajustable";
 import { Boton } from "./ui";
+
+/** Actividad del libro de texto que sirve a un renglón (para elegirla en la ventana). */
+export interface RecursoFila {
+  id: string;
+  tipo: TipoRecursoLibro;
+  titulo: string;
+  desde: number;
+  hasta: number;
+  descripcion: string;
+  /** Ya se dio de alta (no se puede volver a elegir). */
+  usada: boolean;
+}
 
 /** Renglón de la tabla: un subtema (o el tema completo si no tiene subtemas). */
 export interface RenglonSubtema {
   /** Índice del subtema; -1 = el tema completo. */
   subtema: number;
   nombre: string;
-  /** Recursos del libro sin usar del subtema, por tipo. */
-  libres: ConteoTipos;
-  /** Máximo que se puede pedir por tipo (0 = no se puede) y si sería solo con IA. */
-  maximos: Record<TipoRecursoLibro, { max: number; conIA: boolean }>;
+  /** Actividades del libro del subtema y del tema en general. */
+  recursos: RecursoFila[];
   /** Actividades ya dadas de alta en el subtema, en orden de fecha. */
   actividades: ActividadGenerada[];
 }
@@ -89,10 +101,10 @@ function ListaGeneradas({ lista }: { lista: ActividadGenerada[] }) {
 /** Número del punto de la línea de tiempo ("1.3"), como insignia. */
 function Numero({ punto }: { punto?: PuntoPlaneacion }) {
   if (!punto) return null;
-  return <span className={`mr-1 inline-block rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${punto.movido ? "bg-amber-100 text-amber-900" : "bg-tinta-100 text-tinta-800"}`}>{punto.numero}</span>;
+  return <span className={`mr-1 inline-block shrink-0 rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${punto.movido ? "bg-amber-100 text-amber-900" : "bg-tinta-100 text-tinta-800"}`}>{punto.numero}</span>;
 }
 
-/** Columna "Actividades" de un renglón: vacía hasta generar con IA. */
+/** Columna de actividades generadas de un renglón: vacía hasta generar con IA. */
 function ActividadesRenglon({ listas }: { listas: { titulo?: string; lista: ActividadGenerada[] }[] }) {
   const { t } = useTextos();
   const con = listas.filter((l) => l.lista.length > 0);
@@ -109,14 +121,69 @@ function ActividadesRenglon({ listas }: { listas: { titulo?: string; lista: Acti
   );
 }
 
+/** Ícono de lista (abre la ventana para elegir u opciones). */
+function IconoLista() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function BotonLista({ etiqueta, onClick, activo, disabled }: { etiqueta: string; onClick: () => void; activo?: boolean; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={etiqueta}
+      aria-label={etiqueta}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded ring-1 transition disabled:opacity-40 ${activo ? "bg-tinta-600 text-white ring-tinta-600" : "bg-white text-tinta-700 ring-slate-300 hover:bg-tinta-50"}`}
+    >
+      <IconoLista />
+    </button>
+  );
+}
+
+/** Ventana emergente sencilla (Esc o el fondo la cierran). */
+function Ventana({ titulo, subtitulo, onCerrar, children, pie }: { titulo: string; subtitulo?: string; onCerrar: () => void; children: ReactNode; pie?: ReactNode }) {
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [onCerrar]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label={titulo} onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
+      <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
+        <div className="flex items-start gap-3 border-b border-slate-200 px-5 py-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold text-slate-900">{titulo}</h3>
+            {subtitulo && <p className="mt-0.5 text-xs text-slate-500">{subtitulo}</p>}
+          </div>
+          <button type="button" onClick={onCerrar} aria-label="✕" className="rounded px-2 text-lg leading-none text-slate-500 hover:bg-slate-100">
+            ×
+          </button>
+        </div>
+        <div className="max-h-[65vh] overflow-y-auto px-5 py-4">{children}</div>
+        {pie && <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{pie}</div>}
+      </div>
+    </div>
+  );
+}
+
 /**
- * La línea de tiempo y la tabla juntas: al arrastrar un subtema en la línea, los periodos de la tabla
- * cambian al momento; al soltarlo se guarda (y las actividades de ese subtema toman la fecha nueva).
+ * La línea de tiempo, el catálogo y la tabla juntos: al arrastrar un subtema en la línea, los periodos
+ * de la tabla cambian al momento; al soltarlo se guarda (y las actividades de ese subtema toman la
+ * fecha nueva). Al cambiar el catálogo, la columna "Actividades IA" se actualiza.
  */
 export function PlaneacionInteractiva({
   planId,
   grupoId,
   hayLibro,
+  catalogo: catalogoGuardado,
   unidades,
   inicio,
   fin,
@@ -125,6 +192,7 @@ export function PlaneacionInteractiva({
   planId: string;
   grupoId: string;
   hayLibro: boolean;
+  catalogo: TipoCatalogo[];
   unidades: UnidadTabla[];
   inicio?: string;
   fin?: string;
@@ -134,6 +202,8 @@ export function PlaneacionInteractiva({
   const [fechas, setFechas] = useState(fechasGuardadas);
   const [previas, setPrevias] = useState(fechasGuardadas);
   const [aviso, setAviso] = useState<"" | "guardando" | "ok" | "error">("");
+  const [catalogo, setCatalogo] = useState(catalogoGuardado);
+  const [avisoCatalogo, setAvisoCatalogo] = useState<"" | "ok" | "error">("");
   if (JSON.stringify(fechasGuardadas) !== JSON.stringify(previas)) {
     setPrevias(fechasGuardadas);
     setFechas(fechasGuardadas);
@@ -157,6 +227,12 @@ export function PlaneacionInteractiva({
     if (ok) setFechas((f) => f.map(() => ({})));
     setAviso(ok ? "ok" : "error");
   }
+  async function cambiarCatalogo(v: TipoCatalogo[]) {
+    setCatalogo(v);
+    setAvisoCatalogo("");
+    const ok = await guardarCatalogoPlaneacion(planId, v).catch(() => false);
+    setAvisoCatalogo(ok ? "ok" : "error");
+  }
 
   return (
     <>
@@ -168,14 +244,38 @@ export function PlaneacionInteractiva({
         onSoltar={soltar}
         onRestablecer={calendario.some((c) => c.puntos.some((p) => p.movido)) ? restablecer : undefined}
       />
-      <TablaPlaneacion planId={planId} grupoId={grupoId} hayLibro={hayLibro} unidades={unidades} calendario={calendario} />
+      {/* Catálogo de tipos de actividad (sección 4 de Nueva planeación): se puede cambiar aquí. */}
+      <details className="mb-6 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+          {t.planeacion.catalogo.titulo}
+          <span className="ml-2 font-normal text-slate-500">({catalogo.map((c) => t.planeacion.catalogo.tipos[c]).join(", ") || "—"})</span>
+        </summary>
+        <p className="mt-2 mb-2 text-xs text-slate-600">{t.planeacion.catalogo.ayuda}</p>
+        <CasillasCatalogo valor={catalogo} onCambio={cambiarCatalogo} />
+        {avisoCatalogo && <p className={`mt-1 text-xs ${avisoCatalogo === "ok" ? "text-emerald-700" : "text-rose-700"}`}>{avisoCatalogo === "ok" ? t.planeacion.catalogo.guardado : t.planeacion.catalogo.noSeGuardo}</p>}
+      </details>
+      <TablaPlaneacion planId={planId} grupoId={grupoId} hayLibro={hayLibro} catalogo={catalogo} unidades={unidades} calendario={calendario} />
     </>
   );
 }
 
 type EstadoLectura = { tipo: "fila" } | { tipo: "leyendo" } | { tipo: "error"; mensaje: string };
 
-export function TablaPlaneacion({ planId, grupoId, hayLibro, unidades, calendario }: { planId: string; grupoId: string; hayLibro: boolean; unidades: UnidadTabla[]; calendario: CalendarioUnidad[] }) {
+export function TablaPlaneacion({
+  planId,
+  grupoId,
+  hayLibro,
+  catalogo,
+  unidades,
+  calendario,
+}: {
+  planId: string;
+  grupoId: string;
+  hayLibro: boolean;
+  catalogo: TipoCatalogo[];
+  unidades: UnidadTabla[];
+  calendario: CalendarioUnidad[];
+}) {
   const router = useRouter();
   const { t } = useTextos();
   const tp = t.planeacion;
@@ -218,30 +318,64 @@ export function TablaPlaneacion({ planId, grupoId, hayLibro, unidades, calendari
       <p className="text-sm text-slate-600">{tp.tabla.ayuda}</p>
       {!hayLibro && <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">{tp.tabla.sinLibro}</p>}
       {unidades.map((u) => (
-        <BloqueUnidad key={u.indice} planId={planId} grupoId={grupoId} unidad={u} calendario={calendario[u.indice]} lectura={lecturas[u.indice]} onLeer={() => leerUnidad(u.indice)} />
+        <BloqueUnidad key={u.indice} planId={planId} grupoId={grupoId} catalogo={catalogo} unidad={u} calendario={calendario[u.indice]} lectura={lecturas[u.indice]} onLeer={() => leerUnidad(u.indice)} />
       ))}
     </div>
   );
 }
 
-function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer }: { planId: string; grupoId: string; unidad: UnidadTabla; calendario?: CalendarioUnidad; lectura?: EstadoLectura; onLeer: () => void }) {
+/** Lo que se pide al generar: una actividad del libro elegida o una con IA de un tipo del catálogo. */
+type Pedido = { tema: number; subtema: number; recursoId: string; tipoLibro: TipoRecursoLibro } | { tema: number; subtema: number; catalogo: TipoCatalogo; opciones: OpcionesIA };
+
+function BloqueUnidad({
+  planId,
+  grupoId,
+  catalogo,
+  unidad: u,
+  calendario,
+  lectura,
+  onLeer,
+}: {
+  planId: string;
+  grupoId: string;
+  catalogo: TipoCatalogo[];
+  unidad: UnidadTabla;
+  calendario?: CalendarioUnidad;
+  lectura?: EstadoLectura;
+  onLeer: () => void;
+}) {
   const router = useRouter();
   const { t, locale } = useTextos();
   const tp = t.planeacion;
+  // Actividades del libro elegidas en la ventana: id → renglón donde quedarán.
+  const [elegidos, setElegidos] = useState<Record<string, { tema: number; subtema: number; tipo: TipoRecursoLibro }>>({});
+  // Actividades con IA: cuántas por renglón y tipo, y las opciones de cada una.
   const [cantidades, setCantidades] = useState<Record<string, number>>({});
+  const [opciones, setOpciones] = useState<Record<string, OpcionesIA>>({});
+  // Últimas opciones usadas por tipo: son las iniciales en los demás renglones.
+  const [ultimas, setUltimas] = useState<Partial<Record<TipoCatalogo, OpcionesIA>>>({});
+  const [ventanaLibro, setVentanaLibro] = useState<{ tema: number; renglon: RenglonSubtema } | null>(null);
+  const [ventanaIA, setVentanaIA] = useState<{ clave: string; tipo: TipoCatalogo; nombre: string } | null>(null);
   const [progreso, setProgreso] = useState<{ i: number; n: number } | null>(null);
   const [errores, setErrores] = useState<string[]>([]);
   const [listo, setListo] = useState<number | null>(null);
-  // Preguntas de comprensión de opción múltiple para las lecturas (0 = sin preguntas).
+  // Preguntas de comprensión de opción múltiple para las lecturas del libro (0 = sin preguntas).
   const [preguntas, setPreguntas] = useState(0);
   const leyendo = lectura?.tipo === "leyendo" || lectura?.tipo === "fila";
-  const clave = (tema: number, subtema: number, tipo: TipoRecursoLibro) => `${tema}|${subtema}|${tipo}`;
-  // Lo que se pide, renglón por renglón (subtema por subtema).
-  const pedidos = u.temas.flatMap((tema, it) =>
-    tema.renglones.flatMap((r) =>
-      TIPOS_RECURSO.flatMap((tipo) => Array.from({ length: leerCantidad(cantidades[clave(it, r.subtema, tipo)], r.maximos[tipo].max) }, () => ({ tema: it, subtema: r.subtema, tipo }))),
+  const clave = (tema: number, subtema: number, tipo: TipoCatalogo) => `${tema}|${subtema}|${tipo}`;
+  const opcionesDe = (c: string, tipo: TipoCatalogo) => opciones[c] ?? ultimas[tipo] ?? opcionesIniciales(tipo);
+
+  const pedidos: Pedido[] = [
+    ...Object.entries(elegidos).map(([recursoId, e]) => ({ tema: e.tema, subtema: e.subtema, recursoId, tipoLibro: e.tipo })),
+    ...u.temas.flatMap((tema, it) =>
+      tema.renglones.flatMap((r) =>
+        catalogo.flatMap((tipo) => {
+          const c = clave(it, r.subtema, tipo);
+          return Array.from({ length: leerCantidad(cantidades[c], MAX_IA_POR_TIPO) }, () => ({ tema: it, subtema: r.subtema, catalogo: tipo, opciones: opcionesDe(c, tipo) }));
+        }),
+      ),
     ),
-  );
+  ];
   const totalRenglones = u.temas.reduce((n, tema) => n + tema.renglones.length, 0);
 
   async function generar() {
@@ -253,11 +387,11 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
     for (const [k, p] of pedidos.entries()) {
       setProgreso({ i: k + 1, n: pedidos.length });
       try {
-        const r = await fetch(`/api/planeacion/${planId}/generar`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ unidad: u.indice, tema: p.tema, subtema: p.subtema, tipo: p.tipo, preguntas: p.tipo === "lectura" ? preguntas : 0 }),
-        });
+        const cuerpo =
+          "recursoId" in p
+            ? { unidad: u.indice, tema: p.tema, subtema: p.subtema, recursoId: p.recursoId, preguntas: p.tipoLibro === "lectura" ? preguntas : 0 }
+            : { unidad: u.indice, tema: p.tema, subtema: p.subtema, catalogo: p.catalogo, opciones: p.opciones };
+        const r = await fetch(`/api/planeacion/${planId}/generar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error ?? tp.errores.noSeLeyo);
         hechas += 1;
@@ -268,12 +402,14 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
     setProgreso(null);
     setErrores(fallas);
     setCantidades({});
+    setElegidos({});
     if (hechas) setListo(hechas);
     router.refresh();
   }
 
   const ocupado = Boolean(progreso) || leyendo;
   const borde = "border border-slate-300";
+  const encabezados = [tp.tabla.unidad, tp.tabla.tema, tp.tabla.ensenanza, tp.tabla.aprendizaje, tp.tabla.periodo, tp.tabla.libroTexto, tp.tabla.actividadesIA, tp.tabla.generadas, tp.tabla.generar];
   return (
     <section className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-300">
       {/* Franja de la unidad, como en el formato de planeación docente. */}
@@ -313,10 +449,10 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
         ))}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1480px] border-collapse text-sm">
+        <table className="w-full min-w-[1400px] border-collapse text-sm">
           <thead>
             <tr className="bg-[#c5d6ec] text-left text-xs font-semibold text-slate-800">
-              {[tp.tabla.unidad, tp.tabla.tema, tp.tabla.nombreActividades, tp.tabla.ensenanza, tp.tabla.aprendizaje, tp.tabla.periodo, tp.tabla.disponibles, tp.tabla.agregar, tp.tabla.actividades, tp.tabla.generar].map((h) => (
+              {encabezados.map((h) => (
                 <th key={h} scope="col" className={`${borde} px-2 py-2 align-middle`}>
                   {h}
                 </th>
@@ -327,11 +463,11 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
             {u.temas.flatMap((tema, it) => {
               const fila = u.filas.find((f) => f.tema === it);
               const n = tema.renglones.length;
-              const periodoTema = calendario?.temas[it];
-              const hayGenerales = TIPOS_RECURSO.some((tipo) => tema.generales[tipo] > 0);
               return tema.renglones.map((r, k) => {
                 const punto = calendario?.puntos.find((p) => p.tema === it && p.subtema === r.subtema);
                 const primero = k === 0;
+                const libres = r.recursos.filter((x) => !x.usada);
+                const elegidasAqui = r.recursos.filter((x) => elegidos[x.id]?.tema === it && elegidos[x.id]?.subtema === r.subtema).length;
                 return (
                   <tr key={`${it}-${r.subtema}`} className={`align-top ${it % 2 ? "bg-slate-50" : "bg-white"}`}>
                     {it === 0 && primero && (
@@ -339,29 +475,23 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
                         {u.nombre}
                       </th>
                     )}
-                    {primero && (
-                      <td rowSpan={n} className={`w-56 ${borde} px-2 py-2`}>
-                        {/* Solo el tema, con su periodo y la actividad que propuso la IA (editable). */}
-                        <p className="font-semibold text-slate-900">{tema.nombre}</p>
-                        {periodoTema && (
-                          <p className="mt-0.5 text-[11px] text-slate-500">
-                            {formato(tp.tabla.del, { desde: fechaCorta(periodoTema.desde, locale), hasta: fechaCorta(periodoTema.hasta, locale) })} · {formato(tp.tabla.semanas, { n: semanasDe(periodoTema) })}
-                          </p>
-                        )}
-                        <p className="mt-2 text-[10px] font-semibold tracking-wide text-slate-500 uppercase">{tp.tabla.actividad}</p>
-                        {leyendo && !fila?.actividad ? (
-                          <span className="block animate-pulse px-1 py-1 text-xs text-slate-400">…</span>
-                        ) : (
-                          <Celda planId={planId} unidad={u.indice} tema={it} campo="actividad" valor={fila?.actividad ?? ""} />
-                        )}
-                      </td>
-                    )}
-                    <td className={`w-60 ${borde} px-2 py-2 text-xs text-slate-700`}>
-                      {/* Un renglón por subtema, con su número de la línea de tiempo. */}
-                      <span className="flex items-start">
+                    <td className={`w-64 ${borde} px-2 py-2`}>
+                      {/* Tema y subtema en una sola columna (sin repetir nombres ni fechas: el periodo va en su columna). */}
+                      {primero && tema.subtemas.length > 0 && <p className="mb-1 font-semibold text-slate-900">{tema.nombre}</p>}
+                      <p className={`flex items-start text-xs ${r.subtema < 0 ? "font-semibold text-slate-900" : "text-slate-700"}`}>
                         <Numero punto={punto} />
-                        <span className={r.subtema < 0 ? "font-medium" : ""}>{r.nombre}</span>
-                      </span>
+                        <span>{r.nombre}</span>
+                      </p>
+                      {primero && (leyendo || fila?.actividad) && (
+                        <div className="mt-1.5 border-t border-dashed border-slate-200 pt-1">
+                          <p className="text-[10px] text-slate-500">{tp.tabla.propuesta}</p>
+                          {leyendo && !fila?.actividad ? (
+                            <span className="block animate-pulse px-1 py-1 text-xs text-slate-400">…</span>
+                          ) : (
+                            <Celda planId={planId} unidad={u.indice} tema={it} campo="actividad" valor={fila?.actividad ?? ""} />
+                          )}
+                        </div>
+                      )}
                     </td>
                     {primero &&
                       (["ensenanza", "aprendizaje"] as const).map((campo) => (
@@ -373,7 +503,7 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
                           )}
                         </td>
                       ))}
-                    <td className={`w-32 ${borde} px-2 py-2 text-xs whitespace-nowrap text-slate-700`}>
+                    <td className={`w-28 ${borde} px-2 py-2 text-xs whitespace-nowrap text-slate-700`}>
                       {/* Cambia al mover el subtema en la línea de tiempo. */}
                       {punto ? (
                         <span className={punto.movido ? "font-medium text-amber-800" : ""}>
@@ -384,52 +514,57 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
                         tp.tabla.sinPeriodo
                       )}
                     </td>
-                    <td className={`w-32 ${borde} px-2 py-2 text-xs`}>
-                      <ul className="space-y-0.5">
-                        {TIPOS_RECURSO.filter((tipo) => r.libres[tipo] > 0).map((tipo) => (
-                          <li key={tipo} className="text-slate-700">
-                            {tp.tiposCortos[tipo]}: <b>{r.libres[tipo]}</b>
-                          </li>
-                        ))}
-                        {TIPOS_RECURSO.every((tipo) => r.libres[tipo] === 0) && <li className="text-slate-400">—</li>}
-                      </ul>
-                      {/* Los del tema en general sirven a cualquiera de sus subtemas. */}
-                      {primero && hayGenerales && (
-                        <p className="mt-1 border-t border-slate-200 pt-1 text-[10px] text-slate-500">
-                          {tp.tabla.delTema}:{" "}
-                          {TIPOS_RECURSO.filter((tipo) => tema.generales[tipo] > 0)
-                            .map((tipo) => `${tp.tiposCortos[tipo]} ${tema.generales[tipo]}`)
-                            .join(" · ")}
-                        </p>
-                      )}
-                    </td>
-                    <td className={`w-40 ${borde} px-2 py-2`}>
-                      {/* Una sola columna para ahorrar espacio a lo ancho (pedido de Omar). */}
-                      <div className="flex flex-col gap-1">
-                        {TIPOS_RECURSO.filter((tipo) => r.maximos[tipo].max > 0).map((tipo) => {
-                          const m = r.maximos[tipo];
-                          const c = clave(it, r.subtema, tipo);
-                          return (
-                            <label key={tipo} className="flex items-center gap-1 text-[11px] text-slate-700" title={formato(tp.tabla.maximo, { n: m.max })}>
-                              <input
-                                type="number"
-                                min={0}
-                                max={m.max}
-                                inputMode="numeric"
-                                disabled={ocupado}
-                                value={cantidades[c] || ""}
-                                placeholder="0"
-                                onChange={(e) => setCantidades((x) => ({ ...x, [c]: leerCantidad(e.target.value, m.max) }))}
-                                className="w-10 shrink-0 rounded border border-slate-300 px-1 py-0.5 text-right text-xs"
-                              />
-                              <span className="min-w-0 leading-tight whitespace-nowrap">
-                                {tp.tiposCortos[tipo]}
-                                {m.conIA && <span className="ml-1 text-[10px] text-violet-700">{tp.tabla.conIA}</span>}
-                              </span>
-                            </label>
-                          );
-                        })}
+                    <td className={`w-40 ${borde} px-2 py-2 text-xs`}>
+                      {/* Numeralia del libro y, con el ícono de lista, la ventana para elegir cuáles se incluyen. */}
+                      <div className="flex items-start gap-2">
+                        <ul className="min-w-0 flex-1 space-y-0.5">
+                          {TIPOS_RECURSO.filter((tipo) => libres.some((x) => x.tipo === tipo)).map((tipo) => (
+                            <li key={tipo} className="text-slate-700">
+                              {tp.tiposCortos[tipo]}: <b>{libres.filter((x) => x.tipo === tipo).length}</b>
+                            </li>
+                          ))}
+                          {libres.length === 0 && <li className="text-slate-400">—</li>}
+                        </ul>
+                        {r.recursos.length > 0 && (
+                          <BotonLista etiqueta={tp.tabla.elegirLibro} activo={elegidasAqui > 0} disabled={ocupado} onClick={() => setVentanaLibro({ tema: it, renglon: r })} />
+                        )}
                       </div>
+                      {elegidasAqui > 0 && <p className="mt-1 text-[11px] font-medium text-tinta-700">{formato(tp.tabla.elegidas, { n: elegidasAqui })}</p>}
+                    </td>
+                    <td className={`w-48 ${borde} px-2 py-2`}>
+                      {/* Un renglón por tipo del catálogo: cuántas y sus opciones. */}
+                      {catalogo.length === 0 ? (
+                        <p className="text-[11px] text-slate-400 italic">{tp.catalogo.vacio}</p>
+                      ) : (
+                        <div className="flex flex-col gap-1">
+                          {catalogo.map((tipo) => {
+                            const c = clave(it, r.subtema, tipo);
+                            return (
+                              <div key={tipo} className="flex items-center gap-1 text-[11px] text-slate-700">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={MAX_IA_POR_TIPO}
+                                  inputMode="numeric"
+                                  disabled={ocupado || !u.analizada}
+                                  value={cantidades[c] || ""}
+                                  placeholder="0"
+                                  aria-label={`${tp.tabla.cantidad}: ${tp.catalogo.tipos[tipo]}`}
+                                  onChange={(e) => setCantidades((x) => ({ ...x, [c]: leerCantidad(e.target.value, MAX_IA_POR_TIPO) }))}
+                                  className="w-10 shrink-0 rounded border border-slate-300 px-1 py-0.5 text-right text-xs"
+                                />
+                                <span className="min-w-0 flex-1 leading-tight">{tp.catalogo.tipos[tipo]}</span>
+                                <BotonLista
+                                  etiqueta={formato(tp.tabla.opcionesDe, { tipo: tp.catalogo.tipos[tipo] })}
+                                  activo={Boolean(opciones[c])}
+                                  disabled={ocupado}
+                                  onClick={() => setVentanaIA({ clave: c, tipo, nombre: r.nombre })}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </td>
                     <td className={`w-64 ${borde} px-2 py-2`}>
                       <ActividadesRenglon
@@ -441,10 +576,10 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
                       />
                     </td>
                     {it === 0 && primero && (
-                      <td rowSpan={totalRenglones} className={`w-52 ${borde} px-2 py-2`}>
+                      <td rowSpan={totalRenglones} className={`w-48 ${borde} px-2 py-2`}>
                         <div className="sticky top-2">
                           <p className="text-xs text-slate-600">{tp.generar.elige}</p>
-                          {pedidos.some((p) => p.tipo === "lectura") && (
+                          {pedidos.some((p) => "recursoId" in p && p.tipoLibro === "lectura") && (
                             <div className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-slate-700 ring-1 ring-emerald-100">
                               <label className="flex items-start gap-1.5">
                                 <input type="checkbox" checked={preguntas > 0} onChange={(e) => setPreguntas(e.target.checked ? PREGUNTAS_COMPRENSION_INICIAL : 0)} className="mt-0.5" />
@@ -492,7 +627,168 @@ function BloqueUnidad({ planId, grupoId, unidad: u, calendario, lectura, onLeer 
           </tbody>
         </table>
       </div>
+
+      {ventanaLibro && (
+        <Ventana titulo={tp.tabla.libroTitulo} subtitulo={`${ventanaLibro.renglon.nombre} · ${tp.tabla.libroAyuda}`} onCerrar={() => setVentanaLibro(null)} pie={<Boton type="button" onClick={() => setVentanaLibro(null)}>{tp.tabla.listo}</Boton>}>
+          {ventanaLibro.renglon.recursos.length === 0 ? (
+            <p className="text-sm text-slate-500">{tp.tabla.sinRecursos}</p>
+          ) : (
+            <div className="space-y-4">
+              {TIPOS_RECURSO.filter((tipo) => ventanaLibro.renglon.recursos.some((x) => x.tipo === tipo)).map((tipo) => (
+                <fieldset key={tipo}>
+                  <legend className="mb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">{tp.tipos[tipo]}</legend>
+                  <ul className="space-y-1">
+                    {ventanaLibro.renglon.recursos
+                      .filter((x) => x.tipo === tipo)
+                      .map((x) => {
+                        const marcado = x.usada || Boolean(elegidos[x.id]);
+                        return (
+                          <li key={x.id}>
+                            <label className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${x.usada ? "text-slate-400" : "cursor-pointer hover:bg-slate-50"}`}>
+                              <input
+                                type="checkbox"
+                                className="mt-0.5 accent-tinta-600"
+                                checked={marcado}
+                                disabled={x.usada}
+                                onChange={(e) =>
+                                  setElegidos((el) => {
+                                    const nuevo = { ...el };
+                                    if (e.target.checked) nuevo[x.id] = { tema: ventanaLibro.tema, subtema: ventanaLibro.renglon.subtema, tipo: x.tipo };
+                                    else delete nuevo[x.id];
+                                    return nuevo;
+                                  })
+                                }
+                              />
+                              <span className="min-w-0">
+                                <span className="font-medium">{x.titulo}</span>
+                                <span className="ml-1 text-xs text-slate-500">{formato(tp.tabla.paginasRecurso, { desde: x.desde, hasta: x.hasta })}</span>
+                                {x.usada ? <span className="block text-xs">{tp.tabla.usada}</span> : x.descripcion && <span className="block text-xs text-slate-500">{x.descripcion}</span>}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </fieldset>
+              ))}
+            </div>
+          )}
+        </Ventana>
+      )}
+
+      {ventanaIA && (
+        <VentanaOpciones
+          tipo={ventanaIA.tipo}
+          subtitulo={ventanaIA.nombre}
+          valor={opcionesDe(ventanaIA.clave, ventanaIA.tipo)}
+          onCambio={(o) => {
+            setOpciones((x) => ({ ...x, [ventanaIA.clave]: o }));
+            setUltimas((x) => ({ ...x, [ventanaIA.tipo]: o }));
+          }}
+          onCerrar={() => setVentanaIA(null)}
+        />
+      )}
     </section>
+  );
+}
+
+/** Opciones propias de un tipo de actividad con IA (reactivos, duración, modalidad…). */
+function VentanaOpciones({ tipo, subtitulo, valor, onCambio, onCerrar }: { tipo: TipoCatalogo; subtitulo: string; valor: OpcionesIA; onCambio: (o: OpcionesIA) => void; onCerrar: () => void }) {
+  const { t } = useTextos();
+  const tp = t.planeacion;
+  const tc = tp.catalogo;
+  const poner = (k: string, v: OpcionesIA[keyof OpcionesIA]) => onCambio({ ...valor, [k]: v });
+  return (
+    <Ventana
+      titulo={formato(tp.tabla.opcionesDe, { tipo: tc.tipos[tipo] })}
+      subtitulo={subtitulo}
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <Boton type="button" variante="secundario" onClick={() => onCambio(opcionesIniciales(tipo))}>
+            {tp.tabla.restablecer}
+          </Boton>
+          <Boton type="button" onClick={onCerrar}>
+            {tp.tabla.listo}
+          </Boton>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {OPCIONES_TIPO[tipo].map((c) => {
+          const etiqueta = tc.campos[c.clave];
+          if (c.tipo === "numero")
+            return (
+              <label key={c.clave} className="flex items-center justify-between gap-3 text-sm font-medium text-slate-700">
+                {etiqueta}
+                <input
+                  type="number"
+                  min={c.min}
+                  max={c.max}
+                  value={Number(valor[c.clave] ?? c.inicial)}
+                  onChange={(e) => poner(c.clave, Math.max(c.min, Math.min(c.max, Math.round(Number(e.target.value)) || c.min)))}
+                  className="w-20 rounded border border-slate-300 px-2 py-1 text-right"
+                />
+              </label>
+            );
+          if (c.tipo === "opcion")
+            return (
+              <fieldset key={c.clave}>
+                <legend className="mb-1 text-sm font-medium text-slate-700">{etiqueta}</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {VALORES[c.clave].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={valor[c.clave] === v}
+                      onClick={() => poner(c.clave, v)}
+                      className={`rounded-full px-3 py-1 text-xs ring-1 ${valor[c.clave] === v ? "bg-tinta-600 font-medium text-white ring-tinta-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}
+                    >
+                      {tc.valores[v]}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            );
+          if (c.tipo === "multiple") {
+            const actuales = Array.isArray(valor[c.clave]) ? (valor[c.clave] as string[]) : c.inicial;
+            return (
+              <fieldset key={c.clave}>
+                <legend className="mb-1 text-sm font-medium text-slate-700">{etiqueta}</legend>
+                <div className="grid grid-cols-2 gap-1">
+                  {VALORES[c.clave].map((v) => (
+                    <label key={v} className="flex items-center gap-1.5 text-xs text-slate-700">
+                      <input
+                        type="checkbox"
+                        className="accent-tinta-600"
+                        checked={actuales.includes(v)}
+                        onChange={(e) => {
+                          const otros = actuales.filter((x) => x !== v);
+                          const nuevos = e.target.checked ? [...otros, v] : otros;
+                          // Al menos uno marcado.
+                          if (nuevos.length) poner(c.clave, (VALORES[c.clave] as readonly string[]).filter((x) => nuevos.includes(x)));
+                        }}
+                      />
+                      {tc.valores[v]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            );
+          }
+          return (
+            <label key={c.clave} className="block text-sm font-medium text-slate-700">
+              {etiqueta}
+              {c.clave === "indicaciones" ? (
+                <textarea value={String(valor[c.clave] ?? "")} maxLength={c.max} rows={2} onChange={(e) => poner(c.clave, e.target.value)} className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm font-normal" />
+              ) : (
+                <input value={String(valor[c.clave] ?? "")} maxLength={c.max} onChange={(e) => poner(c.clave, e.target.value)} className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm font-normal" />
+              )}
+            </label>
+          );
+        })}
+      </div>
+    </Ventana>
   );
 }
 

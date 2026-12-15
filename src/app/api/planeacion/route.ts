@@ -6,6 +6,7 @@ import { textoDeDocx } from "@/lib/docx";
 import { contenidoDeClase, esPdf, esTextoPlano } from "@/lib/firma-archivo";
 import { ErrorIA, iaDisponible } from "@/lib/ia";
 import { analizarPlaneacion } from "@/lib/ia-planeacion";
+import { leerCatalogo } from "@/lib/catalogo-planeacion";
 import { esIdioma, formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { paginasDePdf, recortarPdf, textosDePdf } from "@/lib/pdf-texto";
@@ -25,6 +26,15 @@ import type { DocumentoPlaneacion, UnidadAsignatura } from "@/lib/tipos";
 export const maxDuration = 300;
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const normal = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+/** Mismo nombre sin importar acentos, mayúsculas ni espacios. */
+const mismoNombre = (a: string, b: string) => normal(a) === normal(b);
 /** Páginas del principio del libro que se leen completas (casi siempre ahí está el índice). */
 const PAGINAS_INDICE = 14;
 
@@ -46,6 +56,7 @@ export async function POST(req: Request) {
   const nivelDado = String(form.get("nivel") ?? "").trim().slice(0, 120);
   const archivos = form.getAll("archivos").filter((f): f is File => f instanceof File && f.size > 0);
   const clases = form.getAll("clases").map(String);
+  const catalogo = leerCatalogo(String(form.get("catalogo") ?? ""));
 
   if (!grupo) return Response.json({ error: te.sinGrupo }, { status: 400 });
   if (!FECHA.test(inicio) || !FECHA.test(fin)) return Response.json({ error: te.sinFechas }, { status: 400 });
@@ -146,31 +157,53 @@ export async function POST(req: Request) {
 
   const ahora = new Date().toISOString();
   const materia = nombre || t.profesor.asignaturas.errores.sinNombre;
-  const asignaturaId = slug(materia);
-  const grupoId = slug(`${materia}-${grupo}`);
   const anioInicio = inicio.slice(0, 4);
   const anioFin = fin.slice(0, 4);
+  // Solo el número o la letra ("3B") se muestra como "Grupo 3B"; un nombre completo se respeta.
+  const nombreGrupo = /^[\p{L}\d]{1,6}$/u.test(grupo) ? `Grupo ${grupo}` : grupo;
+  const ciclo = anioInicio === anioFin ? anioInicio : `${anioInicio}-${anioFin}`;
   modificar((db) => {
-    (db.asignaturas ??= []).unshift({ id: asignaturaId, profesorId: profesor.id, nombre: materia, nivel: nivel || undefined, unidades, origen: "archivo", creadaEn: ahora, actualizadaEn: ahora });
-    db.grupos.push({
-      id: grupoId,
-      profesorId: profesor.id,
-      codigo: nuevoCodigoCurso(materia, db.grupos.map((g) => g.codigo ?? "")),
-      materia,
-      // Solo el número o la letra ("3B") se muestra como "Grupo 3B"; un nombre completo se respeta.
-      nombre: /^[\p{L}\d]{1,6}$/u.test(grupo) ? `Grupo ${grupo}` : grupo,
-      ciclo: anioInicio === anioFin ? anioInicio : `${anioInicio}-${anioFin}`,
-      alumnos: [],
-      inicio,
-      fin,
-      asignaturaId,
-    });
+    // Al dar de alta la planeación se actualiza lo que ya existía (pedido de Omar, 2026-12-15): la
+    // asignatura del mismo nombre recibe el temario nuevo y el curso de la misma materia y grupo, sus
+    // fechas (la línea de tiempo del curso) y la asignatura. Si no existen, se crean.
+    const asignatura = db.asignaturas?.find((a) => a.profesorId === profesor.id && mismoNombre(a.nombre, materia));
+    let asignaturaId: string;
+    if (asignatura) {
+      asignatura.unidades = unidades;
+      if (nivel) asignatura.nivel = nivel;
+      asignatura.actualizadaEn = ahora;
+      asignaturaId = asignatura.id;
+    } else {
+      asignaturaId = slug(materia);
+      (db.asignaturas ??= []).unshift({ id: asignaturaId, profesorId: profesor.id, nombre: materia, nivel: nivel || undefined, unidades, origen: "archivo", creadaEn: ahora, actualizadaEn: ahora });
+    }
+    const curso = db.grupos.find((g) => g.profesorId === profesor.id && !g.archivado && mismoNombre(g.materia, materia) && mismoNombre(g.nombre, nombreGrupo));
+    let grupoId: string;
+    if (curso) {
+      Object.assign(curso, { inicio, fin, ciclo, asignaturaId });
+      grupoId = curso.id;
+    } else {
+      grupoId = slug(`${materia}-${grupo}`);
+      db.grupos.push({
+        id: grupoId,
+        profesorId: profesor.id,
+        codigo: nuevoCodigoCurso(materia, db.grupos.map((g) => g.codigo ?? "")),
+        materia,
+        nombre: nombreGrupo,
+        ciclo,
+        alumnos: [],
+        inicio,
+        fin,
+        asignaturaId,
+      });
+    }
     (db.planeaciones ??= []).unshift({
       id,
       profesorId: profesor.id,
       grupoId,
       asignaturaId,
       prompt: indicaciones,
+      catalogo,
       documentos,
       unidades: unidades.map((_, i) => ({ ...(paginasUnidad[i] ? { paginas: paginasUnidad[i] } : {}), filas: [], recursos: [], generadas: [] })),
       programa: programa || undefined,

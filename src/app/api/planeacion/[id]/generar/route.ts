@@ -8,6 +8,7 @@ import { diccionarioDe } from "@/lib/i18n/diccionario";
 import { esIdioma, formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { recortarContenido, recortarPdf } from "@/lib/pdf-texto";
+import { esTipoCatalogo, formatoDeOpciones, leerOpciones, promptOpciones } from "@/lib/catalogo-planeacion";
 import { calendarioPlaneacion, clavePunto, esTipoRecurso, maximoPedido, siguienteRecurso, textoDePaginas } from "@/lib/planeacion";
 import { profesorActual } from "@/lib/sesion";
 import type { Actividad, Reactivo } from "@/lib/tipos";
@@ -28,24 +29,41 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
   const { t } = await textos();
   const te = t.planeacion.errores;
   if (!profesor) return Response.json({ error: te.sinSesion }, { status: 401 });
-  const cuerpo = (await req.json().catch(() => ({}))) as { unidad?: unknown; tema?: unknown; subtema?: unknown; tipo?: unknown; preguntas?: unknown };
+  const cuerpo = (await req.json().catch(() => ({}))) as {
+    unidad?: unknown;
+    tema?: unknown;
+    subtema?: unknown;
+    tipo?: unknown;
+    preguntas?: unknown;
+    /** Actividad del libro que eligió el profesor en la ventana de "Actividades Libro Texto". */
+    recursoId?: unknown;
+    /** Tipo del catálogo de "Actividades IA" con sus opciones. */
+    catalogo?: unknown;
+    opciones?: unknown;
+  };
   const db = await leer();
   const plan = (db.planeaciones ?? []).find((p) => p.id === id && p.profesorId === profesor.id);
   const asignatura = plan && db.asignaturas?.find((a) => a.id === plan.asignaturaId);
   const grupo = plan && db.grupos.find((g) => g.id === plan.grupoId && g.profesorId === profesor.id);
   const iu = Number(cuerpo.unidad);
   const it = Number(cuerpo.tema);
-  const tipo = cuerpo.tipo;
   const unidadTemario = asignatura?.unidades[iu];
   const tema = unidadTemario?.temas[it];
   const unidadPlan = plan?.unidades[iu];
-  if (!plan || !asignatura || !grupo || !unidadTemario || !tema || !unidadPlan || !esTipoRecurso(tipo)) return Response.json({ error: te.noEncontrada }, { status: 404 });
+  const tipoCatalogo = esTipoCatalogo(cuerpo.catalogo) ? cuerpo.catalogo : undefined;
+  const elegido = typeof cuerpo.recursoId === "string" ? unidadPlan?.recursos.find((r) => r.id === cuerpo.recursoId) : undefined;
+  const tipo = elegido?.tipo ?? cuerpo.tipo;
+  if (!plan || !asignatura || !grupo || !unidadTemario || !tema || !unidadPlan || (!tipoCatalogo && !esTipoRecurso(tipo))) return Response.json({ error: te.noEncontrada }, { status: 404 });
+  // La actividad del libro elegida debe ser del tema y no haberse usado (otra pestaña pudo usarla).
+  if (typeof cuerpo.recursoId === "string" && (!elegido || elegido.actividadId || elegido.tema !== it)) return Response.json({ error: te.sinCupo }, { status: 409 });
   // Subtema pedido (renglón de la tabla); -1 = el tema completo (no tiene subtemas).
   const pedido = Number(cuerpo.subtema);
   const subPedido = tema.subtemas.length && Number.isInteger(pedido) && pedido >= 0 && pedido < tema.subtemas.length ? pedido : -1;
   const libro = plan.documentos.find((d) => d.clase === "libro");
-  if (maximoPedido(unidadPlan, it, tipo, Boolean(libro && unidadPlan.paginas), subPedido) <= 0) return Response.json({ error: te.sinCupo }, { status: 409 });
-  const recurso = libro ? siguienteRecurso(unidadPlan, it, tipo, subPedido) : undefined;
+  const tipoLibro = esTipoRecurso(tipo) ? tipo : undefined;
+  if (!tipoCatalogo && !elegido && tipoLibro && maximoPedido(unidadPlan, it, tipoLibro, Boolean(libro && unidadPlan.paginas), subPedido) <= 0) return Response.json({ error: te.sinCupo }, { status: 409 });
+  // Con tipo del catálogo siempre la genera la IA; sin él, la del libro elegida o la siguiente que quede.
+  const recurso = tipoCatalogo ? undefined : (elegido ?? (libro && tipoLibro ? siguienteRecurso(unidadPlan, it, tipoLibro, subPedido) : undefined));
   if (!recurso && !iaDisponible()) return Response.json({ error: te.sinIA }, { status: 503 });
 
   const idiomaGuardado = profesor.config?.idioma;
@@ -57,8 +75,13 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
   const conSub = tema.subtemas.length > 0;
   const sub = subPedido >= 0 ? subPedido : conSub && recurso?.subtema !== undefined && recurso.subtema >= 0 ? recurso.subtema : conSub ? 0 : -1;
   const periodo = cal?.puntos.find((p) => p.clave === clavePunto(it, sub)) ?? cal?.temas[it];
+  const opciones = tipoCatalogo ? leerOpciones(tipoCatalogo, cuerpo.opciones) : undefined;
+  // Nombre del tipo: el del catálogo ("Otro" con el nombre que escribió el profesor) o el del recurso del libro.
+  const nombreTipo = tipoCatalogo
+    ? (tipoCatalogo === "otro" && typeof opciones?.nombre === "string" && opciones.nombre) || tp.catalogo.tipos[tipoCatalogo]
+    : tp.tipos[tipoLibro ?? "actividad"];
   // Sin recurso del libro: el tipo y el tema (el nombre de la fila es de la actividad del libro que se propuso).
-  const titulo = (recurso?.titulo || `${tp.tipos[tipo]}: ${subPedido >= 0 ? tema.subtemas[subPedido] : tema.nombre}`).slice(0, 120);
+  const titulo = (recurso?.titulo || `${nombreTipo}: ${subPedido >= 0 ? tema.subtemas[subPedido] : tema.nombre}`).slice(0, 120);
   const actId = slug(titulo);
   const uso = { profesorId: profesor.id, actividadId: actId, idioma, precision: modelosDe(profesor.config).diseno };
   const base: Actividad = {
@@ -76,7 +99,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
     escala: 100,
     estiloCorreccion: "margen",
     idioma,
-    etiqueta: tp.tipos[tipo],
+    etiqueta: nombreTipo,
     temario: { asignaturaId: asignatura.id, unidad: unidadTemario.nombre, temas: [tema.nombre, ...(subPedido >= 0 ? [tema.subtemas[subPedido]] : [])] },
   };
   const contexto = [
@@ -135,10 +158,14 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
         Object.assign(base, { origen: "escaneada", archivos: [ruta], paginas: Math.max(1, Math.min(20, nPaginas)), instrucciones: recurso.descripcion });
       }
     } else {
-      const prompt = [`Diseña una actividad de tipo "${tp.tipos[tipo]}" para este tema.`, ...contexto].join("\n\n");
-      const generada = await generarActividad({ titulo, materia: grupo.materia, grupo: grupo.nombre, prompt, escala: 100 }, uso);
+      // Con tipo del catálogo, el código arma el pedido con las opciones que eligió el profesor.
+      const pedido = tipoCatalogo && opciones ? promptOpciones(tipoCatalogo, opciones) : `Diseña una actividad de tipo "${nombreTipo}" para este tema.`;
+      const prompt = [pedido, ...contexto].join("\n\n");
+      const formato = opciones && formatoDeOpciones(opciones) === "plataforma" ? "plataforma" : undefined;
+      const generada = await generarActividad({ titulo, materia: grupo.materia, grupo: grupo.nombre, prompt, escala: 100, ...(formato ? { formato } : {}) }, uso);
       Object.assign(base, {
         origen: "ia",
+        ...(formato ? { formato } : {}),
         prompt: prompt.slice(0, 4000),
         instruccionesAlumno: generada.instrucciones,
         criterios: generada.criterios,
