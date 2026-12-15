@@ -5,6 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { formato } from "@/lib/i18n/idiomas";
+import { CATALOGO_INICIAL, TIPOS_CATALOGO, type TipoCatalogo } from "@/lib/catalogo-planeacion";
 import { CLASES_DOCUMENTO, MAX_BYTES_DOCUMENTO, MAX_BYTES_PLANEACION, MAX_DOCUMENTOS } from "@/lib/planeacion";
 import type { ClaseDocumentoPlaneacion } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
@@ -33,6 +34,7 @@ export function NuevaPlaneacion() {
   const { t } = useTextos();
   const tp = t.planeacion;
   const [documentos, setDocumentos] = useState<Documento[]>([]);
+  const [catalogo, setCatalogo] = useState<TipoCatalogo[]>(CATALOGO_INICIAL);
   const [estado, setEstado] = useState<"listo" | "enviando" | "error">("listo");
   const [mensaje, setMensaje] = useState("");
   const entrada = useRef<HTMLInputElement>(null);
@@ -61,6 +63,7 @@ export function NuevaPlaneacion() {
     }
     const datos = new FormData(e.currentTarget);
     datos.delete("seleccion");
+    datos.set("catalogo", catalogo.join(","));
     for (const d of documentos) {
       datos.append("archivos", d.archivo);
       datos.append("clases", d.clase);
@@ -172,6 +175,12 @@ export function NuevaPlaneacion() {
         </div>
       </section>
 
+      <section className="space-y-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+        <h2 className="font-semibold text-slate-900">{tp.nueva.paso4}</h2>
+        <p className="text-sm text-slate-600">{tp.nueva.catalogoAyuda}</p>
+        <CasillasCatalogo valor={catalogo} onCambio={setCatalogo} disabled={enviando} />
+      </section>
+
       <div className="flex flex-wrap items-center gap-3">
         <Boton type="submit" disabled={enviando}>
           <IconoIA /> {enviando ? tp.nueva.creando : tp.nueva.crear}
@@ -184,6 +193,45 @@ export function NuevaPlaneacion() {
         )}
       </div>
     </form>
+  );
+}
+
+/** Etiquetas del catálogo de tipos de actividad con casilla (Nueva planeación y la tabla). */
+export function CasillasCatalogo({ valor, onCambio, disabled }: { valor: TipoCatalogo[]; onCambio: (v: TipoCatalogo[]) => void; disabled?: boolean }) {
+  const { t } = useTextos();
+  const tp = t.planeacion;
+  const marcados = new Set(valor);
+  const cambiar = (tipo: TipoCatalogo, si: boolean) => {
+    const nuevo = new Set(marcados);
+    if (si) nuevo.add(tipo);
+    else nuevo.delete(tipo);
+    onCambio(TIPOS_CATALOGO.filter((x) => nuevo.has(x)));
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {TIPOS_CATALOGO.map((tipo) => {
+          const si = marcados.has(tipo);
+          return (
+            <label
+              key={tipo}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 transition ${si ? "bg-tinta-50 font-medium text-tinta-900 ring-tinta-500" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"}`}
+            >
+              <input type="checkbox" checked={si} disabled={disabled} onChange={(e) => cambiar(tipo, e.target.checked)} className="accent-tinta-600" />
+              {tp.catalogo.tipos[tipo]}
+            </label>
+          );
+        })}
+      </div>
+      <div className="flex gap-3 text-xs">
+        <button type="button" disabled={disabled} onClick={() => onCambio([...TIPOS_CATALOGO])} className="text-tinta-700 hover:underline">
+          {tp.nueva.todos}
+        </button>
+        <button type="button" disabled={disabled} onClick={() => onCambio([])} className="text-slate-600 hover:underline">
+          {tp.nueva.ninguno}
+        </button>
+      </div>
+    </div>
   );
 }
 

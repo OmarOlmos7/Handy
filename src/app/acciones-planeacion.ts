@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { borrarCarpeta, leer, modificar } from "@/lib/almacen";
+import { leerCatalogo } from "@/lib/catalogo-planeacion";
 import { calendarioPlaneacion, limitarFechaPunto, sincronizarPlaneacion } from "@/lib/planeacion";
 import { requerirProfesor } from "@/lib/sesion";
 import type { BaseDeDatos, Planeacion } from "@/lib/tipos";
@@ -24,6 +25,19 @@ export async function guardarCeldaPlaneacion(id: string, unidad: number, tema: n
       u.filas.sort((a, b) => a.tema - b.tema);
     }
     fila[campo] = texto;
+    return true;
+  });
+}
+
+/** Guarda los tipos de actividad que se ofrecen en la columna "Actividades IA" de la planeación. */
+export async function guardarCatalogoPlaneacion(id: string, tipos: string[]): Promise<boolean> {
+  const profesor = await requerirProfesor();
+  const catalogo = leerCatalogo(tipos);
+  return modificar((db) => {
+    const plan = db.planeaciones?.find((p) => p.id === id && p.profesorId === profesor.id);
+    if (!plan) return false;
+    plan.catalogo = catalogo;
+    plan.actualizadaEn = new Date().toISOString();
     return true;
   });
 }
