@@ -164,9 +164,15 @@ export default async function RutaCursoAlumno({ params, searchParams }: PageProp
         titulo={`${tr.titulo} · ${asignatura.nombre}`}
         subtitulo={formato(tr.resumen, { c: ruta.certificadas, n: ruta.unidades.length, p: ruta.pendientes })}
         acciones={
-          <BotonLink variante="secundario" href={`/alumno/cursos/${grupo.id}/valoracion`}>
-            {tr.rehacer}
-          </BotonLink>
+          <>
+            <BotonLink variante="secundario" href={`/alumno/cursos/${grupo.id}/valoracion`}>
+              {tr.rehacer}
+            </BotonLink>
+            {/* Al mapa del temario en "Todas las unidades", donde está la ruta preliminar. */}
+            <BotonLink variante="secundario" href={`/alumno/cursos/${grupo.id}/mapa?unidad=todas`}>
+              {tr.verMapa}
+            </BotonLink>
+          </>
         }
       />
       {ruta.completada && <p className="mb-4 rounded-xl bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800 ring-1 ring-blue-200">🎉 {tr.felicidades}</p>}

@@ -33,6 +33,7 @@ const ruta: typeof es = {
   nadaPorTrabajar: "Aucun thème à travailler dans cette unité.",
   opcionales: "Thèmes facultatifs (tu t’es évalué·e à un bon niveau) : {temas}",
   rehacer: "Refaire mon auto-évaluation",
+  verMapa: "Voir la carte du programme",
   felicidades: "Tu as terminé le parcours ! Toutes les unités sont certifiées.",
   detalle: "Détail par unité",
   comoFunciona: "Touche une unité ou un thème pour voir tes activités et tes résultats et pour t'attribuer une activité d'étude. Chaque unité est certifiée par l'examen ou le quiz de ton professeur ; le parcours évolue selon ta progression.",

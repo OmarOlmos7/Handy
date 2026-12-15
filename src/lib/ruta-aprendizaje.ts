@@ -3,6 +3,7 @@
 // cada unidad y en qué estado va la unidad. La certificación la dan los exámenes que el profesor
 // marca como "de certificación" en la unidad. Todo se calcula por código, sin IA.
 import { minimoCertificacion } from "./asignaturas";
+import { MAX_RUTA, claveSubtema, claveTema } from "./mapa-temario";
 import type { Asignatura, NivelConocimiento, TemarioActividad, TipoAutoactividad } from "./tipos";
 
 export const NIVELES_CONOCIMIENTO: readonly NivelConocimiento[] = ["avanzado", "bueno", "basico", "apoyo", "sin_idea"];
@@ -30,6 +31,8 @@ export interface TemaRuta {
   porcentaje: number | null;
   /** true si el tema forma parte de lo que el alumno debe repasar o practicar ahora. */
   recomendado: boolean;
+  /** Lugar del tema en la ruta guardada del alumno (desde 0), si la tiene. */
+  paso?: number;
   accion: AccionTema;
   /** Tipo de actividad de autoestudio que se sugiere para el tema. */
   tipo: TipoAutoactividad;
@@ -134,12 +137,20 @@ export function rutaDeAprendizaje({
   niveles,
   actividades,
   autoactividades,
+  orden,
 }: {
   asignatura: Pick<Asignatura, "id" | "unidades">;
   niveles?: Record<string, NivelConocimiento>;
   actividades: ActividadParaRuta[];
   autoactividades: AutoactividadParaRuta[];
+  /**
+   * Ruta guardada del alumno en el mapa del temario (claves de temas y subtemas en orden; la
+   * preliminar sale de su valoración inicial). Con ella, los temas recomendados son los de la ruta
+   * (más los que salieron bajos) y van en ese orden dentro de su unidad.
+   */
+  orden?: string[];
 }): RutaAprendizaje {
+  const conOrden = !!orden && orden.length > 0;
   const propias = actividades.filter((a) => a.temario?.asignaturaId === asignatura.id);
   const unidades = asignatura.unidades.map((u, indice): UnidadRuta => {
     const nivelDeclarado = niveles?.[u.nombre];
@@ -168,9 +179,15 @@ export function rutaDeAprendizaje({
       const estado: EstadoTema = porcentaje !== null && porcentaje >= DOMINIO ? "dominado" : hecho ? "en_progreso" : "pendiente";
       const { accion, tipo } = accionPara(nivel, porcentaje);
       const flojo = porcentaje !== null && porcentaje < REFUERZO;
-      const recomendado = !certificada && estado !== "dominado" && (nivel !== "avanzado" || flojo);
-      return { nombre: t.nombre, subtemas: t.subtemas, estado, porcentaje, recomendado, accion, tipo };
+      const claves = [claveTema(u.nombre, t.nombre), ...t.subtemas.map((x) => claveSubtema(u.nombre, t.nombre, x))];
+      const posiciones = conOrden ? claves.map((c) => orden!.indexOf(c)).filter((i) => i >= 0) : [];
+      const paso = posiciones.length ? Math.min(...posiciones) : undefined;
+      const enRuta = conOrden ? paso !== undefined : nivel !== "avanzado";
+      const recomendado = !certificada && estado !== "dominado" && (enRuta || flojo);
+      return { nombre: t.nombre, subtemas: t.subtemas, estado, porcentaje, recomendado, ...(paso !== undefined ? { paso } : {}), accion, tipo };
     });
+    // Con ruta guardada, los temas de la ruta van primero y en su orden; los demás después, como en el temario.
+    if (conOrden) temas.sort((a, b) => (a.paso ?? Infinity) - (b.paso ?? Infinity));
 
     const iniciada = deUnidad.some((a) => a.entregada) || autoDeUnidad.length > 0;
     const estado: EstadoUnidad = certificada ? "certificada" : iniciada ? "en_progreso" : "sin_iniciar";
@@ -275,6 +292,28 @@ export function limpiarNiveles(a: Pick<Asignatura, "unidades">, crudo: unknown):
     if (esNivel(v)) niveles[u.nombre] = v;
   }
   return niveles;
+}
+
+/**
+ * Ruta preliminar que sale de la valoración inicial (claves del mapa del temario, en orden). Sigue
+ * el orden del temario, para respetar lo que cada unidad necesita de la anterior, y el diagnóstico
+ * decide qué tanto detalle lleva cada unidad:
+ * - "Requiero apoyo" y "No tengo idea": cada tema y luego sus subtemas, paso a paso.
+ * - "Básico" y "Bueno": cada tema.
+ * - "Avanzado": ningún tema; el alumno va directo al examen de certificación de la unidad.
+ * Sin valoración de una unidad se toma como "Básico". Se calcula por código, sin IA.
+ */
+export function rutaPreliminar(a: Pick<Asignatura, "unidades">, niveles: Record<string, NivelConocimiento>, max = MAX_RUTA): string[] {
+  const nodos: string[] = [];
+  for (const u of a.unidades) {
+    const nivel = niveles[u.nombre] ?? "basico";
+    if (nivel === "avanzado") continue;
+    for (const t of u.temas) {
+      nodos.push(claveTema(u.nombre, t.nombre));
+      if (nivel === "apoyo" || nivel === "sin_idea") for (const s of t.subtemas) nodos.push(claveSubtema(u.nombre, t.nombre, s));
+    }
+  }
+  return [...new Set(nodos)].slice(0, max);
 }
 
 /** Descripción breve de los temas de una unidad para la pregunta de la valoración. */

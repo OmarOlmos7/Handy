@@ -11,7 +11,7 @@ import type { Asignatura, Autoactividad, BaseDeDatos, ValoracionInicial } from "
  * calificación solo si ya se liberó), su autoestudio en el curso y su valoración inicial.
  */
 export function rutaDelAlumno(
-  db: Pick<BaseDeDatos, "actividades" | "entregas" | "autoactividades" | "valoraciones">,
+  db: Pick<BaseDeDatos, "actividades" | "entregas" | "autoactividades" | "valoraciones" | "rutas">,
   grupoId: string,
   asignatura: Pick<Asignatura, "id" | "unidades">,
   alumno: { cuentaId?: string; matricula: string },
@@ -34,5 +34,8 @@ export function rutaDelAlumno(
   const valoracion = (db.valoraciones ?? []).find(
     (v) => v.grupoId === grupoId && v.asignaturaId === asignatura.id && (alumno.cuentaId ? v.alumnoId === alumno.cuentaId : v.matricula === alumno.matricula),
   );
-  return { ruta: rutaDeAprendizaje({ asignatura, niveles: valoracion?.niveles, actividades, autoactividades }), valoracion, actividades, autoactividades };
+  // Ruta del mapa del temario (la preliminar de la valoración o la que el alumno ajustó): da el orden del diagrama.
+  const cuentaId = alumno.cuentaId ?? valoracion?.alumnoId;
+  const orden = cuentaId ? db.rutas?.find((r) => r.alumnoId === cuentaId && r.asignaturaId === asignatura.id)?.nodos : undefined;
+  return { ruta: rutaDeAprendizaje({ asignatura, niveles: valoracion?.niveles, actividades, autoactividades, orden }), valoracion, actividades, autoactividades };
 }

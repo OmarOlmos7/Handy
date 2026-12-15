@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leerTemarioActividad } from "../asignaturas";
-import { acomodoEspina, accionPara, coincideTema, descripcionUnidad, distribucionPorUnidad, esDeLaUnidad, limpiarNiveles, porcentajesEnteros, tableroUnidad, renglones, rutaDeAprendizaje, type ActividadParaRuta } from "../ruta-aprendizaje";
+import { acomodoEspina, accionPara, coincideTema, descripcionUnidad, distribucionPorUnidad, esDeLaUnidad, limpiarNiveles, porcentajesEnteros, tableroUnidad, renglones, rutaDeAprendizaje, rutaPreliminar, type ActividadParaRuta } from "../ruta-aprendizaje";
 import type { Asignatura } from "../tipos";
 
 const asig: Asignatura = {
@@ -191,5 +191,23 @@ describe("tablero de una unidad", () => {
     expect(tab.autoestudio).toEqual({ total: 2, completadas: 1, promedio: 60, segundos: 300 });
     expect(tab.promedio).toBe(75);
     expect(tab.temas).toEqual({ total: 2, dominados: 1, enProgreso: 1, pendientes: 0 });
+  });
+});
+
+describe("ruta preliminar de la valoración", () => {
+  it("sigue el temario: subtemas con apoyo, temas con básico y nada en Avanzado", () => {
+    const nodos = rutaPreliminar(asig, { "U1 Cinemática": "apoyo", "U2 Dinámica": "avanzado", "U3 Energía": "basico" });
+    expect(nodos).toEqual(["U1 Cinemática › 1.1 Velocidad", "U1 Cinemática › 1.1 Velocidad › Rapidez", "U1 Cinemática › 1.2 Aceleración", "U3 Energía › 3.1 Trabajo"]);
+  });
+
+  it("el diagrama recomienda y ordena los temas de la ruta guardada", () => {
+    const orden = ["U1 Cinemática › 1.2 Aceleración", "U1 Cinemática › 1.1 Velocidad › Rapidez", "U2 Dinámica › 2.2 Fricción"];
+    const r = rutaDeAprendizaje({ asignatura: asig, niveles: { "U2 Dinámica": "avanzado" }, actividades: [], autoactividades: [], orden });
+    expect(r.unidades[0].temas.map((t) => t.nombre)).toEqual(["1.2 Aceleración", "1.1 Velocidad"]);
+    expect(r.unidades[0].temas.every((t) => t.recomendado)).toBe(true);
+    // Avanzado, pero el alumno lo puso en su ruta: se recomienda; el que no está en la ruta, no.
+    expect(r.unidades[1].temas.find((t) => t.nombre === "2.2 Fricción")?.recomendado).toBe(true);
+    expect(r.unidades[1].temas.find((t) => t.nombre === "2.1 Leyes de Newton")?.recomendado).toBe(false);
+    expect(r.unidades[2].temas[0].recomendado).toBe(false);
   });
 });

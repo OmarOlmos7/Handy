@@ -33,6 +33,7 @@ const ruta: typeof es = {
   nadaPorTrabajar: "No topics to work on in this unit.",
   opcionales: "Optional topics (you rated yourself highly): {temas}",
   rehacer: "Redo my self-assessment",
+  verMapa: "View syllabus map",
   felicidades: "You completed the path! All units are certified.",
   detalle: "Detail by unit",
   comoFunciona: "Tap a unit or a topic to see your activities and performance and to assign yourself a study activity. Each unit is certified with the exam or quiz your teacher assigns; the path changes as you progress.",

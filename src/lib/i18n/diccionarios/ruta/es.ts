@@ -34,6 +34,7 @@ const ruta = {
   nadaPorTrabajar: "Sin temas por trabajar en esta unidad.",
   opcionales: "Temas opcionales (te valoraste con buen nivel): {temas}",
   rehacer: "Rehacer mi valoración",
+  verMapa: "Ver mapa del temario",
   felicidades: "¡Completaste la ruta! Todas las unidades están certificadas.",
   detalle: "Detalle por unidad",
   comoFunciona: "Toca una unidad o un tema para ver tus actividades, tu rendimiento y asignarte una actividad de estudio. Cada unidad se certifica con el examen o quiz que asigna tu profesor; la ruta cambia según tu avance.",

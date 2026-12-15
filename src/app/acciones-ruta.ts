@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { leer, modificar } from "@/lib/almacen";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
-import { limpiarNiveles } from "@/lib/ruta-aprendizaje";
+import { limpiarNiveles, rutaPreliminar } from "@/lib/ruta-aprendizaje";
 import { alumnoActual } from "@/lib/sesion";
 
 /**
@@ -28,6 +28,10 @@ export async function guardarValoracion(grupoId: string, niveles: Record<string,
       previa.matricula = curso.alumno.matricula;
       previa.actualizadaEn = ahora;
     } else lista.push({ alumnoId: alumno.id, grupoId, matricula: curso.alumno.matricula, asignaturaId: asig.id, niveles: limpios, creadaEn: ahora, actualizadaEn: ahora });
+    // Ruta preliminar en el mapa del temario según el diagnóstico (rehacer la valoración la vuelve a armar).
+    const nodos = rutaPreliminar(asig, limpios);
+    db.rutas = (db.rutas ?? []).filter((r) => !(r.alumnoId === alumno.id && r.asignaturaId === asig.id));
+    if (nodos.length) db.rutas.push({ alumnoId: alumno.id, asignaturaId: asig.id, nodos, origen: "valoracion", actualizadaEn: ahora });
   });
   revalidatePath(`/alumno/cursos/${grupoId}`, "layout");
   return { ok: true };

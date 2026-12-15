@@ -66,6 +66,22 @@ export function IconoRuta() {
   );
 }
 
+/**
+ * Mis actividades del alumno: perfil de una persona con varios documentos apilados detrás
+ * (pedido de Omar, 2026-12-15).
+ */
+export function IconoMisActividades() {
+  return (
+    <svg {...base}>
+      <path d="M9 2.5h9.5a1.5 1.5 0 0 1 1.5 1.5v11" />
+      <rect x="6" y="5" width="11" height="14" rx="1.5" />
+      <path d="M9 9h5M9 12h3" />
+      <circle cx="6.5" cy="15" r="2.3" fill="#fff" />
+      <path d="M2 21.5c0-2.6 2-4.4 4.5-4.4s4.5 1.8 4.5 4.4Z" fill="#fff" />
+    </svg>
+  );
+}
+
 /** Mapa de nodos unidos (mapa del temario). */
 export function IconoMapa() {
   return (

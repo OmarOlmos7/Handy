@@ -20,8 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * Mapa del temario para el alumno: su propio avance por tema (solo calificaciones ya liberadas)
  * y la ruta de estudio que arma eligiendo temas.
  */
-export default async function MapaCursoAlumno({ params }: PageProps<"/alumno/cursos/[id]/mapa">) {
+export default async function MapaCursoAlumno({ params, searchParams }: PageProps<"/alumno/cursos/[id]/mapa">) {
   const { id } = await params;
+  const sp = await searchParams;
   const alumno = await alumnoActual();
   if (!alumno) redirect("/alumno");
   const curso = alumno.cursos.find((c) => c.grupo.id === id);
@@ -55,7 +56,16 @@ export default async function MapaCursoAlumno({ params }: PageProps<"/alumno/cur
     const liberada = entrega.estado === "aprobada" && resultadosDisponibles(act, ahora);
     return { porcentaje: liberada ? aPorcentaje(calificacion(act, entrega), escalaDe(act)) : null, entregada: true };
   });
-  const ruta = db.rutas?.find((r) => r.alumnoId === alumno.id && r.asignaturaId === asignatura.id)?.nodos ?? [];
+  const guardada = db.rutas?.find((r) => r.alumnoId === alumno.id && r.asignaturaId === asignatura.id);
+  const ruta = guardada?.nodos ?? [];
+  // Exámenes de certificación por unidad y unidades que el alumno domina (van directo a certificarse).
+  const certificaciones: Record<string, string[]> = {};
+  for (const a of actividades) if (a.temario?.certificacion) (certificaciones[a.temario.unidad] ??= []).push(a.titulo);
+  const valoracion = (db.valoraciones ?? []).find((v) => v.alumnoId === alumno.id && v.grupoId === grupo.id && v.asignaturaId === asignatura.id);
+  const directas = valoracion ? asignatura.unidades.filter((u) => valoracion.niveles[u.nombre] === "avanzado").map((u) => u.nombre) : [];
+  // ?unidad=todas abre "Todas las unidades"; ?unidad=N, esa unidad.
+  const n = Number(sp.unidad);
+  const capaInicial = sp.unidad === "todas" ? null : Number.isInteger(n) && n >= 1 ? n - 1 : 0;
 
   return (
     <>
@@ -68,6 +78,10 @@ export default async function MapaCursoAlumno({ params }: PageProps<"/alumno/cur
         enlaceActividad="/alumno/reporte/"
         rutaInicial={ruta}
         grupoId={grupo.id}
+        capaInicial={capaInicial}
+        preliminar={guardada?.origen === "valoracion"}
+        certificaciones={certificaciones}
+        directas={directas}
       />
     </>
   );

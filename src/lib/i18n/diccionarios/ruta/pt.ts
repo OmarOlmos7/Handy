@@ -33,6 +33,7 @@ const ruta: typeof es = {
   nadaPorTrabajar: "Nenhum tema para trabalhar nesta unidade.",
   opcionales: "Temas opcionais (você se avaliou com bom nível): {temas}",
   rehacer: "Refazer minha avaliação",
+  verMapa: "Ver mapa do programa",
   felicidades: "Você concluiu a trilha! Todas as unidades estão certificadas.",
   detalle: "Detalhe por unidade",
   comoFunciona: "Toque numa unidade ou num tema para ver suas atividades e seu desempenho e para se atribuir uma atividade de estudo. Cada unidade é certificada com a prova ou o quiz que seu professor atribui; a trilha muda conforme seu avanço.",
