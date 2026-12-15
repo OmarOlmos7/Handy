@@ -58,7 +58,7 @@ const alumno = {
     vacioSeccion: "No hay actividades en esta sección.",
     analiticas: "Analíticas",
     cuaderno: "Cuaderno de calificaciones",
-    mapa: "Mapa del temario",
+    mapa: "Mapa del curso",
     sinMapa: "Tu profesor aún no ha cargado el temario de esta materia.",
     sinActividadesCurso: "Este curso aún no tiene actividades.",
     pendientesTitulo: "Pendientes por entregar",

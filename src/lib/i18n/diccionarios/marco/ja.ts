@@ -43,7 +43,7 @@ const marco: typeof es = {
     subtituloPeriodo: "コース期間：{inicio}〜{fin}。",
     irAsignaturas: "科目へ",
     verAvance: "シラバスの進捗を見る",
-    verMapa: "シラバスマップを見る",
+    verMapa: "コースマップを見る",
     avanceAlumno: "あなたの進捗: {p} % 完了",
     sinFechasAlumno: "先生がまだ授業の開始日と終了日を設定していません。設定されると、ここに単元の日程が表示されます。",
   },

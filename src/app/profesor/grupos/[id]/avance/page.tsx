@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Columnas } from "@/components/graficas";
 import { MapaTemario } from "@/components/mapa-temario";
+import { fechasDelCurso } from "@/lib/mapa-carriles";
+import { ahoraEnMexico } from "@/lib/asesorias";
 import { Cifra, Seccion, num } from "@/components/tablero";
 import { Tarjeta } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
@@ -160,6 +162,7 @@ export default async function AvanceTemarioGrupo({ params }: PageProps<"/profeso
             escala="progreso"
             indicadores={indicadores}
             enlaceActividad="/profesor/actividades/"
+            fechas={fechasDelCurso(db.planeaciones, grupo, asignatura, ahoraEnMexico(new Date()).fecha)}
           />
         </section>
 

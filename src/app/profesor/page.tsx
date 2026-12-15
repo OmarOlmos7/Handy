@@ -129,7 +129,7 @@ export default async function PanelProfesor() {
                   </h3>
                 )}
                 {/* Cada grupo de color es una corredera de tarjetas que se desliza con el dedo (flechas en la computadora). */}
-                <Corredera etiqueta={color ? t.profesor.comun.nombresColores[color.clave as keyof typeof t.profesor.comun.nombresColores] : t.profesor.comun.sinColor} separacion="gap-4" claseItem="w-[82vw] max-w-[20rem] sm:w-[18.5rem] [&>*]:w-full">
+                <Corredera etiqueta={color ? t.profesor.comun.nombresColores[color.clave as keyof typeof t.profesor.comun.nombresColores] : t.profesor.comun.sinColor} separacion="gap-4 !pb-10" className="-mb-7" claseItem="w-[82vw] max-w-[20rem] sm:w-[18.5rem] [&>*]:w-full">
                   {items.map((g) => (
                     <TarjetaCurso
                       key={g.id}

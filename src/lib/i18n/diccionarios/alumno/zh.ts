@@ -57,7 +57,7 @@ const alumno: Diccionario["alumno"] = {
     vacioSeccion: "此部分没有作业。",
     analiticas: "分析",
     cuaderno: "成绩册",
-    mapa: "课程大纲图",
+    mapa: "课程地图",
     sinMapa: "老师还没有上传这门课的大纲。",
     sinActividadesCurso: "本课程还没有作业。",
     pendientesTitulo: "待提交",

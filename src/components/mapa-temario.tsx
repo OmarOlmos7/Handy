@@ -8,8 +8,8 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { detectarRelaciones, guardarRuta } from "@/app/acciones-mapa";
 import { formato } from "@/lib/i18n/idiomas";
+import { acomodoCarriles, type FechasTemas } from "@/lib/mapa-carriles";
 import {
-  acomodoGeneral,
   acomodoUnidadConAfines,
   colorAvance,
   colorProgreso,
@@ -18,11 +18,13 @@ import {
   relacionesDeUnidades,
   temaDe,
   unidadDe,
+  type Agrupamiento,
   type AvanceNodo,
   type NodoTemario,
   type Punto,
 } from "@/lib/mapa-temario";
 import type { Asignatura, RelacionTemario } from "@/lib/tipos";
+import { MapaCarriles } from "./mapa-carriles";
 import { useTextos } from "./proveedor-textos";
 import { Boton } from "./ui";
 
@@ -43,6 +45,7 @@ export function MapaTemario({
   preliminar = false,
   certificaciones,
   directas = [],
+  fechas,
 }: {
   asignatura: Pick<Asignatura, "id" | "nombre" | "unidades">;
   relaciones: RelacionTemario[];
@@ -67,8 +70,10 @@ export function MapaTemario({
   certificaciones?: Record<string, string[]>;
   /** Unidades que el alumno domina (Avanzado): van directo a su certificación. */
   directas?: string[];
+  /** Fechas del curso y de cada tema: la capa de todas las unidades los acomoda en la línea de tiempo. */
+  fechas?: FechasTemas;
 }) {
-  const { t } = useTextos();
+  const { t, locale } = useTextos();
   const tm = t.profesor.mapa;
   const nodos = useMemo(() => nodosTemario(asignatura), [asignatura]);
   const porClave = useMemo(() => new Map(nodos.map((n) => [n.clave, n])), [nodos]);
@@ -85,10 +90,9 @@ export function MapaTemario({
   const progreso = escala === "progreso";
   const colorNodo = progreso ? colorProgreso : colorAvance;
   const editable = modo === "profesor" && !progreso;
-  const general = useMemo(
-    () => acomodoGeneral(asignatura, relaciones, indicadores ? { espacio: 100, arriba: 62 } : {}),
-    [asignatura, relaciones, indicadores],
-  );
+  // Todas las unidades: carriles por unidad con la línea de tiempo del curso arriba.
+  const carriles = useMemo(() => acomodoCarriles(asignatura, relaciones, fechas), [asignatura, relaciones, fechas]);
+  const general = useMemo(() => ({ ancho: carriles.ancho, alto: carriles.alto, grupos: [] as Agrupamiento[], posiciones: carriles.posiciones }), [carriles]);
   // Unidades relacionadas por completo: se unen de centro a centro, sin las líneas de cada tema.
   const completas = useMemo(() => relacionesDeUnidades(asignatura, relaciones).filter((x) => x.completa), [asignatura, relaciones]);
   const paresCompletos = useMemo(
@@ -288,6 +292,22 @@ export function MapaTemario({
               )}
             </p>
           )}
+          {capa === null ? (
+            <MapaCarriles
+              acomodo={carriles}
+              temas={visibles}
+              avance={avance}
+              colorNodo={colorNodo}
+              seleccion={seleccion}
+              elegir={elegir}
+              ruta={ruta}
+              puntosRuta={puntosRuta}
+              indicadores={indicadores}
+              locale={locale}
+              tm={tm}
+              miniPie={(p) => <MiniPie {...p} />}
+            />
+          ) : (
           <svg viewBox={`0 0 ${acomodo.ancho} ${acomodo.alto}`} className="mx-auto block h-auto max-h-[82vh] w-full select-none" role="img" aria-label={tm.titulo}>
             {/* Agrupamientos: unidades (capa general) o temas con sus subtemas (capa de unidad) */}
             {acomodo.grupos.map((g) => {
@@ -521,6 +541,7 @@ export function MapaTemario({
                   );
                 })}
           </svg>
+          )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
             {(progreso
               ? [
@@ -558,7 +579,14 @@ export function MapaTemario({
             )}
             <span className="flex items-center gap-1.5">
               <svg width="22" height="6" aria-hidden>
-                <line x1="0" y1="3" x2="22" y2="3" stroke="#64748b" strokeWidth="1.2" strokeDasharray="4 4" />
+                {capa === null ? (
+                  <>
+                    <line x1="0" y1="3" x2="17" y2="3" stroke="#64748b" strokeWidth="1.6" />
+                    <path d="M16 0 L22 3 L16 6 Z" fill="#64748b" />
+                  </>
+                ) : (
+                  <line x1="0" y1="3" x2="22" y2="3" stroke="#64748b" strokeWidth="1.2" strokeDasharray="4 4" />
+                )}
               </svg>
               {tm.secuencia}
             </span>
