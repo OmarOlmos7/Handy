@@ -1,5 +1,6 @@
 // Reloj interno de recordatorios: cada 10 minutos le pide al propio servidor que mande los
-// recordatorios de asesoría del día (desde las 6:30, hora del centro de México) y que reanude las
+// recordatorios de asesoría del día (desde las 6:30, hora del centro de México), los avisos del
+// detonador de actividades (al publicar y un día antes de la entrega) y que reanude las
 // evaluaciones detenidas por falta de créditos de los profesores que ya recargaron saldo. Así no hace
 // falta un cron aparte en el VPS. Se apaga con RECORDATORIOS=0.
 import crypto from "node:crypto";
@@ -26,6 +27,7 @@ export function iniciarRelojRecordatorios() {
   const correr = async () => {
     await llamar("/api/asesorias/recordatorios", "Recordatorios de asesoría");
     await llamar("/api/evaluar/reanudar", "Reanudar evaluaciones");
+    await llamar("/api/actividades/detonadores", "Detonador de actividades");
   };
   setTimeout(correr, PRIMERA_MS).unref();
   setInterval(correr, CADA_MS).unref();

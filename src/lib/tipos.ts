@@ -158,6 +158,29 @@ export interface Grupo {
   horario?: ClaseHorario[];
   /** Frecuencia del horario: 1 = cada semana (por omisión), 2 = cada dos semanas. */
   cadaSemanas?: 1 | 2;
+  /**
+   * Detonador de actividades: avisos automáticos a los alumnos al publicar cada actividad y un día
+   * antes de su entrega, por tipo de actividad (ver lib/detonadores). Sin valor, ambos encendidos.
+   */
+  detonadores?: DetonadoresCurso;
+}
+
+/** Qué avisos automáticos manda el detonador para un tipo de actividad. */
+export interface ReglaDetonador {
+  /** Aviso al publicarse la actividad (su fecha de alta). */
+  publicacion: boolean;
+  /** Recordatorio un día antes de la fecha de entrega (solo a quien no ha entregado). */
+  recordatorio: boolean;
+}
+
+/** Configuración del detonador de actividades de un curso. */
+export interface DetonadoresCurso {
+  /** Interruptor general del curso. */
+  activo: boolean;
+  /** Regla de los tipos que no tienen una propia (y de las actividades sin tipo). */
+  general: ReglaDetonador;
+  /** Regla propia de cada tipo de actividad (etiqueta en minúsculas → regla). */
+  porTipo?: Record<string, ReglaDetonador>;
 }
 
 /** Una clase del horario semanal del curso. */
@@ -329,6 +352,8 @@ export interface Actividad {
   variante?: string;
   /** true si el profesor suspendió las entregas: el QR no recibe actividades hasta que las reanude. */
   entregasSuspendidas?: boolean;
+  /** Avisos automáticos del detonador que ya salieron (o se omitieron) para esta actividad (ISO). */
+  avisosAuto?: { publicacion?: string; recordatorio?: string };
   /**
    * Cómo se corrige sobre la hoja: "margen" (marca en el procedimiento y comentario al costado
    * derecho, lo predeterminado) o "subrayado" (subraya lo que hay que corregir y comenta encima,

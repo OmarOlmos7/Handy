@@ -1,4 +1,6 @@
 import { precisionDisenoPropia } from "@/lib/configuracion";
+import { after } from "next/server";
+import { enviarDetonadores } from "@/lib/detonadores-avisos";
 import { paginasEstimadas } from "@/lib/cuadros-hoja";
 import { PDFDocument } from "pdf-lib";
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
@@ -240,5 +242,7 @@ export async function POST(req: Request) {
   modificar((db) => {
     db.actividades.unshift(base);
   });
+  // Detonador de actividades: si ya está publicada, el aviso al grupo sale enseguida.
+  after(() => enviarDetonadores().catch((e) => console.error("Detonador de actividades", e)));
   return Response.json({ id, siguiente: `/profesor/actividades/${id}/hoja` });
 }

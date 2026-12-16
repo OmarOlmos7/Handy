@@ -22,6 +22,7 @@ import permisoArchivos from "./permiso-archivos/zh";
 import altaReactivos from "./alta-reactivos/zh";
 import modelosIA from "./modelos-ia/zh";
 import planeacion from "./planeacion/zh";
+import detonadores from "./detonadores/zh";
 
 const zh: Diccionario = {
   comun: {
@@ -484,6 +485,7 @@ const zh: Diccionario = {
   altaReactivos,
   modelosIA,
   planeacion,
+  detonadores,
 };
 
 export default zh;

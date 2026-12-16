@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { NuevoAviso } from "@/components/avisos";
 import { ChatAvisos } from "@/components/chat-avisos";
+import { BotonDetonadores } from "@/components/detonadores-actividades";
 import { Encabezado } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
 import { avisosDelGrupo, equiposDelGrupo, sinLeerProfesor } from "@/lib/avisos";
@@ -43,6 +44,9 @@ export default async function AvisosCursoProfesor({ params, searchParams }: Page
         subtitulo={sinLeer ? `${formato(ta.sinLeerN, { n: sinLeer })} · ${ta.subtituloProfesor}` : ta.subtituloProfesor}
       />
       <div className="space-y-6">
+        <div className="flex justify-end">
+          <BotonDetonadores grupoId={grupo.id} variante="boton" />
+        </div>
         <NuevoAviso grupoId={grupo.id} opciones={{ alumnos, equipos }} />
         <ChatAvisos avisos={avisos} rol="profesor" vacio={ta.vacio} inicial={typeof c === "string" ? c : undefined} />
       </div>
