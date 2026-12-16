@@ -18,7 +18,7 @@ import { fechaHoraLarga } from "@/lib/resultados";
 import { formato } from "@/lib/i18n/idiomas";
 import { actividadDeVersion, letrasVersiones, versionValida } from "@/lib/versiones";
 import { esPlataforma, reactivosParaAlumno, versionDeAlumno } from "@/lib/plataforma";
-import { intentoDe, intentosDe, primeraVersion, puedeOtroIntento, reactivosUnIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
+import { intentoDe, intentosDe, intentosDeEntrega, primeraVersion, puedeOtroIntento, reactivosUnIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
 import { alumnoActual, matriculaEnCurso, profesorActual } from "@/lib/sesion";
 import { CronometroActividad } from "@/components/cronometro-actividad";
 import { CronometroPlataforma } from "@/components/cronometro-plataforma";
@@ -231,7 +231,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
       );
     }
     const calificada = entrega && (entrega.estado === "evaluada" || entrega.estado === "aprobada");
-    const total = intentosDe(actividad);
+    const total = intentosDeEntrega(actividad, entrega);
     const otroIntento = puedeOtroIntento(actividad, entrega);
     if (calificada && !(otroIntento && intento === "nuevo")) {
       const quedan = total - intentoDe(entrega);

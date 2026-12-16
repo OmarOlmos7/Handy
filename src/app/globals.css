@@ -245,3 +245,36 @@ body:has([data-ruta-contenido="cuestionario"]) .num-paso {
 body:has([data-ruta-contenido="cuestionario"]) .num-paso-cuestionario {
   display: inline;
 }
+
+/* Insignias y puntos: destello de medalla nueva, salto al celebrar y confeti de Pascal. */
+.logro-destello {
+  background: conic-gradient(from 0deg, transparent 0 20deg, #fde68a 30deg, transparent 45deg 110deg, #fbbf24 125deg, transparent 140deg 200deg, #fde68a 215deg, transparent 230deg 290deg, #fbbf24 305deg, transparent 320deg);
+  animation: logro-gira 6s linear infinite;
+  opacity: 0.8;
+}
+@keyframes logro-gira {
+  to { transform: rotate(360deg); }
+}
+.logro-salta {
+  animation: logro-salta 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes logro-salta {
+  0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+  60% { transform: scale(1.15) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+.logro-confeti {
+  position: absolute;
+  top: -10px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: logro-confeti 2.6s ease-in infinite;
+}
+@keyframes logro-confeti {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logro-destello, .logro-salta, .logro-confeti { animation: none; }
+}

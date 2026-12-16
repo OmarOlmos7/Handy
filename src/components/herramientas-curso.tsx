@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { IconoActividades, IconoAlumnos, IconoPlaneacion, IconoAsistencia, IconoCuaderno, IconoGrafica, IconoMapa, IconoMisActividades, IconoPerfilTrio, IconoRuta } from "./iconos";
 import { CuadriculaIconos } from "./cuadricula-iconos";
+import { IconoInsignias } from "./iconos-logros";
 import { LateralMedio } from "./franja-lateral";
 import { useTextos } from "./proveedor-textos";
 
@@ -66,6 +67,8 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
         { href: `${base}/analiticas`, texto: tc.analiticas, icono: <IconoGrafica /> },
         { href: `${base}/rutas`, texto: tm.ruta, icono: <IconoRuta /> },
         { href: `${base}/avance`, texto: tc.avanceTemario, icono: <IconoMapa /> },
+        // Insignias, puntos y premios del grupo (tablero y catálogo).
+        { href: `${base}/insignias`, texto: "Insignias y puntos", icono: <IconoInsignias /> },
       ],
     },
   ];
@@ -91,6 +94,8 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
         { href: `${base}/ruta`, texto: t.ruta.boton, icono: <IconoRuta /> },
         { href: `${base}/mapa`, texto: tc.mapa, icono: <IconoMapa /> },
         { href: `${base}/autoestudio`, texto: t.autoestudio.tabla.ver, icono: <IconoMisActividades /> },
+        // Su marcador personal: puntos, insignias y premios con Pascal.
+        { href: `${base}/insignias`, texto: "Mis insignias", icono: <IconoInsignias /> },
       ],
     },
     {

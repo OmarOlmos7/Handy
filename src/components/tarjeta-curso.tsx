@@ -15,6 +15,9 @@ import { Boton } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
 import { FranjaImagen } from "./franja-imagen";
+import { activarLogros } from "@/app/acciones-logros";
+import { IconoInsignias } from "./iconos-logros";
+import { Interruptor } from "./interruptor";
 
 /** Peso máximo de la imagen de la tarjeta (el servidor vuelve a revisarlo). */
 const MAX_BYTES_IMAGEN = 8 * 1024 * 1024;
@@ -44,6 +47,7 @@ export function TarjetaCurso({
   asesorias,
   asignaturas = [],
   asignaturaId = "",
+  logros,
 }: {
   id: string;
   materia: string;
@@ -67,6 +71,8 @@ export function TarjetaCurso({
   /** Asignaturas del profesor para enlazar el curso, y la que tiene ahora ("" si ninguna). */
   asignaturas?: AsignaturaOpcion[];
   asignaturaId?: string;
+  /** Insignias y puntos del curso (engrane): si están activos y cuántos premios esperan entregarse. */
+  logros?: { activo: boolean; porEntregar: number };
 }) {
   const router = useRouter();
   const { t } = useTextos();
@@ -185,6 +191,16 @@ export function TarjetaCurso({
     enviarImagen(datos);
   }
 
+  // Insignias y puntos (engrane): se prenden o apagan sin salir del panel.
+  function cambiarLogros(activo: boolean) {
+    setError("");
+    iniciar(async () => {
+      const r = await activarLogros(id, activo);
+      if ("error" in r) setError(r.error);
+      else router.refresh();
+    });
+  }
+
   const srcImagen = imagen ? `/api/cursos/${encodeURIComponent(id)}/imagen?v=${encodeURIComponent(imagen)}` : undefined;
 
   // Lo que va arriba del engrane: las acciones del curso en un renglón y la imagen de la tarjeta.
@@ -250,6 +266,40 @@ export function TarjetaCurso({
         </div>
         <p className="mt-1 text-xs text-slate-500">{tc.imagenAyuda}</p>
         {error && <p className="mt-1 text-xs text-error">{error}</p>}
+      </div>
+      {/* Insignias, puntos y premios del curso: catálogo personalizable y tablero del grupo. */}
+      <div data-engrane-logros="">
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+          <IconoInsignias /> Insignias y puntos
+        </p>
+        <div className="mt-2">
+          <Interruptor
+            etiqueta="Gamificación del curso"
+            ayuda="Los alumnos ganan puntos e insignias y canjean premios. Lo ganado se conserva si la apagas."
+            activo={!!logros?.activo}
+            onCambio={cambiarLogros}
+            deshabilitado={pendiente}
+            textoSi="Activa"
+            textoNo="Apagada"
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Link
+            href={`/profesor/grupos/${id}/insignias/catalogo`}
+            onClick={cerrar}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+          >
+            🏅 Personalizar catálogo
+          </Link>
+          <Link
+            href={`/profesor/grupos/${id}/insignias`}
+            onClick={cerrar}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-tinta-50 hover:text-tinta-700"
+          >
+            🏆 Tablero del grupo
+            {logros?.porEntregar ? <span className="rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">{logros.porEntregar}</span> : null}
+          </Link>
+        </div>
       </div>
     </section>
   );

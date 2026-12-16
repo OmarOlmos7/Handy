@@ -546,6 +546,8 @@ export interface Entrega {
   equipo?: string[];
   /** Actividad en equipo, copia de un compañero: matrícula de quien entregó por el equipo. */
   equipoDe?: string;
+  /** Intentos adicionales que el alumno ganó con el premio "Segunda oportunidad" (ver lib/logros). */
+  intentosExtra?: number;
 }
 
 export interface VideoSugerido {
@@ -872,6 +874,8 @@ export interface BaseDeDatos {
   rutasMejora?: RutaMejora[];
   /** Listas de asistencia tomadas, una por sesión de clase (ver lib/asistencia). */
   asistencias?: RegistroAsistencia[];
+  /** Insignias, puntos y premios de cada curso (ver lib/logros). */
+  logros?: LogrosCurso[];
 }
 
 // ---------- Asistencia ----------
@@ -1740,4 +1744,117 @@ export interface Planeacion {
   nivel?: string;
   creadaEn: string;
   actualizadaEn: string;
+}
+
+// ---------- Insignias, puntos y premios del curso ----------
+
+/**
+ * Qué cuenta para avanzar en una insignia. Todas se calculan con código a partir de lo que ya pasó
+ * en la plataforma, salvo `manual`, que solo otorga el profesor.
+ */
+export type DisparadorInsignia =
+  | "entregas"
+  | "puntuales"
+  | "anticipadas"
+  | "excelentes"
+  | "perfectas"
+  | "mejora"
+  | "asistencias"
+  | "racha_asistencia"
+  | "autoestudio"
+  | "pascal"
+  | "asesorias"
+  | "dias_activos"
+  | "manual";
+
+/** Un nivel (bronce, plata, oro, diamante) de una insignia: cuántas veces y cuántos puntos da. */
+export interface NivelInsignia {
+  meta: number;
+  puntos: number;
+}
+
+export interface InsigniaCurso {
+  id: string;
+  nombre: string;
+  /** Frase corta y divertida que explica cómo se gana. */
+  lema: string;
+  /** Clave del ícono (components/iconos-logros). */
+  icono: string;
+  /** Clave del color de la medalla (lib/logros COLORES_INSIGNIA). */
+  color: string;
+  disparador: DisparadorInsignia;
+  /** Para "excelentes": calificación mínima en % (por omisión 90). */
+  umbral?: number;
+  /** De 1 a 4 niveles con metas crecientes. */
+  niveles: NivelInsignia[];
+  activa: boolean;
+}
+
+/** Acciones que dan puntos cada vez que ocurren (además de los de las insignias). */
+export type EventoPuntos = "entrega" | "puntual" | "anticipada" | "excelente" | "asistencia" | "autoestudio" | "asesoria";
+
+export type TipoPremio = "intento_extra" | "puntos_extra" | "ayudar" | "prorroga" | "comodin" | "elegir" | "reconocimiento" | "otro";
+
+export interface PremioCurso {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  icono: string;
+  tipo: TipoPremio;
+  /** Puntos que cuesta canjearlo. */
+  costo: number;
+  /** Veces que cada alumno puede canjearlo (sin valor: sin límite). */
+  maxPorAlumno?: number;
+  activo: boolean;
+}
+
+/** Insignia manual que el profesor otorgó a un alumno (cada otorgamiento suma 1 a su avance). */
+export interface OtorgamientoInsignia {
+  id: string;
+  insigniaId: string;
+  matricula: string;
+  fecha: string;
+  nota?: string;
+}
+
+/** Puntos que el profesor sumó o quitó a mano, con su motivo. */
+export interface AjustePuntos {
+  id: string;
+  matricula: string;
+  puntos: number;
+  motivo: string;
+  fecha: string;
+}
+
+export type EstadoCanje = "solicitado" | "entregado" | "rechazado";
+
+/** Premio que pidió un alumno con sus puntos; el profesor lo entrega o lo rechaza (y se devuelven los puntos). */
+export interface CanjePremio {
+  id: string;
+  premioId: string;
+  matricula: string;
+  /** Puntos que costó al pedirlo (aunque el profesor cambie después el precio). */
+  costo: number;
+  fecha: string;
+  estado: EstadoCanje;
+  /** "Segunda oportunidad": actividad en plataforma donde quiere el intento extra. */
+  actividadId?: string;
+  /** Lo que escribió el alumno (p. ej. a qué compañero quiere ayudar). */
+  nota?: string;
+  resueltoEn?: string;
+}
+
+/** Catálogo de insignias, reglas de puntos, premios y todo lo otorgado en un curso. */
+export interface LogrosCurso {
+  grupoId: string;
+  /** Con false, los alumnos no ven insignias ni puntos en el curso. */
+  activo: boolean;
+  insignias: InsigniaCurso[];
+  premios: PremioCurso[];
+  puntos: Record<EventoPuntos, number>;
+  otorgadas: OtorgamientoInsignia[];
+  ajustes: AjustePuntos[];
+  canjes: CanjePremio[];
+  /** Por matrícula: insignias ("id:nivel") que el alumno ya celebró con Pascal. */
+  vistas: Record<string, string[]>;
 }
