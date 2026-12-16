@@ -249,14 +249,14 @@ export function LineaTiempoCurso({
 
   return (
     <section aria-labelledby="linea-tiempo" className="mb-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-1">
-        <div className="min-w-0 flex-1">
+      <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-2">
+        <div className="min-w-0 basis-full sm:min-w-56 sm:basis-0 sm:flex-1">
           <h2 id="linea-tiempo" className="text-base font-semibold text-slate-900">
             {tl.titulo}
           </h2>
           {(unidades || !hayTemario) && inicio && fin && <p className="text-sm text-slate-500">{formato(hayTemario ? tl.subtitulo : tl.subtituloPeriodo, { inicio: corta(inicio), fin: corta(fin) })}</p>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {transcurrido !== null && (
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{formato(tl.transcurrido, { p: transcurrido })}</span>
           )}
