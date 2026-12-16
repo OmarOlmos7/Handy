@@ -152,7 +152,7 @@ const planeacion: typeof es = {
     cuantas: "読み物ごとの問題数",
     instruccionLectura: "添付の資料を読みなさい：{titulo}（教科書 {desde}〜{hasta} ページ）。",
     boton: "AI で課題を作成",
-    botonCorto: "AIで作成",
+    botonCorto: "作成",
     generando: "{n} 件中 {i} 件を作成中…",
     elige: "リストアイコンで教科書の課題を選び、「AI課題」で種類ごとの数とオプションを設定してください。",
     listas: "この単元の課題",
