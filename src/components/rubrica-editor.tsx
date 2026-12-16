@@ -3,7 +3,7 @@
 import { TextoAjustable } from "./texto-ajustable";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { guardarRubrica } from "@/app/acciones";
 import type { CriterioEditado } from "@/lib/rubrica";
 import { MAX_CRITERIOS_ACTIVIDAD } from "@/lib/rubrica";
@@ -22,9 +22,9 @@ const aFilas = (cs: CriterioEvaluacion[]): CriterioFila[] =>
   cs.map((c, i) => ({ ...c, origen: i, clave: `c${i}`, aplicaA: c.reactivos?.join(", ") ?? "" }));
 
 /**
- * Rúbrica propuesta por la IA a partir de la solución del profesor. El profesor la ajusta y
- * confirma; ya confirmada queda bloqueada y se abre con "Reeditar rúbrica" para cambiar respuestas,
- * puntos, criterios, recomendaciones e indicaciones para la IA.
+ * Rúbrica propuesta por la IA a partir de la solución del profesor. Arriba, una línea para pedir
+ * mejoras a la IA; en medio, la vista de la rúbrica (children); el ajuste a mano de respuestas,
+ * puntos y criterios queda plegado. Ya confirmada queda bloqueada y se abre con "Reeditar rúbrica".
  */
 export function RubricaEditor({
   actividadId,
@@ -36,6 +36,7 @@ export function RubricaEditor({
   instruccionesIniciales = "",
   evaluadas = 0,
   conEntregas = false,
+  children,
 }: {
   actividadId: string;
   reactivosIniciales: Reactivo[];
@@ -49,6 +50,8 @@ export function RubricaEditor({
   evaluadas?: number;
   /** Con entregas recibidas, el tipo de cada reactivo queda fijo. */
   conEntregas?: boolean;
+  /** Vista de la rúbrica (propuesta de evaluación), entre la línea de mejoras y el ajuste a mano. */
+  children?: ReactNode;
 }) {
   const { t } = useTextos();
   const tr = t.profesor.rubricaEditor;
@@ -66,12 +69,61 @@ export function RubricaEditor({
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState<{ evaluadas: number } | null>(null);
   const [nuevas, setNuevas] = useState(0);
+  // Ajustes a mano sin guardar: la IA trabaja sobre lo guardado, así que se guardan o descartan antes.
+  const [sucio, setSucio] = useState(false);
+  const [peticion, setPeticion] = useState("");
+  const [mejorando, setMejorando] = useState(false);
+  const [mejorada, setMejorada] = useState(false);
 
   function restaurar() {
     setReactivos(reactivosIniciales);
     setCriterios(aFilas(criteriosIniciales));
     setRecomendaciones(recomendacionesIniciales.join("\n"));
     setInstrucciones(instruccionesIniciales);
+    setSucio(false);
+  }
+
+  async function mejorar(e: React.FormEvent) {
+    e.preventDefault();
+    const texto = peticion.trim();
+    if (!texto || mejorando) return;
+    setError("");
+    setAviso(null);
+    setMejorada(false);
+    setMejorando(true);
+    try {
+      const resp = await fetch(`/api/actividades/${actividadId}/rubrica-ia`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ peticion: texto }),
+      });
+      const datos = (await resp.json().catch(() => ({}))) as {
+        error?: string;
+        evaluadas?: number;
+        reactivos?: Reactivo[];
+        criterios?: CriterioEvaluacion[];
+        recomendaciones?: string[];
+      };
+      if (!resp.ok || datos.error) throw new Error(datos.error || tr.noSeMejoro);
+      if (datos.reactivos) setReactivos(datos.reactivos);
+      setCriterios(aFilas(datos.criterios ?? []));
+      setRecomendaciones((datos.recomendaciones ?? []).join("\n"));
+      setSucio(false);
+      setPeticion("");
+      if (reedicion) {
+        // Al reeditar una rúbrica confirmada, el cambio ya quedó guardado: se vuelve a la vista.
+        setEditando(false);
+        setReedicion(false);
+        setAviso({ evaluadas: datos.evaluadas ?? 0 });
+      } else {
+        setMejorada(true);
+      }
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : tr.noSeMejoro);
+    } finally {
+      setMejorando(false);
+    }
   }
 
   function guardar() {
@@ -95,6 +147,8 @@ export function RubricaEditor({
         setCriterios((cs) => cs.filter((c) => c.nombre.trim()).map((c, i) => ({ ...c, origen: i })));
         if (reedicion) setAviso({ evaluadas: r.evaluadas });
         setReedicion(false);
+        setSucio(false);
+        setMejorada(false);
         router.refresh();
       } catch {
         setError(tr.noSeGuardo);
@@ -104,6 +158,7 @@ export function RubricaEditor({
 
   function reeditar() {
     setAviso(null);
+    setMejorada(false);
     setEditando(true);
     setReedicion(true);
   }
@@ -120,21 +175,25 @@ export function RubricaEditor({
   function cambiar(numero: number, cambio: Partial<Reactivo>) {
     // La primera vez, cualquier cambio pide confirmar de nuevo; al reeditar, se guarda con su botón.
     if (!reedicion) setConfirmada(false);
+    setSucio(true);
     setReactivos((rs) => rs.map((r) => (r.numero === numero ? { ...r, ...cambio } : r)));
   }
   function cambiarCriterio(clave: string, cambio: Partial<CriterioFila>) {
     if (!reedicion) setConfirmada(false);
+    setSucio(true);
     setCriterios((cs) => cs.map((c) => (c.clave === clave ? { ...c, ...cambio } : c)));
   }
   function agregarCriterio() {
     if (!reedicion) setConfirmada(false);
+    setSucio(true);
     setCriterios((cs) => [...cs, { nombre: "", porcentaje: 0, descripcion: "", clave: `n${nuevas}`, aplicaA: "" }]);
     setNuevas((n) => n + 1);
   }
 
   return (
+    <div className="space-y-6">
     <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-4">
         <div className="flex-1">
           <h2 className="font-semibold">{tr.titulo}</h2>
           <p className="text-sm text-slate-500">
@@ -153,14 +212,14 @@ export function RubricaEditor({
             <Boton variante="secundario" onClick={cancelar} disabled={guardando}>
               {tr.cancelar}
             </Boton>
-            <Boton onClick={guardar} disabled={guardando}>
+            <Boton onClick={guardar} disabled={guardando || mejorando || !sucio}>
               {guardando ? tr.guardando : tr.guardarCambios}
             </Boton>
           </>
         ) : confirmada ? (
           <Insignia tono="verde">{tr.confirmada}</Insignia>
         ) : (
-          <Boton variante="paso" onClick={guardar} disabled={guardando}>
+          <Boton variante="paso" onClick={guardar} disabled={guardando || mejorando}>
             {guardando ? tr.guardando : tr.confirmar}
           </Boton>
         )}
@@ -180,8 +239,42 @@ export function RubricaEditor({
             )}
           </div>
         )}
+        {editando && (
+          <form onSubmit={mejorar} className="w-full">
+            <label htmlFor="mejora-rubrica" className="text-sm font-medium text-slate-700">
+              ✨ {tr.promptEtiqueta}
+            </label>
+            <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+              <input
+                id="mejora-rubrica"
+                value={peticion}
+                onChange={(e) => setPeticion(e.target.value)}
+                maxLength={2000}
+                placeholder={tr.promptEjemplo}
+                disabled={mejorando || guardando || sucio}
+                className="min-w-0 flex-1 rounded-full border border-slate-300 px-4 py-2 text-sm text-slate-800 disabled:bg-slate-50"
+              />
+              <Boton type="submit" disabled={mejorando || guardando || sucio || !peticion.trim()}>
+                {mejorando ? tr.mejorando : tr.mejorar}
+              </Boton>
+            </div>
+            {sucio && <p className="mt-1 text-xs text-aviso">{tr.primeroGuarda}</p>}
+            {mejorada && <p className="mt-2 rounded-lg bg-acierto-suave px-3 py-2 text-sm text-acierto">{tr.mejorada}</p>}
+          </form>
+        )}
       </div>
-      <fieldset disabled={!editando || guardando} className="min-w-0">
+    </div>
+
+    {children}
+
+    {editando && (
+    <details className="group rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 font-semibold">
+        <span className="text-slate-400 transition group-open:rotate-90">▸</span>
+        {tr.ajustarAMano}
+        {sucio && <Insignia tono="ambar">{tr.sinGuardar}</Insignia>}
+      </summary>
+      <fieldset disabled={!editando || guardando || mejorando} className="min-w-0 border-t border-slate-100">
         <ul className="divide-y divide-slate-100">
           {reactivos.map((r) => (
             <li key={r.numero} className="grid gap-3 px-5 py-4 md:grid-cols-[2rem_1fr_9rem]">
@@ -289,7 +382,7 @@ export function RubricaEditor({
                   {editando && (
                     <button
                       type="button"
-                      onClick={() => setCriterios((cs) => cs.filter((x) => x.clave !== c.clave))}
+                      onClick={() => { setSucio(true); setCriterios((cs) => cs.filter((x) => x.clave !== c.clave)); }}
                       className="rounded-md px-2 py-1 text-xs font-medium text-error hover:bg-error-suave"
                     >
                       {tr.quitar}
@@ -326,13 +419,13 @@ export function RubricaEditor({
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <label className="text-xs font-medium text-slate-500">
               {tr.recomendaciones}
-              <TextoAjustable value={recomendaciones} onChange={(e) => { if (!reedicion) setConfirmada(false); setRecomendaciones(e.target.value); }} minFilas={3} className={entrada} />
+              <TextoAjustable value={recomendaciones} onChange={(e) => { if (!reedicion) setConfirmada(false); setSucio(true); setRecomendaciones(e.target.value); }} minFilas={3} className={entrada} />
             </label>
             <label className="text-xs font-medium text-slate-500">
               {tr.indicaciones}
               <TextoAjustable
                 value={instrucciones}
-                onChange={(e) => { if (!reedicion) setConfirmada(false); setInstrucciones(e.target.value); }}
+                onChange={(e) => { if (!reedicion) setConfirmada(false); setSucio(true); setInstrucciones(e.target.value); }}
                 minFilas={3}
                 maxLength={2000}
                 placeholder={tr.indicacionesEjemplo}
@@ -342,6 +435,15 @@ export function RubricaEditor({
           </div>
         </section>
       </fieldset>
+      {sucio && !reedicion && (
+        <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
+          <Boton variante="secundario" onClick={restaurar} disabled={guardando}>
+            {tr.descartar}
+          </Boton>
+        </div>
+      )}
+    </details>
+    )}
     </div>
   );
 }

@@ -57,7 +57,6 @@ export default async function Rubrica({ params }: PageProps<"/profesor/actividad
         ) : (
           <div className="space-y-6">
             <ElegirPuntaje actividadId={id} sinPuntajeInicial={!!actividad.sinPuntaje} />
-            <PropuestaEvaluacion actividad={actividad} />
             <RubricaEditor
               // Al confirmar desde la propuesta, el editor se vuelve a montar con el estado nuevo.
               key={actividad.rubricaConfirmada ? "confirmada" : "pendiente"}
@@ -70,7 +69,10 @@ export default async function Rubrica({ params }: PageProps<"/profesor/actividad
               instruccionesIniciales={actividad.instrucciones ?? ""}
               evaluadas={evaluadas}
               conEntregas={recibidas.length > 0}
-            />
+            >
+              {/* La rúbrica se ve aquí; la línea de mejoras con IA queda arriba y el ajuste a mano, plegado abajo. */}
+              <PropuestaEvaluacion actividad={actividad} />
+            </RubricaEditor>
           </div>
         )}
       </ConFlujo>

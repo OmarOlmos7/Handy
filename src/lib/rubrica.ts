@@ -75,3 +75,43 @@ export function reacomodarValores(valores: number[] | undefined, origenes: (numb
 export function cambioEstructura(origenes: (number | undefined)[], anteriores: number): boolean {
   return origenes.length !== anteriores || origenes.some((o, i) => o !== i);
 }
+
+/** Lo que la IA propone cambiar de un reactivo al mejorar la rúbrica con un prompt. */
+export interface ReactivoMejorado {
+  numero: number;
+  respuesta: string;
+  puntos: number;
+  tema: string;
+  habilidad: string;
+  pasos: { nombre: string; peso: number }[];
+  solucionPasos: string[];
+}
+
+/**
+ * Aplica a los reactivos actuales lo que propuso la IA. Solo cambia lo que pertenece a la rúbrica
+ * (respuesta, puntos, tema, habilidad y pasos de los desarrollos): el enunciado, el tipo y lo que se
+ * imprime en la hoja se quedan igual, y un reactivo que la IA no devuelva se conserva tal cual.
+ */
+export function aplicarMejora(actuales: Reactivo[], mejorados: ReactivoMejorado[]): Reactivo[] {
+  return actuales.map((r) => {
+    const m = mejorados.find((x) => x.numero === r.numero);
+    if (!m) return r;
+    const puntos = Number.isFinite(m.puntos) && m.puntos >= 0 ? Math.round(m.puntos * 100) / 100 : r.puntos;
+    const nuevo: Reactivo = {
+      ...r,
+      respuesta: m.respuesta.trim() || r.respuesta,
+      puntos,
+      tema: m.tema.trim() || r.tema,
+      habilidad: m.habilidad.trim() || r.habilidad,
+    };
+    if (r.tipo === "desarrollo") {
+      const pasos = m.pasos.filter((p) => p.nombre.trim() && p.peso > 0);
+      const suma = pasos.reduce((s, p) => s + p.peso, 0);
+      if (pasos.length && suma > 0) {
+        nuevo.pasos = pasos.map((p) => ({ nombre: p.nombre.trim(), peso: p.peso / suma }));
+        nuevo.solucionPasos = m.solucionPasos.length ? m.solucionPasos.slice(0, pasos.length) : r.solucionPasos;
+      }
+    }
+    return nuevo;
+  });
+}
