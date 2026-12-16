@@ -152,7 +152,7 @@ const planeacion: typeof es = {
     cuantas: "Questions per reading",
     instruccionLectura: "Read the attached material: {titulo} (textbook pages {desde} to {hasta}).",
     boton: "Generate activities with AI",
-    botonCorto: "Generate with AI",
+    botonCorto: "Generate",
     generando: "Generating {i} of {n}…",
     elige: "Use the list icon to choose textbook activities; in AI Activities enter how many of each type you want and adjust their options.",
     listas: "Activities in this unit",

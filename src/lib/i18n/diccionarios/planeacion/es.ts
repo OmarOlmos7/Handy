@@ -153,7 +153,7 @@ const planeacion = {
     cuantas: "Preguntas por lectura",
     instruccionLectura: "Lee el material adjunto: {titulo} (páginas {desde} a {hasta} del libro de texto).",
     boton: "Generar actividades con IA",
-    botonCorto: "Generar con IA",
+    botonCorto: "Generar",
     generando: "Generando {i} de {n}…",
     elige: "Con el ícono de lista elige actividades del libro; en Actividades IA escribe cuántas quieres de cada tipo y ajusta sus opciones.",
     listas: "Actividades de esta unidad",
