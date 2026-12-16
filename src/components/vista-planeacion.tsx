@@ -2,7 +2,7 @@
 // unidad. La usan la página de la planeación y la vista "Planeación académica" del curso.
 import { notFound } from "next/navigation";
 import { IconoIA } from "./nueva-planeacion";
-import { BorrarPlaneacion, PlaneacionInteractiva, type ActividadGenerada, type UnidadTabla } from "./tabla-planeacion";
+import { BorrarPlaneacion, InstruccionesPlaneacion, PlaneacionInteractiva, type ActividadGenerada, type UnidadTabla } from "./tabla-planeacion";
 import { BotonLink, Encabezado, fechaLarga } from "./ui";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
@@ -161,11 +161,7 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
             <b>{tp.encabezado.indicaciones}:</b> {plan.prompt}
           </p>
         )}
-        {plan.instruccionesActividades && (
-          <p className="border-t border-slate-200 bg-white px-4 py-2 text-xs text-slate-600">
-            <b>{tp.nueva.instruccionesTipos}:</b> {plan.instruccionesActividades}
-          </p>
-        )}
+        <InstruccionesPlaneacion planId={plan.id} texto={plan.instruccionesActividades} />
       </div>
       {/* Línea de tiempo (debajo de los datos) y la tabla por unidad: comparten las fechas de los subtemas. */}
       <PlaneacionInteractiva
@@ -177,6 +173,7 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
         inicio={grupo?.inicio}
         fin={grupo?.fin}
         fechas={unidadesTemario.map((_, i) => plan.unidades[i]?.fechas ?? {})}
+        pedidos={plan.pedidosInstrucciones ?? []}
       />
       <p className="mt-4 text-xs text-slate-500">{tp.generar.nota}</p>
       <div className="mt-8 text-right">

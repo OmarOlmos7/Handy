@@ -254,3 +254,124 @@ export function promptOpciones(tipo: TipoCatalogo, o: OpcionesIA): string {
   }
   return partes.join(" ");
 }
+
+// ---------- Instrucciones por tipo de actividad (sección 5 del alta) ----------
+
+/** Lo que entendió la IA de las instrucciones del profesor (sin validar). */
+export interface PedidoInstruccionIA {
+  /** Números de la tabla ("1.1", "2.3"). */
+  puntos: string[];
+  tipo: string;
+  cantidad: number;
+  /** "manuscrita", "plataforma" o "" si no lo dijo. */
+  formato: string;
+  /** Reactivos, problemas o preguntas de cada actividad; 0 si no lo dijo. */
+  reactivos: number;
+  tiposReactivo: string[];
+  indicaciones: string;
+}
+
+/** Actividades con IA que pidió el profesor en sus instrucciones, ya en su renglón de la tabla. */
+export interface PedidoInstruccion {
+  unidad: number;
+  tema: number;
+  /** -1 = el tema completo. */
+  subtema: number;
+  tipo: TipoCatalogo;
+  cantidad: number;
+  opciones: OpcionesIA;
+}
+
+/**
+ * Valida lo que entendió la IA y lo pone en los renglones de la tabla: solo números de la tabla y
+ * tipos del catálogo; la cantidad entre 1 y el máximo; las opciones con las reglas de cada tipo.
+ * El mismo tipo pedido dos veces para el mismo renglón se suma.
+ */
+export function pedidosDeInstrucciones(crudos: PedidoInstruccionIA[], puntos: { unidad: number; tema: number; subtema: number; numero: string }[]): PedidoInstruccion[] {
+  const porNumero = new Map(puntos.map((p) => [p.numero.trim(), p]));
+  const salida = new Map<string, PedidoInstruccion>();
+  for (const c of crudos ?? []) {
+    if (!esTipoCatalogo(c.tipo)) continue;
+    const cantidad = Math.max(1, Math.min(MAX_IA_POR_TIPO, Math.round(Number(c.cantidad)) || 1));
+    const n = Math.round(Number(c.reactivos)) || 0;
+    const opciones = leerOpciones(c.tipo, {
+      ...(c.formato === "manuscrita" || c.formato === "plataforma" ? { formato: c.formato } : {}),
+      ...(n > 0 ? { reactivos: n, preguntas: n } : {}),
+      ...(Array.isArray(c.tiposReactivo) && c.tiposReactivo.length ? { tiposReactivo: c.tiposReactivo } : {}),
+      ...(c.indicaciones ? { indicaciones: c.indicaciones } : {}),
+    });
+    for (const numero of new Set((c.puntos ?? []).map((x) => String(x).trim()))) {
+      const p = porNumero.get(numero);
+      if (!p) continue;
+      const clave = `${p.unidad}|${p.tema}|${p.subtema}|${c.tipo}`;
+      const previo = salida.get(clave);
+      salida.set(clave, { unidad: p.unidad, tema: p.tema, subtema: p.subtema, tipo: c.tipo, cantidad: Math.min(MAX_IA_POR_TIPO, (previo?.cantidad ?? 0) + cantidad), opciones });
+    }
+  }
+  return [...salida.values()];
+}
+
+/** Palabras con que el profesor nombra cada tipo (para leer instrucciones sin IA). */
+const PALABRAS_TIPO: [TipoCatalogo, string][] = [
+  ["quiz", "quiz(?:z?es)?|quices|ex(?:[aá]men(?:es)?)?\\.? r[aá]pidos?"],
+  ["diagnostico", "(?:ex(?:[aá]men(?:es)?)?\\.? )?diagn[oó]stic(?:o|os|a|as)"],
+  ["examen", "ex[aá]men(?:es)?"],
+  ["tarea", "tareas?"],
+  ["lectura", "lecturas?"],
+  ["laboratorio", "laboratorios?|pr[aá]cticas? de laboratorio"],
+  ["practica", "pr[aá]cticas?"],
+  ["repaso", "repasos?"],
+  ["proyecto", "proyectos?"],
+  ["reto", "retos?"],
+  ["ensayo", "ensayos?"],
+  ["secuencia", "secuencias?(?: did[aá]cticas?)?"],
+  ["situacion", "situaci[oó]n(?:es)? did[aá]cticas?"],
+  ["ejercicios", "(?:hojas? de |series? de )?ejercicios"],
+  ["actividad", "actividad(?:es)?"],
+];
+const NUMEROS_ESCRITOS: Record<string, number> = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+const NUMERO = "\\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez";
+const leerNumero = (v: string) => NUMEROS_ESCRITOS[v.toLowerCase()] ?? (Number(v) || 0);
+
+/**
+ * Respaldo sin IA (si la IA no está disponible o no entendió): lee frases como
+ * "En 1.1: 1 tarea con 3 problemas y 1 quiz con 3 ejercicios de desarrollo a mano".
+ * Solo reconoce números de la tabla escritos tal cual; lo demás lo deja a la IA.
+ */
+export function pedidosSinIA(texto: string): PedidoInstruccionIA[] {
+  const salida: PedidoInstruccionIA[] = [];
+  let puntos: string[] = [];
+  const tipos = PALABRAS_TIPO.map(([, p]) => `(?:${p})`).join("|");
+  const patron = new RegExp(`(?:^|[^\\p{L}\\d])(${NUMERO})\\s+(${tipos})(?![\\p{L}])`, "giu");
+  // Por renglón; dentro del renglón, frases separadas por punto y coma o punto final (no el de "1.1").
+  // La sección escrita vale para las frases siguientes del mismo renglón.
+  const frases = String(texto ?? "")
+    .split("\n")
+    .flatMap((renglon) => ["\n", ...renglon.split(/;|\.(?!\d)/)]);
+  for (const frase of frases) {
+    if (frase === "\n") {
+      puntos = [];
+      continue;
+    }
+    const nuevos = [...frase.matchAll(/(?<![\d.])(\d{1,2}\.\d{1,2})(?![\d.]?\d)/g)].map((m) => m[1]);
+    if (nuevos.length) puntos = nuevos;
+    if (!puntos.length) continue;
+    const hallados = [...frase.matchAll(patron)].filter((m) => !/con\s*$/i.test(frase.slice(0, m.index + m[0].indexOf(m[1]))));
+    hallados.forEach((m, k) => {
+      const palabra = m[2].toLowerCase();
+      const tipo = PALABRAS_TIPO.find(([, p]) => new RegExp(`^(?:${p})$`, "iu").test(palabra))?.[0];
+      if (!tipo) return;
+      const inicio = m.index + m[0].length;
+      const resto = frase.slice(inicio, hallados[k + 1]?.index ?? frase.length);
+      const items = resto.match(new RegExp(`con\\s+(${NUMERO})\\s+(?:problemas?|ejercicios?|preguntas?|reactivos?|items?|ítems?)`, "iu"));
+      const formato = /a mano|manual|manuscrit|en papel|cuaderno|impres/iu.test(resto) ? "manuscrita" : /plataforma|en l[ií]nea|digital/iu.test(resto) ? "plataforma" : "";
+      const tiposReactivo = [
+        ...(/opci[oó]n m[uú]ltiple/iu.test(resto) ? ["opcion_multiple"] : []),
+        ...(/verdadero|falso/iu.test(resto) ? ["verdadero_falso"] : []),
+        ...(/desarrollo|problemas?/iu.test(resto) ? ["abierta", "numerica"] : []),
+      ];
+      salida.push({ puntos, tipo, cantidad: leerNumero(m[1]), formato, reactivos: items ? leerNumero(items[1]) : 0, tiposReactivo, indicaciones: "" });
+    });
+  }
+  return salida;
+}

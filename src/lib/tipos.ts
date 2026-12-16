@@ -1763,6 +1763,11 @@ export interface Planeacion {
   catalogo?: string[];
   /** Instrucciones opcionales por tipo de actividad (sección 5 del alta), para generar las actividades. */
   instruccionesActividades?: string;
+  /**
+   * Lo que pidieron esas instrucciones, ya por renglón (unidad, tema, subtema) y tipo del catálogo:
+   * la tabla llena con ello las cantidades y opciones de "Actividades IA". Se quita al generar la unidad.
+   */
+  pedidosInstrucciones?: { unidad: number; tema: number; subtema: number; tipo: string; cantidad: number; opciones: Record<string, number | string | string[]> }[];
   documentos: DocumentoPlaneacion[];
   /** Una por unidad de la asignatura, en el mismo orden. */
   unidades: UnidadPlaneacion[];

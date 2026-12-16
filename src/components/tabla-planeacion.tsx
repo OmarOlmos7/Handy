@@ -8,11 +8,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MAX_PREGUNTAS_COMPRENSION, PREGUNTAS_COMPRENSION_INICIAL } from "@/lib/contenido";
-import { borrarPlaneacion, guardarCatalogoPlaneacion, guardarCeldaPlaneacion, guardarFechaPlaneacion, restablecerFechasPlaneacion } from "@/app/acciones-planeacion";
+import { aplicarInstruccionesPlaneacion, borrarPlaneacion, guardarCatalogoPlaneacion, guardarCeldaPlaneacion, guardarFechaPlaneacion, quitarPedidosUnidad, restablecerFechasPlaneacion } from "@/app/acciones-planeacion";
 import { MAX_IA_POR_TIPO, OPCIONES_TIPO, VALORES, opcionesIniciales, type OpcionesIA, type TipoCatalogo } from "@/lib/catalogo-planeacion";
 import { formato } from "@/lib/i18n/idiomas";
 import { TIPOS_RECURSO, calendarioPlaneacion, leerCantidad, type CalendarioUnidad, type ConteoTipos, type PuntoPlaneacion } from "@/lib/planeacion";
-import type { FilaPlaneacion, TipoRecursoLibro } from "@/lib/tipos";
+import type { FilaPlaneacion, Planeacion, TipoRecursoLibro } from "@/lib/tipos";
+
+/** Lo que pidieron las instrucciones del numeral 5 para un renglón y tipo (cantidades ya puestas en la tabla). */
+export type PedidoTabla = NonNullable<Planeacion["pedidosInstrucciones"]>[number];
 import { LineaTiempoPlaneacion, fechaCorta, nombreUnidad } from "./linea-planeacion";
 import { CasillasCatalogo, IconoIA } from "./nueva-planeacion";
 import { useTextos } from "./proveedor-textos";
@@ -194,6 +197,7 @@ export function PlaneacionInteractiva({
   inicio,
   fin,
   fechas: fechasGuardadas,
+  pedidos = [],
 }: {
   planId: string;
   grupoId: string;
@@ -203,6 +207,8 @@ export function PlaneacionInteractiva({
   inicio?: string;
   fin?: string;
   fechas: Record<string, string>[];
+  /** Lo que pidieron las instrucciones del numeral 5, por renglón y tipo. */
+  pedidos?: PedidoTabla[];
 }) {
   const { t } = useTextos();
   const [fechas, setFechas] = useState(fechasGuardadas);
@@ -210,6 +216,12 @@ export function PlaneacionInteractiva({
   const [aviso, setAviso] = useState<"" | "guardando" | "ok" | "error">("");
   const [catalogo, setCatalogo] = useState(catalogoGuardado);
   const [avisoCatalogo, setAvisoCatalogo] = useState<"" | "ok" | "error">("");
+  // Al aplicar las instrucciones el catálogo puede crecer: se toma el guardado nuevo.
+  const [catalogoPrevio, setCatalogoPrevio] = useState(catalogoGuardado);
+  if (catalogoGuardado.join() !== catalogoPrevio.join()) {
+    setCatalogoPrevio(catalogoGuardado);
+    setCatalogo(catalogoGuardado);
+  }
   if (JSON.stringify(fechasGuardadas) !== JSON.stringify(previas)) {
     setPrevias(fechasGuardadas);
     setFechas(fechasGuardadas);
@@ -260,7 +272,7 @@ export function PlaneacionInteractiva({
         <CasillasCatalogo valor={catalogo} onCambio={cambiarCatalogo} />
         {avisoCatalogo && <p className={`mt-1 text-xs ${avisoCatalogo === "ok" ? "text-emerald-700" : "text-rose-700"}`}>{avisoCatalogo === "ok" ? t.planeacion.catalogo.guardado : t.planeacion.catalogo.noSeGuardo}</p>}
       </details>
-      <TablaPlaneacion planId={planId} grupoId={grupoId} hayLibro={hayLibro} catalogo={catalogo} unidades={unidades} calendario={calendario} />
+      <TablaPlaneacion planId={planId} grupoId={grupoId} hayLibro={hayLibro} catalogo={catalogo} unidades={unidades} calendario={calendario} pedidos={pedidos} />
     </>
   );
 }
@@ -274,6 +286,7 @@ export function TablaPlaneacion({
   catalogo,
   unidades,
   calendario,
+  pedidos = [],
 }: {
   planId: string;
   grupoId: string;
@@ -281,6 +294,7 @@ export function TablaPlaneacion({
   catalogo: TipoCatalogo[];
   unidades: UnidadTabla[];
   calendario: CalendarioUnidad[];
+  pedidos?: PedidoTabla[];
 }) {
   const router = useRouter();
   const { t } = useTextos();
@@ -324,7 +338,17 @@ export function TablaPlaneacion({
       <p className="text-sm text-slate-600">{tp.tabla.ayuda}</p>
       {!hayLibro && <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">{tp.tabla.sinLibro}</p>}
       {unidades.map((u) => (
-        <BloqueUnidad key={u.indice} planId={planId} grupoId={grupoId} catalogo={catalogo} unidad={u} calendario={calendario[u.indice]} lectura={lecturas[u.indice]} onLeer={() => leerUnidad(u.indice)} />
+        <BloqueUnidad
+          key={u.indice}
+          planId={planId}
+          grupoId={grupoId}
+          catalogo={catalogo}
+          unidad={u}
+          calendario={calendario[u.indice]}
+          lectura={lecturas[u.indice]}
+          onLeer={() => leerUnidad(u.indice)}
+          pedidos={pedidos.filter((p) => p.unidad === u.indice)}
+        />
       ))}
     </div>
   );
@@ -341,6 +365,7 @@ function BloqueUnidad({
   calendario,
   lectura,
   onLeer,
+  pedidos: pedidosTexto,
 }: {
   planId: string;
   grupoId: string;
@@ -349,6 +374,8 @@ function BloqueUnidad({
   calendario?: CalendarioUnidad;
   lectura?: EstadoLectura;
   onLeer: () => void;
+  /** Los de esta unidad que pidieron las instrucciones del numeral 5. */
+  pedidos: PedidoTabla[];
 }) {
   const router = useRouter();
   const { t, locale } = useTextos();
@@ -356,8 +383,19 @@ function BloqueUnidad({
   // Actividades del libro elegidas en la ventana: id → renglón donde quedarán.
   const [elegidos, setElegidos] = useState<Record<string, { tema: number; subtema: number; tipo: TipoRecursoLibro }>>({});
   // Actividades con IA: cuántas por renglón y tipo, y las opciones de cada una.
-  const [cantidades, setCantidades] = useState<Record<string, number>>({});
-  const [opciones, setOpciones] = useState<Record<string, OpcionesIA>>({});
+  // Lo que pidieron las instrucciones del numeral 5 llega ya escrito (el profesor lo revisa y genera).
+  const [cantidades, setCantidades] = useState<Record<string, number>>(() => Object.fromEntries(pedidosTexto.map((p) => [`${p.tema}|${p.subtema}|${p.tipo}`, p.cantidad])));
+  const [opciones, setOpciones] = useState<Record<string, OpcionesIA>>(() => Object.fromEntries(pedidosTexto.map((p) => [`${p.tema}|${p.subtema}|${p.tipo}`, p.opciones as OpcionesIA])));
+  // Al aplicar instrucciones nuevas, el bloque toma sus cantidades (al quitarlas tras generar, no cambia nada).
+  const [pedidosPrevios, setPedidosPrevios] = useState(pedidosTexto);
+  if (JSON.stringify(pedidosTexto) !== JSON.stringify(pedidosPrevios)) {
+    setPedidosPrevios(pedidosTexto);
+    if (pedidosTexto.length) {
+      setCantidades(Object.fromEntries(pedidosTexto.map((p) => [`${p.tema}|${p.subtema}|${p.tipo}`, p.cantidad])));
+      setOpciones(Object.fromEntries(pedidosTexto.map((p) => [`${p.tema}|${p.subtema}|${p.tipo}`, p.opciones as OpcionesIA])));
+    }
+  }
+  const deInstrucciones = new Set(pedidosTexto.map((p) => `${p.tema}|${p.subtema}|${p.tipo}`));
   // Últimas opciones usadas por tipo: son las iniciales en los demás renglones.
   const [ultimas, setUltimas] = useState<Partial<Record<TipoCatalogo, OpcionesIA>>>({});
   const [ventanaLibro, setVentanaLibro] = useState<{ tema: number; renglon: RenglonSubtema } | null>(null);
@@ -409,6 +447,8 @@ function BloqueUnidad({
     setErrores(fallas);
     setCantidades({});
     setElegidos({});
+    // Lo que pedían las instrucciones ya se generó: no vuelve a aparecer al abrir la planeación.
+    if (pedidosTexto.length) await quitarPedidosUnidad(planId, u.indice).catch(() => false);
     if (hechas) setListo(hechas);
     router.refresh();
   }
@@ -416,7 +456,11 @@ function BloqueUnidad({
   const ocupado = Boolean(progreso) || leyendo;
   const panelGenerar = (
     <div className="mt-2 font-normal">
-                          
+                          {deInstrucciones.size > 0 && !progreso && (
+                            <p className="mb-2 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-900 ring-1 ring-amber-200">
+                              {formato(tp.generar.instAviso, { n: pedidosTexto.reduce((n, p) => n + p.cantidad, 0) })}
+                            </p>
+                          )}
                           {pedidos.some((p) => "recursoId" in p && p.tipoLibro === "lectura") && (
                             <div className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-slate-700 ring-1 ring-emerald-100">
                               <label className="flex items-start gap-1.5">
@@ -591,7 +635,7 @@ function BloqueUnidad({
                           {catalogo.map((tipo) => {
                             const c = clave(it, r.subtema, tipo);
                             return (
-                              <div key={tipo} className="flex items-center gap-1 text-[11px] text-slate-700">
+                              <div key={tipo} className={`flex items-center gap-1 text-[11px] text-slate-700 ${deInstrucciones.has(c) && cantidades[c] ? "-mx-1 rounded bg-amber-100 px-1" : ""}`}>
                                 <input
                                   type="number"
                                   min={0}
@@ -856,5 +900,64 @@ export function BorrarPlaneacion({ id }: { id: string }) {
     >
       {t.planeacion.lista.borrar}
     </button>
+  );
+}
+
+/**
+ * Instrucciones por tipo de actividad (numeral 5) en el encabezado de la planeación: se pueden editar y
+ * "Aplicar a la tabla" (la IA las lee y el código pone las cantidades y opciones en cada renglón).
+ */
+export function InstruccionesPlaneacion({ planId, texto }: { planId: string; texto?: string }) {
+  const router = useRouter();
+  const { t } = useTextos();
+  const tp = t.planeacion;
+  const [editando, setEditando] = useState(false);
+  const [valor, setValor] = useState(texto ?? "");
+  const [estado, setEstado] = useState<{ tipo: "" | "aplicando" | "error" } | { tipo: "ok"; n: number }>({ tipo: "" });
+
+  async function aplicar() {
+    setEstado({ tipo: "aplicando" });
+    const n = await aplicarInstruccionesPlaneacion(planId, valor).catch(() => null);
+    if (n === null) return setEstado({ tipo: "error" });
+    setEstado({ tipo: "ok", n });
+    setEditando(false);
+    router.refresh();
+  }
+
+  return (
+    <div className="border-t border-slate-200 bg-white px-4 py-2 text-xs text-slate-600">
+      <div className="flex flex-wrap items-start gap-2">
+        <b className="shrink-0">{tp.nueva.instruccionesTipos}:</b>
+        {!editando && <span className="min-w-0 flex-1 whitespace-pre-line">{texto || <i className="text-slate-400">{tp.generar.instVacio}</i>}</span>}
+        {!editando && (
+          <span className="ml-auto flex shrink-0 gap-2">
+            <button type="button" onClick={() => setEditando(true)} className="rounded border border-slate-300 px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-50">
+              {tp.generar.instEditar}
+            </button>
+            {texto && (
+              <button type="button" disabled={estado.tipo === "aplicando"} onClick={aplicar} className="rounded bg-emerald-600 px-2 py-0.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+                {estado.tipo === "aplicando" ? tp.generar.instAplicando : tp.generar.instAplicar}
+              </button>
+            )}
+          </span>
+        )}
+      </div>
+      {editando && (
+        <div className="mt-2">
+          <TextoAjustable value={valor} onChange={(e) => setValor(e.target.value)} placeholder={tp.nueva.instruccionesEjemplo} maxLength={2000} className="w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-800" />
+          <p className="mt-1 text-[11px] text-slate-500">{tp.nueva.instruccionesAyuda}</p>
+          <div className="mt-1 flex gap-2">
+            <button type="button" disabled={estado.tipo === "aplicando"} onClick={aplicar} className="rounded bg-emerald-600 px-2 py-0.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+              {estado.tipo === "aplicando" ? tp.generar.instAplicando : tp.generar.instAplicar}
+            </button>
+            <button type="button" onClick={() => { setEditando(false); setValor(texto ?? ""); }} className="rounded border border-slate-300 px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-50">
+              {tp.generar.instCancelar}
+            </button>
+          </div>
+        </div>
+      )}
+      {estado.tipo === "ok" && <p className="mt-1 text-emerald-700">{estado.n ? formato(tp.generar.instAplicado, { n: estado.n }) : tp.generar.instSinPedidos}</p>}
+      {estado.tipo === "error" && <p role="alert" className="mt-1 text-rose-700">{tp.generar.instError}</p>}
+    </div>
   );
 }

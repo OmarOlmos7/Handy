@@ -150,3 +150,35 @@ export async function analizarUnidadLibro(
     contenido,
   });
 }
+
+const EsquemaInstrucciones = z.object({
+  pedidos: z.array(
+    z.object({
+      puntos: z.array(z.string()),
+      tipo: z.string(),
+      cantidad: z.number(),
+      formato: z.string(),
+      reactivos: z.number(),
+      tiposReactivo: z.array(z.string()),
+      indicaciones: z.string(),
+    }),
+  ),
+});
+
+const SISTEMA_INSTRUCCIONES = `Eres un asistente de planeación didáctica. El profesor escribió instrucciones sobre qué actividades quiere en cada unidad o sección de su temario. Conviértelas en una lista de pedidos.
+Recibes el temario como renglones "número — Unidad › Tema › Subtema" y los tipos de actividad permitidos como "clave: nombre".
+Cada pedido: puntos (los números de renglón a los que aplica, tal cual aparecen, por ejemplo ["1.1"]; si dice "en cada unidad" o "en todas las secciones", pon todos los renglones que correspondan; si nombra un tema con varios subtemas, el primero de sus renglones), tipo (una clave de la lista; "quiz", "examen rápido" o "ex. rápido" = quiz), cantidad (cuántas actividades de ese tipo por renglón), formato ("manuscrita" si dice a mano, en papel, en el cuaderno o de desarrollo manual; "plataforma" si dice en la plataforma, en línea u opción múltiple en la app; "" si no lo dice), reactivos (cuántos problemas, ejercicios, reactivos o preguntas tiene cada actividad; 0 si no lo dice), tiposReactivo (de: opcion_multiple, verdadero_falso, abierta, numerica, relacionar, completar; "de desarrollo" o "problemas" = abierta y numerica; [] si no lo dice) e indicaciones (lo demás que pida sobre esas actividades, en una frase; "" si nada).
+No inventes pedidos que el profesor no escribió.`;
+
+/** Convierte las instrucciones del profesor por tipo de actividad (sección 5) en pedidos por renglón. */
+export async function interpretarInstrucciones(
+  entrada: { instrucciones: string; puntos: { numero: string; nombre: string }[]; tipos: { clave: string; nombre: string }[] },
+  uso: UsoIA,
+): Promise<z.infer<typeof EsquemaInstrucciones>> {
+  const texto = [
+    `Temario:\n${entrada.puntos.map((p) => `${p.numero} — ${p.nombre}`).join("\n")}`,
+    `Tipos de actividad:\n${entrada.tipos.map((t) => `${t.clave}: ${t.nombre}`).join("\n")}`,
+    `Instrucciones del profesor:\n${entrada.instrucciones}`,
+  ].join("\n\n");
+  return pedir({ tipo: "planeacion", uso, system: SISTEMA_INSTRUCCIONES, esquema: EsquemaInstrucciones, contenido: [{ type: "text", text: texto }] });
+}
