@@ -1761,6 +1761,8 @@ export interface Planeacion {
    * lib/catalogo-planeacion). Sin valor (planeaciones anteriores): el catálogo inicial.
    */
   catalogo?: string[];
+  /** Instrucciones opcionales por tipo de actividad (sección 5 del alta), para generar las actividades. */
+  instruccionesActividades?: string;
   documentos: DocumentoPlaneacion[];
   /** Una por unidad de la asignatura, en el mismo orden. */
   unidades: UnidadPlaneacion[];

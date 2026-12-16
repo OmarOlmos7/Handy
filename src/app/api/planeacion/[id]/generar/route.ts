@@ -110,6 +110,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
     fila?.actividad && `Actividad propuesta en la planeación: ${fila.actividad}.`,
     fila?.aprendizaje && `Estrategia de aprendizaje del alumno: ${fila.aprendizaje}`,
     plan.prompt && `Indicaciones del profesor para la planeación: ${plan.prompt}`,
+    plan.instruccionesActividades && `Instrucciones del profesor por tipo de actividad (síguelas en lo que toque a esta actividad): ${plan.instruccionesActividades}`,
   ].filter(Boolean);
 
   try {

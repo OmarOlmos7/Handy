@@ -44,13 +44,13 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
           { href: "/profesor/temporizador", texto: tm.temporizador, icono: "temporizador", seccion: tm.herramientas, compacto: true },
           // Antes de Crear queda el hueco de la sección Alumnos del curso (solo dentro de un curso).
           { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, destacado: true, icono: "nueva", seccion: tm.crear, ranuraAntes: true, compacto: true },
-          { href: "/profesor/proyectos/nuevo", texto: tm.nuevoProyecto, icono: "proyecto", seccion: tm.crear, compacto: true },
+          // Planeación con IA (ícono de tabla) en el 2.º lugar, donde estaba Proyecto (pedido de Omar, 2026-12-15).
+          { href: "/profesor/planeacion", texto: t.planeacion.menu, icono: "ia", seccion: tm.crear, compacto: true },
           { href: "/profesor/grupos/nuevo", texto: t.barra.nuevoCurso, icono: "curso", seccion: tm.crear, compacto: true },
           // La lista de asignaturas queda a un paso (migas de "Nueva asignatura"); se marca en toda la sección.
           { href: "/profesor/asignaturas/nueva", texto: tm.nuevaAsignatura, icono: "asignaturas", seccion: tm.crear, compacto: true, activoEn: "/profesor/asignaturas" },
-          // Planeación con IA (ícono de tabla) en el 2.º lugar del segundo renglón (pedido de Omar, 2026-12-14):
-          // lee el programa y el libro, da de alta asignatura, curso y actividades por unidad.
-          { href: "/profesor/planeacion", texto: t.planeacion.menu, icono: "ia", seccion: tm.crear, compacto: true, columna: 2 },
+          // Nuevo proyecto solo en el segundo renglón, centrado en la franja.
+          { href: "/profesor/proyectos/nuevo", texto: tm.nuevoProyecto, icono: "proyecto", seccion: tm.crear, compacto: true, centrado: true },
           ...(esAdmin(profesor.correo) ? [{ href: "/admin", texto: t.barra.administracion, icono: "admin" as const, seccion: t.barra.administracion }] : []),
         ]}
         usuario={{ nombre: profesor.nombre, tipo: t.barra.tipos[profesor.tipo], rol: profesor.correo }}

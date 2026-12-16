@@ -9,7 +9,7 @@ import { textos } from "@/lib/i18n/servidor";
 import { iconoTipoActividad } from "@/lib/iconos-tipo";
 import { sincronizarPendientes } from "@/app/acciones-planeacion";
 import { catalogoDe } from "@/lib/catalogo-planeacion";
-import { TIPOS_RECURSO, asignadasPorTema, contarRecursos, generadasPorTema, periodosPlaneacion, semanasDe, type GeneradaPlaneacion, type Periodo } from "@/lib/planeacion";
+import { TIPOS_RECURSO, asignadasDelCurso, calendarioPlaneacion, contarRecursos, generadasPorTema, periodosPlaneacion, semanasDe, type GeneradaPlaneacion, type Periodo } from "@/lib/planeacion";
 import { datosProfesor } from "@/lib/sesion";
 
 /** Tabla de planeación didáctica de un curso, con la lectura del libro y la generación de actividades por unidad. */
@@ -50,10 +50,17 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
     icono: iconoTipoActividad(a.etiqueta ?? ""),
     detalle: a.etiqueta ?? "",
   });
+  const asignadasPorUnidad = asignadasDelCurso(
+    unidadesTemario,
+    calendarioPlaneacion(unidadesTemario, grupo?.inicio, grupo?.fin, unidadesTemario.map((_, i) => plan.unidades[i]?.fechas)),
+    plan.grupoId,
+    delCurso,
+    deLaPlaneacion,
+  );
   const porFechaA = (l: typeof delCurso) => [...l].sort((x, y) => x.fechaAplicacion.localeCompare(y.fechaAplicacion) || x.titulo.localeCompare(y.titulo));
 
   const unidades: UnidadTabla[] = unidadesTemario.map((u, i) => {
-    const asignadas = asignadasPorTema(u.temas, u.nombre, plan.grupoId, delCurso, deLaPlaneacion);
+    const asignadas = asignadasPorUnidad[i];
     const up = plan.unidades[i] ?? { filas: [], recursos: [], generadas: [] };
     return {
       indice: i,
@@ -152,6 +159,11 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
         {plan.prompt && (
           <p className="bg-white px-4 py-2 text-xs text-slate-600">
             <b>{tp.encabezado.indicaciones}:</b> {plan.prompt}
+          </p>
+        )}
+        {plan.instruccionesActividades && (
+          <p className="border-t border-slate-200 bg-white px-4 py-2 text-xs text-slate-600">
+            <b>{tp.nueva.instruccionesTipos}:</b> {plan.instruccionesActividades}
           </p>
         )}
       </div>

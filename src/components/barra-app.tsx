@@ -59,6 +59,8 @@ export interface EnlaceMenu {
   compacto?: boolean;
   /** En la cuadrícula, empieza un renglón nuevo en esta columna (1-4). */
   columna?: number;
+  /** En la cuadrícula, va solo en su renglón y centrado. */
+  centrado?: boolean;
 }
 
 const trazo = {
@@ -274,6 +276,7 @@ function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: 
                   href: curso && CON_CURSO.has(x.href) ? enlaceNuevaActividad(x.href, curso, x.href === "/profesor/actividades/nueva" ? unidad : undefined) : x.href,
                   destacado: x.destacado,
                   columna: x.columna,
+                  centrado: x.centrado,
                   texto: x.texto,
                   icono: x.icono ? <Icono nombre={x.icono} /> : null,
                   activo: (x.exacto ? ruta === x.href : ruta === x.href || ruta.startsWith(`${x.href}/`)) || (!!x.activoEn && (ruta === x.activoEn || ruta.startsWith(`${x.activoEn}/`))),
