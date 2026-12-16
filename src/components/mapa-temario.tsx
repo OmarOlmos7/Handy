@@ -6,7 +6,7 @@
 // calificadas). El alumno arma su ruta de estudio eligiendo nodos.
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { detectarRelaciones, guardarRuta } from "@/app/acciones-mapa";
+import { detectarRelaciones, guardarRuta, redefinirRuta } from "@/app/acciones-mapa";
 import { formato } from "@/lib/i18n/idiomas";
 import { acomodoCarriles, type FechasTemas } from "@/lib/mapa-carriles";
 import {
@@ -46,6 +46,7 @@ export function MapaTemario({
   certificaciones,
   directas = [],
   fechas,
+  optimizadaEn,
 }: {
   asignatura: Pick<Asignatura, "id" | "nombre" | "unidades">;
   relaciones: RelacionTemario[];
@@ -72,6 +73,8 @@ export function MapaTemario({
   directas?: string[];
   /** Fechas del curso y de cada tema: la capa de todas las unidades los acomoda en la línea de tiempo. */
   fechas?: FechasTemas;
+  /** Fecha (ISO) en que se armó la ruta optimizada guardada, si la ruta guardada es la optimizada. */
+  optimizadaEn?: string;
 }) {
   const { t, locale } = useTextos();
   const tm = t.profesor.mapa;
@@ -83,6 +86,10 @@ export function MapaTemario({
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [ruta, setRuta] = useState<string[]>(rutaInicial);
   const [rutaGuardada, setRutaGuardada] = useState(JSON.stringify(rutaInicial));
+  // Ruta optimizada (diagnóstico + calificaciones): cuándo se armó y, recién armada, su resumen.
+  const [optimizada, setOptimizada] = useState<{ fecha: string; nodos: string; resumen?: { dominados: number; reforzar: number; sinCalificar: number } } | null>(
+    optimizadaEn ? { fecha: optimizadaEn, nodos: JSON.stringify(rutaInicial) } : null,
+  );
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [ocupado, iniciar] = useTransition();
   const [instrucciones, setInstrucciones] = useState("");
@@ -188,6 +195,25 @@ export function MapaTemario({
         } else setAviso({ ok: false, texto: tm.noSeGuardo });
       } catch {
         setAviso({ ok: false, texto: tm.noSeGuardo });
+      }
+    });
+  }
+
+  // "Redefinir ruta de aprendizaje": la vuelve a calcular con el diagnóstico y las calificaciones de hoy.
+  function redefinir() {
+    if (!grupoId) return;
+    if (rutaSinGuardar && !window.confirm(tm.confirmarRedefinir)) return;
+    iniciar(async () => {
+      try {
+        const r = await redefinirRuta(grupoId);
+        if ("ok" in r) {
+          setRuta(r.nodos);
+          setRutaGuardada(JSON.stringify(r.nodos));
+          setOptimizada({ fecha: r.actualizadaEn, nodos: JSON.stringify(r.nodos), resumen: { dominados: r.dominados, reforzar: r.reforzar, sinCalificar: r.sinCalificar } });
+          setAviso({ ok: true, texto: tm.rutaRedefinida });
+        } else setAviso({ ok: false, texto: tm.noSeRedefinio });
+      } catch {
+        setAviso({ ok: false, texto: tm.noSeRedefinio });
       }
     });
   }
@@ -725,9 +751,25 @@ export function MapaTemario({
 
           {modo === "alumno" && (
             <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <h3 className="text-sm font-semibold text-slate-800">{tm.miRuta}</h3>
-              {preliminar && JSON.stringify(ruta) === JSON.stringify(rutaInicial) && (
-                <p className="mt-1 rounded-lg bg-tinta-50 px-2.5 py-1.5 text-xs text-tinta-800 ring-1 ring-tinta-200">{tm.rutaPreliminar}</p>
+              {/* Arriba, a la vista: rehacer la ruta con el diagnóstico y las calificaciones de hoy. */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-800">{tm.miRuta}</h3>
+                <Boton type="button" variante="secundario" className="!px-3 !py-1.5 text-sm" onClick={redefinir} disabled={ocupado} title={tm.ayudaRedefinir}>
+                  🔄 {ocupado ? tm.redefiniendo : tm.redefinirRuta}
+                </Boton>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">{tm.ayudaRedefinir}</p>
+              {optimizada && JSON.stringify(ruta) === optimizada.nodos ? (
+                <div className="mt-1 rounded-lg bg-acierto-suave/60 px-2.5 py-1.5 text-xs text-slate-800 ring-1 ring-acierto/30">
+                  <p>{formato(tm.rutaOptimizada, { fecha: new Date(optimizada.fecha).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) })}</p>
+                  {optimizada.resumen && <p className="mt-1 font-medium">{formato(tm.resumenOptimizada, { d: optimizada.resumen.dominados, r: optimizada.resumen.reforzar, s: optimizada.resumen.sinCalificar })}</p>}
+                </div>
+              ) : (
+                preliminar &&
+                !optimizada &&
+                JSON.stringify(ruta) === JSON.stringify(rutaInicial) && (
+                  <p className="mt-1 rounded-lg bg-tinta-50 px-2.5 py-1.5 text-xs text-tinta-800 ring-1 ring-tinta-200">{tm.rutaPreliminar}</p>
+                )
               )}
               {ruta.length === 0 ? (
                 <p className="mt-1 text-sm text-slate-500">{tm.rutaVacia}</p>

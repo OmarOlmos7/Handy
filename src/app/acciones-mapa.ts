@@ -6,6 +6,8 @@ import { ErrorIA, iaDisponible, relacionarTemario, type PosTemario } from "@/lib
 import { claveSubtema, claveTema, claveUnidad, limpiarRuta, relacionesValidas } from "@/lib/mapa-temario";
 import { alumnoActual, requerirProfesor } from "@/lib/sesion";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
+import { avanceDelAlumno } from "@/lib/mapa-alumno";
+import { rutaOptimizada } from "@/lib/ruta-aprendizaje";
 
 /**
  * El profesor pide a la IA los temas afines de su asignatura. Con instrucciones, la IA mejora las
@@ -73,4 +75,31 @@ export async function guardarRuta(grupoId: string, nodos: string[]): Promise<{ o
     if (limpia.length) d.rutas.push({ alumnoId: alumno.id, asignaturaId: asig.id, nodos: limpia, actualizadaEn: new Date().toISOString() });
   });
   return { ok: true };
+}
+
+/**
+ * "Redefinir ruta de aprendizaje": vuelve a armar la ruta del alumno con su diagnóstico y sus
+ * calificaciones de hoy (rutaOptimizada) y la guarda. Sustituye la ruta que tenía.
+ */
+export async function redefinirRuta(
+  grupoId: string,
+): Promise<{ ok: true; nodos: string[]; dominados: number; reforzar: number; sinCalificar: number; actualizadaEn: string } | { error: string }> {
+  const alumno = await alumnoActual();
+  if (!alumno) return { error: "sinSesion" };
+  const curso = alumno.cursos.find((c) => c.grupo.id === grupoId);
+  if (!curso) return { error: "noEncontrada" };
+  const db = await leer();
+  const asig = asignaturaDelCurso(db, curso.grupo);
+  if (!asig || asig.unidades.length === 0) return { error: "noEncontrada" };
+  const { avance } = avanceDelAlumno(db, grupoId, curso.alumno.matricula, asig, new Date());
+  const valoracion = (db.valoraciones ?? []).find((v) => v.alumnoId === alumno.id && v.grupoId === grupoId && v.asignaturaId === asig.id);
+  const promedios = Object.fromEntries(Object.entries(avance).map(([k, v]) => [k, v.promedio]));
+  const r = rutaOptimizada(asig, valoracion?.niveles ?? {}, promedios);
+  const actualizadaEn = new Date().toISOString();
+  modificar((d) => {
+    d.rutas = (d.rutas ?? []).filter((x) => !(x.alumnoId === alumno.id && x.asignaturaId === asig.id));
+    if (r.nodos.length) d.rutas.push({ alumnoId: alumno.id, asignaturaId: asig.id, nodos: r.nodos, origen: "optimizada", actualizadaEn });
+  });
+  revalidatePath(`/alumno/cursos/${grupoId}`, "layout");
+  return { ok: true, ...r, actualizadaEn };
 }
