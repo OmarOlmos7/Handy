@@ -5,7 +5,7 @@
 // con los anexos para ver o descargar, emojis, calcomanías de Pascal e imágenes (memes). Al abrir una
 // conversación se marcan como leídos sus mensajes.
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import { borrarAviso, marcarAvisosLeidos } from "@/app/acciones-avisos";
 import { MAX_ANEXOS_AVISO, MAX_ASUNTO, MAX_TEXTO } from "@/lib/avisos";
 import type { AvisoVista } from "@/lib/avisos-vista";
@@ -44,7 +44,7 @@ export function LedEstado({ estado, className = "" }: { estado: EstadoConversaci
 }
 
 /** Leyenda de los tres LED con lo que quiere decir cada uno. */
-export function LeyendaEstados() {
+export function LeyendaEstados({ compacta = false }: { compacta?: boolean }) {
   const te = useTextos().t.avisos.chat.estados;
   const filas: [EstadoConversacion, string, string][] = [
     ["contestado", te.contestado, te.contestadoAyuda],
@@ -52,9 +52,9 @@ export function LeyendaEstados() {
     ["sinLeer", te.sinLeer, te.sinLeerAyuda],
   ];
   return (
-    <div className="mb-4 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
+    <div className={compacta ? "" : "mb-4 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200"}>
       <p className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{te.titulo}</p>
-      <ul className="grid gap-2 sm:grid-cols-3">
+      <ul className={`grid gap-2 ${compacta ? "" : "sm:grid-cols-3"}`}>
         {filas.map(([estado, titulo, ayuda]) => (
           <li key={estado} className="flex items-start gap-2.5">
             <LedEstado estado={estado} className="mt-1" />
@@ -278,21 +278,56 @@ function Palomitas({ leido, parcial }: { leido: boolean; parcial?: boolean }) {
 const PARED =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23c9bfae' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='.4'%3E%3Cpath d='M14 30l18-18 5 5-18 18-7 2z'/%3E%3Ccircle cx='86' cy='22' r='7'/%3E%3Cpath d='M86 12v-3M86 35v-3M76 22h-3M99 22h-3'/%3E%3Cpath d='M70 78h26v18H70zM83 78v18'/%3E%3Cpath d='M20 84l6-12 6 12m-10-4h8'/%3E%3Cpath d='M52 50l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z'/%3E%3Cpath d='M100 104c3-6 9-6 12 0'/%3E%3C/g%3E%3C/svg%3E\")";
 
+/** Cursos a los que el profesor puede escribir un aviso nuevo, con sus alumnos y equipos. */
+export interface CursoDestino {
+  id: string;
+  nombre: string;
+  alumnos: { matricula: string; nombre: string }[];
+  equipos: { valor: string; nombre: string; proyecto: string; n: number }[];
+}
+
+/** Destinatario de la franja de arriba: un grupo, un equipo, un alumno o el profesor. */
+interface Contacto {
+  clave: string;
+  nombre: string;
+  detalle?: string;
+  icono?: string;
+  sinLeer: number;
+  ultimo: string;
+}
+
+/** A quién va (o de quién viene) cada conversación, para agruparlas como contactos. */
+function contactosDe(c: Conversacion, rol: Rol, ta: TextosAvisos): Omit<Contacto, "sinLeer" | "ultimo">[] {
+  const g = c.grupoId;
+  if (rol === "alumno") return [{ clave: `p:${g}`, nombre: contraparte(c, rol, ta), detalle: c.curso, icono: "👩‍🏫" }];
+  const raiz = c.mensajes[0];
+  if (!raiz.mio) return [{ clave: `a:${g}:${raiz.autor}`, nombre: raiz.autor, detalle: c.curso }];
+  const d = raiz.destino;
+  if (d.tipo === "grupo") return [{ clave: `g:${g}`, nombre: c.curso ?? ta.chat.redactar.todoGrupoDe, detalle: c.curso ? ta.chat.redactar.todoGrupoDe : undefined, icono: "👥" }];
+  if (d.tipo === "equipo") return [{ clave: `e:${g}:${d.nombre}`, nombre: d.nombre, detalle: c.curso, icono: "🧩" }];
+  if (d.tipo === "alumnos") return d.nombres.map((n) => ({ clave: `a:${g}:${n}`, nombre: n, detalle: c.curso }));
+  return [];
+}
+
 /**
- * Chat de avisos. `rol` dice quién mira (el alumno siempre escribe a su profesor). Con `cursos`, el
- * alumno puede empezar una conversación nueva en el curso que elija.
+ * Chat de avisos. `rol` dice quién mira (el alumno siempre escribe a su profesor). Arriba, los
+ * destinatarios como contactos; a la izquierda, las conversaciones; a la derecha, la conversación
+ * abierta o, sin ninguna, la línea para escribir un aviso nuevo (Para, mensaje y +). El profesor manda
+ * `destinos` (sus cursos con alumnos y equipos); el alumno, `cursos`.
  */
 export function ChatAvisos({
   avisos,
   rol,
   vacio,
   cursos = [],
+  destinos = [],
   inicial,
 }: {
   avisos: AvisoVista[];
   rol: Rol;
   vacio: string;
   cursos?: { id: string; nombre: string }[];
+  destinos?: CursoDestino[];
   /** Conversación que se abre al llegar (por ejemplo, desde un correo). */
   inicial?: string;
 }) {
@@ -308,10 +343,32 @@ export function ChatAvisos({
   );
   const [busqueda, setBusqueda] = useState("");
   const [soloSinLeer, setSoloSinLeer] = useState(false);
+  const [contacto, setContacto] = useState<string | null>(null);
   const [, iniciar] = useTransition();
   const hoy = diaLocal(new Date().toISOString(), ZONA_HORARIA);
 
   const actual = seleccion && seleccion !== "nuevo" ? conversaciones.find((c) => c.id === seleccion || c.mensajes.some((m) => m.id === seleccion)) : undefined;
+
+  // Destinatarios (como contactos) y a qué conversaciones pertenece cada uno.
+  const { contactos, clavesDe } = useMemo(() => {
+    const mapa = new Map<string, Contacto>();
+    const claves = new Map<string, string[]>();
+    for (const c of conversaciones) {
+      const lista = contactosDe(c, rol, ta);
+      claves.set(
+        c.id,
+        lista.map((x) => x.clave),
+      );
+      for (const x of lista) {
+        const previo = mapa.get(x.clave);
+        if (previo) {
+          previo.sinLeer += c.sinLeer;
+          if (c.ultimo.enviadoEn > previo.ultimo) previo.ultimo = c.ultimo.enviadoEn;
+        } else mapa.set(x.clave, { ...x, sinLeer: c.sinLeer, ultimo: c.ultimo.enviadoEn });
+      }
+    }
+    return { contactos: [...mapa.values()].sort((a, b) => b.ultimo.localeCompare(a.ultimo)), clavesDe: claves };
+  }, [conversaciones, rol, ta]);
 
   // Al abrir una conversación con mensajes sin leer, se marcan como leídos.
   function marcar(c: Conversacion | undefined) {
@@ -341,39 +398,54 @@ export function ChatAvisos({
   const q = busqueda.trim().toLowerCase();
   const lista = conversaciones.filter(
     (c) =>
-      (!soloSinLeer || c.estado === "sinLeer") && (!q || [c.asunto, c.curso ?? "", ...c.mensajes.map((m) => `${m.texto} ${m.autor}`)].some((x) => x.toLowerCase().includes(q))),
+      (!soloSinLeer || c.estado === "sinLeer") &&
+      (!contacto || (clavesDe.get(c.id) ?? []).includes(contacto)) &&
+      (!q || [c.asunto, c.curso ?? "", ...c.mensajes.map((m) => `${m.texto} ${m.autor}`)].some((x) => x.toLowerCase().includes(q))),
   );
   const sinLeer = conversaciones.filter((c) => c.estado === "sinLeer").length;
-  const puedeNuevo = rol === "alumno" && cursos.length > 0;
+  const puedeNuevo = rol === "alumno" ? cursos.length > 0 : destinos.length > 0;
   const panelAbierto = Boolean(actual) || seleccion === "nuevo";
 
   return (
     <div>
-      <div className={panelAbierto ? "hidden lg:block" : ""}>
-        <LeyendaEstados />
-      </div>
-      <div className="grid h-[calc(100dvh-12rem)] min-h-[32rem] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      {contactos.length > 0 && (
+        <FranjaContactos
+          contactos={contactos}
+          elegido={contacto}
+          onElegir={(clave) => {
+            setContacto(clave);
+            if (panelAbierto) setSeleccion(null);
+          }}
+        />
+      )}
+      <div className="grid h-[calc(100dvh-19rem)] min-h-[28rem] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Lista de conversaciones */}
         <aside className={`flex min-h-0 min-w-0 flex-col border-slate-200 lg:border-r ${panelAbierto ? "hidden lg:flex" : "flex"}`}>
           <div className="space-y-2 border-b border-slate-100 p-3">
-            {puedeNuevo && (
-              <button
-                type="button"
-                onClick={() => setSeleccion("nuevo")}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1fa855] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#178f47]"
-              >
-                ✏️ {tc.nuevo}
-              </button>
-            )}
-            <input
-              type="search"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder={tc.buscar}
-              aria-label={tc.buscar}
-              className="w-full rounded-full bg-slate-100 px-4 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-[#1fa855]"
-            />
-            <div className="flex gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder={tc.buscar}
+                aria-label={tc.buscar}
+                className="min-w-0 flex-1 rounded-full bg-slate-100 px-4 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-[#1fa855]"
+              />
+              {puedeNuevo && (
+                <button
+                  type="button"
+                  onClick={() => setSeleccion("nuevo")}
+                  title={rol === "alumno" ? tc.nuevo : tc.redactar.nuevoAviso}
+                  aria-label={rol === "alumno" ? tc.nuevo : tc.redactar.nuevoAviso}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1fa855] text-white shadow-sm transition hover:bg-[#178f47]"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                  </svg>
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
               {[false, true].map((solo) => (
                 <button
                   key={String(solo)}
@@ -385,6 +457,18 @@ export function ChatAvisos({
                   {solo ? `${ta.filtros.sinLeer}${sinLeer ? ` (${sinLeer})` : ""}` : ta.filtros.todos}
                 </button>
               ))}
+              <details className="relative ml-auto">
+                <summary
+                  className="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-full text-sm text-slate-500 hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
+                  title={tc.redactar.colores}
+                  aria-label={tc.redactar.colores}
+                >
+                  ⓘ
+                </summary>
+                <div className="absolute right-0 z-20 mt-1 w-64 rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-200">
+                  <LeyendaEstados compacta />
+                </div>
+              </details>
             </div>
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto">
@@ -402,12 +486,12 @@ export function ChatAvisos({
           </ul>
         </aside>
 
-        {/* Conversación abierta */}
+        {/* Conversación abierta o, sin ninguna, un aviso nuevo */}
         <section className={`min-h-0 min-w-0 flex-col ${panelAbierto ? "flex" : "hidden lg:flex"}`}>
           {actual ? (
             <PanelConversacion key={actual.id} c={actual} rol={rol} hoy={hoy} onVolver={() => setSeleccion(null)} />
-          ) : seleccion === "nuevo" ? (
-            <NuevaConversacion cursos={cursos} onVolver={() => setSeleccion(null)} onEnviado={(id) => setSeleccion(id)} />
+          ) : puedeNuevo ? (
+            <NuevoMensaje rol={rol} cursos={cursos} destinos={destinos} onVolver={() => setSeleccion(null)} onEnviado={(id) => setSeleccion(id)} />
           ) : (
             <div
               className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-sm text-slate-500"
@@ -422,6 +506,58 @@ export function ChatAvisos({
         </section>
       </div>
     </div>
+  );
+}
+
+/** Franja de destinatarios, como los contactos de un chat: al tocar uno, la lista muestra solo sus conversaciones. */
+function FranjaContactos({ contactos, elegido, onElegir }: { contactos: Contacto[]; elegido: string | null; onElegir: (clave: string | null) => void }) {
+  const tc = useTextos().t.avisos.chat;
+  const ficha = (activo: boolean) =>
+    `flex w-24 shrink-0 flex-col items-center gap-0.5 rounded-xl px-1 py-1 text-center transition ${activo ? "bg-[#d9fdd3]" : "hover:bg-slate-100"}`;
+  return (
+    <nav aria-label={tc.redactar.destinatarios} className="mb-3 flex items-center gap-2 rounded-xl bg-white px-2 py-1.5 shadow-sm ring-1 ring-slate-200">
+      <p className="hidden shrink-0 pl-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:block">{tc.redactar.destinatarios}</p>
+      <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+        <li>
+          <button type="button" aria-pressed={!elegido} onClick={() => onElegir(null)} className={ficha(!elegido)}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-200 text-xl" aria-hidden>
+              💬
+            </span>
+            <span className="w-full truncate text-xs font-medium text-slate-700">{tc.redactar.todosContactos}</span>
+          </button>
+        </li>
+        {contactos.map((x) => (
+          <li key={x.clave}>
+            <button
+              type="button"
+              aria-pressed={elegido === x.clave}
+              onClick={() => onElegir(elegido === x.clave ? null : x.clave)}
+              className={ficha(elegido === x.clave)}
+              title={x.detalle ? `${x.nombre} · ${x.detalle}` : x.nombre}
+            >
+              <span className="relative">
+                {x.icono ? (
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-tinta-100 to-tinta-200 text-xl" aria-hidden>
+                    {x.icono}
+                  </span>
+                ) : (
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-tinta-500 to-tinta-700 text-sm font-semibold text-white" aria-hidden>
+                    {iniciales(x.nombre)}
+                  </span>
+                )}
+                {x.sinLeer > 0 && (
+                  <span className="absolute -top-0.5 -right-1 min-w-[1.15rem] rounded-full bg-[#1fa855] px-1 text-center text-[11px] leading-[1.15rem] font-semibold text-white ring-2 ring-white">
+                    {x.sinLeer}
+                  </span>
+                )}
+              </span>
+              <span className="w-full truncate text-xs font-medium text-slate-800">{x.nombre}</span>
+              {x.detalle && <span className="-mt-1 w-full truncate text-[10px] text-slate-500">{x.detalle}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -794,26 +930,77 @@ function Anexos({ anexos }: { anexos: AnexoContenido[] }) {
   );
 }
 
-function NuevaConversacion({ cursos, onVolver, onEnviado }: { cursos: { id: string; nombre: string }[]; onVolver: () => void; onEnviado: (id: string) => void }) {
-  const tc = useTextos().t.avisos.chat;
-  const [curso, setCurso] = useState(cursos[0]?.id ?? "");
+type Modo = "grupo" | "equipo" | "alumnos";
+
+/**
+ * Aviso nuevo, como un chat nuevo: la pared vacía y, abajo, la línea para escribir con "Para" (curso y
+ * a quién va), el asunto opcional, el mensaje y el + para anexar. El alumno siempre escribe a su profesor.
+ */
+function NuevoMensaje({
+  rol,
+  cursos,
+  destinos,
+  onVolver,
+  onEnviado,
+}: {
+  rol: Rol;
+  cursos: { id: string; nombre: string }[];
+  destinos: CursoDestino[];
+  onVolver: () => void;
+  onEnviado: (id: string) => void;
+}) {
+  const ta = useTextos().t.avisos;
+  const tc = ta.chat;
+  const tr = tc.redactar;
+  const listaCursos = rol === "alumno" ? cursos : destinos;
+  const [cursoId, setCursoId] = useState(listaCursos[0]?.id ?? "");
+  const [modo, setModo] = useState<Modo>("grupo");
+  const [equipo, setEquipo] = useState("");
+  const [elegidos, setElegidos] = useState<string[]>([]);
+  const [busqueda, setBusqueda] = useState("");
   const [asunto, setAsunto] = useState("");
-  return (
+  const [abiertoPara, setAbiertoPara] = useState(false);
+  const opciones = destinos.find((d) => d.id === cursoId);
+  const curso = listaCursos.find((c) => c.id === cursoId);
+  const varios = listaCursos.length > 1;
+  const equipoElegido = equipo || opciones?.equipos[0]?.valor || "";
+
+  const destino =
+    rol === "alumno" ? "profesor" : modo === "grupo" ? "grupo" : modo === "equipo" ? equipoElegido : elegidos.length ? `alumnos:${elegidos.join(",")}` : "";
+
+  let resumen: string;
+  if (rol === "alumno") resumen = `👩‍🏫 ${ta.alProfesor}`;
+  else if (modo === "grupo") resumen = `👥 ${ta.todoGrupo} (${opciones?.alumnos.length ?? 0})`;
+  else if (modo === "equipo") resumen = `🧩 ${opciones?.equipos.find((e) => e.valor === equipoElegido)?.nombre ?? ta.unEquipo}`;
+  else {
+    const nombres = (opciones?.alumnos ?? []).filter((a) => elegidos.includes(a.matricula)).map((a) => a.nombre);
+    resumen = `👤 ${nombres.length === 0 ? ta.algunos : nombres.length <= 2 ? nombres.join(", ") : formato(ta.paraAlumnosN, { n: nombres.length })}`;
+  }
+
+  const visibles = (opciones?.alumnos ?? []).filter((a) => {
+    const q = busqueda.trim().toLowerCase();
+    return !q || a.nombre.toLowerCase().includes(q) || a.matricula.toLowerCase().includes(q);
+  });
+
+  function cambiarCurso(id: string) {
+    setCursoId(id);
+    setEquipo("");
+    setElegidos([]);
+  }
+
+  const chip = (activo: boolean) =>
+    `rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition ${activo ? "bg-tinta-600 text-white ring-tinta-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;
+  const puedeElegir = rol === "profesor" || varios;
+
+  const para = (
     <>
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2">
-        <button type="button" onClick={onVolver} className="rounded-full p-1.5 text-slate-600 hover:bg-slate-200" aria-label={tc.volver}>
-          ←
-        </button>
-        <p className="font-semibold text-slate-900">✏️ {tc.nuevo}</p>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-y-auto p-4" style={{ backgroundImage: PARED, backgroundColor: "#efeae2" }}>
-        <div className="mx-auto w-full max-w-md space-y-3 rounded-xl bg-white/95 p-4 shadow-sm">
-          <p className="text-sm text-slate-600">{tc.nuevoAyuda}</p>
-          {cursos.length > 1 && (
+      {abiertoPara && puedeElegir && (
+        <div className="mx-3 mt-2 max-h-72 space-y-3 overflow-y-auto rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+          {varios && (
             <label className="block text-sm">
-              <span className="font-medium text-slate-700">{tc.nuevoCurso}</span>
-              <select value={curso} onChange={(e) => setCurso(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                {cursos.map((c) => (
+              <span className="font-medium text-slate-700">{tr.eligeCurso}</span>
+              <select value={cursoId} onChange={(e) => cambiarCurso(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                {listaCursos.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nombre}
                   </option>
@@ -821,13 +1008,139 @@ function NuevaConversacion({ cursos, onVolver, onEnviado }: { cursos: { id: stri
               </select>
             </label>
           )}
-          <label className="block text-sm">
-            <span className="font-medium text-slate-700">{tc.nuevoAsunto}</span>
-            <input value={asunto} maxLength={MAX_ASUNTO} onChange={(e) => setAsunto(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          </label>
+          {rol === "profesor" && opciones && (
+            <>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={ta.para}>
+                <button type="button" role="radio" aria-checked={modo === "grupo"} className={chip(modo === "grupo")} onClick={() => setModo("grupo")}>
+                  👥 {ta.todoGrupo} ({opciones.alumnos.length})
+                </button>
+                <button type="button" role="radio" aria-checked={modo === "equipo"} className={chip(modo === "equipo")} onClick={() => setModo("equipo")}>
+                  🧩 {ta.unEquipo}
+                </button>
+                <button type="button" role="radio" aria-checked={modo === "alumnos"} className={chip(modo === "alumnos")} onClick={() => setModo("alumnos")}>
+                  👤 {ta.algunos}
+                </button>
+              </div>
+              {modo === "equipo" &&
+                (opciones.equipos.length ? (
+                  <label className="block text-sm">
+                    <span className="text-slate-600">{ta.elegirEquipo}</span>
+                    <select value={equipoElegido} onChange={(e) => setEquipo(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                      {opciones.equipos.map((e) => (
+                        <option key={e.valor} value={e.valor}>
+                          {formato(ta.equipoDe, { equipo: e.nombre, proyecto: e.proyecto, n: e.n })}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">{ta.sinEquipos}</p>
+                ))}
+              {modo === "alumnos" && (
+                <div className="rounded-lg ring-1 ring-slate-200">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-2">
+                    <input
+                      type="search"
+                      value={busqueda}
+                      onChange={(e) => setBusqueda(e.target.value)}
+                      placeholder={ta.buscar}
+                      aria-label={ta.buscar}
+                      className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                    />
+                    <span className="text-xs text-slate-500">{formato(ta.elegidos, { n: elegidos.length })}</span>
+                    <button type="button" className="text-xs font-medium text-tinta-700 hover:underline" onClick={() => setElegidos([...new Set([...elegidos, ...visibles.map((a) => a.matricula)])])}>
+                      {ta.marcarTodos}
+                    </button>
+                    <button type="button" className="text-xs font-medium text-tinta-700 hover:underline" onClick={() => setElegidos([])}>
+                      {ta.marcarNinguno}
+                    </button>
+                  </div>
+                  <ul className="max-h-40 overflow-y-auto p-1">
+                    {visibles.map((a) => (
+                      <li key={a.matricula}>
+                        <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-slate-50">
+                          <input
+                            type="checkbox"
+                            checked={elegidos.includes(a.matricula)}
+                            onChange={(e) => setElegidos(e.target.checked ? [...elegidos, a.matricula] : elegidos.filter((m) => m !== a.matricula))}
+                          />
+                          <span className="min-w-0 flex-1 truncate">{a.nombre}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+          <div className="flex justify-end">
+            <button type="button" onClick={() => setAbiertoPara(false)} className="rounded-full bg-[#1fa855] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#178f47]">
+              {tr.listo}
+            </button>
+          </div>
         </div>
+      )}
+      <div className="mx-2 mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <span className="pl-1 font-semibold text-slate-600">{tr.para}</span>
+        {puedeElegir ? (
+          <button
+            type="button"
+            onClick={() => setAbiertoPara(!abiertoPara)}
+            aria-expanded={abiertoPara}
+            title={tr.cambiarPara}
+            className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-white px-3 py-1 font-medium text-slate-800 shadow-sm ring-1 ring-slate-200 hover:ring-[#1fa855]"
+          >
+            <span className="truncate">{resumen}</span>
+            {varios && curso && <span className="truncate text-xs text-slate-500">· {curso.nombre}</span>}
+            <span className="text-xs text-slate-400" aria-hidden>
+              ▾
+            </span>
+          </button>
+        ) : (
+          <span className="rounded-full bg-white px-3 py-1 font-medium text-slate-800 shadow-sm ring-1 ring-slate-200">{resumen}</span>
+        )}
+        <input
+          value={asunto}
+          maxLength={MAX_ASUNTO}
+          onChange={(e) => setAsunto(e.target.value)}
+          placeholder={tr.asunto}
+          aria-label={tr.asunto}
+          className="min-w-[10rem] flex-1 rounded-full border-0 bg-white px-3 py-1 text-sm shadow-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-[#1fa855]"
+        />
       </div>
-      <Redactor grupoId={curso} destino="profesor" asunto={asunto} onEnviado={(id) => id && onEnviado(id)} />
+    </>
+  );
+
+  return (
+    <>
+      <header className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2">
+        <button type="button" onClick={onVolver} className="rounded-full p-1.5 text-slate-600 hover:bg-slate-200 lg:hidden" aria-label={tc.volver}>
+          ←
+        </button>
+        <p className="font-semibold text-slate-900">✏️ {rol === "alumno" ? tc.nuevo : tr.nuevoAviso}</p>
+      </header>
+      <div
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-sm text-slate-500"
+        style={{ backgroundImage: PARED, backgroundColor: "#efeae2" }}
+      >
+        <span className="text-5xl" aria-hidden>
+          💬
+        </span>
+        <p className="max-w-xs rounded-lg bg-white/80 px-4 py-2 shadow-sm">{rol === "alumno" ? tr.empiezaAlumno : tr.empieza}</p>
+      </div>
+      <Redactor
+        grupoId={cursoId}
+        destino={destino}
+        asunto={asunto}
+        cabecera={para}
+        onSinDestino={() => setAbiertoPara(true)}
+        onEnviado={(id) => {
+          setAsunto("");
+          setElegidos([]);
+          setAbiertoPara(false);
+          if (id) onEnviado(id);
+        }}
+      />
     </>
   );
 }
@@ -842,6 +1155,8 @@ function Redactor({
   citaTexto,
   onCancelarRespuesta,
   onEnviado,
+  cabecera,
+  onSinDestino,
 }: {
   grupoId: string;
   destino: string;
@@ -851,6 +1166,10 @@ function Redactor({
   citaTexto?: string;
   onCancelarRespuesta?: () => void;
   onEnviado?: (id?: string) => void;
+  /** Lo que va arriba de la línea de escritura (en un aviso nuevo: "Para" y asunto). */
+  cabecera?: ReactNode;
+  /** Se llama si se intenta enviar sin destino elegido. */
+  onSinDestino?: () => void;
 }) {
   const ta = useTextos().t.avisos;
   const tc = ta.chat;
@@ -895,6 +1214,11 @@ function Redactor({
   async function enviar(contenido = texto, adjuntos = archivos) {
     if (enviando) return;
     if (!contenido.trim() && !adjuntos.length) return;
+    if (!destino) {
+      setError(ta.errores.destino);
+      onSinDestino?.();
+      return;
+    }
     const problema = adjuntos.length ? errorArchivos(adjuntos, MAX_ANEXOS_AVISO) : "";
     if (problema) {
       setError(problema);
@@ -944,6 +1268,7 @@ function Redactor({
 
   return (
     <div className="border-t border-slate-200 bg-[#f0f2f5]">
+      {cabecera}
       {respondiendo && (
         <div className="mx-3 mt-2 flex items-start gap-2 rounded-lg border-l-4 border-[#1fa855] bg-white px-3 py-1.5 text-xs">
           <div className="min-w-0 flex-1">
@@ -1033,8 +1358,16 @@ function Redactor({
         >
           🐶
         </button>
-        <button type="button" className={boton(false)} onClick={() => archivo.current?.click()} aria-label={tc.adjuntar} title={`${tc.adjuntar}. ${tc.pegaImagen}`}>
-          📎
+        <button
+          type="button"
+          className={`${boton(false)} text-slate-600`}
+          onClick={() => archivo.current?.click()}
+          aria-label={tc.redactar.agregar}
+          title={`${tc.redactar.agregar}. ${tc.pegaImagen}`}
+        >
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </button>
         <input
           ref={archivo}
