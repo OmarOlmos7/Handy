@@ -18,6 +18,8 @@ export interface IconoCuadricula {
   avisoTexto?: string;
   /** Columna (1-4) donde empieza este ícono en la cuadrícula, dejando huecos antes. */
   columna?: number;
+  /** Solo en su renglón y centrado en la franja. */
+  centrado?: boolean;
 }
 
 export function CuadriculaIconos({
@@ -41,7 +43,7 @@ export function CuadriculaIconos({
       {iconos.map((e, i) => {
         // El globo no se sale de la franja: alineado a la izquierda en la 1.ª columna y a la derecha en la 4.ª.
         // Centrado, el último renglón se recorre medio hueco por cada ícono que falta.
-        const columna = e.columna && !centrar ? e.columna - 1 : centrar && i >= completos ? (4 - resto) / 2 + (i - completos) : i % 4;
+        const columna = e.centrado && !centrar ? 1.5 : e.columna && !centrar ? e.columna - 1 : centrar && i >= completos ? (4 - resto) / 2 + (i - completos) : i % 4;
         const lado = columna < 1 ? "left-0" : columna >= 3 ? "right-0" : "left-1/2 -translate-x-1/2";
         return (
           <Link
@@ -49,7 +51,13 @@ export function CuadriculaIconos({
             href={e.href}
             aria-label={e.avisoTexto ? `${e.texto} · ${e.avisoTexto}` : e.texto}
             aria-current={e.activo ? "page" : undefined}
-            style={e.columna && !centrar ? { gridColumnStart: e.columna } : undefined}
+            style={
+              e.centrado && !centrar
+                ? { gridColumn: "1 / -1", justifySelf: "center", width: "calc((100% - 0.75rem) / 4)" }
+                : e.columna && !centrar
+                  ? { gridColumnStart: e.columna }
+                  : undefined
+            }
             className={`group relative flex h-10 items-center${centrar ? " w-[calc((100%-0.75rem)/4)]" : ""} justify-center rounded-lg ${
               e.destacado
                 ? `bg-tinta-600 text-white shadow-sm hover:bg-tinta-700 ${e.activo ? "ring-2 ring-tinta-300" : ""}`

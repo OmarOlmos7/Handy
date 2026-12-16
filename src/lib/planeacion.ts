@@ -251,26 +251,37 @@ export function generadasPorTema(
 
 /**
  * Actividades asignadas en el curso con la herramienta Crear actividad (no salieron de la
- * planeación), acomodadas en la unidad, tema y subtema que nombra su temario (pedido de Omar,
- * 2026-12-15). Las de la unidad sin tema reconocible van en `unidad`.
+ * planeación), por unidad y acomodadas en su tema y subtema (pedido de Omar, 2026-12-15). La unidad
+ * es la que nombra su temario; si no nombra ninguna de la asignatura (actividades sin temario o de
+ * otro temario), la del periodo que contiene su fecha. El tema y el subtema, los de su temario o, si
+ * no se reconocen, el punto de la línea de tiempo de esa fecha. Las que no caen en ningún tema
+ * quedan en `unidad`.
  */
-export function asignadasPorTema<A extends { id: string; titulo: string; grupoId: string; temario?: { unidad: string; temas: string[] } }>(
-  temas: { nombre: string; subtemas: string[] }[],
-  nombreUnidad: string,
+export function asignadasDelCurso<A extends { id: string; titulo: string; grupoId: string; fechaAplicacion: string; temario?: { unidad: string; temas: string[] } }>(
+  unidades: { nombre: string; temas: { nombre: string; subtemas: string[] }[] }[],
+  calendario: (Pick<CalendarioUnidad, "unidad" | "puntos"> | undefined)[],
   grupoId: string,
   actividades: A[],
   deLaPlaneacion: Set<string>,
-): { unidad: A[]; temas: GrupoTema<A>[] } {
-  const unidad = normal(nombreUnidad);
-  return agruparPorTema(
-    temas,
-    actividades
-      .filter((a) => a.grupoId === grupoId && !deLaPlaneacion.has(a.id) && a.temario && normal(a.temario.unidad) === unidad)
-      .map((a) => {
-        const { tema, subtema } = ubicarEnTemario(temas, a.temario?.temas ?? []);
-        return { tema, subtema: subtema >= 0 ? subtema : undefined, texto: a.titulo, valor: a };
-      }),
-  );
+): { unidad: A[]; temas: GrupoTema<A>[] }[] {
+  const nombres = unidades.map((u) => normal(u.nombre));
+  const dentro = (p: Periodo | undefined, f: string) => !!p && f >= p.desde && f <= p.hasta;
+  const porUnidad: ElementoTema<A>[][] = unidades.map(() => []);
+  for (const a of actividades) {
+    if (a.grupoId !== grupoId || deLaPlaneacion.has(a.id)) continue;
+    const nombre = normal(a.temario?.unidad ?? "");
+    let iu = nombre ? nombres.indexOf(nombre) : -1;
+    if (iu < 0 && nombre) iu = nombres.findIndex((n) => n && (n.includes(nombre) || nombre.includes(n)));
+    if (iu < 0) iu = calendario.findIndex((c) => dentro(c?.unidad, a.fechaAplicacion));
+    if (iu < 0) continue;
+    let { tema, subtema } = ubicarEnTemario(unidades[iu].temas, a.temario?.temas ?? []);
+    if (tema < 0) {
+      const punto = calendario[iu]?.puntos.find((p) => dentro(p, a.fechaAplicacion));
+      if (punto) ({ tema, subtema } = punto);
+    }
+    porUnidad[iu].push({ tema, subtema: subtema >= 0 ? subtema : undefined, texto: a.titulo, valor: a });
+  }
+  return unidades.map((u, iu) => agruparPorTema(u.temas, porUnidad[iu]));
 }
 
 /**

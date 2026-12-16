@@ -26,7 +26,7 @@ export default async function PaginaPlaneacionCurso({ params }: PageProps<"/prof
       />
       <div className="mx-auto max-w-2xl rounded-xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
         <p className="text-sm text-slate-600">{t.planeacion.curso.sinPlaneacion}</p>
-        <BotonLink href="/profesor/planeacion" className="mt-4">
+        <BotonLink href={`/profesor/planeacion?grupo=${encodeURIComponent(id)}`} className="mt-4">
           <IconoIA /> {t.planeacion.curso.crear}
         </BotonLink>
       </div>

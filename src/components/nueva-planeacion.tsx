@@ -1,7 +1,9 @@
 "use client";
 
 // Nueva planeación didáctica: indicaciones para la IA, documentos del curso (cada uno con su tipo),
-// número de grupo y fechas. Al terminar abre la tabla de planeación.
+// el curso y la asignatura ya dados de alta (con sus fechas), el catálogo de tipos de actividad y
+// las instrucciones por tipo. Al terminar abre la tabla de planeación.
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { formato } from "@/lib/i18n/idiomas";
@@ -29,10 +31,31 @@ function claseProbable(f: File): ClaseDocumentoPlaneacion {
   return "trabajo";
 }
 
-export function NuevaPlaneacion() {
+/** Curso del profesor donde se puede dar de alta la planeación. */
+export interface CursoPlaneacion {
+  id: string;
+  materia: string;
+  nombre: string;
+  asignaturaId?: string;
+  inicio?: string;
+  fin?: string;
+  /** Planeación que ya tiene el curso (la más reciente). */
+  planId?: string;
+}
+
+export function NuevaPlaneacion({ cursos, asignaturas, cursoInicial }: { cursos: CursoPlaneacion[]; asignaturas: { id: string; nombre: string; unidades: number }[]; cursoInicial?: string }) {
   const router = useRouter();
   const { t } = useTextos();
   const tp = t.planeacion;
+  const primero = cursos.find((c) => c.id === cursoInicial) ?? cursos[0];
+  const [cursoId, setCursoId] = useState(primero?.id ?? "");
+  const [asignaturaId, setAsignaturaId] = useState(primero?.asignaturaId ?? "");
+  const curso = cursos.find((c) => c.id === cursoId);
+  // Al cambiar de curso se propone su asignatura (o se deja vacía para elegirla).
+  function elegirCurso(id: string) {
+    setCursoId(id);
+    setAsignaturaId(cursos.find((c) => c.id === id)?.asignaturaId ?? "");
+  }
   const [documentos, setDocumentos] = useState<Documento[]>([]);
   const [catalogo, setCatalogo] = useState<TipoCatalogo[]>(CATALOGO_INICIAL);
   const [estado, setEstado] = useState<"listo" | "enviando" | "error">("listo");
@@ -148,31 +171,76 @@ export function NuevaPlaneacion() {
 
       <section className="space-y-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="font-semibold text-slate-900">{tp.nueva.paso3}</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <label className="block text-sm font-medium text-slate-700">
-            {tp.nueva.grupo}
-            <input name="grupo" required maxLength={40} className={campo} placeholder={tp.nueva.grupoEjemplo} disabled={enviando} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            {tp.nueva.inicio}
-            <input name="inicio" type="date" required className={campo} disabled={enviando} />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            {tp.nueva.fin}
-            <input name="fin" type="date" required className={campo} disabled={enviando} />
-          </label>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-medium text-slate-700">
-            {tp.nueva.nombre}
-            <input name="nombre" maxLength={120} className={campo} disabled={enviando} />
-            <span className="mt-1 block text-xs font-normal text-slate-500">{tp.nueva.nombreAyuda}</span>
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            {tp.nueva.nivel}
-            <input name="nivel" maxLength={120} className={campo} placeholder={tp.nueva.nivelEjemplo} disabled={enviando} />
-          </label>
-        </div>
+        {cursos.length === 0 ? (
+          // Sin curso no hay dónde dar de alta la planeación: ligas para crear asignatura y curso.
+          <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+            <p>{tp.nueva.sinCurso}</p>
+            <p className="mt-2 flex flex-wrap gap-4 font-medium">
+              <Link href="/profesor/asignaturas/nueva" className="text-tinta-700 underline">
+                {tp.nueva.crearAsignatura}
+              </Link>
+              <Link href="/profesor/grupos/nuevo" className="text-tinta-700 underline">
+                {tp.nueva.crearCurso}
+              </Link>
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-slate-700">
+                {tp.nueva.curso}
+                <select name="grupoId" required value={cursoId} onChange={(e) => elegirCurso(e.target.value)} className={campo} disabled={enviando}>
+                  {cursos.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.materia} · {c.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                {tp.nueva.asignatura}
+                <select name="asignaturaId" required value={asignaturaId} onChange={(e) => setAsignaturaId(e.target.value)} className={campo} disabled={enviando}>
+                  <option value="">{tp.nueva.eligeAsignatura}</option>
+                  {asignaturas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nombre}
+                      {a.unidades ? ` · ${formato(tp.nueva.unidades, { n: a.unidades })}` : ""}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-xs font-normal text-slate-500">
+                  {tp.nueva.asignaturaAyuda}{" "}
+                  <Link href="/profesor/asignaturas/nueva" className="text-tinta-700 underline">
+                    {tp.nueva.crearAsignatura}
+                  </Link>
+                </span>
+              </label>
+            </div>
+            {curso?.planId && (
+              <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 ring-1 ring-sky-200">
+                {tp.nueva.yaTiene}{" "}
+                <Link href={`/profesor/planeacion/${curso.planId}`} className="font-semibold underline">
+                  {tp.nueva.abrirla}
+                </Link>
+              </p>
+            )}
+            {/* Fechas del curso (su línea de tiempo); se pueden ajustar aquí. */}
+            <div key={cursoId} className="grid gap-4 sm:grid-cols-3">
+              <label className="block text-sm font-medium text-slate-700">
+                {tp.nueva.inicio}
+                <input name="inicio" type="date" required defaultValue={curso?.inicio} className={campo} disabled={enviando} />
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                {tp.nueva.fin}
+                <input name="fin" type="date" required defaultValue={curso?.fin} className={campo} disabled={enviando} />
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                {tp.nueva.nivel}
+                <input name="nivel" maxLength={120} className={campo} placeholder={tp.nueva.nivelEjemplo} disabled={enviando} />
+              </label>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="space-y-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
@@ -181,8 +249,17 @@ export function NuevaPlaneacion() {
         <CasillasCatalogo valor={catalogo} onCambio={setCatalogo} disabled={enviando} />
       </section>
 
+      <section className="space-y-2 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+        <h2 className="font-semibold text-slate-900">{tp.nueva.paso5}</h2>
+        <label className="block text-sm font-medium text-slate-700">
+          {tp.nueva.instruccionesTipos}
+          <textarea name="instruccionesActividades" rows={3} maxLength={2000} className={campo} placeholder={tp.nueva.instruccionesEjemplo} disabled={enviando} />
+          <span className="mt-1 block text-xs font-normal text-slate-500">{tp.nueva.instruccionesAyuda}</span>
+        </label>
+      </section>
+
       <div className="flex flex-wrap items-center gap-3">
-        <Boton type="submit" disabled={enviando}>
+        <Boton type="submit" disabled={enviando || cursos.length === 0}>
           <IconoIA /> {enviando ? tp.nueva.creando : tp.nueva.crear}
         </Boton>
         {enviando && <span className="text-sm text-slate-600">{tp.nueva.creandoAyuda}</span>}

@@ -43,6 +43,8 @@ export async function analizarPlaneacion(
     libroPdf?: Buffer;
     nombre?: string;
     nivel?: string;
+    /** Temario ya dado de alta en la asignatura: se respeta tal cual (solo se ubican sus páginas en el libro). */
+    temario?: { nombre: string; temas: { nombre: string; subtemas: string[] }[] }[];
   },
   uso: UsoIA,
 ): Promise<PlaneacionGenerada> {
@@ -53,6 +55,10 @@ export async function analizarPlaneacion(
   }
   const partes = [
     entrada.nombre && `Asignatura (la escribió el profesor): ${entrada.nombre}`,
+    entrada.temario &&
+      `Temario YA DADO DE ALTA de la asignatura: devuelve exactamente estas unidades, temas y subtemas, en este orden y con estos nombres (no agregues ni quites nada); tu trabajo es ubicar las páginas del libro de cada unidad.\n${entrada.temario
+        .map((u) => `${u.nombre}\n${u.temas.map((t) => `  - ${t.nombre}${t.subtemas.length ? ` (${t.subtemas.join("; ")})` : ""}`).join("\n")}`)
+        .join("\n")}`,
     entrada.nivel && `Nivel (lo escribió el profesor): ${entrada.nivel}`,
     `Indicaciones del profesor sobre cómo leer los documentos:\n${entrada.indicaciones || "(sin indicaciones)"}`,
     entrada.apoyo && `Documentos del curso:\n${entrada.apoyo}`,

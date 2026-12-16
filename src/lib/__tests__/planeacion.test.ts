@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  asignadasPorTema,
+  asignadasDelCurso,
   contarRecursos,
   indiceDeLibro,
   indiceTema,
@@ -138,22 +138,36 @@ describe("periodos", () => {
   });
 });
 
-describe("asignadasPorTema", () => {
-  const temas = [
-    { nombre: "Estimación", subtemas: [] },
-    { nombre: "Intervalos", subtemas: ["Media", "Proporciones"] },
+describe("asignadasDelCurso", () => {
+  const unidades = [
+    { nombre: "Unidad Uno", temas: [{ nombre: "Estimación", subtemas: [] }, { nombre: "Intervalos", subtemas: ["Media", "Proporciones"] }] },
+    { nombre: "Unidad Dos", temas: [{ nombre: "Hipótesis", subtemas: [] }] },
   ];
-  const act = (id: string, unidad: string, t: string[], grupoId = "g1") => ({ id, titulo: id, grupoId, temario: { unidad, temas: t } });
-  it("acomoda las actividades del curso que no salieron de la planeación", () => {
-    const r = asignadasPorTema(
-      temas,
-      "Unidad Uno",
+  const cal = [
+    { unidad: { desde: "2027-01-01", hasta: "2027-01-31" }, puntos: [{ tema: 0, subtema: -1, desde: "2027-01-01", hasta: "2027-01-10" }, { tema: 1, subtema: 0, desde: "2027-01-11", hasta: "2027-01-20" }, { tema: 1, subtema: 1, desde: "2027-01-21", hasta: "2027-01-31" }] },
+    { unidad: { desde: "2027-02-01", hasta: "2027-02-28" }, puntos: [{ tema: 0, subtema: -1, desde: "2027-02-01", hasta: "2027-02-28" }] },
+  ] as unknown as Parameters<typeof asignadasDelCurso>[1];
+  const act = (id: string, fecha: string, temario?: { unidad: string; temas: string[] }, grupoId = "g1") => ({ id, titulo: id, grupoId, fechaAplicacion: fecha, ...(temario ? { temario } : {}) });
+  it("acomoda por temario y, si no lo reconoce, por la fecha", () => {
+    const r = asignadasDelCurso(
+      unidades,
+      cal,
       "g1",
-      [act("a", "Unidad uno", ["Intervalos", "Proporciones"]), act("b", "Unidad Uno", ["Estimación"]), act("c", "Unidad Uno", []), act("d", "Otra", ["Estimación"]), act("e", "Unidad Uno", ["Estimación"], "g2"), act("f", "Unidad Uno", ["Estimación"])],
+      [
+        act("a", "2027-03-01", { unidad: "Unidad uno", temas: ["Intervalos", "Proporciones"] }),
+        act("b", "2027-01-05", { unidad: "Otra asignatura", temas: [] }),
+        act("c", "2027-02-10"),
+        act("d", "2027-01-15", { unidad: "Unidad Uno", temas: ["Otro tema"] }),
+        act("e", "2027-01-05", undefined, "g2"),
+        act("f", "2027-01-05"),
+        act("g", "2026-12-01"),
+      ],
       new Set(["f"]),
     );
-    expect(r.temas[1].subtemas[1].map((a) => a.id)).toEqual(["a"]);
-    expect(r.temas[0].general.map((a) => a.id)).toEqual(["b"]);
-    expect(r.unidad.map((a) => a.id)).toEqual(["c"]);
+    expect(r[0].temas[1].subtemas[1].map((a) => a.id)).toEqual(["a"]);
+    expect(r[0].temas[0].general.map((a) => a.id)).toEqual(["b"]);
+    expect(r[0].temas[1].subtemas[0].map((a) => a.id)).toEqual(["d"]);
+    expect(r[1].temas[0].general.map((a) => a.id)).toEqual(["c"]);
+    expect(r.flatMap((u) => [...u.unidad, ...u.temas.flatMap((t) => [...t.general, ...t.subtemas.flat()])]).map((a) => a.id).sort()).toEqual(["a", "b", "c", "d"]);
   });
 });
