@@ -162,6 +162,7 @@ export default async function AvanceTemarioGrupo({ params }: PageProps<"/profeso
             escala="progreso"
             indicadores={indicadores}
             enlaceActividad="/profesor/actividades/"
+            capaInicial={null}
             fechas={fechasDelCurso(db.planeaciones, grupo, asignatura, ahoraEnMexico(new Date()).fecha)}
           />
         </section>

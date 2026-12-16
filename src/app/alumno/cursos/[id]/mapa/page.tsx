@@ -65,9 +65,10 @@ export default async function MapaCursoAlumno({ params, searchParams }: PageProp
   for (const a of actividades) if (a.temario?.certificacion) (certificaciones[a.temario.unidad] ??= []).push(a.titulo);
   const valoracion = (db.valoraciones ?? []).find((v) => v.alumnoId === alumno.id && v.grupoId === grupo.id && v.asignaturaId === asignatura.id);
   const directas = valoracion ? asignatura.unidades.filter((u) => valoracion.niveles[u.nombre] === "avanzado").map((u) => u.nombre) : [];
-  // ?unidad=todas abre "Todas las unidades"; ?unidad=N, esa unidad.
+  // Abre en "Todas las unidades" (el mapa del curso en carriles con su línea de tiempo, pedido de
+  // Omar 2026-12-15); ?unidad=N abre esa unidad.
   const n = Number(sp.unidad);
-  const capaInicial = sp.unidad === "todas" ? null : Number.isInteger(n) && n >= 1 ? n - 1 : 0;
+  const capaInicial = Number.isInteger(n) && n >= 1 ? n - 1 : null;
 
   return (
     <>
