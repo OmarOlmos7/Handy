@@ -21,6 +21,7 @@ import { colorDe, coloresPorMateria } from "@/lib/colores";
 import type { ClaseHorario } from "@/lib/tipos";
 import { Basculante } from "./basculante";
 import { PanelArrastrable } from "./panel-flotante";
+import { BotonDetonadores } from "./detonadores-actividades";
 import { BotonIcono, Globo, IconoAsesorias, IconoCalendario, IconoEngrane, type LadoGlobo } from "./iconos";
 import { useTextos } from "./proveedor-textos";
 import { Boton, Insignia, campo, type Tono } from "./ui";
@@ -310,6 +311,10 @@ export function AjustesCurso({
             </Boton>
           </div>
         </form>
+          {/* Detonador de actividades: avisos automáticos por tipo de actividad. */}
+          <div className="mt-3 border-t border-slate-200 pt-3">
+            <BotonDetonadores grupoId={grupoId} />
+          </div>
         </div>
         </Envoltura>
       )}

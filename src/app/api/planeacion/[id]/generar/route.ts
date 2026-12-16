@@ -1,4 +1,6 @@
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
+import { after } from "next/server";
+import { enviarDetonadores } from "@/lib/detonadores-avisos";
 import { modelosDe } from "@/lib/configuracion";
 import { camposContenidoSimple, cuestionarioContenido, leerPreguntasComprension } from "@/lib/contenido";
 import { paginasEstimadas } from "@/lib/cuadros-hoja";
@@ -200,5 +202,7 @@ export async function POST(req: Request, { params }: RouteContext<"/api/planeaci
     borrarCarpeta(`actividades/${actId}`);
     return Response.json({ error: te.sinCupo }, { status: 409 });
   }
+  // Detonador de actividades: si ya está publicada, el aviso al grupo sale enseguida.
+  after(() => enviarDetonadores().catch((e) => console.error("Detonador de actividades", e)));
   return Response.json({ id: actId, titulo });
 }

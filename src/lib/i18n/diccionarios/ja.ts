@@ -22,6 +22,7 @@ import permisoArchivos from "./permiso-archivos/ja";
 import altaReactivos from "./alta-reactivos/ja";
 import modelosIA from "./modelos-ia/ja";
 import planeacion from "./planeacion/ja";
+import detonadores from "./detonadores/ja";
 
 const ja: Diccionario = {
   comun: {
@@ -503,6 +504,7 @@ const ja: Diccionario = {
   altaReactivos,
   modelosIA,
   planeacion,
+  detonadores,
 };
 
 export default ja;
