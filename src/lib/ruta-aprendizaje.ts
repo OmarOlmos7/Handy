@@ -316,6 +316,59 @@ export function rutaPreliminar(a: Pick<Asignatura, "unidades">, niveles: Record<
   return [...new Set(nodos)].slice(0, max);
 }
 
+/** Resultado de la ruta optimizada: los nodos y cuántos temas se omitieron por dominados. */
+export interface RutaOptimizada {
+  nodos: string[];
+  /** Temas que ya domina (80 % o más) y se quitaron de la ruta. */
+  dominados: number;
+  /** Temas por reforzar (menos de 60 %), que van con sus subtemas. */
+  reforzar: number;
+  /** Temas que siguen el diagnóstico porque aún no tienen calificaciones. */
+  sinCalificar: number;
+}
+
+/**
+ * Ruta optimizada (pedido de Omar, 2026-12-16): la preliminar del diagnóstico corregida con las
+ * calificaciones que el alumno ya tiene. Sigue el orden del temario y, tema por tema:
+ * - Con calificación de 80 % o más: dominado, se quita de la ruta.
+ * - De 60 a 79 %: el tema (y los subtemas que tengan menos de 60 %).
+ * - Menos de 60 %: el tema y todos sus subtemas, paso a paso.
+ * - Sin calificaciones: lo que dice el diagnóstico de su unidad (como la ruta preliminar).
+ * Se calcula por código, sin IA.
+ */
+export function rutaOptimizada(
+  a: Pick<Asignatura, "unidades">,
+  niveles: Record<string, NivelConocimiento>,
+  promedios: Record<string, number | null | undefined>,
+  max = MAX_RUTA,
+): RutaOptimizada {
+  const nodos: string[] = [];
+  let dominados = 0;
+  let reforzar = 0;
+  let sinCalificar = 0;
+  for (const u of a.unidades) {
+    const nivel = niveles[u.nombre] ?? "basico";
+    for (const t of u.temas) {
+      const ct = claveTema(u.nombre, t.nombre);
+      const p = promedios[ct];
+      const subtemas = t.subtemas.map((x) => claveSubtema(u.nombre, t.nombre, x));
+      if (p === null || p === undefined) {
+        sinCalificar++;
+        if (nivel === "avanzado") continue;
+        nodos.push(ct);
+        if (nivel === "apoyo" || nivel === "sin_idea") nodos.push(...subtemas);
+      } else if (p >= 80) dominados++;
+      else if (p >= 60) {
+        nodos.push(ct, ...subtemas.filter((c) => (promedios[c] ?? 100) < 60));
+      } else {
+        reforzar++;
+        nodos.push(ct, ...subtemas);
+      }
+    }
+  }
+  return { nodos: [...new Set(nodos)].slice(0, max), dominados, reforzar, sinCalificar };
+}
+
 /** Descripción breve de los temas de una unidad para la pregunta de la valoración. */
 export function descripcionUnidad(u: Pick<Asignatura["unidades"][number], "nombre" | "temas">, max = 160): string {
   const temas = u.temas.map((t) => t.nombre.replace(/^\s*\d+(\.\d+)*[.)]?\s+/, "")).filter(Boolean);

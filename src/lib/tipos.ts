@@ -799,7 +799,7 @@ export interface RutaAlumno {
   /** Claves de los temas y subtemas, en el orden de la ruta. */
   nodos: string[];
   /** "valoracion": ruta preliminar que se armó sola con la valoración inicial (el alumno aún no la cambia). */
-  origen?: "valoracion";
+  origen?: "valoracion" | "optimizada";
   actualizadaEn: string;
 }
 
