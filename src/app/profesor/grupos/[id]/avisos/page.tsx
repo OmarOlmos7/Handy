@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { NuevoAviso } from "@/components/avisos";
-import { ChatAvisos } from "@/components/chat-avisos";
+import { ChatAvisos, type CursoDestino } from "@/components/chat-avisos";
 import { BotonDetonadores } from "@/components/detonadores-actividades";
 import { Encabezado } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
@@ -16,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.avisos.meta };
 }
 
-/** Avisos del curso: el profesor escribe al grupo, a un equipo o a alumnos y ve quién los leyó. */
+/** Avisos del curso como chat: el profesor escribe abajo al grupo, a un equipo o a alumnos y ve quién los leyó. */
 export default async function AvisosCursoProfesor({ params, searchParams }: PageProps<"/profesor/grupos/[id]/avisos">) {
   const { id } = await params;
   const { c } = await searchParams;
@@ -29,8 +28,14 @@ export default async function AvisosCursoProfesor({ params, searchParams }: Page
   const todos = avisosDelGrupo(db.avisos ?? [], grupo.id);
   const avisos = todos.map((a) => vistaProfesor(a, { grupo, todos, nombreProfesor: profesor.nombre, locale }));
   const sinLeer = sinLeerProfesor(todos, grupo.id);
-  const alumnos = [...grupo.alumnos].sort((a, b) => a.nombre.localeCompare(b.nombre, locale)).map((a) => ({ matricula: a.matricula, nombre: a.nombre }));
-  const equipos = equiposDelGrupo(db, grupo.id).map((e) => ({ valor: `equipo:${e.proyectoId}:${e.equipoId}`, nombre: e.nombre, proyecto: e.proyecto, n: e.matriculas.length }));
+  const destinos: CursoDestino[] = [
+    {
+      id: grupo.id,
+      nombre: `${grupo.materia} · ${grupo.nombre}`,
+      alumnos: [...grupo.alumnos].sort((a, b) => a.nombre.localeCompare(b.nombre, locale)).map((a) => ({ matricula: a.matricula, nombre: a.nombre })),
+      equipos: equiposDelGrupo(db, grupo.id).map((e) => ({ valor: `equipo:${e.proyectoId}:${e.equipoId}`, nombre: e.nombre, proyecto: e.proyecto, n: e.matriculas.length })),
+    },
+  ];
 
   return (
     <>
@@ -42,14 +47,9 @@ export default async function AvisosCursoProfesor({ params, searchParams }: Page
         rutaEtiqueta={tc.ruta}
         titulo={`${ta.titulo} · ${grupo.materia} · ${grupo.nombre}`}
         subtitulo={sinLeer ? `${formato(ta.sinLeerN, { n: sinLeer })} · ${ta.subtituloProfesor}` : ta.subtituloProfesor}
+        acciones={<BotonDetonadores grupoId={grupo.id} variante="boton" />}
       />
-      <div className="space-y-6">
-        <div className="flex justify-end">
-          <BotonDetonadores grupoId={grupo.id} variante="boton" />
-        </div>
-        <NuevoAviso grupoId={grupo.id} opciones={{ alumnos, equipos }} />
-        <ChatAvisos avisos={avisos} rol="profesor" vacio={ta.vacio} inicial={typeof c === "string" ? c : undefined} />
-      </div>
+      <ChatAvisos avisos={avisos} rol="profesor" vacio={ta.vacio} destinos={destinos} inicial={typeof c === "string" ? c : undefined} />
     </>
   );
 }
