@@ -124,6 +124,8 @@ const planeacion: typeof es = {
     listo: "完成",
     restablecer: "初始值",
     cantidad: "数量",
+    asignadas: "已布置的活动",
+    sinAsignadas: "没有用“新建活动”创建的活动。",
   },
   linea: {
     titulo: "教学计划时间轴",
@@ -150,6 +152,7 @@ const planeacion: typeof es = {
     cuantas: "每篇阅读的题数",
     instruccionLectura: "阅读附件材料：{titulo}（教科书第 {desde} 至 {hasta} 页）。",
     boton: "用 AI 生成活动",
+    botonCorto: "用 AI 生成",
     generando: "正在生成第 {i}/{n} 个…",
     elige: "用列表图标选择教材活动；在“AI 活动”中填写每种类型的数量并调整选项。",
     listas: "本单元的活动",

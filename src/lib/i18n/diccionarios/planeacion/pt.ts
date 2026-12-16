@@ -124,6 +124,8 @@ const planeacion: typeof es = {
     listo: "Pronto",
     restablecer: "Valores iniciais",
     cantidad: "Quantas",
+    asignadas: "Atividades atribuídas",
+    sinAsignadas: "Sem atividades criadas com Nova atividade.",
   },
   linea: {
     titulo: "Linha do tempo do planejamento",
@@ -150,6 +152,7 @@ const planeacion: typeof es = {
     cuantas: "Perguntas por leitura",
     instruccionLectura: "Leia o material anexo: {titulo} (páginas {desde} a {hasta} do livro didático).",
     boton: "Gerar atividades com IA",
+    botonCorto: "Gerar com IA",
     generando: "Gerando {i} de {n}…",
     elige: "Com o ícone de lista escolha atividades do livro; em Atividades IA informe quantas quer de cada tipo e ajuste suas opções.",
     listas: "Atividades desta unidade",

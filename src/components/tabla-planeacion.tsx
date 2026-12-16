@@ -40,6 +40,8 @@ export interface RenglonSubtema {
   recursos: RecursoFila[];
   /** Actividades ya dadas de alta en el subtema, en orden de fecha. */
   actividades: ActividadGenerada[];
+  /** Actividades del subtema creadas con Crear actividad (no salieron de la planeación). */
+  asignadas: ActividadGenerada[];
 }
 
 export interface TemaTabla {
@@ -49,6 +51,8 @@ export interface TemaTabla {
   generales: ConteoTipos;
   /** Actividades del tema en general (sin subtema reconocible). */
   general: ActividadGenerada[];
+  /** Asignadas con Crear actividad al tema en general. */
+  asignadasGeneral: ActividadGenerada[];
   renglones: RenglonSubtema[];
 }
 
@@ -65,6 +69,8 @@ export interface UnidadTabla {
   totales: ConteoTipos;
   /** Actividades de toda la unidad (sin tema reconocible). */
   generadas: ActividadGenerada[];
+  /** Asignadas con Crear actividad a la unidad sin tema reconocible. */
+  asignadas: ActividadGenerada[];
 }
 
 export interface ActividadGenerada {
@@ -105,10 +111,10 @@ function Numero({ punto }: { punto?: PuntoPlaneacion }) {
 }
 
 /** Columna de actividades generadas de un renglón: vacía hasta generar con IA. */
-function ActividadesRenglon({ listas }: { listas: { titulo?: string; lista: ActividadGenerada[] }[] }) {
+function ActividadesRenglon({ listas, vacio }: { listas: { titulo?: string; lista: ActividadGenerada[] }[]; vacio?: string }) {
   const { t } = useTextos();
   const con = listas.filter((l) => l.lista.length > 0);
-  if (con.length === 0) return <p className="text-[11px] text-slate-400 italic">{t.planeacion.tabla.sinActividades}</p>;
+  if (con.length === 0) return <p className="text-[11px] text-slate-400 italic">{vacio ?? t.planeacion.tabla.sinActividades}</p>;
   return (
     <div className="space-y-1.5">
       {con.map((l, k) => (
@@ -408,8 +414,51 @@ function BloqueUnidad({
   }
 
   const ocupado = Boolean(progreso) || leyendo;
+  const panelGenerar = (
+    <div className="mt-2 font-normal">
+                          
+                          {pedidos.some((p) => "recursoId" in p && p.tipoLibro === "lectura") && (
+                            <div className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-slate-700 ring-1 ring-emerald-100">
+                              <label className="flex items-start gap-1.5">
+                                <input type="checkbox" checked={preguntas > 0} onChange={(e) => setPreguntas(e.target.checked ? PREGUNTAS_COMPRENSION_INICIAL : 0)} className="mt-0.5" />
+                                <span>{tp.generar.preguntas}</span>
+                              </label>
+                              {preguntas > 0 && (
+                                <label className="mt-1 flex items-center gap-1.5 pl-5">
+                                  {tp.generar.cuantas}
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={MAX_PREGUNTAS_COMPRENSION}
+                                    value={preguntas}
+                                    onChange={(e) => setPreguntas(Math.max(1, Math.min(MAX_PREGUNTAS_COMPRENSION, Math.round(Number(e.target.value)) || 1)))}
+                                    className="w-14 rounded border border-slate-300 px-1.5 py-0.5"
+                                  />
+                                </label>
+                              )}
+                            </div>
+                          )}
+                          <Boton type="button" variante="verde" disabled={ocupado || pedidos.length === 0} onClick={generar} title={tp.generar.elige} className="mt-2 w-full">
+                            <IconoIA /> {progreso ? formato(tp.generar.generando, progreso) : tp.generar.botonCorto}
+                            {!progreso && pedidos.length > 0 ? ` (${pedidos.length})` : ""}
+                          </Boton>
+                          {listo !== null && (
+                            <p className="mt-2 rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-800">
+                              {formato(tp.generar.listo, { n: listo, u: u.indice + 1 })}{" "}
+                              <Link href={`/profesor/grupos/${grupoId}`} className="font-semibold underline">
+                                {tp.generar.irCurso}
+                              </Link>
+                            </p>
+                          )}
+                          {errores.map((e, k2) => (
+                            <p key={k2} role="alert" className="mt-1 text-xs text-rose-700">
+                              {e}
+                            </p>
+                          ))}
+                        </div>
+  );
   const borde = "border border-slate-300";
-  const encabezados = [tp.tabla.unidad, tp.tabla.tema, tp.tabla.ensenanza, tp.tabla.aprendizaje, tp.tabla.periodo, tp.tabla.libroTexto, tp.tabla.actividadesIA, tp.tabla.generadas, tp.tabla.generar];
+  const encabezados = [tp.tabla.unidad, tp.tabla.tema, tp.tabla.ensenanza, tp.tabla.aprendizaje, tp.tabla.periodo, tp.tabla.libroTexto, tp.tabla.actividadesIA, tp.tabla.generadas, tp.tabla.asignadas];
   return (
     <section className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-300">
       {/* Franja de la unidad, como en el formato de planeación docente. */}
@@ -453,8 +502,10 @@ function BloqueUnidad({
           <thead>
             <tr className="bg-[#c5d6ec] text-left text-xs font-semibold text-slate-800">
               {encabezados.map((h) => (
-                <th key={h} scope="col" className={`${borde} px-2 py-2 align-middle`}>
+                <th key={h} scope="col" className={`${borde} px-2 py-2 ${h === tp.tabla.generadas ? "w-64 align-top" : "align-middle"}`}>
                   {h}
+                  {/* El botón para generar va debajo del título de "Actividades IA generadas" (pedido de Omar). */}
+                  {h === tp.tabla.generadas && panelGenerar}
                 </th>
               ))}
             </tr>
@@ -575,51 +626,16 @@ function BloqueUnidad({
                         ]}
                       />
                     </td>
-                    {it === 0 && primero && (
-                      <td rowSpan={totalRenglones} className={`w-48 ${borde} px-2 py-2`}>
-                        <div className="sticky top-2">
-                          <p className="text-xs text-slate-600">{tp.generar.elige}</p>
-                          {pedidos.some((p) => "recursoId" in p && p.tipoLibro === "lectura") && (
-                            <div className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-slate-700 ring-1 ring-emerald-100">
-                              <label className="flex items-start gap-1.5">
-                                <input type="checkbox" checked={preguntas > 0} onChange={(e) => setPreguntas(e.target.checked ? PREGUNTAS_COMPRENSION_INICIAL : 0)} className="mt-0.5" />
-                                <span>{tp.generar.preguntas}</span>
-                              </label>
-                              {preguntas > 0 && (
-                                <label className="mt-1 flex items-center gap-1.5 pl-5">
-                                  {tp.generar.cuantas}
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={MAX_PREGUNTAS_COMPRENSION}
-                                    value={preguntas}
-                                    onChange={(e) => setPreguntas(Math.max(1, Math.min(MAX_PREGUNTAS_COMPRENSION, Math.round(Number(e.target.value)) || 1)))}
-                                    className="w-14 rounded border border-slate-300 px-1.5 py-0.5"
-                                  />
-                                </label>
-                              )}
-                            </div>
-                          )}
-                          <Boton type="button" variante="verde" disabled={ocupado || pedidos.length === 0} onClick={generar} className="mt-2 w-full">
-                            <IconoIA /> {progreso ? formato(tp.generar.generando, progreso) : tp.generar.boton}
-                            {!progreso && pedidos.length > 0 ? ` (${pedidos.length})` : ""}
-                          </Boton>
-                          {listo !== null && (
-                            <p className="mt-2 rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-800">
-                              {formato(tp.generar.listo, { n: listo, u: u.indice + 1 })}{" "}
-                              <Link href={`/profesor/grupos/${grupoId}`} className="font-semibold underline">
-                                {tp.generar.irCurso}
-                              </Link>
-                            </p>
-                          )}
-                          {errores.map((e, k2) => (
-                            <p key={k2} role="alert" className="mt-1 text-xs text-rose-700">
-                              {e}
-                            </p>
-                          ))}
-                        </div>
-                      </td>
-                    )}
+                    <td className={`w-56 ${borde} px-2 py-2`}>
+                      <ActividadesRenglon
+                        vacio={tp.tabla.sinAsignadas}
+                        listas={[
+                          ...(it === 0 && primero ? [{ titulo: tp.generar.deUnidad, lista: u.asignadas }] : []),
+                          ...(primero ? [{ titulo: tp.tabla.generalTema, lista: tema.asignadasGeneral }] : []),
+                          { lista: r.asignadas },
+                        ]}
+                      />
+                    </td>
                   </tr>
                 );
               });

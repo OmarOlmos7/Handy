@@ -250,6 +250,30 @@ export function generadasPorTema(
 }
 
 /**
+ * Actividades asignadas en el curso con la herramienta Crear actividad (no salieron de la
+ * planeación), acomodadas en la unidad, tema y subtema que nombra su temario (pedido de Omar,
+ * 2026-12-15). Las de la unidad sin tema reconocible van en `unidad`.
+ */
+export function asignadasPorTema<A extends { id: string; titulo: string; grupoId: string; temario?: { unidad: string; temas: string[] } }>(
+  temas: { nombre: string; subtemas: string[] }[],
+  nombreUnidad: string,
+  grupoId: string,
+  actividades: A[],
+  deLaPlaneacion: Set<string>,
+): { unidad: A[]; temas: GrupoTema<A>[] } {
+  const unidad = normal(nombreUnidad);
+  return agruparPorTema(
+    temas,
+    actividades
+      .filter((a) => a.grupoId === grupoId && !deLaPlaneacion.has(a.id) && a.temario && normal(a.temario.unidad) === unidad)
+      .map((a) => {
+        const { tema, subtema } = ubicarEnTemario(temas, a.temario?.temas ?? []);
+        return { tema, subtema: subtema >= 0 ? subtema : undefined, texto: a.titulo, valor: a };
+      }),
+  );
+}
+
+/**
  * Las actividades de cada punto de la línea de tiempo, por su clave ("tema.subtema"). Las del tema en
  * general van al primer punto del tema; las de toda la unidad no tienen punto.
  */
