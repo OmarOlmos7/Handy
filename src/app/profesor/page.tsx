@@ -13,6 +13,7 @@ import { textoPeriodo } from "@/lib/asesorias-vista";
 import { agruparPorColor } from "@/lib/colores";
 import { asignaturaDelCurso } from "@/lib/asignaturas";
 import { datosProfesor } from "@/lib/sesion";
+import { logrosDe } from "@/lib/logros";
 import { formato } from "@/lib/i18n/idiomas";
 import { ipDeCabeceras, textos } from "@/lib/i18n/servidor";
 import { hoyProfesor, proximosDias } from "@/lib/agenda-hoy";
@@ -149,6 +150,7 @@ export default async function PanelProfesor() {
                       asesorias={resumenAsesorias(db.asesorias ?? [], g)}
                       asignaturas={asignaturasOpciones}
                       asignaturaId={asignaturaDelCurso(db, g)?.id ?? ""}
+                      logros={resumenLogros(db, g.id)}
                     />
                   ))}
                 </Corredera>
@@ -190,4 +192,10 @@ export default async function PanelProfesor() {
       </div>
     </>
   );
+}
+
+/** Engrane de la tarjeta: insignias activas y premios que esperan entregarse. */
+function resumenLogros(db: Parameters<typeof logrosDe>[0], grupoId: string) {
+  const l = logrosDe(db, grupoId);
+  return { activo: l.activo, porEntregar: l.canjes.filter((c) => c.estado === "solicitado").length };
 }

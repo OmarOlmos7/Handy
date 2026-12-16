@@ -42,10 +42,22 @@ export function intentoDe(entrega: Pick<Entrega, "intentosPrevios"> | undefined)
   return (entrega?.intentosPrevios?.length ?? 0) + 1;
 }
 
+/**
+ * Intentos del alumno en su entrega: los de la actividad más los que ganó con el premio "Segunda
+ * oportunidad" (ver lib/logros). Solo actividades en plataforma con reactivos que admiten otro intento.
+ */
+export function intentosDeEntrega(act: Parameters<typeof intentosDe>[0], entrega: Pick<Entrega, "intentosExtra"> | undefined): number {
+  const base = intentosDe(act);
+  const extra = Math.max(0, Math.round(entrega?.intentosExtra ?? 0));
+  if (!extra || !esPlataforma(act) || act.contenido) return base;
+  if (act.reactivos.length && act.reactivos.every((r) => unSoloIntento(r.tipo))) return base;
+  return base + extra;
+}
+
 /** true si el alumno ya calificado puede hacer otro intento. */
-export function puedeOtroIntento(act: Parameters<typeof intentosDe>[0], entrega: Pick<Entrega, "estado" | "intentosPrevios"> | undefined): boolean {
+export function puedeOtroIntento(act: Parameters<typeof intentosDe>[0], entrega: Pick<Entrega, "estado" | "intentosPrevios" | "intentosExtra"> | undefined): boolean {
   if (!entrega || (entrega.estado !== "evaluada" && entrega.estado !== "aprobada")) return false;
-  return intentoDe(entrega) < intentosDe(act);
+  return intentoDe(entrega) < intentosDeEntrega(act, entrega);
 }
 
 /**
