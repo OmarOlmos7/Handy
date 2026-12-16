@@ -73,10 +73,18 @@ export async function FilaActividadAlumno({ actividad: a, entrega: e, ahora }: {
           <>
             <Insignia tono="azul">{tp.enviado}</Insignia>
             <span className="text-xs text-slate-500">{e!.estado === "aprobada" ? tp.listosEnFecha : tp.evaluando}</span>
+            <Link href={`/entregar/${a.id}`} className="text-xs font-medium text-tinta-700 hover:underline">
+              {tc.verActividad} →
+            </Link>
           </>
         ) : recepcion === "abierto" ? (
           <Link href={`/entregar/${a.id}`} className="rounded-lg bg-tinta-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-tinta-700">
             {tp.entregarFotos}
+          </Link>
+        ) : recepcion === "cerrado" ? (
+          // Cerrada la recepción, la actividad sigue abierta para leerla (sin poder entregar).
+          <Link href={`/entregar/${a.id}`} className="rounded-lg px-3 py-1.5 text-sm font-medium text-tinta-700 ring-1 ring-tinta-200 hover:bg-tinta-50">
+            📖 {tc.verActividad}
           </Link>
         ) : null}
       </div>
@@ -183,6 +191,11 @@ export async function PostalActividadAlumno({
           ) : !enviada && recepcion === "abierto" ? (
             <Link href={`/entregar/${a.id}`} className="flex-1 rounded-full bg-tinta-600 px-4 py-2 text-center text-sm font-bold text-white shadow-sm transition hover:bg-tinta-700">
               {tc.entregar}
+            </Link>
+          ) : enviada || recepcion === "cerrado" ? (
+            // Entregada o con la recepción cerrada, la actividad se puede seguir leyendo.
+            <Link href={`/entregar/${a.id}`} className="flex-1 rounded-full px-4 py-2 text-center text-sm font-bold text-tinta-700 ring-1 ring-tinta-200 transition hover:bg-tinta-50">
+              📖 {tc.verActividad}
             </Link>
           ) : (
             <span className="flex-1" />

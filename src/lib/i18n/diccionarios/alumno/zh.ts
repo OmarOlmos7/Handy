@@ -70,6 +70,7 @@ const alumno: Diccionario["alumno"] = {
     sinCierre: "没有截止日期",
     descargarPdf: "下载作业 PDF",
     entregar: "提交",
+    verActividad: "查看作业",
     resumen: "{a} · {b}",
     evaluadas1: "已评分 1 项",
     evaluadasN: "已评分 {n} 项",
@@ -218,6 +219,7 @@ const alumno: Diccionario["alumno"] = {
     noEresTu: "不是你？退出",
     proximo: "本作业将于 {f} 开始接收提交（墨西哥城时间）。",
     cerrado: "本作业已于 {f} 截止提交。如需提交，请联系老师。",
+    soloLectura: "你仍可以查看作业、辅助材料和评分标准，但不再接收照片或文件。",
     hasta: "接收提交至 {f}（墨西哥城时间）。",
   },
   formulario: {

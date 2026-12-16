@@ -71,6 +71,7 @@ const alumno: Diccionario["alumno"] = {
     sinCierre: "Sans date limite",
     descargarPdf: "Télécharger le devoir en PDF",
     entregar: "Rendre",
+    verActividad: "Voir l'activité",
     resumen: "{a} · {b}",
     evaluadas1: "1 évalué",
     evaluadasN: "{n} évalués",
@@ -219,6 +220,7 @@ const alumno: Diccionario["alumno"] = {
     noEresTu: "Ce n’est pas toi ? Se déconnecter",
     proximo: "Les rendus de ce devoir ouvrent le {f} (heure de Mexico).",
     cerrado: "Les rendus de ce devoir ont fermé le {f}. Si vous devez rendre, parlez à votre enseignant.",
+    soloLectura: "Vous pouvez toujours consulter l'activité, le matériel d'appui et la grille, mais les photos et fichiers ne sont plus acceptés.",
     hasta: "Rendus acceptés jusqu'au {f} (heure de Mexico).",
   },
   formulario: {

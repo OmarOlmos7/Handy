@@ -71,6 +71,7 @@ const alumno: Diccionario["alumno"] = {
     sinCierre: "Sem prazo de entrega",
     descargarPdf: "Baixar a atividade em PDF",
     entregar: "Entregar",
+    verActividad: "Ver atividade",
     resumen: "{a} · {b}",
     evaluadas1: "1 avaliada",
     evaluadasN: "{n} avaliadas",
@@ -219,6 +220,7 @@ const alumno: Diccionario["alumno"] = {
     noEresTu: "Não é você? Sair",
     proximo: "O recebimento de entregas desta atividade abre em {f} (horário da Cidade do México).",
     cerrado: "O recebimento de entregas desta atividade encerrou em {f}. Se precisar entregar, fale com seu professor.",
+    soloLectura: "Você ainda pode consultar a atividade, o material de apoio e a rubrica, mas fotos e arquivos não são mais recebidos.",
     hasta: "Recebe entregas até {f} (horário da Cidade do México).",
   },
   formulario: {

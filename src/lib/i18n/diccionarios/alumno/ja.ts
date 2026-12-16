@@ -71,6 +71,7 @@ const alumno: Diccionario["alumno"] = {
     sinCierre: "締め切りなし",
     descargarPdf: "課題をPDFでダウンロード",
     entregar: "提出する",
+    verActividad: "課題を見る",
     resumen: "{a} · {b}",
     evaluadas1: "採点済み1件",
     evaluadasN: "採点済み{n}件",
@@ -219,6 +220,7 @@ const alumno: Diccionario["alumno"] = {
     noEresTu: "本人ではありませんか？ログアウト",
     proximo: "この課題の提出受付は{f}に始まります（メキシコシティ時間）。",
     cerrado: "この課題の提出受付は{f}に終了しました。提出が必要な場合は先生に相談してください。",
+    soloLectura: "課題、補助資料、ルーブリックは引き続き閲覧できますが、写真やファイルの提出はできません。",
     hasta: "{f}まで提出を受け付けます（メキシコシティ時間）。",
   },
   formulario: {

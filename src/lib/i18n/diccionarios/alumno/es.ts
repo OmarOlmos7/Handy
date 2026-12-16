@@ -71,6 +71,7 @@ const alumno = {
     sinCierre: "Sin fecha de cierre",
     descargarPdf: "Descargar la actividad en PDF",
     entregar: "Entregar",
+    verActividad: "Ver actividad",
     resumen: "{a} · {b}",
     evaluadas1: "1 evaluada",
     evaluadasN: "{n} evaluadas",
@@ -219,6 +220,7 @@ const alumno = {
     noEresTu: "¿No eres tú? Salir",
     proximo: "La recepción de entregas de esta actividad abre el {f} (hora del centro de México).",
     cerrado: "La recepción de entregas de esta actividad cerró el {f}. Si necesitas entregar, habla con tu profesor.",
+    soloLectura: "Aún puedes consultar la actividad, el material de apoyo y la rúbrica, pero ya no se reciben fotos ni archivos.",
     hasta: "Recibe entregas hasta el {f} (hora del centro de México).",
   },
   formulario: {

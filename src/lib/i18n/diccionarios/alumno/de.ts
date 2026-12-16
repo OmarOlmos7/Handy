@@ -71,6 +71,7 @@ const alumno: Diccionario["alumno"] = {
     sinCierre: "Ohne Abgabefrist",
     descargarPdf: "Aufgabe als PDF herunterladen",
     entregar: "Abgeben",
+    verActividad: "Aufgabe ansehen",
     resumen: "{a} · {b}",
     evaluadas1: "1 bewertet",
     evaluadasN: "{n} bewertet",
@@ -219,6 +220,7 @@ const alumno: Diccionario["alumno"] = {
     noEresTu: "Nicht du? Abmelden",
     proximo: "Die Abgabe für diese Aufgabe öffnet am {f} (Mexiko-Stadt-Zeit).",
     cerrado: "Die Abgabe für diese Aufgabe wurde am {f} geschlossen. Wenn du noch abgeben musst, sprich mit deiner Lehrkraft.",
+    soloLectura: "Du kannst die Aufgabe, das Begleitmaterial und das Bewertungsraster weiterhin lesen, aber Fotos und Dateien werden nicht mehr angenommen.",
     hasta: "Abgaben bis {f} (Mexiko-Stadt-Zeit).",
   },
   formulario: {

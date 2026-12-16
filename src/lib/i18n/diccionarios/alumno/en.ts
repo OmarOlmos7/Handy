@@ -71,6 +71,7 @@ const alumno: Diccionario["alumno"] = {
     sinCierre: "No due date",
     descargarPdf: "Download the assignment as PDF",
     entregar: "Turn in",
+    verActividad: "View activity",
     resumen: "{a} · {b}",
     evaluadas1: "1 graded",
     evaluadasN: "{n} graded",
@@ -219,6 +220,7 @@ const alumno: Diccionario["alumno"] = {
     noEresTu: "Not you? Sign out",
     proximo: "Submissions for this assignment open on {f} (Mexico City time).",
     cerrado: "Submissions for this assignment closed on {f}. If you need to submit, talk to your teacher.",
+    soloLectura: "You can still read the activity, the support material and the rubric, but photos and files are no longer accepted.",
     hasta: "Accepting submissions until {f} (Mexico City time).",
   },
   formulario: {

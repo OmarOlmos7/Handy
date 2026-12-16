@@ -91,8 +91,8 @@ function UnProyecto({ d, hoy, t, locale, vista, numero }: { d: DatosProyectoCurs
       <section aria-labelledby={`proyecto-${p.id}`} className="space-y-4">
         {/* Línea de tiempo del proyecto, con la misma tarjeta que la del curso. */}
         <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-1">
-            <div className="min-w-0 flex-1">
+          <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-2">
+            <div className="min-w-0 basis-full sm:min-w-56 sm:basis-0 sm:flex-1">
               {numero && <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{numero}</p>}
               <h2 id={`proyecto-${p.id}`} className="text-base font-semibold text-slate-900">
                 🏆 {p.titulo}
@@ -102,7 +102,7 @@ function UnProyecto({ d, hoy, t, locale, vista, numero }: { d: DatosProyectoCurs
                 {linea && ` · ${formato(tp.subtitulo, { inicio: corta(linea.inicio), fin: corta(linea.fin) })}`}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full px-2.5 py-1 text-xs font-medium text-white" style={{ background: colorProgreso(d.avanceTotal) }}>
                 {formato(textoAvance, { p: d.avanceTotal })}
               </span>

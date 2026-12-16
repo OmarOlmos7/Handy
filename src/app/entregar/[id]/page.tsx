@@ -59,7 +59,10 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
   const versionAlumno = actividad.versiones?.length
     ? (versionValida(actividad, v) ?? entrega?.version ?? (alumno ? versionDeAlumno(actividad, grupo, matricula ?? alumno.matricula) : undefined) ?? "A")
     : undefined;
-  const conProblemas = !esPlataforma(actividad) && !actividad.contenido && actividad.reactivos.length > 0;
+  // Con la recepción cerrada, el alumno ya no responde en plataforma: los problemas quedan en la
+  // ficha solo para leerlos (sin cuadros ni respuestas), como en una hoja impresa.
+  const cerradaAlumno = recepcion === "cerrado" && !comoProfesor;
+  const conProblemas = (!esPlataforma(actividad) || cerradaAlumno) && !actividad.contenido && actividad.reactivos.length > 0;
   // Actividad en equipo: quién entregó por el equipo (si fue un compañero) y los compañeros anotados.
   const nombreDe = (mat: string) => grupo.alumnos.find((a) => a.matricula === mat)?.nombre || mat;
   const entregoPor = entrega?.equipoDe && !comoProfesor ? nombreDe(entrega.equipoDe) : undefined;
@@ -80,10 +83,16 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
         <p className="rounded-xl bg-tinta-50 px-4 py-4 text-sm font-medium text-tinta-700 ring-1 ring-tinta-200">
           {formato(t.alumno.entregar.proximo, { f: fechaHoraLarga(aperturaEnvio(actividad)!, locale) })}
         </p>
-      ) : recepcion === "cerrado" && !comoProfesor ? (
-        <p className="rounded-xl bg-error-suave px-4 py-4 text-sm font-medium text-error">
-          {formato(t.alumno.entregar.cerrado, { f: fechaHoraLarga(cierreEntrega(actividad)!, locale) })}
-        </p>
+      ) : cerradaAlumno ? (
+        <div className="space-y-2 rounded-xl bg-error-suave px-4 py-4 text-sm text-error">
+          <p className="font-medium">{formato(t.alumno.entregar.cerrado, { f: fechaHoraLarga(cierreEntrega(actividad)!, locale) })}</p>
+          <p>📖 {t.alumno.entregar.soloLectura}</p>
+          {entrega && (entrega.estado === "evaluada" || entrega.estado === "aprobada") && (
+            <Link href={`/alumno/reporte/${id}`} className="inline-block rounded-lg bg-tinta-600 px-4 py-2 font-semibold text-white hover:bg-tinta-700">
+              {t.alumno.responder.verRetro}
+            </Link>
+          )}
+        </div>
       ) : (
         <div>
           {cierreEntrega(actividad) && (
@@ -170,7 +179,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
         <HojaRubrica actividad={actividad} t={tf} />
       </div>
       {/* 4. Entrega al final (el contenido solo para consultar no se entrega). */}
-      {alumno && !esSoloMaterial(actividad) && (
+      {alumno && !esSoloMaterial(actividad) && !cerradaAlumno && (
         <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-tinta-50 px-4 py-3 text-sm">
           <span>
             {t.alumno.entregar.entregasComo} <strong>{alumno.nombre}</strong>
