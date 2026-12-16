@@ -544,6 +544,33 @@ export interface CalendarioUnidad {
 
 export const clavePunto = (tema: number, subtema: number) => `${tema}.${subtema}`;
 
+/** Punto del temario con su número de la tabla ("1.3"), aunque el curso no tenga fechas. */
+export interface PuntoTemario {
+  unidad: number;
+  tema: number;
+  /** -1 = el tema completo (no tiene subtemas). */
+  subtema: number;
+  numero: string;
+  /** Tema y subtema, para que la IA lo reconozca por nombre. */
+  nombre: string;
+}
+
+/** Los puntos de cada unidad numerados igual que en la tabla y la línea de tiempo. */
+export function puntosTemario(unidades: { nombre: string; temas: { nombre: string; subtemas: string[] }[] }[]): PuntoTemario[] {
+  return unidades.flatMap((u, iu) => {
+    let k = 0;
+    return u.temas.flatMap((t, it) =>
+      (t.subtemas.length ? t.subtemas : [null]).map((sub, is) => ({
+        unidad: iu,
+        tema: it,
+        subtema: sub === null ? -1 : is,
+        numero: `${iu + 1}.${++k}`,
+        nombre: `${u.nombre} › ${t.nombre}${sub === null ? "" : ` › ${sub}`}`,
+      })),
+    );
+  });
+}
+
 /**
  * Fechas de la planeación (pedido de Omar, 2026-12-12): cada unidad y cada tema en partes iguales
  * como siempre y, dentro del tema, cada subtema en partes iguales; luego, las fechas que el profesor

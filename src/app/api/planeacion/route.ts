@@ -6,6 +6,7 @@ import { contenidoDeClase, esPdf, esTextoPlano } from "@/lib/firma-archivo";
 import { ErrorIA, iaDisponible } from "@/lib/ia";
 import { analizarPlaneacion } from "@/lib/ia-planeacion";
 import { leerCatalogo } from "@/lib/catalogo-planeacion";
+import { pedidosDeTexto } from "@/lib/instrucciones-planeacion";
 import { esIdioma, formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { paginasDePdf, recortarPdf, textosDePdf } from "@/lib/pdf-texto";
@@ -172,6 +173,20 @@ export async function POST(req: Request) {
     return Response.json({ error: te.sinTemas }, { status: 422 });
   }
 
+  // Instrucciones por tipo de actividad: quedan como cantidades y opciones en la tabla. Si la IA falla
+  // aquí, la planeación se crea igual y se pueden volver a aplicar desde la tabla.
+  let catalogoFinal: string[] = catalogo;
+  let pedidosInstrucciones: Awaited<ReturnType<typeof pedidosDeTexto>>["pedidos"] = [];
+  if (instruccionesActividades) {
+    try {
+      const r = await pedidosDeTexto(instruccionesActividades, unidades, catalogo, idioma ?? "es", uso);
+      pedidosInstrucciones = r.pedidos;
+      catalogoFinal = r.catalogo;
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   const ahora = new Date().toISOString();
   const anioInicio = inicio.slice(0, 4);
   const anioFin = fin.slice(0, 4);
@@ -192,7 +207,8 @@ export async function POST(req: Request) {
       asignaturaId,
       prompt: indicaciones,
       ...(instruccionesActividades ? { instruccionesActividades } : {}),
-      catalogo,
+      ...(pedidosInstrucciones.length ? { pedidosInstrucciones } : {}),
+      catalogo: catalogoFinal,
       documentos,
       unidades: unidades.map((_, i) => ({ ...(paginasUnidad[i] ? { paginas: paginasUnidad[i] } : {}), filas: [], recursos: [], generadas: [] })),
       programa: programa || undefined,

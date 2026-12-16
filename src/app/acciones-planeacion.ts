@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { borrarCarpeta, leer, modificar } from "@/lib/almacen";
-import { leerCatalogo } from "@/lib/catalogo-planeacion";
+import { catalogoDe, leerCatalogo } from "@/lib/catalogo-planeacion";
+import { modelosDe } from "@/lib/configuracion";
+import { esIdioma } from "@/lib/i18n/idiomas";
+import { pedidosDeTexto } from "@/lib/instrucciones-planeacion";
 import { calendarioPlaneacion, limitarFechaPunto, sincronizarPlaneacion } from "@/lib/planeacion";
 import { requerirProfesor } from "@/lib/sesion";
 import type { BaseDeDatos, Planeacion } from "@/lib/tipos";
@@ -38,6 +41,51 @@ export async function guardarCatalogoPlaneacion(id: string, tipos: string[]): Pr
     if (!plan) return false;
     plan.catalogo = catalogo;
     plan.actualizadaEn = new Date().toISOString();
+    return true;
+  });
+}
+
+/**
+ * Guarda las instrucciones por tipo de actividad y las vuelve a aplicar a la tabla (la IA las lee; el
+ * código las pone como cantidades y opciones). Devuelve cuántas actividades quedaron por generar, o
+ * null si no se pudo.
+ */
+export async function aplicarInstruccionesPlaneacion(id: string, texto: string): Promise<number | null> {
+  const profesor = await requerirProfesor();
+  const instrucciones = String(texto ?? "").trim().slice(0, 2000);
+  const db = await leer();
+  const plan = db.planeaciones?.find((p) => p.id === id && p.profesorId === profesor.id);
+  const asignatura = plan && db.asignaturas?.find((a) => a.id === plan.asignaturaId);
+  if (!plan || !asignatura) return null;
+  const idiomaGuardado = profesor.config?.idioma;
+  const idioma = esIdioma(idiomaGuardado) ? idiomaGuardado : "es";
+  let r: Awaited<ReturnType<typeof pedidosDeTexto>>;
+  try {
+    r = await pedidosDeTexto(instrucciones, asignatura.unidades, catalogoDe(plan), idioma, { profesorId: profesor.id, idioma, precision: modelosDe(profesor.config).diseno });
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+  modificar((d) => {
+    const p = d.planeaciones?.find((x) => x.id === id && x.profesorId === profesor.id);
+    if (!p) return;
+    p.instruccionesActividades = instrucciones || undefined;
+    p.pedidosInstrucciones = r.pedidos.length ? r.pedidos : undefined;
+    p.catalogo = r.catalogo;
+    p.actualizadaEn = new Date().toISOString();
+  });
+  revalidatePath(`/profesor/planeacion/${id}`);
+  return r.pedidos.reduce((n, x) => n + x.cantidad, 0);
+}
+
+/** Quita los pedidos de las instrucciones de una unidad (ya se generaron o el profesor los cambió). */
+export async function quitarPedidosUnidad(id: string, unidad: number): Promise<boolean> {
+  const profesor = await requerirProfesor();
+  return modificar((db) => {
+    const p = db.planeaciones?.find((x) => x.id === id && x.profesorId === profesor.id);
+    if (!p?.pedidosInstrucciones) return false;
+    const resto = p.pedidosInstrucciones.filter((x) => x.unidad !== unidad);
+    p.pedidosInstrucciones = resto.length ? resto : undefined;
     return true;
   });
 }
