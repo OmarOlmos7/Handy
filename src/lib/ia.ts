@@ -352,6 +352,76 @@ export function unirConHoja(anteriores: Reactivo[], nuevos: Reactivo[]): Reactiv
   });
 }
 
+// ---------- Mejorar la rúbrica con un prompt del profesor ----------
+
+const EsquemaMejoraRubrica = z.object({
+  reactivos: z.array(
+    z.object({
+      numero: z.number().int(),
+      respuesta: z.string(),
+      puntos: z.number(),
+      tema: z.string(),
+      habilidad: z.string(),
+      pasos: z.array(z.object({ nombre: z.string(), peso: z.number() })),
+      solucionPasos: z.array(z.string()),
+    }),
+  ),
+  criterios: z.array(
+    z.object({ nombre: z.string(), porcentaje: z.number(), descripcion: z.string(), reactivos: z.array(z.number().int()), origen: z.number().int() }),
+  ),
+  recomendaciones: z.array(z.string()),
+});
+
+const SISTEMA_MEJORAR_RUBRICA = `Eres un asistente de evaluación para profesores de secundaria y bachillerato en México.
+Recibes la rúbrica actual de una actividad (reactivos con su respuesta, puntos y pasos; criterios con porcentaje; recomendaciones para evaluar) y una petición del profesor para mejorarla. Devuelve la rúbrica completa ya con los cambios.
+
+Reglas:
+- Cambia solo lo que pide el profesor; lo demás va igual que en la rúbrica actual, palabra por palabra.
+- reactivos: todos los de la rúbrica actual, con el mismo número. No agregues ni quites reactivos ni cambies sus enunciados: eso es la hoja, no la rúbrica.
+- respuesta: con el mismo formato que la actual (letra y texto en opción múltiple, "V"/"F", pares "1-c", resultado en LaTeX entre $…$ en desarrollo, criterios esperados en abiertos).
+- puntos: si el profesor pide otro total o reparto, ajústalos; si no, igual.
+- pasos y solucionPasos: solo en desarrollo (pesos que sumen 1); en los demás tipos, listas vacías.
+- criterios: con porcentajes que sumen 100 si tienen porcentaje. reactivos: números de los reactivos que califica (vacío si aplica a todos). origen: la posición (desde 0) del criterio actual del que viene, aunque le cambies el nombre o el porcentaje; -1 si es un criterio nuevo.
+- recomendaciones: breves e imperativas, una por elemento.
+- Usa español de México.`;
+
+/** Mejora la rúbrica según la petición del profesor. No recibe datos de alumnos. */
+export async function mejorarRubrica(act: Actividad, peticion: string, uso: UsoIA) {
+  const actual = {
+    titulo: act.titulo,
+    escala: act.sinPuntaje ? "sin puntaje (solo criterios)" : `total actual ${act.reactivos.reduce((s, r) => s + r.puntos, 0)} puntos`,
+    reactivos: act.reactivos.map((r) => ({
+      numero: r.numero,
+      tipo: r.tipo,
+      enunciado: r.enunciado,
+      opciones: r.opciones ?? [],
+      respuesta: r.respuesta,
+      puntos: r.puntos,
+      tema: r.tema,
+      habilidad: r.habilidad,
+      pasos: r.pasos ?? [],
+      solucionPasos: r.solucionPasos ?? [],
+    })),
+    criterios: (act.criterios ?? []).map((c, i) => ({ posicion: i, ...c, reactivos: c.reactivos ?? [] })),
+    recomendaciones: act.recomendaciones ?? [],
+    indicacionesDelProfesor: act.instrucciones ?? "",
+  };
+  const salida = await pedir({
+    tipo: "rubrica",
+    uso,
+    system: SISTEMA_MEJORAR_RUBRICA,
+    esquema: EsquemaMejoraRubrica,
+    contenido: [{ type: "text", text: `Rúbrica actual:\n${JSON.stringify(actual, null, 1)}\n\nPetición del profesor:\n${peticion}` }],
+  });
+  return {
+    reactivos: salida.reactivos,
+    criterios: salida.criterios
+      .filter((c) => c.nombre.trim())
+      .map((c) => ({ ...normalizarCriterio(c), origen: c.origen >= 0 ? c.origen : undefined })),
+    recomendaciones: salida.recomendaciones.filter((r) => r.trim()),
+  };
+}
+
 // ---------- Actividad nueva generada con IA ----------
 
 
