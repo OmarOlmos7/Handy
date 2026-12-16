@@ -124,6 +124,8 @@ const planeacion: typeof es = {
     listo: "Done",
     restablecer: "Default values",
     cantidad: "How many",
+    asignadas: "Assigned Activities",
+    sinAsignadas: "No activities created with New activity.",
   },
   linea: {
     titulo: "Planning timeline",
@@ -150,6 +152,7 @@ const planeacion: typeof es = {
     cuantas: "Questions per reading",
     instruccionLectura: "Read the attached material: {titulo} (textbook pages {desde} to {hasta}).",
     boton: "Generate activities with AI",
+    botonCorto: "Generate with AI",
     generando: "Generating {i} of {n}…",
     elige: "Use the list icon to choose textbook activities; in AI Activities enter how many of each type you want and adjust their options.",
     listas: "Activities in this unit",

@@ -124,6 +124,8 @@ const planeacion: typeof es = {
     listo: "OK",
     restablecer: "Valeurs initiales",
     cantidad: "Combien",
+    asignadas: "Activités assignées",
+    sinAsignadas: "Aucune activité créée avec Nouvelle activité.",
   },
   linea: {
     titulo: "Frise chronologique de la planification",
@@ -150,6 +152,7 @@ const planeacion: typeof es = {
     cuantas: "Questions par lecture",
     instruccionLectura: "Lis le document joint : {titulo} (pages {desde} à {hasta} du manuel).",
     boton: "Générer les activités avec l’IA",
+    botonCorto: "Générer avec l’IA",
     generando: "Génération {i} sur {n}…",
     elige: "Avec l’icône de liste, choisissez les activités du manuel ; dans Activités IA, indiquez combien vous en voulez de chaque type et réglez leurs options.",
     listas: "Activités de cette unité",

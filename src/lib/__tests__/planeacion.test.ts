@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  asignadasPorTema,
   contarRecursos,
   indiceDeLibro,
   indiceTema,
@@ -134,5 +135,25 @@ describe("periodos", () => {
   it("semanas", () => {
     expect(semanasDe({ desde: "2027-01-01", hasta: "2027-01-10" })).toBe(2);
     expect(semanasDe({ desde: "2027-01-01", hasta: "2027-01-07" })).toBe(1);
+  });
+});
+
+describe("asignadasPorTema", () => {
+  const temas = [
+    { nombre: "Estimación", subtemas: [] },
+    { nombre: "Intervalos", subtemas: ["Media", "Proporciones"] },
+  ];
+  const act = (id: string, unidad: string, t: string[], grupoId = "g1") => ({ id, titulo: id, grupoId, temario: { unidad, temas: t } });
+  it("acomoda las actividades del curso que no salieron de la planeación", () => {
+    const r = asignadasPorTema(
+      temas,
+      "Unidad Uno",
+      "g1",
+      [act("a", "Unidad uno", ["Intervalos", "Proporciones"]), act("b", "Unidad Uno", ["Estimación"]), act("c", "Unidad Uno", []), act("d", "Otra", ["Estimación"]), act("e", "Unidad Uno", ["Estimación"], "g2"), act("f", "Unidad Uno", ["Estimación"])],
+      new Set(["f"]),
+    );
+    expect(r.temas[1].subtemas[1].map((a) => a.id)).toEqual(["a"]);
+    expect(r.temas[0].general.map((a) => a.id)).toEqual(["b"]);
+    expect(r.unidad.map((a) => a.id)).toEqual(["c"]);
   });
 });

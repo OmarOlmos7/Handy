@@ -124,6 +124,8 @@ const planeacion: typeof es = {
     listo: "Fertig",
     restablecer: "Standardwerte",
     cantidad: "Anzahl",
+    asignadas: "Zugewiesene Aufgaben",
+    sinAsignadas: "Keine mit Neue Aufgabe erstellten Aufgaben.",
   },
   linea: {
     titulo: "Zeitleiste der Planung",
@@ -150,6 +152,7 @@ const planeacion: typeof es = {
     cuantas: "Fragen pro Lesetext",
     instruccionLectura: "Lies das angehängte Material: {titulo} (Seiten {desde} bis {hasta} des Schulbuchs).",
     boton: "Aufgaben mit KI erstellen",
+    botonCorto: "Mit KI erstellen",
     generando: "Erstelle {i} von {n}…",
     elige: "Wähle mit dem Listensymbol Lehrbuchaufgaben; gib bei KI-Aufgaben an, wie viele du von jedem Typ willst, und passe die Optionen an.",
     listas: "Aufgaben dieser Einheit",

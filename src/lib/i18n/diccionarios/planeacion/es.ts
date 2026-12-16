@@ -125,6 +125,8 @@ const planeacion = {
     listo: "Listo",
     restablecer: "Valores iniciales",
     cantidad: "Cuántas",
+    asignadas: "Actividades Asignadas",
+    sinAsignadas: "Sin actividades creadas con Crear actividad.",
   },
   linea: {
     titulo: "Línea de tiempo de la planeación",
@@ -151,6 +153,7 @@ const planeacion = {
     cuantas: "Preguntas por lectura",
     instruccionLectura: "Lee el material adjunto: {titulo} (páginas {desde} a {hasta} del libro de texto).",
     boton: "Generar actividades con IA",
+    botonCorto: "Generar con IA",
     generando: "Generando {i} de {n}…",
     elige: "Con el ícono de lista elige actividades del libro; en Actividades IA escribe cuántas quieres de cada tipo y ajusta sus opciones.",
     listas: "Actividades de esta unidad",

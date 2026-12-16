@@ -9,7 +9,7 @@ import { textos } from "@/lib/i18n/servidor";
 import { iconoTipoActividad } from "@/lib/iconos-tipo";
 import { sincronizarPendientes } from "@/app/acciones-planeacion";
 import { catalogoDe } from "@/lib/catalogo-planeacion";
-import { TIPOS_RECURSO, contarRecursos, generadasPorTema, periodosPlaneacion, semanasDe, type GeneradaPlaneacion, type Periodo } from "@/lib/planeacion";
+import { TIPOS_RECURSO, asignadasPorTema, contarRecursos, generadasPorTema, periodosPlaneacion, semanasDe, type GeneradaPlaneacion, type Periodo } from "@/lib/planeacion";
 import { datosProfesor } from "@/lib/sesion";
 
 /** Tabla de planeación didáctica de un curso, con la lectura del libro y la generación de actividades por unidad. */
@@ -40,7 +40,20 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
     detalle: `${a.etiqueta ?? ""} · ${r ? formato(tp.generar.conLibro, { desde: r.desde, hasta: r.hasta }) : tp.generar.conIA}`,
   });
 
+  // Las que salieron de alguna planeación del curso; las demás del curso son "Actividades Asignadas".
+  const deLaPlaneacion = new Set((db.planeaciones ?? []).filter((p) => p.grupoId === plan.grupoId).flatMap((p) => p.unidades.flatMap((u) => u.generadas)));
+  const delCurso = db.actividades.filter((a) => a.grupoId === plan.grupoId);
+  const aAsignada = (a: (typeof delCurso)[number]): ActividadGenerada => ({
+    id: a.id,
+    titulo: a.titulo,
+    fecha: a.fechaAplicacion,
+    icono: iconoTipoActividad(a.etiqueta ?? ""),
+    detalle: a.etiqueta ?? "",
+  });
+  const porFechaA = (l: typeof delCurso) => [...l].sort((x, y) => x.fechaAplicacion.localeCompare(y.fechaAplicacion) || x.titulo.localeCompare(y.titulo));
+
   const unidades: UnidadTabla[] = unidadesTemario.map((u, i) => {
+    const asignadas = asignadasPorTema(u.temas, u.nombre, plan.grupoId, delCurso, deLaPlaneacion);
     const up = plan.unidades[i] ?? { filas: [], recursos: [], generadas: [] };
     return {
       indice: i,
@@ -61,19 +74,22 @@ export async function VistaPlaneacion({ planId, enCurso = false }: { planId: str
             subtemas: tema.subtemas,
             generales: tema.subtemas.length ? contarRecursos(up.recursos, { tema: it, libres: true, subtema: -1 }) : contarRecursos([]),
             general: tema.subtemas.length ? ordenar(g.temas[it]?.general ?? []).map(aTabla) : [],
+            asignadasGeneral: tema.subtemas.length ? porFechaA(asignadas.temas[it]?.general ?? []).map(aAsignada) : [],
             renglones: subs.map(({ k, nombre }) => {
               // Actividades del libro que sirven al renglón: las del subtema y las del tema en general.
               const recursos = up.recursos
                 .filter((r) => r.tema === it && (k < 0 || r.subtema === undefined || r.subtema < 0 || r.subtema === k))
                 .sort((a, b) => TIPOS_RECURSO.indexOf(a.tipo) - TIPOS_RECURSO.indexOf(b.tipo) || a.desde - b.desde)
                 .map((r) => ({ id: r.id, tipo: r.tipo, titulo: r.titulo, desde: r.desde, hasta: r.hasta, descripcion: r.descripcion, usada: Boolean(r.actividadId) }));
-              return { subtema: k, nombre, recursos, actividades: ordenar(k >= 0 ? (g.temas[it]?.subtemas[k] ?? []) : (g.temas[it]?.general ?? [])).map(aTabla) };
+              const asignadasRenglon = porFechaA(k >= 0 ? (asignadas.temas[it]?.subtemas[k] ?? []) : (asignadas.temas[it]?.general ?? [])).map(aAsignada);
+              return { subtema: k, nombre, recursos, asignadas: asignadasRenglon, actividades: ordenar(k >= 0 ? (g.temas[it]?.subtemas[k] ?? []) : (g.temas[it]?.general ?? [])).map(aTabla) };
             }),
           };
         });
       })(),
       // Las de toda la unidad (sin tema reconocible).
       generadas: ordenar(generadasPorTema(u.temas, up, actividades).unidad).map(aTabla),
+      asignadas: porFechaA(asignadas.unidad).map(aAsignada),
     };
   });
 
