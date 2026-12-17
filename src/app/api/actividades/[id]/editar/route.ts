@@ -16,6 +16,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
   const actividad = actividadDe(db, id);
   if (!actividad || !esDelProfesor(db, id, profesor.id)) return Response.json({ error: "Actividad no encontrada" }, { status: 404 });
   if (actividad.origen !== "ia") return Response.json({ error: "Solo se pueden editar con IA las actividades creadas con IA." }, { status: 409 });
+  if (actividad.manual) return Response.json({ error: "Las actividades de creación manual se editan en su editor." }, { status: 409 });
   if (db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")) {
     return Response.json({ error: "Ya hay entregas de alumnos con esta hoja; editarla haría que no coincidan." }, { status: 409 });
   }

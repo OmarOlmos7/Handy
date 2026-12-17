@@ -8,6 +8,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { formato } from "@/lib/i18n/idiomas";
 import { MAX_ARCHIVOS_REACTIVO, letra, letraDeOpcion, sinLetra, type ReactivoAlumno, type RecursoAlumno } from "@/lib/plataforma";
 import { FigurasReactivo as FiguraReactivoLista, RecursoActividad } from "./recurso-actividad";
+import { recursosAlFinal } from "@/lib/manual";
 import { useTextos } from "./proveedor-textos";
 import { TextoMat } from "./texto-mat";
 import { Boton } from "./ui";
@@ -639,6 +640,10 @@ export function ResponderActividad({
           </Fragment>
         );
       })}
+      {/* Creación manual: el contenido que va después del último reactivo (cierre). */}
+      {recursosAlFinal(recursos, reactivos).map((x) => (
+        <RecursoActividad key={x.id} recurso={x} />
+      ))}
       {enEquipo && <CampoIntegrantes valor={integrantes} onCambio={setIntegrantes} />}
       {!vistaPrevia && (
         <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">

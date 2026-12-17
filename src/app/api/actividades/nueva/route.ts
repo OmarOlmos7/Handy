@@ -25,6 +25,7 @@ import { ErrorImportar, guardarRecorte, paginasDelExamen } from "@/lib/importar-
 import { importarReactivos } from "@/lib/ia-importar";
 import { MAX_ARCHIVOS_IMPORTAR, MAX_AUDIOS_IMPORTAR, normalizarImportada } from "@/lib/importar-reactivos";
 import { claseDeArchivo } from "@/lib/contenido";
+import { seccionesDeEstructura } from "@/lib/manual";
 import type { FiguraReactivo, RecursoActividad } from "@/lib/tipos";
 import { esEtiquetaQuiz, leerArchivosCalifica, leerEntregaPermite, leerInstruccionesActividad, leerTiposQuiz, pistaTiposQuiz } from "@/lib/alta-reactivos";
 
@@ -35,6 +36,8 @@ export const maxDuration = 300;
 // - "escaneada": el profesor sube su actividad en blanco (fotos o PDF).
 // - "importar": "Cargar reactivos a plataforma": el profesor sube un examen ya hecho (PDF, fotos o
 //   Word) y sus audios; la IA transcribe los reactivos con su tipo y se conservan los recursos.
+// - "manual": "Creación manual": el profesor escribe la estructura y arma el contenido y los
+//   reactivos a mano en el editor.
 // - "contenido": el profesor anexa material (PDF, Word, Excel, PowerPoint, audio o video) con
 //   instrucciones; el alumno entrega a mano (fotos) o con evidencia digital.
 // Generar o cargar la actividad no consume créditos.
@@ -71,7 +74,7 @@ export async function POST(req: Request) {
   // Manuscrita (hoja impresa con QR) o en plataforma (el alumno contesta en la app).
   // Los reactivos cargados de un examen siempre se responden en la plataforma.
   const formato = modo === "importar" ? "plataforma" : leerFormato(form.get("formato"));
-  if (formato === "plataforma" && modo !== "ia" && modo !== "contenido" && modo !== "importar") return Response.json({ error: "Las actividades en plataforma se generan con IA" }, { status: 400 });
+  if (formato === "plataforma" && modo !== "ia" && modo !== "contenido" && modo !== "importar" && modo !== "manual") return Response.json({ error: "Las actividades en plataforma se generan con IA" }, { status: 400 });
   const id = slug(titulo);
   const base: Actividad = {
     id,
@@ -108,7 +111,7 @@ export async function POST(req: Request) {
     // Tarea, Actividad y Ensayo: lo que permite la entrega (cargar PDF, tomar foto).
     entregaPermite: modo === "contenido" ? undefined : leerEntregaPermite(limpiarEtiqueta(form.get("etiqueta")), form.get("permiteArchivo"), form.get("permiteFoto")),
     // En plataforma: timer de actividad (minutos) y número de intentos.
-    ...(formato === "plataforma" && (modo === "ia" || modo === "importar") ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
+    ...(formato === "plataforma" && (modo === "ia" || modo === "importar" || modo === "manual") ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
   };
 
   if (modo === "ia") {
@@ -255,6 +258,22 @@ export async function POST(req: Request) {
       if (e instanceof ErrorArchivos) return Response.json({ error: `No se pudo guardar el audio ${e.nombre ?? ""}`.trim() }, { status: 400 });
       return Response.json({ error: e instanceof ErrorIA ? e.message : "No se pudieron cargar los reactivos del examen." }, { status: 502 });
     }
+  } else if (modo === "manual") {
+    // Creación manual: solo la estructura (secciones); el contenido y los reactivos se arman a mano
+    // en el editor (/profesor/actividades/[id]/manual). No usa IA ni créditos.
+    const estructura = String(form.get("estructura") ?? "").trim().slice(0, 4000);
+    if (!estructura) return Response.json({ error: "Escribe la estructura de la actividad: una sección por renglón" }, { status: 400 });
+    const instruccionesActividad = leerInstruccionesActividad(form.get("instruccionesActividad"));
+    Object.assign(base, {
+      origen: "ia",
+      manual: { estructura, secciones: seccionesDeEstructura(estructura, titulo) },
+      instruccionesActividad,
+      instruccionesAlumno: [],
+      criterios: [],
+      reactivos: [],
+      paginas: 1,
+      idioma: base.idioma ?? detectarIdioma(`${titulo}\n${estructura}`),
+    });
   } else if (modo === "contenido") {
     // Contenido simplificado: material para consultar (texto, archivo o video) y, si se piden,
     // preguntas de comprensión de opción múltiple que se califican al instante (1 intento).
@@ -322,5 +341,5 @@ export async function POST(req: Request) {
   });
   // Detonador de actividades: si ya está publicada, el aviso al grupo sale enseguida.
   after(() => enviarDetonadores().catch((e) => console.error("Detonador de actividades", e)));
-  return Response.json({ id, siguiente: `/profesor/actividades/${id}/hoja` });
+  return Response.json({ id, siguiente: base.manual ? `/profesor/actividades/${id}/manual` : `/profesor/actividades/${id}/hoja` });
 }

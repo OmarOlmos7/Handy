@@ -23,6 +23,9 @@ export async function puedeVerArchivo(db: BaseDeDatos, ruta: string[]): Promise<
   if (tipo === "anexos" && actividad.contenido && enCurso) return "si";
   // Audios, lecturas e imágenes de los reactivos cargados a plataforma: los ven los alumnos del curso.
   if (tipo === "recursos" && enCurso) return "si";
+  // Creación manual: las imágenes, videos y archivos del contenido son parte de la actividad, que
+  // se ve con su liga o QR aun antes de iniciar sesión (como el texto de los reactivos).
+  if (tipo === "recursos" && matricula === "manual") return "si";
   if (tipo === "entregas" && matricula && enCurso === matricula) {
     const entrega = db.entregas.find((e) => e.actividadId === actividadId && e.matricula === matricula);
     if (entrega?.estado === "aprobada" && resultadosDisponibles(actividad)) return "si";

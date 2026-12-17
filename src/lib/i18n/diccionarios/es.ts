@@ -22,6 +22,7 @@ import analiticasAlumno from "./analiticas-alumno/es";
 import permisoArchivos from "./permiso-archivos/es";
 import altaReactivos from "./alta-reactivos/es";
 import importar from "./importar/es";
+import manual from "./manual/es";
 import modelosIA from "./modelos-ia/es";
 import planeacion from "./planeacion/es";
 import detonadores from "./detonadores/es";
@@ -507,6 +508,7 @@ const es = {
   permisoArchivos,
   altaReactivos,
   importar,
+  manual,
   modelosIA,
   planeacion,
   detonadores,

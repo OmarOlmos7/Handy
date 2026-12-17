@@ -3,7 +3,7 @@
 // escritas (abiertas) y los desarrollos con archivo o foto van a la IA.
 import { esCerrado, letras, puntosReactivoCerrado } from "./calificar";
 import { creditosPorPagina, sumarCreditos } from "./configuracion";
-import type { Actividad, FormatoActividad, Grupo, PrecisionIA, Reactivo, RespuestaPlataforma, ResultadoReactivo, TipoReactivo } from "./tipos";
+import type { Actividad, BloqueManual, FormatoActividad, Grupo, PrecisionIA, Reactivo, RespuestaPlataforma, ResultadoReactivo, TipoReactivo } from "./tipos";
 import { letraVersion, letrasVersiones } from "./versiones";
 
 export const MAX_ARCHIVOS_REACTIVO = 5;
@@ -207,8 +207,10 @@ export interface ReactivoAlumno {
 /** Recurso (audio, lectura o imagen) tal como lo ve el alumno. */
 export interface RecursoAlumno {
   id: string;
-  tipo: "audio" | "lectura" | "imagen";
+  tipo: "audio" | "lectura" | "imagen" | "contenido";
   titulo: string;
+  /** "contenido" (creación manual): bloques de texto, fórmulas, tablas, imágenes, videos, archivos y ligas. */
+  bloques?: BloqueManual[];
   texto?: string;
   /** Audio o video para reproducir. */
   audio?: string;
@@ -229,6 +231,7 @@ export function recursosParaAlumno(act: Pick<Actividad, "recursosReactivos">): R
     audio: r.archivo ? urlArchivo(r.archivo) : undefined,
     video: r.clase === "video" || undefined,
     imagen: r.imagen ? urlArchivo(r.imagen) : undefined,
+    ...(r.bloques ? { bloques: r.bloques } : {}),
   }));
 }
 
