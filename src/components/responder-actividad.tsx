@@ -4,9 +4,10 @@
 import { CampoIntegrantes } from "./campo-integrantes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { formato } from "@/lib/i18n/idiomas";
-import { MAX_ARCHIVOS_REACTIVO, letra, letraDeOpcion, sinLetra, type ReactivoAlumno } from "@/lib/plataforma";
+import { MAX_ARCHIVOS_REACTIVO, letra, letraDeOpcion, sinLetra, type ReactivoAlumno, type RecursoAlumno } from "@/lib/plataforma";
+import { FigurasReactivo as FiguraReactivoLista, RecursoActividad } from "./recurso-actividad";
 import { useTextos } from "./proveedor-textos";
 import { TextoMat } from "./texto-mat";
 import { Boton } from "./ui";
@@ -444,9 +445,12 @@ export function ResponderActividad({
   permite,
   enEquipo = false,
   integrantesIniciales = "",
+  recursos = [],
 }: {
   actividadId: string;
   reactivos: ReactivoAlumno[];
+  /** Audios, lecturas e imágenes de los reactivos cargados a plataforma (se muestran sobre su grupo). */
+  recursos?: RecursoAlumno[];
   instrucciones?: string[];
   version?: string;
   /** Para el profesor: se puede contestar pero no se envía. */
@@ -582,9 +586,14 @@ export function ResponderActividad({
           ))}
         </ul>
       )}
-      {reactivos.map((r) =>
-        comoEvidencia(r) ? (
-            <section key={r.numero} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
+      {reactivos.map((r, i) => {
+        // El recurso (audio, lectura, imagen) va una vez, encima del primer reactivo que lo usa.
+        const recurso = r.recurso && reactivos[i - 1]?.recurso !== r.recurso ? recursos.find((x) => x.id === r.recurso) : undefined;
+        return (
+          <Fragment key={r.numero}>
+            {recurso && <RecursoActividad recurso={recurso} />}
+            {comoEvidencia(r) ? (
+            <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-sm font-semibold text-tinta-700">{t.contenido.evidencia.titulo}</h3>
                 <span className="text-xs font-medium text-slate-500">{r.puntos === 1 ? tr.pt1 : formato(tr.pts, { n: r.puntos })}</span>
@@ -594,7 +603,7 @@ export function ResponderActividad({
               </div>
             </section>
           ) : (
-        <section key={r.numero} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby={`reactivo-${r.numero}`}>
+        <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby={`reactivo-${r.numero}`}>
           <div className="flex items-baseline justify-between gap-3">
             <h3 id={`reactivo-${r.numero}`} className="text-sm font-semibold text-tinta-700">
               {formato(tr.reactivo, { n: r.numero })}
@@ -614,6 +623,7 @@ export function ResponderActividad({
               />
             )}
           </div>
+          {r.figuras && r.figuras.length > 0 && <FiguraReactivoLista figuras={r.figuras} />}
           <div className="mt-4">
             <Reactivo
               r={r}
@@ -625,7 +635,10 @@ export function ResponderActividad({
             />
           </div>
         </section>
-      ))}
+            )}
+          </Fragment>
+        );
+      })}
       {enEquipo && <CampoIntegrantes valor={integrantes} onCambio={setIntegrantes} />}
       {!vistaPrevia && (
         <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">

@@ -17,7 +17,7 @@ import { aperturaEnvio, cierreEntrega, estadoEnvio } from "@/lib/periodo";
 import { fechaHoraLarga } from "@/lib/resultados";
 import { formato } from "@/lib/i18n/idiomas";
 import { actividadDeVersion, letrasVersiones, versionValida } from "@/lib/versiones";
-import { esPlataforma, reactivosParaAlumno, versionDeAlumno } from "@/lib/plataforma";
+import { esPlataforma, reactivosParaAlumno, recursosParaAlumno, versionDeAlumno } from "@/lib/plataforma";
 import { intentoDe, intentosDe, intentosDeEntrega, primeraVersion, puedeOtroIntento, reactivosUnIntento, unSoloIntento, versionDelIntento } from "@/lib/intentos";
 import { alumnoActual, matriculaEnCurso, profesorActual } from "@/lib/sesion";
 import { CronometroActividad } from "@/components/cronometro-actividad";
@@ -215,6 +215,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
         <ResponderActividad
           actividadId={id}
           reactivos={reactivosParaAlumno(suya)}
+          recursos={recursosParaAlumno(actividad)}
           version={version}
           vistaPrevia
           evidenciaDigital={seRespondeEnApp(actividad) && !esCuestionarioContenido(actividad)}
@@ -286,6 +287,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
         <ResponderActividad
           actividadId={id}
           reactivos={reactivosParaAlumno(suya).filter((r) => !conFijos || !unSoloIntento(r.tipo))}
+          recursos={recursosParaAlumno(actividad)}
           version={actividad.versiones?.length ? (version ?? "A") : undefined}
           evidenciaDigital={seRespondeEnApp(actividad) && !esCuestionarioContenido(actividad)}
           limiteMinutos={actividad.tiempoMinutos}

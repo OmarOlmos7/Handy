@@ -20,6 +20,7 @@ import tableroAlumno from "./tablero-alumno/en";
 import analiticasAlumno from "./analiticas-alumno/en";
 import permisoArchivos from "./permiso-archivos/en";
 import altaReactivos from "./alta-reactivos/en";
+import importar from "./importar/en";
 import modelosIA from "./modelos-ia/en";
 import planeacion from "./planeacion/en";
 import detonadores from "./detonadores/en";
@@ -503,6 +504,7 @@ const en: Diccionario = {
   analiticasAlumno,
   permisoArchivos,
   altaReactivos,
+  importar,
   modelosIA,
   planeacion,
   detonadores,

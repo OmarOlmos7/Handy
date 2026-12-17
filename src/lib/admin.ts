@@ -92,6 +92,7 @@ export const NOMBRE_TIPO_CONSUMO: Record<TipoConsumoIA, string> = {
   evaluacion: "Evaluar entregas",
   rubrica: "Rúbrica desde la solución",
   generar: "Generar actividad",
+  importar: "Cargar reactivos a plataforma",
   editar: "Editar actividad",
   resolver: "Resolver actividad",
   estudio: "Recomendaciones de estudio",
