@@ -1,11 +1,13 @@
-import { actividadDe, leer, modificar } from "@/lib/almacen";
+import sharp from "sharp";
+import { actividadDe, guardarArchivo, leer, modificar } from "@/lib/almacen";
 import { claseDeArchivo } from "@/lib/contenido";
 import { esDelProfesor } from "@/lib/cuentas";
 import { profesorActual } from "@/lib/sesion";
 import { ErrorArchivos, guardarArchivosContenido } from "@/lib/subir-contenido";
 
 // Recursos de los reactivos cargados a plataforma: el profesor sube o cambia el audio de un recurso
-// (multipart con "recurso" y "audio") o corrige el título y el texto de una lectura (JSON).
+// (multipart con "recurso" y "audio"), cambia el recorte de una lectura o imagen (multipart con
+// "recurso" e "imagen") o corrige el título y el texto de una lectura (JSON).
 export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id]/recursos">) {
   const { id } = await ctx.params;
   const profesor = await profesorActual();
@@ -17,6 +19,33 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
   if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
     const form = await req.formData();
     const recursoId = String(form.get("recurso") ?? "");
+    const imagen = form.get("imagen");
+    if (imagen instanceof File) {
+      // Recorte que no quedó bien: el profesor sube la imagen correcta (foto o captura del original).
+      const destino = actividad.recursosReactivos?.find((r) => r.id === recursoId && (r.tipo === "lectura" || r.tipo === "imagen"));
+      if (!destino) return Response.json({ error: "Recurso no encontrado" }, { status: 404 });
+      if (!imagen.size || imagen.size > 20 * 1024 * 1024) return Response.json({ error: "Elige una imagen de hasta 20 MB" }, { status: 400 });
+      let jpg: Buffer;
+      try {
+        jpg = await sharp(Buffer.from(await imagen.arrayBuffer()), { limitInputPixels: 80_000_000 })
+          .rotate()
+          .resize({ width: 2600, height: 2600, fit: "inside", withoutEnlargement: true })
+          .flatten({ background: "#ffffff" })
+          .jpeg({ quality: 90 })
+          .toBuffer();
+      } catch {
+        return Response.json({ error: `${imagen.name} no es una imagen válida` }, { status: 400 });
+      }
+      const ruta = await guardarArchivo(`actividades/${id}/recursos/${recursoId}-${Date.now().toString(36)}.jpg`, jpg);
+      modificar((d) => {
+        const r = actividadDe(d, id)?.recursosReactivos?.find((x) => x.id === recursoId);
+        if (r) {
+          r.imagen = ruta;
+          delete r.imagenesExtra;
+        }
+      });
+      return Response.json({ ok: true });
+    }
     const recurso = actividad.recursosReactivos?.find((r) => r.id === recursoId && r.tipo === "audio");
     if (!recurso) return Response.json({ error: "Recurso no encontrado" }, { status: 404 });
     const archivo = form.get("audio");

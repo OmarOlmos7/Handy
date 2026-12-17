@@ -57,24 +57,41 @@ export function RecursoActividad({ recurso }: { recurso: RecursoAlumno }) {
             (recurso.texto ? (
               <details className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
                 <summary className="cursor-pointer text-sm font-medium text-tinta-700">{ti.verOriginal}</summary>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={recurso.imagen} alt={recurso.titulo} className="mt-3 w-full rounded-lg" />
+                <RecortesOriginales urls={[recurso.imagen, ...(recurso.imagenesExtra ?? [])]} titulo={recurso.titulo} ampliar={ti.ampliar} />
               </details>
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={recurso.imagen} alt={recurso.titulo} className="w-full rounded-lg bg-white ring-1 ring-slate-200" />
+              <RecortesOriginales urls={[recurso.imagen, ...(recurso.imagenesExtra ?? [])]} titulo={recurso.titulo} ampliar={ti.ampliar} />
             ))}
         </div>
       ) : (
         <div className="mt-3 space-y-2">
           {recurso.imagen && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={recurso.imagen} alt={recurso.texto || recurso.titulo} className="mx-auto max-h-[28rem] rounded-lg bg-white ring-1 ring-slate-200" />
+            <a href={recurso.imagen} target="_blank" rel="noopener" title={ti.ampliar} className="block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={recurso.imagen} alt={recurso.titulo} className="mx-auto max-h-[36rem] rounded-lg bg-white ring-1 ring-slate-200" />
+            </a>
           )}
           {recurso.texto && !recurso.imagen && <p className="text-sm text-slate-700">{recurso.texto}</p>}
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Recortes originales de una lectura o escenario (sin transcribir): a todo lo ancho, uno tras otro
+ * si ocupaba varias páginas, y cada uno se abre en tamaño completo.
+ */
+function RecortesOriginales({ urls, titulo, ampliar }: { urls: string[]; titulo: string; ampliar: string }) {
+  return (
+    <div className="mt-2 space-y-2">
+      {urls.map((u, i) => (
+        <a key={u} href={u} target="_blank" rel="noopener" title={ampliar} className="block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={u} alt={urls.length > 1 ? `${titulo} (${i + 1}/${urls.length})` : titulo} className="w-full rounded-lg bg-white ring-1 ring-slate-200" />
+        </a>
+      ))}
+    </div>
   );
 }
 

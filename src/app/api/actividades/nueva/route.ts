@@ -213,10 +213,20 @@ export async function POST(req: Request) {
       // Recursos: el audio que le toca y los recortes de las lecturas e imágenes del original.
       const recursos: RecursoActividad[] = [];
       for (const r of limpia.recursos) {
-        const { audio, recorte, ...resto } = r;
+        const { audio, recorte, recortesExtra, ...resto } = r;
         const anexo = audio ? guardados[audio - 1] : undefined;
         const imagen = recorte ? await guardarRecorte(jpgs, recorte, `actividades/${id}/recursos/${r.id}.jpg`) : undefined;
-        recursos.push({ ...resto, ...(anexo ? { archivo: anexo.ruta, nombre: anexo.nombre, clase: anexo.clase } : {}), ...(imagen ? { imagen } : {}) });
+        const imagenesExtra: string[] = [];
+        for (const [k, c] of (recortesExtra ?? []).entries()) {
+          const extra = await guardarRecorte(jpgs, c, `actividades/${id}/recursos/${r.id}-${k + 2}.jpg`);
+          if (extra) imagenesExtra.push(extra);
+        }
+        recursos.push({
+          ...resto,
+          ...(anexo ? { archivo: anexo.ruta, nombre: anexo.nombre, clase: anexo.clase } : {}),
+          ...(imagen ? { imagen } : {}),
+          ...(imagenesExtra.length ? { imagenesExtra } : {}),
+        });
       }
       // Audios que la IA no asignó: se agregan como recursos sueltos para que el profesor los acomode.
       for (const a of guardados) {

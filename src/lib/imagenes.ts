@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import type { ImagenParaIA } from "./ia";
+import type { Actividad } from "./tipos";
 import { leerArchivo } from "./almacen";
 import { esImagen, esPdf } from "./firma-archivo";
 
@@ -42,6 +43,32 @@ export function imagenesParaIA(rutas: string[]): ImagenParaIA[] {
     base64: leerArchivo(r).toString("base64"),
     mediaType: r.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg",
   }));
+}
+
+/**
+ * Recortes originales de los reactivos cargados de un examen (lecturas, imágenes y figuras de cada
+ * reactivo) para que la IA los vea al resolver, ya que no se transcriben. Máximo 20.
+ */
+export async function recortesParaIA(act: Pick<Actividad, "recursosReactivos" | "reactivos">): Promise<{ etiqueta: string; imagen: ImagenParaIA }[]> {
+  const rutas: { etiqueta: string; ruta: string }[] = [];
+  for (const r of act.recursosReactivos ?? []) {
+    if (r.tipo !== "lectura" && r.tipo !== "imagen") continue;
+    if (!act.reactivos.some((x) => x.recurso === r.id)) continue;
+    const todas = [r.imagen, ...(r.imagenesExtra ?? [])].filter((x): x is string => Boolean(x));
+    todas.forEach((ruta, i) => rutas.push({ etiqueta: `Recurso "${r.titulo}"${todas.length > 1 ? ` (${i + 1}/${todas.length})` : ""}`, ruta }));
+  }
+  for (const x of act.reactivos) {
+    for (const f of x.figuras ?? []) rutas.push({ etiqueta: `Reactivo ${x.numero}, figura ${f.etiqueta ?? ""}`.trim(), ruta: f.archivo });
+  }
+  const salida: { etiqueta: string; imagen: ImagenParaIA }[] = [];
+  for (const { etiqueta, ruta } of rutas.slice(0, 20)) {
+    try {
+      salida.push({ etiqueta, imagen: { base64: (await normalizarFoto(leerArchivo(ruta))).toString("base64"), mediaType: "image/jpeg" } });
+    } catch (e) {
+      console.error("No se pudo leer el recorte", ruta, e);
+    }
+  }
+  return salida;
 }
 
 /** Guarda archivos subidos (fotos o PDF) en una carpeta y los devuelve listos para la IA. */

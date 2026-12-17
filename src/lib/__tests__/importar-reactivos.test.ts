@@ -66,7 +66,30 @@ describe("normalizarImportada", () => {
     // El profesor subió un solo audio: el segundo queda sin archivo.
     expect(n.recursos[1].audio).toBeUndefined();
     expect(n.recursos[2].recorte?.pagina).toBe(2);
-    expect(n.recursos[2].texto).toContain("La réputation mondiale");
+    // Con recorte del original no se transcribe: el alumno ve la región tal cual.
+    expect(n.recursos[2].texto).toBeUndefined();
+  });
+
+  it("une en un solo recurso la lectura que sigue en otra página y conserva el texto si no hay recorte", () => {
+    const m = normalizarImportada(
+      {
+        ...salida,
+        recursos: [
+          { clave: "L1", tipo: "lectura", titulo: "Premier texte (1/2)", texto: "", audio: 0, pagina: 2, x: 0.1, y: 0.5, ancho: 0.8, alto: 0.4 },
+          { clave: "L1b", tipo: "lectura", titulo: "Premier texte (2/2)", texto: "", audio: 0, pagina: 3, x: 0.1, y: 0.05, ancho: 0.8, alto: 0.3 },
+          { clave: "L2", tipo: "lectura", titulo: "Texte du Word", texto: "Bonjour à tous.", audio: 0, pagina: 0, x: 0, y: 0, ancho: 0, alto: 0 },
+        ],
+        reactivos: [reactivo({ recurso: "L1" }), reactivo({ recurso: "L1b" }), reactivo({ recurso: "L2" })],
+      },
+      { paginas: 6, audios: 0, escala: 100 },
+    );
+    expect(m.recursos.map((r) => [r.id, r.titulo])).toEqual([
+      ["r1", "Premier texte"],
+      ["r2", "Texte du Word"],
+    ]);
+    expect(m.recursos[0].recortesExtra?.map((c) => c.pagina)).toEqual([3]);
+    expect(m.recursos[1].texto).toBe("Bonjour à tous.");
+    expect(m.reactivos.map((r) => r.recurso)).toEqual(["r1", "r1", "r2"]);
   });
 
   it("respeta el tipo de cada reactivo y lo pasa a los tipos de la app", () => {

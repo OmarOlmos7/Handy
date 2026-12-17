@@ -931,7 +931,7 @@ const NOTA_RESOLVER_CONTENIDO = `ACTIVIDAD DE CONTENIDO: el profesor compartió 
 
 export async function resolverActividad(
   act: Actividad,
-  datos: { condiciones: string; imagenes?: ImagenParaIA[]; material?: MaterialParaIA },
+  datos: { condiciones: string; imagenes?: ImagenParaIA[]; material?: MaterialParaIA; recortes?: { etiqueta: string; imagen: ImagenParaIA }[] },
   uso: UsoIA,
 ): Promise<PropuestaRubrica & { paginasSolucion?: PaginaSolucion[] }> {
   const comoTexto = act.reactivos.map((r) => ({
@@ -947,14 +947,15 @@ export async function resolverActividad(
     tema: r.tema,
     ...(r.recurso ? { recurso: act.recursosReactivos?.find((x) => x.id === r.recurso)?.titulo } : {}),
   }));
-  // Reactivos cargados de un examen: las lecturas van como texto; los audios no se pueden escuchar.
+  // Reactivos cargados de un examen: lecturas e imágenes van como el recorte original (imagen) y,
+  // si llegaron como texto, como texto; los audios no se pueden escuchar.
   const recursos = (act.recursosReactivos ?? []).filter((x) => act.reactivos.some((r) => r.recurso === x.id));
   const textoRecursos = recursos.length
     ? `Recursos que usan los reactivos (campo recurso):\n${recursos
         .map((x) =>
           x.tipo === "audio"
             ? `- Audio "${x.titulo}": NO puedes escucharlo. En los reactivos cerrados que dependen de él deja respuesta vacía (el profesor la escribe); en los abiertos, pon solo los criterios de una buena respuesta.`
-            : `- ${x.tipo === "lectura" ? "Lectura" : x.tipo === "contenido" ? "Contenido previo" : "Imagen"} "${x.titulo}":\n${x.texto ?? "(sin texto)"}`,
+            : `- ${x.tipo === "lectura" ? "Lectura" : x.tipo === "contenido" ? "Contenido previo" : "Imagen"} "${x.titulo}":\n${x.texto ?? (x.imagen ? "(en la imagen del recorte original, arriba)" : "(sin texto)")}`,
         )
         .join("\n")}\n`
     : "";
@@ -966,6 +967,10 @@ export async function resolverActividad(
     contenido: [
       ...(datos.imagenes?.length ? bloquesImagen(datos.imagenes, "Actividad en blanco") : []),
       ...(datos.material ? bloquesMaterial(datos.material, "Material de la actividad") : []),
+      ...(datos.recortes ?? []).flatMap((x): Anthropic.Beta.BetaContentBlockParam[] => [
+        { type: "text", text: `${x.etiqueta}:` },
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: x.imagen.base64 } },
+      ]),
       {
         type: "text",
         text:
@@ -987,8 +992,8 @@ export async function resolverActividad(
     ...propuesta,
     reactivos: act.reactivos.map((r) => {
       const ia = propuesta.reactivos.find((x) => x.numero === r.numero);
-      // La clave que traía el examen cargado manda sobre la de la IA.
-      const respuesta = (act.importada || act.manual) && r.respuesta.trim() ? r.respuesta : ia?.respuesta;
+      // La clave que traía el examen cargado, o la que marcó el profesor a mano, manda sobre la de la IA.
+      const respuesta = (act.importada || act.manual || r.claveManual) && r.respuesta.trim() ? r.respuesta : ia?.respuesta;
       return ia ? { ...r, respuesta: respuesta ?? "", pasos: ia.pasos, solucionPasos: ia.solucionPasos, habilidad: r.habilidad || ia.habilidad } : r;
     }),
   };
