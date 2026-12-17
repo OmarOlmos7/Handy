@@ -180,6 +180,8 @@ const alumno: Diccionario["alumno"] = {
     bajar: "下へ",
     numero: "数字だけを入力してください（小数点またはカンマ可）。",
     tuNumero: "あなたの答え",
+    completar: "それぞれの空欄に入る言葉を書きましょう。",
+    espacio: "空欄 {n}",
     escribe: "答えを書いてください",
     caracteres: "{n}文字",
     seleccionaImagenes: "正しい画像をタップしてください（複数可）。",

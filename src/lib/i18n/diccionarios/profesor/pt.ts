@@ -404,6 +404,7 @@ const profesor: Diccionario["profesor"] = {
     desarrollo: "Problema com desenvolvimento",
     abierto: "Aberta",
     carga_archivo: "Envio de arquivo",
+    completar: "Preencha a lacuna",
   },
   asignaturas: {
     vistaTabla: "Tabela",
@@ -846,6 +847,7 @@ const profesor: Diccionario["profesor"] = {
       desarrollo: "Problema com desenvolvimento",
       abierto: "Resposta aberta",
       carga_archivo: "Envio de arquivo",
+      completar: "Preencha a lacuna",
     },
     identificacion: "1. Dados da entrega",
     nombre: "Nome",

@@ -404,6 +404,7 @@ const profesor: Diccionario["profesor"] = {
     desarrollo: "Worked problem",
     abierto: "Open-ended",
     carga_archivo: "File upload",
+    completar: "Fill in the blank",
   },
   asignaturas: {
     vistaTabla: "Table",
@@ -846,6 +847,7 @@ const profesor: Diccionario["profesor"] = {
       desarrollo: "Worked problem",
       abierto: "Open answer",
       carga_archivo: "File upload",
+      completar: "Fill in the blank",
     },
     identificacion: "1. Submission details",
     nombre: "Name",

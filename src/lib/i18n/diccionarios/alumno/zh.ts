@@ -179,6 +179,8 @@ const alumno: Diccionario["alumno"] = {
     bajar: "下移",
     numero: "只写数字；可以用小数点或逗号。",
     tuNumero: "你的答案",
+    completar: "写出每个空格应填的内容。",
+    espacio: "空格 {n}",
     escribe: "写下你的答案",
     caracteres: "{n} 个字符",
     seleccionaImagenes: "点选正确的图片（可多选）。",

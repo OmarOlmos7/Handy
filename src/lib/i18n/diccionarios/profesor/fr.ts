@@ -404,6 +404,7 @@ const profesor: Diccionario["profesor"] = {
     desarrollo: "Problème rédigé",
     abierto: "Ouverte",
     carga_archivo: "Dépôt de fichier",
+    completar: "Texte à trous",
   },
   asignaturas: {
     vistaTabla: "Tableau",
@@ -846,6 +847,7 @@ const profesor: Diccionario["profesor"] = {
       desarrollo: "Problème rédigé",
       abierto: "Réponse ouverte",
       carga_archivo: "Dépôt de fichier",
+      completar: "Texte à trous",
     },
     identificacion: "1. Informations sur le rendu",
     nombre: "Nom",

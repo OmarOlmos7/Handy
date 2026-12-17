@@ -180,6 +180,8 @@ const alumno: Diccionario["alumno"] = {
     bajar: "Nach unten",
     numero: "Schreibe nur die Zahl; Punkt oder Komma sind erlaubt.",
     tuNumero: "Deine Antwort",
+    completar: "Schreibe, was in jede Lücke gehört.",
+    espacio: "Lücke {n}",
     escribe: "Schreibe deine Antwort",
     caracteres: "{n} Zeichen",
     seleccionaImagenes: "Tippe auf das richtige Bild oder die richtigen Bilder.",

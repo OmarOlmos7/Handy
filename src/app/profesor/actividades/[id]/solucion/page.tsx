@@ -17,6 +17,7 @@ import { PaginasSolucionWeb } from "@/components/grafica-solucion";
 import { MarcarRespuestas } from "@/components/marcar-respuestas";
 import { admiteClaveManual } from "@/lib/clave-manual";
 import { esPlataforma, urlArchivo } from "@/lib/plataforma";
+import { valorImagen } from "@/lib/imagen-reactivo";
 
 /** Paso 2 del flujo: preparar la solución (escaneada o con IA) y verla escrita sobre la hoja. */
 export default async function Solucion({ params }: PageProps<"/profesor/actividades/[id]/solucion">) {
@@ -50,7 +51,7 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
           columnaA: r.columnaA,
           columnaB: r.columnaB,
           claveManual: r.claveManual,
-          imagenes: r.imagenes?.map((im) => im.svg),
+          imagenes: r.imagenes?.map(valorImagen),
           figuras: r.figuras?.map((f) => ({ url: urlArchivo(f.archivo), etiqueta: f.etiqueta })),
         }))}
         bloqueado={db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")}

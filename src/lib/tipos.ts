@@ -15,6 +15,8 @@ export type TipoReactivo =
   | "orden"
   | "relacion_imagenes"
   | "seleccion_imagenes"
+  // Llenar los espacios de un texto ("La capital de Francia es ______ (1)."): se califica por código.
+  | "completar"
   // El alumno anexa un archivo (documento, presentación, hoja de cálculo, imagen, audio o video)
   // que califica la IA o el profesor (`Actividad.archivosCalifica`).
   | "carga_archivo";
@@ -29,6 +31,8 @@ export type FormatoActividad = "manuscrita" | "plataforma";
 export interface ImagenReactivo {
   svg: string;
   descripcion: string;
+  /** Foto o imagen que subió el profesor (Creación manual): ruta guardada; si la hay, se muestra en lugar del SVG. */
+  archivo?: string;
 }
 
 /**
@@ -93,6 +97,8 @@ export interface Reactivo {
   ubicacionIlustracion?: "derecha" | "abajo";
   /** Imágenes con letra (a, b, c…) para relacionar o seleccionar (solo en plataforma). */
   imagenes?: ImagenReactivo[];
+  /** Llena el espacio: cuántos espacios numerados tiene el enunciado. */
+  espacios?: number;
   /** Respuesta numérica: margen aceptado (±) en las mismas unidades; sin valor, 1 % del resultado. */
   tolerancia?: number;
   /** Etapa del Modelo CREAR que evidencia el reactivo (la fija el profesor; sin valor, la sugiere el código). */
@@ -179,8 +185,9 @@ export interface ReactivoManual {
   opciones?: string[];
   /** Índices de las opciones correctas (opción y selección múltiple). */
   correctas?: number[];
-  /** Relación de columnas: cada elemento con su pareja. */
-  pares?: { a: string; b: string }[];
+  /** Relación de columnas: cada elemento con su pareja. Relación con imágenes: la pareja es una imagen (archivo) y `b` su descripción. */
+  pares?: { a: string; b: string; archivo?: string; nombre?: string }[];
+  /** Llena el espacio: el enunciado lleva las respuestas entre corchetes ("es [París]"); alternativas con "|". */
   /** V/F ("V" o "F"), sí/no ("Sí" o "No"), numérica (el número) y abiertos o desarrollos (respuesta esperada). */
   respuesta?: string;
   /** Numérica: margen aceptado (±). */

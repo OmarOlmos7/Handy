@@ -404,6 +404,7 @@ const profesor: Diccionario["profesor"] = {
     desarrollo: "記述式（計算）",
     abierto: "自由記述",
     carga_archivo: "ファイル提出",
+    completar: "穴埋め",
   },
   asignaturas: {
     vistaTabla: "表",
@@ -846,6 +847,7 @@ const profesor: Diccionario["profesor"] = {
       desarrollo: "記述式（計算）",
       abierto: "自由記述",
       carga_archivo: "ファイル提出",
+      completar: "穴埋め",
     },
     identificacion: "1. 提出の情報",
     nombre: "氏名",

@@ -14,11 +14,48 @@ export const MAX_OPCIONES = 10;
 
 export const TIPOS_BLOQUE: TipoBloqueManual[] = ["titulo", "texto", "ecuacion", "tabla", "imagen", "video", "archivo", "liga", "reactivo"];
 
-/** Tipos de reactivo que se arman a mano: los de la hoja impresa y, en plataforma, también los que se responden en la app. */
+/**
+ * Tipos de reactivo del selector del editor, en el orden en que se muestran: en plataforma, los que
+ * se responden en la app; en la hoja impresa, los que el alumno contesta en papel.
+ */
 export const TIPOS_MANUAL: Record<FormatoActividad, TipoReactivo[]> = {
-  manuscrita: ["opcion_multiple", "verdadero_falso", "relacion_columnas", "abierto", "desarrollo", "carga_archivo"],
-  plataforma: ["opcion_multiple", "seleccion_multiple", "verdadero_falso", "si_no", "relacion_columnas", "orden", "numerica", "abierto", "desarrollo", "carga_archivo"],
+  manuscrita: ["verdadero_falso", "opcion_multiple", "completar", "abierto", "relacion_columnas", "desarrollo", "carga_archivo"],
+  plataforma: ["verdadero_falso", "opcion_multiple", "seleccion_multiple", "completar", "abierto", "relacion_columnas", "orden", "numerica", "desarrollo", "relacion_imagenes"],
 };
+
+/** Tipos que se aceptan al guardar: los del selector y los que ya no se muestran pero pueden estar guardados. */
+export const TIPOS_VALIDOS_MANUAL: Record<FormatoActividad, TipoReactivo[]> = {
+  manuscrita: TIPOS_MANUAL.manuscrita,
+  plataforma: [...TIPOS_MANUAL.plataforma, "si_no", "carga_archivo"],
+};
+
+const ESPACIO = "________";
+
+/**
+ * Llena el espacio: el profesor escribe las respuestas entre corchetes ("es [París|Paris]"). Devuelve
+ * el enunciado con un espacio en blanco en cada corchete y la respuesta de cada espacio (variantes
+ * separadas por " / "). Lo que va entre $…$ (fórmulas) no se toca.
+ */
+export function espaciosDeTexto(texto: string): { enunciado: string; respuestas: string[] } {
+  const respuestas: string[] = [];
+  const enunciado = texto
+    .split(/(\$\$[\s\S]*?\$\$|\$[^$]*\$)/)
+    .map((parte, i) =>
+      i % 2 === 1
+        ? parte
+        : parte.replace(/\[([^\[\]]{1,200})\]/g, (_, dentro: string) => {
+            const variantes = dentro
+              .split(/\s*\|\s*/)
+              .map((v) => v.trim())
+              .filter(Boolean);
+            if (!variantes.length) return ESPACIO;
+            respuestas.push(variantes.join(" / "));
+            return ESPACIO;
+          }),
+    )
+    .join("");
+  return { enunciado, respuestas };
+}
 
 /** Carpeta de los archivos del editor: la ven el profesor y los alumnos del curso. */
 export const carpetaManual = (actividadId: string) => `actividades/${actividadId}/recursos/manual`;
@@ -79,10 +116,15 @@ export function videoIncrustado(url: string | undefined): string | undefined {
   return undefined;
 }
 
-function normalizarReactivo(x: unknown, formato: FormatoActividad): ReactivoManual | undefined {
+/** Ruta de un archivo de la carpeta del editor de la actividad, o undefined. */
+function archivoDeCarpeta(v: unknown, carpeta: string): string | undefined {
+  return typeof v === "string" && v.startsWith(`${carpeta}/`) && !v.includes("..") ? v : undefined;
+}
+
+function normalizarReactivo(x: unknown, formato: FormatoActividad, carpeta: string): ReactivoManual | undefined {
   if (!x || typeof x !== "object") return undefined;
   const r = x as Record<string, unknown>;
-  const tipo = TIPOS_MANUAL[formato].includes(r.tipo as TipoReactivo) ? (r.tipo as TipoReactivo) : undefined;
+  const tipo = TIPOS_VALIDOS_MANUAL[formato].includes(r.tipo as TipoReactivo) ? (r.tipo as TipoReactivo) : undefined;
   if (!tipo) return undefined;
   const puntos = Math.max(0, Math.min(1000, Math.round((Number(r.puntos) || 0) * 100) / 100));
   const opciones = Array.isArray(r.opciones) ? r.opciones.slice(0, MAX_OPCIONES).map((o) => corto(o, 500)) : undefined;
@@ -90,7 +132,16 @@ function normalizarReactivo(x: unknown, formato: FormatoActividad): ReactivoManu
     ? [...new Set(r.correctas.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < (opciones?.length ?? 0)))]
     : undefined;
   const pares = Array.isArray(r.pares)
-    ? r.pares.slice(0, MAX_OPCIONES).map((p) => ({ a: corto((p as { a?: unknown })?.a, 300), b: corto((p as { b?: unknown })?.b, 300) }))
+    ? r.pares.slice(0, MAX_OPCIONES).map((x) => {
+        const p = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+        const archivo = tipo === "relacion_imagenes" ? archivoDeCarpeta(p.archivo, carpeta) : undefined;
+        const clase = archivo ? claseDeArchivo(archivo) : undefined;
+        return {
+          a: corto(p.a, 300),
+          b: corto(p.b, 300),
+          ...(archivo && clase === "imagen" ? { archivo, nombre: corto(p.nombre, 200) || archivo.split("/").at(-1) } : {}),
+        };
+      })
     : undefined;
   const tolerancia = Number(r.tolerancia);
   const lineas = Math.round(Number(r.lineas));
@@ -118,7 +169,7 @@ function normalizarBloque(x: unknown, carpeta: string, formato: FormatoActividad
   if (tipo === "video" || tipo === "liga") bloque.url = urlSegura(b.url);
   if (tipo === "imagen" || tipo === "video" || tipo === "archivo") {
     // Solo archivos de la carpeta del editor de esta actividad (los sube /api/actividades/[id]/manual).
-    const archivo = typeof b.archivo === "string" && b.archivo.startsWith(`${carpeta}/`) && !b.archivo.includes("..") ? b.archivo : undefined;
+    const archivo = archivoDeCarpeta(b.archivo, carpeta);
     const clase = archivo ? claseDeArchivo(archivo) : undefined;
     if (archivo && clase) {
       bloque.archivo = archivo;
@@ -132,7 +183,7 @@ function normalizarBloque(x: unknown, carpeta: string, formato: FormatoActividad
     bloque.tabla = (filas.length ? filas : [[""]]).map((f) => Array.from({ length: columnas }, (_, k) => corto(Array.isArray(f) ? f[k] : "", 500)));
   }
   if (tipo === "reactivo") {
-    const r = normalizarReactivo(b.reactivo, formato);
+    const r = normalizarReactivo(b.reactivo, formato, carpeta);
     if (!r) return undefined;
     bloque.reactivo = r;
   }
@@ -217,6 +268,24 @@ export function reactivoDeManual(m: ReactivoManual, numero: number, tema: string
         columnaB: mezcladas.map((x, k) => `${letra(k)}) ${x.b}`),
         respuesta: pares.map((_, i) => `${i + 1}-${letra(mezcladas.findIndex((x) => x.i === i))}`).join(", "),
       };
+    }
+    case "relacion_imagenes": {
+      // Cada elemento con su imagen; las imágenes se mezclan y la clave dice qué letra le toca.
+      const pares = (m.pares ?? []).filter((p) => p.a.trim() && p.archivo);
+      const mezcladas = barajar(
+        pares.map((p, i) => ({ p, i })),
+        numero,
+      );
+      return {
+        ...base,
+        columnaA: pares.map((p) => p.a.trim()),
+        imagenes: mezcladas.map((x) => ({ svg: "", descripcion: x.p.b.trim(), archivo: x.p.archivo })),
+        respuesta: pares.map((_, i) => `${i + 1}-${letra(mezcladas.findIndex((x) => x.i === i))}`).join(", "),
+      };
+    }
+    case "completar": {
+      const { enunciado, respuestas } = espaciosDeTexto(m.enunciado.trim());
+      return { ...base, enunciado, respuesta: respuestas.join(" | "), espacios: respuestas.length };
     }
     case "verdadero_falso":
       return { ...base, respuesta: m.respuesta === "F" ? "F" : m.respuesta === "V" ? "V" : "" };

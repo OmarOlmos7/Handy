@@ -4,6 +4,7 @@
 import { esCerrado, letras, puntosReactivoCerrado } from "./calificar";
 import { creditosPorPagina, sumarCreditos } from "./configuracion";
 import type { Actividad, BloqueManual, FormatoActividad, Grupo, PrecisionIA, Reactivo, RespuestaPlataforma, ResultadoReactivo, TipoReactivo } from "./tipos";
+import { valorImagen } from "./imagen-reactivo";
 import { letraVersion, letrasVersiones } from "./versiones";
 
 export const MAX_ARCHIVOS_REACTIVO = 5;
@@ -18,6 +19,7 @@ export const TIPOS_EN_PLATAFORMA: TipoReactivo[] = [
   "relacion_columnas",
   "orden",
   "numerica",
+  "completar",
   "abierto",
   "relacion_imagenes",
   "seleccion_imagenes",
@@ -81,6 +83,11 @@ export function respuestaComoTexto(r: Reactivo, resp: RespuestaPlataforma | unde
         .map((l, i) => (l.trim() ? `${i + 1}-${l.trim().toLowerCase()}` : ""))
         .filter(Boolean)
         .join(", ");
+    case "completar": {
+      // Lo escrito en cada espacio, en orden: "París | Roma" (vacío si no escribió nada).
+      const espacios = (resp.seleccion ?? []).map((x) => x.replace(/\|/g, "/").trim());
+      return espacios.some(Boolean) ? espacios.join(" | ") : "";
+    }
     case "numerica":
     case "abierto":
       return (resp.texto ?? "").trim();
@@ -193,6 +200,8 @@ export interface ReactivoAlumno {
   columnaB?: string[];
   /** Solo los dibujos: la descripción podría revelar la respuesta. */
   imagenes?: string[];
+  /** Llena el espacio: cuántos espacios tiene el enunciado. */
+  espacios?: number;
   ilustracion?: string;
   ubicacionIlustracion?: "derecha" | "abajo";
   lineas?: number;
@@ -247,7 +256,8 @@ export function reactivosParaAlumno(act: Pick<Actividad, "reactivos">): Reactivo
     opciones: r.opciones,
     columnaA: r.columnaA,
     columnaB: r.columnaB,
-    imagenes: r.imagenes?.map((im) => im.svg),
+    imagenes: r.imagenes?.map(valorImagen),
+    ...(r.espacios ? { espacios: r.espacios } : {}),
     ilustracion: r.ilustracion,
     ubicacionIlustracion: r.ubicacionIlustracion,
     lineas: r.lineas,

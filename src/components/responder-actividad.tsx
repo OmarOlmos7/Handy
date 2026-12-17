@@ -9,6 +9,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { MAX_ARCHIVOS_REACTIVO, letra, letraDeOpcion, sinLetra, type ReactivoAlumno, type RecursoAlumno } from "@/lib/plataforma";
 import { FigurasReactivo as FiguraReactivoLista, RecursoActividad } from "./recurso-actividad";
 import { recursosAlFinal } from "@/lib/manual";
+import { srcImagen } from "@/lib/imagen-reactivo";
 import { useTextos } from "./proveedor-textos";
 import { TextoMat } from "./texto-mat";
 import { Boton } from "./ui";
@@ -107,7 +108,7 @@ function Evidencia({ archivos, onArchivos }: { archivos: File[]; onArchivos: (f:
   );
 }
 
-const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+const svgUrl = srcImagen;
 
 type Respuesta = { texto?: string; seleccion?: string[] };
 
@@ -307,6 +308,35 @@ function Reactivo({
               </li>
             ))}
           </ol>
+        </>
+      );
+    }
+    case "completar": {
+      // Un campo en cada espacio (___) del texto, en su lugar.
+      const partes = r.enunciado.split(/_{3,}/);
+      return (
+        <>
+          <p className="mb-2 text-xs text-slate-500">{tr.completar}</p>
+          <p className="whitespace-pre-line text-[15px] leading-loose text-slate-800">
+            {partes.map((p, i) => (
+              <Fragment key={i}>
+                <TextoMat texto={p} />
+                {i < partes.length - 1 && (
+                  <input
+                    aria-label={formato(tr.espacio, { n: i + 1 })}
+                    value={sel[i] ?? ""}
+                    onChange={(e) => {
+                      const nueva = partes.slice(0, -1).map((_, j) => sel[j] ?? "");
+                      nueva[i] = e.target.value;
+                      onCambiar({ seleccion: nueva });
+                    }}
+                    maxLength={80}
+                    className="mx-1 inline-block w-36 rounded-md border-b-2 border-tinta-400 bg-tinta-50 px-2 py-0.5 text-center font-medium text-tinta-900 outline-none focus:border-tinta-600"
+                  />
+                )}
+              </Fragment>
+            ))}
+          </p>
         </>
       );
     }
@@ -612,9 +642,12 @@ export function ResponderActividad({
             <span className="text-xs font-medium text-slate-500">{r.puntos === 1 ? tr.pt1 : formato(tr.pts, { n: r.puntos })}</span>
           </div>
           <div className={`mt-2 ${r.ilustracion && r.ubicacionIlustracion !== "abajo" ? "sm:flex sm:items-start sm:gap-4" : ""}`}>
-            <p className="flex-1 whitespace-pre-line text-[15px] leading-relaxed text-slate-800">
-              <TextoMat texto={r.enunciado} />
-            </p>
+            {/* Llena el espacio: el texto va abajo, con un campo en cada espacio. */}
+            {r.tipo !== "completar" && (
+              <p className="flex-1 whitespace-pre-line text-[15px] leading-relaxed text-slate-800">
+                <TextoMat texto={r.enunciado} />
+              </p>
+            )}
             {r.ilustracion && (
               // eslint-disable-next-line @next/next/no-img-element
               <img

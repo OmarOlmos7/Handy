@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { puntosReactivoCerrado } from "../calificar";
-import { compilarManual, normalizarSecciones, recursosAlFinal, seccionesDeEstructura, urlSegura, videoIncrustado } from "../manual";
-import { recursosParaAlumno } from "../plataforma";
+import { compilarManual, espaciosDeTexto, normalizarSecciones, reactivoDeManual, recursosAlFinal, seccionesDeEstructura, urlSegura, videoIncrustado } from "../manual";
+import { reactivosParaAlumno, recursosParaAlumno, respuestaComoTexto } from "../plataforma";
 import type { SeccionManual } from "../tipos";
 
 describe("seccionesDeEstructura", () => {
@@ -129,5 +129,74 @@ describe("compilarManual", () => {
     expect(enOrden).toEqual(["uno", "dos", "tres"]);
     expect(sel.respuesta).toBe("a, c");
     expect(puntosReactivoCerrado(sel, "a, c")).toBe(4);
+  });
+});
+
+describe("llena el espacio", () => {
+  it("los corchetes se vuelven espacios; las fórmulas no se tocan", () => {
+    const { enunciado, respuestas } = espaciosDeTexto("El intervalo $[0, 1]$ mide [1|uno] y la capital es [ París ].");
+    expect(enunciado).toBe("El intervalo $[0, 1]$ mide ________ y la capital es ________.");
+    expect(respuestas).toEqual(["1 / uno", "París"]);
+  });
+  it("se califica por código, espacio por espacio, sin acentos ni mayúsculas y con variantes", () => {
+    const r = reactivoDeManual({ tipo: "completar", enunciado: "Hierve a [100] °C y es [agua|H2O] en [París].", puntos: 3 }, 1, "");
+    expect(r).toMatchObject({ tipo: "completar", espacios: 3, respuesta: "100 | agua / H2O | París" });
+    expect(puntosReactivoCerrado(r, "100 | h2o | paris")).toBe(3);
+    expect(puntosReactivoCerrado(r, "100,0 | vapor | Paris")).toBe(2);
+    expect(puntosReactivoCerrado(r, " | | París")).toBe(1);
+    // En plataforma, lo escrito en cada campo se une en el mismo formato.
+    expect(respuestaComoTexto(r, { numero: 1, seleccion: ["100", "", "París"] })).toBe("100 |  | París");
+    expect(respuestaComoTexto(r, { numero: 1, seleccion: ["", ""] })).toBe("");
+    expect(reactivosParaAlumno({ reactivos: [r] })[0]).toMatchObject({ espacios: 3 });
+    expect(JSON.stringify(reactivosParaAlumno({ reactivos: [r] }))).not.toContain("H2O");
+  });
+});
+
+describe("correlación con imágenes", () => {
+  const carpeta = "actividades/act1/recursos/manual";
+  it("guarda solo imágenes de la actividad y arma la clave con las imágenes revueltas", () => {
+    const s = normalizarSecciones(
+      [
+        {
+          id: "s1",
+          titulo: "",
+          bloques: [
+            {
+              id: "r",
+              tipo: "reactivo",
+              reactivo: {
+                tipo: "relacion_imagenes",
+                enunciado: "Relaciona cada animal con su foto",
+                puntos: 3,
+                pares: [
+                  { a: "Gato", b: "gato gris", archivo: `${carpeta}/gato.jpg` },
+                  { a: "Perro", b: "", archivo: `${carpeta}/perro.png` },
+                  { a: "Pez", b: "", archivo: "actividades/otra/recursos/manual/pez.jpg" },
+                  { a: "Ave", b: "", archivo: `${carpeta}/ave.webp` },
+                ],
+              },
+            },
+            { id: "x", tipo: "reactivo", reactivo: { tipo: "si_no", enunciado: "¿Listo?", puntos: 1, respuesta: "Sí" } },
+          ],
+        },
+      ],
+      "act1",
+      "plataforma",
+    );
+    const rm = s[0].bloques[0].reactivo!;
+    expect(rm.pares?.[2].archivo).toBeUndefined();
+    // Sí / No ya no está en el selector, pero lo guardado se conserva.
+    expect(s[0].bloques[1].reactivo?.tipo).toBe("si_no");
+    const { reactivos } = compilarManual(s);
+    const r = reactivos[0];
+    expect(r.columnaA).toEqual(["Gato", "Perro", "Ave"]);
+    expect(r.imagenes).toHaveLength(3);
+    expect(r.imagenes?.map((im) => im.archivo)).not.toEqual([`${carpeta}/gato.jpg`, `${carpeta}/perro.png`, `${carpeta}/ave.webp`]);
+    // Contestar con la imagen correcta de cada elemento da todos los puntos.
+    const correctas = r.columnaA!.map((_, i) => String.fromCharCode(97 + r.imagenes!.findIndex((im) => im.archivo === [`${carpeta}/gato.jpg`, `${carpeta}/perro.png`, `${carpeta}/ave.webp`][i])));
+    expect(puntosReactivoCerrado(r, respuestaComoTexto(r, { numero: 1, seleccion: correctas }))).toBe(3);
+    const alumno = reactivosParaAlumno({ reactivos: [r] })[0];
+    expect(alumno.imagenes?.every((x) => x.startsWith("/api/archivos/actividades/act1/recursos/manual/"))).toBe(true);
+    expect(JSON.stringify(alumno)).not.toContain("gato gris");
   });
 });
