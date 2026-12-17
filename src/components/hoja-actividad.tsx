@@ -22,6 +22,22 @@ import { InstruccionesActividad } from "./instrucciones-actividad";
 import { palabrasClave } from "@/lib/alta-reactivos";
 import { FechasEncabezado } from "./fechas-encabezado";
 import { COLORES_GRAFICA, GraficaSolucion } from "./grafica-solucion";
+import { BloquesManual, BloqueVista } from "./bloques-manual";
+import { recursosAlFinal } from "@/lib/manual";
+import type { BloqueManual } from "@/lib/tipos";
+
+/** Creación manual: bloques de contenido que van antes del reactivo i (la primera vez que aparece su recurso). */
+function contenidoAntes(actividad: Actividad, i: number): BloqueManual[] {
+  const r = actividad.reactivos[i];
+  if (!r?.recurso || actividad.reactivos[i - 1]?.recurso === r.recurso) return [];
+  const x = actividad.recursosReactivos?.find((y) => y.id === r.recurso);
+  return x?.tipo === "contenido" ? (x.bloques ?? []) : [];
+}
+
+/** Creación manual: el contenido que queda después del último reactivo. */
+function contenidoFinal(actividad: Actividad): BloqueManual[] {
+  return recursosAlFinal(actividad.recursosReactivos ?? [], actividad.reactivos).flatMap((x) => x.bloques ?? []);
+}
 
 type TextosHoja = Diccionario["profesor"]["hojaImpresa"];
 
@@ -349,8 +365,15 @@ export async function HojaActividad({
       </div>
 
       <ol className="mt-5 space-y-6">
-        {actividad.reactivos.map((r) => (
-          <li key={r.numero} data-bloque className={r.tipo === "desarrollo" || r.tipo === "abierto" ? "" : "sin-cortar"}>
+        {actividad.reactivos.map((r, i) => (
+          <Fragment key={r.numero}>
+          {/* Creación manual: el contenido que va antes del reactivo, un bloque por renglón para la paginación. */}
+          {contenidoAntes(actividad, i).map((b) => (
+            <li key={`${r.numero}-${b.id}`} data-bloque className={b.tipo === "tabla" ? "" : "sin-cortar"}>
+              <BloqueVista b={b} impreso t={t.manual.vista} />
+            </li>
+          ))}
+          <li data-bloque className={r.tipo === "desarrollo" || r.tipo === "abierto" ? "" : "sin-cortar"}>
             {/* Número y puntos en un renglón; el texto debajo, alineado con el número; el dibujo
                 a la derecha ocupa la altura de todo el bloque. */}
             <div className="flex items-stretch gap-4 [break-after:avoid] [break-inside:avoid]">
@@ -385,6 +408,12 @@ export async function HojaActividad({
             <div>
               <CuerpoReactivo r={r} solucion={solucion} th={th} textoArchivo={t.altaReactivos.hojaArchivo} textoVoz={t.altaReactivos.voz.hoja} />
             </div>
+          </li>
+          </Fragment>
+        ))}
+        {contenidoFinal(actividad).map((b) => (
+          <li key={`fin-${b.id}`} data-bloque className={b.tipo === "tabla" ? "" : "sin-cortar"}>
+            <BloqueVista b={b} impreso t={t.manual.vista} />
           </li>
         ))}
       </ol>
@@ -447,8 +476,14 @@ export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
   const th = t.profesor.hojaImpresa;
   return (
     <ol className="space-y-6">
-      {actividad.reactivos.map((r) => (
-        <li key={r.numero} className="border-t border-slate-200 pt-5 first:border-t-0 first:pt-0">
+      {actividad.reactivos.map((r, i) => (
+        <Fragment key={r.numero}>
+        {contenidoAntes(actividad, i).length > 0 && (
+          <li className="border-t border-slate-200 pt-5 first:border-t-0 first:pt-0">
+            <BloquesManual bloques={contenidoAntes(actividad, i)} t={t.manual.vista} />
+          </li>
+        )}
+        <li className="border-t border-slate-200 pt-5 first:border-t-0 first:pt-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2.5">
@@ -479,7 +514,13 @@ export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
             ((r.tipo === "relacion_columnas" || r.tipo === "parentesis") && (r.columnaA?.length || r.columnaB?.length))) && <CuerpoReactivo r={r} solucion={false} th={th} />}
           {r.tipo === "carga_archivo" && <AvisoArchivo texto={r.grabacion ? t.altaReactivos.voz.hoja : t.altaReactivos.hojaArchivo} voz={r.grabacion} />}
         </li>
+        </Fragment>
       ))}
+      {contenidoFinal(actividad).length > 0 && (
+        <li className="border-t border-slate-200 pt-5">
+          <BloquesManual bloques={contenidoFinal(actividad)} t={t.manual.vista} />
+        </li>
+      )}
     </ol>
   );
 }

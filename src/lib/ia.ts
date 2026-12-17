@@ -954,7 +954,7 @@ export async function resolverActividad(
         .map((x) =>
           x.tipo === "audio"
             ? `- Audio "${x.titulo}": NO puedes escucharlo. En los reactivos cerrados que dependen de él deja respuesta vacía (el profesor la escribe); en los abiertos, pon solo los criterios de una buena respuesta.`
-            : `- ${x.tipo === "lectura" ? "Lectura" : "Imagen"} "${x.titulo}":\n${x.texto ?? "(sin texto)"}`,
+            : `- ${x.tipo === "lectura" ? "Lectura" : x.tipo === "contenido" ? "Contenido previo" : "Imagen"} "${x.titulo}":\n${x.texto ?? "(sin texto)"}`,
         )
         .join("\n")}\n`
     : "";
@@ -988,7 +988,7 @@ export async function resolverActividad(
     reactivos: act.reactivos.map((r) => {
       const ia = propuesta.reactivos.find((x) => x.numero === r.numero);
       // La clave que traía el examen cargado manda sobre la de la IA.
-      const respuesta = act.importada && r.respuesta.trim() ? r.respuesta : ia?.respuesta;
+      const respuesta = (act.importada || act.manual) && r.respuesta.trim() ? r.respuesta : ia?.respuesta;
       return ia ? { ...r, respuesta: respuesta ?? "", pasos: ia.pasos, solucionPasos: ia.solucionPasos, habilidad: r.habilidad || ia.habilidad } : r;
     }),
   };

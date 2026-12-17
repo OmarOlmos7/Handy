@@ -119,7 +119,7 @@ export interface FiguraReactivo {
 }
 
 /** Clase de recurso de una actividad cargada a plataforma. */
-export type TipoRecurso = "audio" | "lectura" | "imagen";
+export type TipoRecurso = "audio" | "lectura" | "imagen" | "contenido";
 
 /**
  * Recurso que comparten varios reactivos: el audio que se escucha, el texto que se lee o la imagen
@@ -138,6 +138,60 @@ export interface RecursoActividad {
   clase?: ClaseArchivo;
   /** Imagen recortada del documento (la lectura tal como venía, o la imagen del recurso). */
   imagen?: string;
+  /** "contenido" (creación manual): bloques de texto, fórmulas, tablas, imágenes, videos, archivos y ligas. */
+  bloques?: BloqueManual[];
+}
+
+/** Clase de bloque del editor de "Creación manual". */
+export type TipoBloqueManual = "titulo" | "texto" | "ecuacion" | "tabla" | "imagen" | "video" | "archivo" | "liga" | "reactivo";
+
+/**
+ * Bloque del editor de "Creación manual". Los de contenido se muestran tal cual al alumno (en la
+ * hoja impresa y en la plataforma); los de tipo "reactivo" se vuelven reactivos de la actividad.
+ */
+export interface BloqueManual {
+  id: string;
+  tipo: TipoBloqueManual;
+  /** Título, texto (con $…$ para fórmulas y **negritas**), LaTeX de la ecuación, pie de imagen o texto de la liga. */
+  texto?: string;
+  /** Video (YouTube, Vimeo o enlace directo) o liga externa: solo http(s). */
+  url?: string;
+  /** Imagen, video o documento subido (ruta relativa a la carpeta de datos). */
+  archivo?: string;
+  nombre?: string;
+  clase?: ClaseArchivo;
+  /** Tabla: renglones de celdas; el primero es el encabezado. */
+  tabla?: string[][];
+  /** Reactivo que arma el profesor (se numera y se pasa a `Reactivo` al guardar). */
+  reactivo?: ReactivoManual;
+}
+
+/** Reactivo tal como lo arma el profesor en el editor de "Creación manual". */
+export interface ReactivoManual {
+  tipo: TipoReactivo;
+  enunciado: string;
+  puntos: number;
+  /** Opción múltiple, selección múltiple y orden (en el orden correcto, para "orden"). */
+  opciones?: string[];
+  /** Índices de las opciones correctas (opción y selección múltiple). */
+  correctas?: number[];
+  /** Relación de columnas: cada elemento con su pareja. */
+  pares?: { a: string; b: string }[];
+  /** V/F ("V" o "F"), sí/no ("Sí" o "No"), numérica (el número) y abiertos o desarrollos (respuesta esperada). */
+  respuesta?: string;
+  /** Numérica: margen aceptado (±). */
+  tolerancia?: number;
+  /** Abiertos y desarrollos en la hoja impresa: renglones de espacio para responder. */
+  lineas?: number;
+}
+
+/** Sección de la estructura de una actividad de "Creación manual". */
+export interface SeccionManual {
+  id: string;
+  titulo: string;
+  /** Lo que el profesor planeó para la sección (guía del editor; no se imprime). */
+  guia?: string;
+  bloques: BloqueManual[];
 }
 
 export interface Alumno {
@@ -326,6 +380,11 @@ export interface Actividad {
    * (PDF, fotos o Word). Se guardan los archivos originales; no se regenera con un prompt.
    */
   importada?: { archivos: string[]; omitidas?: string[] };
+  /**
+   * "Creación manual": la estructura que escribió el profesor y las secciones que arma a mano en el
+   * editor. Al guardar, el código las vuelve `reactivos` y `recursosReactivos` ("contenido").
+   */
+  manual?: { estructura: string; secciones: SeccionManual[] };
   /** Audios, lecturas e imágenes que acompañan a los reactivos (ver `Reactivo.recurso`). */
   recursosReactivos?: RecursoActividad[];
   /** Instrucciones para el alumno que van impresas en la hoja. */

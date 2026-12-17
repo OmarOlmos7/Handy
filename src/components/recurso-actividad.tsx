@@ -4,12 +4,21 @@
 // texto que se lee (con el original del examen a la mano) o la imagen que se observa.
 import type { RecursoAlumno } from "@/lib/plataforma";
 import { useTextos } from "./proveedor-textos";
+import { BloquesManual } from "./bloques-manual";
 
-const ICONO: Record<RecursoAlumno["tipo"], string> = { audio: "🎧", lectura: "📖", imagen: "🖼️" };
+const ICONO: Record<RecursoAlumno["tipo"], string> = { audio: "🎧", lectura: "📖", imagen: "🖼️", contenido: "📝" };
 
 export function RecursoActividad({ recurso }: { recurso: RecursoAlumno }) {
   const { t } = useTextos();
   const ti = t.importar;
+  // Creación manual: el contenido que armó el profesor, tal cual, antes del reactivo que sigue.
+  if (recurso.tipo === "contenido") {
+    return (
+      <section className="rounded-2xl bg-white p-4 ring-1 ring-slate-200 sm:p-5" aria-label={recurso.titulo || undefined}>
+        <BloquesManual bloques={recurso.bloques ?? []} t={t.manual.vista} />
+      </section>
+    );
+  }
   const indicacion = recurso.tipo === "audio" ? ti.escucha : recurso.tipo === "lectura" ? ti.lee : ti.observa;
   return (
     <section className="rounded-2xl bg-tinta-50 p-4 ring-1 ring-tinta-200 sm:p-5" aria-label={recurso.titulo}>

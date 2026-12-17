@@ -30,10 +30,10 @@ import { esEtiquetaContenido, esEtiquetaProyecto } from "@/lib/iconos-tipo";
 import { esEtiquetaEntrega, esEtiquetaQuiz, type TipoQuiz } from "@/lib/alta-reactivos";
 import { CampoInstruccionesActividad, OpcionModalidad, OpcionesEntrega, SubmenuTiposQuiz } from "./opciones-alta";
 
-type Modo = "ia" | "escaneada" | "importar";
+type Modo = "ia" | "escaneada" | "importar" | "manual";
 type Formato = "manuscrita" | "plataforma";
 
-/** Paso 1: crear la actividad con IA, cargarla escaneada o cargar los reactivos de un examen a plataforma. */
+/** Paso 1: crear la actividad con IA, cargarla escaneada, cargar los reactivos de un examen a plataforma o armarla a mano. */
 export function NuevaActividad({
   grupos,
   hoy,
@@ -87,7 +87,10 @@ export function NuevaActividad({
   const [mensaje, setMensaje] = useState("");
   // Actividad de contenido (tipo "Contenido"): material anexo, texto opcional y preguntas de comprensión.
   const tc = t.contenido;
-  const esContenido = esEtiquetaContenido(etiqueta) || etiqueta.trim().toLowerCase() === tc.chip.toLowerCase();
+  const esContenidoEtiqueta = esEtiquetaContenido(etiqueta) || etiqueta.trim().toLowerCase() === tc.chip.toLowerCase();
+  // "Creación manual" también existe para Contenido: entonces se arma como cualquier otra actividad.
+  const esContenido = esContenidoEtiqueta && modoElegido !== "manual";
+  const tma = t.manual;
   const [anexos, setAnexos] = useState<File[]>([]);
   const [instruccionesAlumno, setInstruccionesAlumno] = useState("");
   const [comprension, setComprension] = useState(0);
@@ -156,6 +159,14 @@ export function NuevaActividad({
     }
     datos.set("modo", modo);
     datos.set("formato", modo === "importar" ? "plataforma" : formatoAct);
+    if (modo === "manual") {
+      if (!String(datos.get("estructura") ?? "").trim()) {
+        setEstado("error");
+        setMensaje(tma.sinEstructura);
+        return;
+      }
+      datos.delete("prompt");
+    }
     if (modo === "importar") {
       if (!examen.length) {
         setEstado("error");
@@ -228,17 +239,24 @@ export function NuevaActividad({
       </span>
     </button>
   );
-  // Explicación de un tipo especial (Contenido) debajo de la barra de tipos.
-  const modoEspecial = (icono: string, titulo: string, texto: string) => (
-    <div className="flex items-start gap-3 rounded-xl bg-tinta-50 p-4 ring-2 ring-tinta-500">
-      <span className="text-3xl" aria-hidden>
-        {icono}
+  // Contenido: tarjeta del material de siempre (al lado de "Creación manual").
+  const opcionContenido = (
+    <button
+      type="button"
+      onClick={() => setModo("ia")}
+      aria-pressed={modoElegido !== "manual"}
+      className={`flex items-start gap-3 rounded-xl px-4 py-3 text-left ring-2 transition ${
+        modoElegido !== "manual" ? "bg-tinta-50 ring-tinta-500" : "bg-white ring-slate-200 hover:ring-slate-300"
+      }`}
+    >
+      <span className="text-2xl" aria-hidden>
+        📎
       </span>
       <span>
-        <span className="block font-semibold text-slate-900">{titulo}</span>
-        <span className="mt-1 block text-sm text-slate-600">{texto}</span>
+        <span className="block text-sm font-semibold text-slate-900">{tc.modoTitulo}</span>
+        <span className="mt-0.5 block text-xs text-slate-600">{tc.modoTexto}</span>
       </span>
-    </div>
+    </button>
   );
 
   return (
@@ -405,7 +423,11 @@ export function NuevaActividad({
           <>
             {/* Marca para la ruta del alta (globals.css): solo material = solo Alta; con preguntas = Alta, Solución y Evaluación. */}
             <span hidden data-ruta-contenido={comprension > 0 ? "cuestionario" : "material"} />
-            {modoEspecial("📎", tc.modoTitulo, tc.modoTexto)}
+            {/* Contenido: el material de siempre o "Creación manual". */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {opcionContenido}
+              {opcion("manual", tma.tarjeta, tma.tarjetaTexto, "🛠️")}
+            </div>
             <AltaContenido
               anexos={anexos}
               onAnexos={setAnexos}
@@ -422,12 +444,30 @@ export function NuevaActividad({
           </>
         ) : (
           <>
-            <div className={`grid gap-3 ${enPlataforma ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
-              {opcion("ia", tn.conIA, tn.conIATexto, "✨")}
-              {!enPlataforma && opcion("escaneada", tn.escaneada, tn.escaneadaTexto, "📄")}
-              {opcion("importar", t.importar.tarjeta, t.importar.tarjetaTexto, "📥")}
-            </div>
-            {modo === "importar" ? (
+            {esContenidoEtiqueta ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {opcionContenido}
+                {opcion("manual", tma.tarjeta, tma.tarjetaTexto, "🛠️")}
+              </div>
+            ) : (
+              <div className={`grid gap-3 ${enPlataforma ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
+                {opcion("ia", tn.conIA, tn.conIATexto, "✨")}
+                {!enPlataforma && opcion("escaneada", tn.escaneada, tn.escaneadaTexto, "📄")}
+                {opcion("importar", t.importar.tarjeta, t.importar.tarjetaTexto, "📥")}
+                {opcion("manual", tma.tarjeta, tma.tarjetaTexto, "🛠️")}
+              </div>
+            )}
+            {modo === "manual" ? (
+              <>
+                {/* Creación manual: solo la estructura (secciones); el contenido y los reactivos se arman en el editor. */}
+                <label className="block text-sm font-bold text-slate-900">
+                  {tma.estructura}
+                  <textarea name="estructura" rows={6} maxLength={4000} className={`${campo} font-normal`} placeholder={tma.estructuraEjemplo} />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">{tma.estructuraAyuda}</span>
+                </label>
+                <CampoInstruccionesActividad />
+              </>
+            ) : modo === "importar" ? (
               <div className="space-y-4">
                 <div>
                   <p className="text-sm font-bold text-slate-900">{t.importar.examen}</p>
@@ -555,7 +595,7 @@ export function NuevaActividad({
 
         {estado === "enviando" && (
           <p className="rounded-lg bg-tinta-50 p-3 text-sm text-tinta-700" role="status">
-            {esContenido ? tc.subiendo : modo === "importar" ? t.importar.cargando : modo === "ia" ? tn.disenando : tn.subiendo}
+            {esContenido ? tc.subiendo : modo === "manual" ? tma.creando : modo === "importar" ? t.importar.cargando : modo === "ia" ? tn.disenando : tn.subiendo}
           </p>
         )}
         {estado === "error" && <p className="rounded-lg bg-error-suave p-3 text-sm text-error">{mensaje}</p>}
@@ -567,8 +607,10 @@ export function NuevaActividad({
                 ? tc.creando
                 : tc.crear
               : estado === "enviando"
-                ? (modo === "importar" ? t.importar.botonCargando : modo === "ia" ? tn.generando : tn.subiendoCorto)
-                : modo === "importar"
+                ? (modo === "manual" ? tma.botonCargando : modo === "importar" ? t.importar.botonCargando : modo === "ia" ? tn.generando : tn.subiendoCorto)
+                : modo === "manual"
+                  ? tma.boton
+                  : modo === "importar"
                   ? t.importar.boton
                   : modo === "ia"
                     ? tn.generar

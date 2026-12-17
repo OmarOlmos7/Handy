@@ -21,6 +21,17 @@ import { MaterialContenido } from "@/components/material-contenido";
 import { esCuestionarioContenido, esSoloMaterial } from "@/lib/contenido";
 import { FichaInstrucciones, HojaRubrica, HojaWeb } from "@/components/ficha-instrucciones";
 
+/** Creación manual: en lugar de reeditar con IA, se vuelve al editor de contenido y reactivos. */
+function BotonEditarContenido({ id, texto }: { id: string; texto: string }) {
+  return (
+    <div className="no-imprimir mx-auto mb-4 flex max-w-[8.5in] justify-center">
+      <BotonLink href={`/profesor/actividades/${id}/manual`} variante="verde">
+        🛠️ {texto}
+      </BotonLink>
+    </div>
+  );
+}
+
 /** Enlace de la página de entrega, al pie de la ficha, para compartirlo con los alumnos. */
 function Enlace({ enlace, titulo }: { enlace: string; titulo: string }) {
   return (
@@ -119,13 +130,17 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
         <ConFlujo vista={1} db={db} actividad={actividad}>
           <div className="mx-auto max-w-2xl space-y-6">
             {resumen}
-            <EditarHoja
-              actividadId={id}
-              puedeDeshacer={!!actividad.hojaAnterior}
-              bloqueada={db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")}
-            />
+            {actividad.manual ? (
+              <BotonEditarContenido id={id} texto={t.manual.editor.editarContenido} />
+            ) : (
+              <EditarHoja
+                actividadId={id}
+                puedeDeshacer={!!actividad.hojaAnterior}
+                bloqueada={db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")}
+              />
+            )}
             {/* Reactivos cargados de un examen: audios, lecturas e imágenes, y el examen original. */}
-            {(actividad.importada || actividad.recursosReactivos?.length) && (
+            {!actividad.manual && (actividad.importada || actividad.recursosReactivos?.length) && (
               <PanelRecursos
                 actividadId={id}
                 recursos={actividad.recursosReactivos ?? []}
@@ -199,11 +214,15 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
       <ProveedorTextos valor={impreso}>
       {actividad.origen === "ia" ? (
         <>
-          <EditarHoja
-            actividadId={id}
-            puedeDeshacer={!!actividad.hojaAnterior}
-            bloqueada={db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")}
-          />
+          {actividad.manual ? (
+            <BotonEditarContenido id={id} texto={t.manual.editor.editarContenido} />
+          ) : (
+            <EditarHoja
+              actividadId={id}
+              puedeDeshacer={!!actividad.hojaAnterior}
+              bloqueada={db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")}
+            />
+          )}
           {versiones ? (
             <>
               <p className="no-imprimir mx-auto mb-4 max-w-[8.5in] rounded-lg bg-tinta-50 px-4 py-3 text-sm text-tinta-700">{th.versionesTexto}</p>

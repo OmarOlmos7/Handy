@@ -18,7 +18,7 @@ const ACEPTA_AUDIO = ACEPTA_ARCHIVOS.split(",")
   .filter((x) => /^(audio|video)\//.test(x) || /^\.(mp3|m4a|wav|ogg|oga|aac|weba|mp4|m4v|webm|mov|ogv)$/.test(x))
   .join(",");
 
-const ICONO: Record<RecursoActividad["tipo"], string> = { audio: "🎧", lectura: "📖", imagen: "🖼️" };
+const ICONO: Record<Exclude<RecursoActividad["tipo"], "contenido">, string> = { audio: "🎧", lectura: "📖", imagen: "🖼️" };
 
 /** "1-5, 7" a partir de los números de reactivo. */
 function rangos(ns: number[]): string {
@@ -32,7 +32,7 @@ function rangos(ns: number[]): string {
   return partes.join(", ");
 }
 
-function Recurso({ actividadId, recurso, numeros }: { actividadId: string; recurso: RecursoActividad; numeros: number[] }) {
+function Recurso({ actividadId, recurso, numeros }: { actividadId: string; recurso: RecursoActividad & { tipo: Exclude<RecursoActividad["tipo"], "contenido"> }; numeros: number[] }) {
   const { t } = useTextos();
   const ti = t.importar;
   const router = useRouter();
@@ -153,7 +153,7 @@ export function PanelRecursos({
       {faltan > 0 && <p className="rounded-lg bg-aviso-suave px-3 py-2 text-sm font-medium text-aviso">{faltan === 1 ? ti.falta1Audio : formato(ti.faltanAudios, { n: faltan })}</p>}
       {recursos.length > 0 && (
         <ul className="space-y-2">
-          {recursos.map((r) => (
+          {recursos.flatMap((r) => (r.tipo === "contenido" ? [] : [{ ...r, tipo: r.tipo }])).map((r) => (
             <Recurso key={`${r.id}-${r.archivo ?? ""}`} actividadId={actividadId} recurso={r} numeros={reactivos.filter((x) => x.recurso === r.id).map((x) => x.numero)} />
           ))}
         </ul>
