@@ -90,6 +90,7 @@ export function puntosReactivoCerrado(r: Reactivo, leida: string): number | null
   if (!leida.trim()) {
     return r.tipo === "desarrollo" || r.tipo === "abierto" || r.tipo === "carga_archivo" ? null : 0;
   }
+  if (r.tipo === "completar") return puntosCompletar(r, leida);
   // Elegir la palabra correcta en cada renglón: se compara la palabra completa, no su inicial.
   const clavePalabras = esCerrado(r) && !esDePlataforma(r.tipo) ? palabrasNumeradas(r.respuesta) : null;
   if (clavePalabras) {
@@ -150,6 +151,41 @@ export function puntosCerradoPorLetra(r: Reactivo, leida: string): number | null
     default:
       return null;
   }
+}
+
+/** Lo escrito en cada espacio ("París | Roma"), en orden; un espacio vacío queda como "". */
+export function espaciosEscritos(s: string): string[] {
+  return s.split("|").map((x) => x.trim());
+}
+
+/** Palabra de un espacio comparable: sin mayúsculas, acentos ni signos alrededor. */
+function palabraEspacio(s: string) {
+  return limpiar(s)
+    .replace(/^[\s"'«»“”.,;:()¡!¿?]+|[\s"'«»“”.,;:()¡!¿?]+$/g, "")
+    .replace(/\s+/g, " ");
+}
+
+/** true si lo escrito coincide con alguna variante de la clave del espacio ("París / Paris"); los números se comparan como números. */
+export function espacioCorrecto(clave: string, escrito: string): boolean {
+  const alumno = palabraEspacio(escrito);
+  if (!alumno) return false;
+  return clave.split(/\s+\/\s+/).some((v) => {
+    const c = palabraEspacio(v);
+    if (!c) return false;
+    if (c === alumno) return true;
+    const a = primerNumero(alumno);
+    const b = primerNumero(c);
+    return a !== null && b !== null && /^[-−–]?[\d.,]+$/.test(alumno) && /^[-−–]?[\d.,]+$/.test(c) && Math.abs(a - b) < 1e-9;
+  });
+}
+
+/** Llena el espacio: crédito por cada espacio correcto, en cuartos. Clave: "París / Paris | Roma". */
+export function puntosCompletar(r: Pick<Reactivo, "respuesta" | "puntos">, leida: string): number {
+  const clave = espaciosEscritos(r.respuesta).filter(Boolean);
+  if (!clave.length) return 0;
+  const alumno = espaciosEscritos(leida);
+  const bien = clave.filter((c, i) => espacioCorrecto(c, alumno[i] ?? "")).length;
+  return Math.round((bien / clave.length) * r.puntos * 4) / 4;
 }
 
 export function esCerrado(r: Pick<Reactivo, "tipo">) {

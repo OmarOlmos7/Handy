@@ -180,6 +180,8 @@ const alumno: Diccionario["alumno"] = {
     bajar: "Descer",
     numero: "Escreva só o número; pode usar ponto ou vírgula decimal.",
     tuNumero: "Sua resposta",
+    completar: "Escreva o que vai em cada espaço.",
+    espacio: "Espaço {n}",
     escribe: "Escreva sua resposta",
     caracteres: "{n} caracteres",
     seleccionaImagenes: "Toque na imagem ou nas imagens corretas.",

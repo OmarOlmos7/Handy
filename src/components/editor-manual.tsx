@@ -6,7 +6,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BloqueManual, FormatoActividad, ReactivoManual, SeccionManual, TipoBloqueManual, TipoReactivo } from "@/lib/tipos";
-import { MAX_COLUMNAS, MAX_FILAS, MAX_OPCIONES, TIPOS_MANUAL, urlSegura, videoIncrustado } from "@/lib/manual";
+import { MAX_COLUMNAS, MAX_FILAS, MAX_OPCIONES, TIPOS_MANUAL, espaciosDeTexto, urlSegura, videoIncrustado } from "@/lib/manual";
+import { srcImagen } from "@/lib/imagen-reactivo";
 import { ACEPTA_ARCHIVOS, ACEPTA_FOTOS } from "@/lib/contenido";
 import { formato as fmt } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
@@ -15,6 +16,7 @@ import { EditorEcuacion, InsertarFormula, insertarEn } from "./editor-ecuacion";
 import { BloqueVista } from "./bloques-manual";
 import { ArchivoManual } from "./archivo-manual";
 import { Boton, campo } from "./ui";
+import { Basculante } from "./basculante";
 
 const ICONO_BLOQUE: Record<TipoBloqueManual, string> = {
   titulo: "🔠",
@@ -27,6 +29,27 @@ const ICONO_BLOQUE: Record<TipoBloqueManual, string> = {
   liga: "🔗",
   reactivo: "❓",
 };
+
+/** Bloques de contenido (botones de "Agregar"); los reactivos se agregan con el selector de tipo. */
+const BLOQUES_CONTENIDO = (Object.keys(ICONO_BLOQUE) as TipoBloqueManual[]).filter((x) => x !== "reactivo");
+
+const ICONO_TIPO: Partial<Record<TipoReactivo, string>> = {
+  verdadero_falso: "✓✗",
+  opcion_multiple: "◉",
+  seleccion_multiple: "☑",
+  completar: "▁",
+  abierto: "✍️",
+  relacion_columnas: "⇄",
+  orden: "↕",
+  numerica: "#",
+  desarrollo: "📷",
+  relacion_imagenes: "🖼️",
+  si_no: "?",
+  carga_archivo: "📎",
+};
+
+const CON_OPCIONES: TipoReactivo[] = ["opcion_multiple", "seleccion_multiple", "orden"];
+const CON_PARES: TipoReactivo[] = ["relacion_columnas", "relacion_imagenes"];
 
 const ACEPTA_VIDEO = ACEPTA_ARCHIVOS.split(",")
   .filter((x) => /^video\//.test(x) || /^\.(mp4|m4v|webm|mov|ogv)$/.test(x))
@@ -42,10 +65,22 @@ function reactivoNuevo(tipo: TipoReactivo): ReactivoManual {
   const base: ReactivoManual = { tipo, enunciado: "", puntos: 10 };
   if (tipo === "opcion_multiple" || tipo === "seleccion_multiple") return { ...base, opciones: ["", "", "", ""], correctas: [] };
   if (tipo === "orden") return { ...base, opciones: ["", "", ""] };
-  if (tipo === "relacion_columnas") return { ...base, pares: [{ a: "", b: "" }, { a: "", b: "" }, { a: "", b: "" }] };
+  if (tipo === "relacion_columnas" || tipo === "relacion_imagenes") return { ...base, pares: [{ a: "", b: "" }, { a: "", b: "" }, { a: "", b: "" }] };
   if (tipo === "desarrollo") return { ...base, lineas: 12 };
   if (tipo === "abierto") return { ...base, lineas: 5 };
   return base;
+}
+
+/** Cambia el tipo de un reactivo conservando lo que sirve (enunciado, puntos, opciones o parejas). */
+function cambiarTipo(r: ReactivoManual, tipo: TipoReactivo): ReactivoManual {
+  const nuevo: ReactivoManual = { ...reactivoNuevo(tipo), enunciado: r.enunciado, puntos: r.puntos };
+  if (CON_OPCIONES.includes(tipo) && CON_OPCIONES.includes(r.tipo) && r.opciones?.length) {
+    nuevo.opciones = r.opciones;
+    if (tipo === "seleccion_multiple") nuevo.correctas = r.correctas ?? [];
+    if (tipo === "opcion_multiple") nuevo.correctas = (r.correctas ?? []).slice(0, 1);
+  }
+  if (CON_PARES.includes(tipo) && CON_PARES.includes(r.tipo) && r.pares?.length) nuevo.pares = r.pares.map((p) => ({ a: p.a, b: tipo === r.tipo ? p.b : "", ...(tipo === r.tipo && p.archivo ? { archivo: p.archivo, nombre: p.nombre } : {}) }));
+  return nuevo;
 }
 
 function bloqueNuevo(tipo: TipoBloqueManual, formato: FormatoActividad): BloqueManual {
@@ -207,20 +242,20 @@ export function EditorManual({
 
           <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
             <span className="mr-1 text-xs font-medium text-slate-500">{te.agregar}</span>
-            {(Object.keys(ICONO_BLOQUE) as TipoBloqueManual[]).map((tipo) => (
+            {BLOQUES_CONTENIDO.map((tipo) => (
               <button
                 key={tipo}
                 type="button"
                 onClick={() => cambiarSeccion(i, { bloques: [...s.bloques, bloqueNuevo(tipo, formato)] })}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 ${
-                  tipo === "reactivo" ? "bg-tinta-600 text-white ring-tinta-600 hover:bg-tinta-700" : "bg-white text-slate-700 ring-slate-200 hover:bg-tinta-50 hover:ring-tinta-300"
-                }`}
+                className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-tinta-50 hover:ring-tinta-300"
               >
                 <span aria-hidden>{ICONO_BLOQUE[tipo]} </span>
                 {te.bloques[tipo]}
               </button>
             ))}
           </div>
+          {/* Debajo del contenido: el selector de tipo de reactivo; cada tipo agrega un reactivo con sus campos. */}
+          <AgregarReactivo formato={formato} onAgregar={(tipo) => cambiarSeccion(i, { bloques: [...s.bloques, { id: nuevoId("b"), tipo: "reactivo", reactivo: reactivoNuevo(tipo) }] })} />
         </section>
       ))}
 
@@ -395,7 +430,7 @@ function EditorBloque({
         </div>
       );
     case "reactivo":
-      return b.reactivo ? <EditorReactivo id={b.id} r={b.reactivo} formato={formato} conPuntos={conPuntos} onCambio={(reactivo) => onCambio({ reactivo })} /> : null;
+      return b.reactivo ? <EditorReactivo actividadId={actividadId} id={b.id} r={b.reactivo} formato={formato} conPuntos={conPuntos} onCambio={(reactivo) => onCambio({ reactivo })} /> : null;
     default:
       return null;
   }
@@ -446,10 +481,54 @@ function EditorTabla({ tabla, onCambio }: { tabla: string[][]; onCambio: (t: str
   );
 }
 
-function EditorReactivo({ id, r, formato, conPuntos, onCambio }: { id: string; r: ReactivoManual; formato: FormatoActividad; conPuntos: boolean; onCambio: (r: ReactivoManual) => void }) {
+/** Selector de tipo de reactivo bajo los botones de contenido: cada tipo agrega un reactivo nuevo. */
+function AgregarReactivo({ formato, onAgregar }: { formato: FormatoActividad; onAgregar: (tipo: TipoReactivo) => void }) {
+  const tr = useTextos().t.manual.editor.reactivo;
+  return (
+    <div className="mt-3">
+      <p className="text-xs font-semibold text-tinta-700">
+        <span aria-hidden>{ICONO_BLOQUE.reactivo} </span>
+        {tr.agregarReactivo}
+      </p>
+      <div role="group" aria-label={tr.agregarReactivo} className="mt-1 flex flex-wrap gap-1 rounded-3xl bg-tinta-600 p-1 shadow-sm">
+        {TIPOS_MANUAL[formato].map((tipo) => (
+          <button
+            key={tipo}
+            type="button"
+            title={tr.ayudas[tipo as keyof typeof tr.ayudas]}
+            onClick={() => onAgregar(tipo)}
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-white/95 transition hover:bg-white hover:text-tinta-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <span aria-hidden className="text-xs">{ICONO_TIPO[tipo]}</span>
+            {tr.nombres[tipo as keyof typeof tr.nombres]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EditorReactivo({
+  actividadId,
+  id,
+  r,
+  formato,
+  conPuntos,
+  onCambio,
+}: {
+  actividadId: string;
+  id: string;
+  r: ReactivoManual;
+  formato: FormatoActividad;
+  conPuntos: boolean;
+  onCambio: (r: ReactivoManual) => void;
+}) {
   const { t } = useTextos();
   const tr = t.manual.editor.reactivo;
-  const nombres = t.profesor.tipos;
+  const nombreTipo = (x: TipoReactivo) => tr.nombres[x as keyof typeof tr.nombres] ?? t.profesor.tipos[x];
+  const ayudaTipo = (x: TipoReactivo) => tr.ayudas[x as keyof typeof tr.ayudas] ?? "";
+  // Los tipos del selector y, si el reactivo es de uno que ya no se muestra (p. ej. Sí / No), también ese.
+  const tipos = TIPOS_MANUAL[formato].includes(r.tipo) ? TIPOS_MANUAL[formato] : [...TIPOS_MANUAL[formato], r.tipo];
   const cambiar = (c: Partial<ReactivoManual>) => onCambio({ ...r, ...c });
   const opciones = r.opciones ?? [];
   const pares = r.pares ?? [];
@@ -463,24 +542,15 @@ function EditorReactivo({ id, r, formato, conPuntos, onCambio }: { id: string; r
 
   return (
     <div className="space-y-3">
+      <Basculante
+        etiqueta={tr.tipo}
+        envolver
+        valor={r.tipo}
+        onCambio={(tipo) => tipo !== r.tipo && onCambio(cambiarTipo(r, tipo))}
+        opciones={tipos.map((x) => ({ valor: x, texto: nombreTipo(x), icono: ICONO_TIPO[x], ayuda: ayudaTipo(x) }))}
+        ayuda={ayudaTipo(r.tipo)}
+      />
       <div className="flex flex-wrap gap-3">
-        <label className="block min-w-[12rem] flex-1 text-xs font-medium text-slate-600">
-          {tr.tipo}
-          <select
-            value={r.tipo}
-            onChange={(e) => {
-              const tipo = e.target.value as TipoReactivo;
-              onCambio({ ...reactivoNuevo(tipo), enunciado: r.enunciado, puntos: r.puntos });
-            }}
-            className={campo}
-          >
-            {TIPOS_MANUAL[formato].map((tipo) => (
-              <option key={tipo} value={tipo}>
-                {nombres[tipo]}
-              </option>
-            ))}
-          </select>
-        </label>
         {conPuntos && (
           <label className="block w-24 text-xs font-medium text-slate-600">
             {tr.puntos}
@@ -490,10 +560,14 @@ function EditorReactivo({ id, r, formato, conPuntos, onCambio }: { id: string; r
       </div>
       <div className="text-xs font-medium text-slate-600">
         {tr.enunciado}
+        {r.tipo === "completar" && <span className="mt-0.5 block font-normal text-slate-500">{tr.completarAyuda}</span>}
         <div className="mt-1 font-normal">
-          <CampoTexto valor={r.enunciado} onCambio={(enunciado) => cambiar({ enunciado })} placeholder={tr.enunciadoPlaceholder} filas={3} />
+          <CampoTexto valor={r.enunciado} onCambio={(enunciado) => cambiar({ enunciado })} placeholder={r.tipo === "completar" ? tr.completarPlaceholder : tr.enunciadoPlaceholder} filas={3} />
         </div>
       </div>
+
+      {r.tipo === "completar" && <VistaCompletar texto={r.enunciado} />}
+      {r.tipo === "relacion_imagenes" && <ParesImagenes actividadId={actividadId} pares={pares} onCambio={(p) => cambiar({ pares: p })} />}
 
       {(r.tipo === "opcion_multiple" || r.tipo === "seleccion_multiple" || r.tipo === "orden") && (
         <fieldset className="space-y-1.5">
@@ -605,6 +679,88 @@ function EditorReactivo({ id, r, formato, conPuntos, onCambio }: { id: string; r
             </label>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Llena el espacio: cómo verá el alumno el texto y la respuesta de cada espacio. */
+function VistaCompletar({ texto }: { texto: string }) {
+  const tr = useTextos().t.manual.editor.reactivo;
+  const { enunciado, respuestas } = espaciosDeTexto(texto);
+  if (!texto.trim()) return null;
+  if (!respuestas.length) return <p className="rounded-lg bg-aviso-suave px-3 py-2 text-xs text-aviso">{tr.sinEspacios}</p>;
+  return (
+    <div className="space-y-2 rounded-lg bg-white p-3 text-sm ring-1 ring-slate-200">
+      <p className="text-xs font-medium text-slate-500">{tr.vistaAlumno}</p>
+      <p className="whitespace-pre-line text-slate-800">
+        <TextoMat texto={enunciado} />
+      </p>
+      <p className="text-xs font-medium text-slate-500">{tr.espacios}</p>
+      <ol className="flex flex-wrap gap-2">
+        {respuestas.map((x, k) => (
+          <li key={k} className="rounded-full bg-tinta-50 px-3 py-1 text-xs font-semibold text-tinta-800 ring-1 ring-tinta-200">
+            {k + 1}) {x}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+type ParManual = NonNullable<ReactivoManual["pares"]>[number];
+
+/** Relación con imágenes: cada elemento (texto) con la imagen que le corresponde. */
+function ParesImagenes({ actividadId, pares, onCambio }: { actividadId: string; pares: ParManual[]; onCambio: (p: ParManual[]) => void }) {
+  const { t } = useTextos();
+  const tr = t.manual.editor.reactivo;
+  const cambiarPar = (k: number, c: Partial<ParManual>) => onCambio(pares.map((x, m) => (m === k ? { ...x, ...c } : x)));
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-xs font-medium text-slate-600">
+        {tr.elemento} ↔ {tr.imagenPareja} · <span className="font-normal text-slate-500">{tr.imagenesAyuda}</span>
+      </legend>
+      {pares.map((p, k) => (
+        <ParImagen key={k} actividadId={actividadId} numero={k + 1} par={p} onCambio={(c) => cambiarPar(k, c)} onQuitar={pares.length > 2 ? () => onCambio(pares.filter((_, m) => m !== k)) : undefined} />
+      ))}
+      <button type="button" disabled={pares.length >= MAX_OPCIONES} onClick={() => onCambio([...pares, { a: "", b: "" }])} className="text-xs font-medium text-tinta-700 hover:underline disabled:opacity-30">
+        {tr.agregarPar}
+      </button>
+    </fieldset>
+  );
+}
+
+function ParImagen({ actividadId, numero, par, onCambio, onQuitar }: { actividadId: string; numero: number; par: ParManual; onCambio: (c: Partial<ParManual>) => void; onQuitar?: () => void }) {
+  const { t } = useTextos();
+  const tr = t.manual.editor.reactivo;
+  const { subir, subiendo, error } = useSubir(actividadId);
+  return (
+    <div className="flex flex-wrap items-start gap-3 rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
+      <span className="mt-2 w-5 text-sm font-bold text-tinta-600">{numero}</span>
+      <div className="min-w-[10rem] flex-1 space-y-2">
+        <input value={par.a} onChange={(e) => onCambio({ a: e.target.value })} placeholder={tr.elemento} aria-label={`${tr.elemento} ${numero}`} className={`${campo} mt-0`} />
+        <input value={par.b} onChange={(e) => onCambio({ b: e.target.value })} placeholder={tr.descripcionImagen} aria-label={`${tr.descripcionImagen} ${numero}`} className={`${campo} mt-0 text-xs`} />
+      </div>
+      <div className="w-40 shrink-0">
+        {par.archivo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={srcImagen(`/api/archivos/${par.archivo}`)} alt={par.b || par.nombre || ""} className="mb-1.5 aspect-[4/3] w-full rounded-md bg-slate-50 object-contain ring-1 ring-slate-200" />
+        )}
+        <ElegirArchivo
+          acepta={ACEPTA_FOTOS}
+          texto={par.archivo ? tr.cambiarImagen : tr.elegirImagen}
+          subiendo={subiendo}
+          error={error}
+          onArchivo={async (f) => {
+            const r = await subir(f);
+            if (r) onCambio({ archivo: r.archivo, nombre: r.nombre });
+          }}
+        />
+      </div>
+      {onQuitar && (
+        <BotonIcono titulo={t.manual.editor.quitar} onClick={onQuitar}>
+          ✕
+        </BotonIcono>
       )}
     </div>
   );

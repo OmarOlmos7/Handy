@@ -4,9 +4,10 @@ import { letraDeOpcion, sinLetra } from "@/lib/plataforma";
 import type { Actividad, Entrega, Reactivo, RespuestaPlataforma } from "@/lib/tipos";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { TextoMat } from "./texto-mat";
+import { srcImagen, valorImagen } from "@/lib/imagen-reactivo";
 import { VisorArchivos, archivoDeRuta, type ArchivoVisor } from "./visor-archivos";
 
-const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+const svgUrl = srcImagen;
 
 /** Texto de la opción con la letra dada ("b" → "b) 9.8 m/s²"). */
 function opcionDe(r: Reactivo, l: string) {
@@ -23,7 +24,7 @@ function Imagenes({ r, letras }: { r: Reactivo; letras: string[] }) {
           <span key={l} className="w-24 text-center text-xs font-semibold text-slate-600">
             {im && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={svgUrl(im.svg)} alt={`${l})`} className="aspect-[4/3] w-full rounded-md bg-white object-contain ring-1 ring-slate-200" />
+              <img src={svgUrl(valorImagen(im))} alt={`${l})`} className="aspect-[4/3] w-full rounded-md bg-white object-contain ring-1 ring-slate-200" />
             )}
             {l})
           </span>
@@ -65,6 +66,11 @@ function Respuesta({ r, resp, tr, tx }: { r: Reactivo; resp?: RespuestaPlataform
       ) : (
         vacio
       );
+    case "completar": {
+      // Lo que escribió en cada espacio, con su número (sin pasar a minúsculas).
+      const escritos = (resp?.seleccion ?? []).map((x) => x.trim());
+      return escritos.some(Boolean) ? <>{escritos.map((x, i) => `(${i + 1}) ${x || "—"}`).join("   ")}</> : vacio;
+    }
     case "verdadero_falso":
       return sel[0] ? <>{sel[0] === "v" ? tx.verdadero : tx.falso}</> : vacio;
     case "si_no":

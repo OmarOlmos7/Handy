@@ -12,6 +12,7 @@ import type { Reactivo } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
 import { FigurasReactivo } from "./recurso-actividad";
 import { TextoMat } from "./texto-mat";
+import { srcImagen } from "@/lib/imagen-reactivo";
 import { Boton } from "./ui";
 
 export type ReactivoClaveVista = Pick<Reactivo, "numero" | "tipo" | "enunciado" | "respuesta" | "opciones" | "columnaA" | "columnaB" | "claveManual"> & {
@@ -21,7 +22,7 @@ export type ReactivoClaveVista = Pick<Reactivo, "numero" | "tipo" | "enunciado" 
   figuras?: { url: string; etiqueta?: string }[];
 };
 
-const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+const svgUrl = srcImagen;
 
 const boton = (activa: boolean) =>
   `rounded-lg px-3 py-1.5 text-sm font-medium ring-1 transition ${activa ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;

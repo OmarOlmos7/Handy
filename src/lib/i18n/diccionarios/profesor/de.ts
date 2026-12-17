@@ -404,6 +404,7 @@ const profesor: Diccionario["profesor"] = {
     desarrollo: "Rechenaufgabe",
     abierto: "Offen",
     carga_archivo: "Datei-Upload",
+    completar: "Lückentext",
   },
   asignaturas: {
     vistaTabla: "Tabelle",
@@ -846,6 +847,7 @@ const profesor: Diccionario["profesor"] = {
       desarrollo: "Rechenaufgabe",
       abierto: "Offene Antwort",
       carga_archivo: "Datei-Upload",
+      completar: "Lückentext",
     },
     identificacion: "1. Angaben zur Abgabe",
     nombre: "Name",

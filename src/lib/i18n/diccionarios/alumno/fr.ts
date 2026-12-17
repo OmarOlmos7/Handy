@@ -180,6 +180,8 @@ const alumno: Diccionario["alumno"] = {
     bajar: "Descendre",
     numero: "Écris seulement le nombre ; tu peux utiliser un point ou une virgule.",
     tuNumero: "Ta réponse",
+    completar: "Écris ce qui va dans chaque espace.",
+    espacio: "Espace {n}",
     escribe: "Écris ta réponse",
     caracteres: "{n} caractères",
     seleccionaImagenes: "Touche la ou les bonnes images.",

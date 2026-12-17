@@ -180,6 +180,8 @@ const alumno = {
     bajar: "Bajar",
     numero: "Escribe solo el número; puedes usar punto o coma decimal.",
     tuNumero: "Tu respuesta",
+    completar: "Escribe lo que va en cada espacio.",
+    espacio: "Espacio {n}",
     escribe: "Escribe tu respuesta",
     caracteres: "{n} caracteres",
     seleccionaImagenes: "Toca la o las imágenes correctas.",

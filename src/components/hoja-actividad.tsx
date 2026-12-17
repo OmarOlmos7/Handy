@@ -25,6 +25,7 @@ import { COLORES_GRAFICA, GraficaSolucion } from "./grafica-solucion";
 import { BloquesManual, BloqueVista } from "./bloques-manual";
 import { recursosAlFinal } from "@/lib/manual";
 import type { BloqueManual } from "@/lib/tipos";
+import { srcImagen, valorImagen } from "@/lib/imagen-reactivo";
 
 /** Creación manual: bloques de contenido que van antes del reactivo i (la primera vez que aparece su recurso). */
 function contenidoAntes(actividad: Actividad, i: number): BloqueManual[] {
@@ -64,7 +65,7 @@ function Enunciado({ texto }: { texto: string }) {
   );
 }
 
-const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+const svgUrl = srcImagen;
 
 /** Recuadro en blanco (sin rejilla ni renglones) donde el alumno escribe. Con la solución, crece con su contenido. */
 function Cuadro({ alto, crecer = false, children }: { alto: number; crecer?: boolean; children?: ReactNode }) {
@@ -90,7 +91,48 @@ function AvisoArchivo({ texto, voz = false }: { texto: string; voz?: boolean }) 
   );
 }
 
+/** Relación con imágenes: los elementos numerados y las imágenes con su letra. */
+function RelacionImagenes({ r, solucion }: { r: Reactivo; solucion: boolean }) {
+  const claves = solucion ? respuestasColumnas(r) : [];
+  return (
+    <div className="mt-2.5 grid gap-4 text-[14.5px] sm:grid-cols-2">
+      <ol className="space-y-2">
+        {r.columnaA?.map((a, i) => (
+          <li key={a} className="flex gap-2.5">
+            <span className={`inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-md border-[1.5px] border-slate-300 text-[14px] font-bold ${TINTA}`}>{claves[i] ?? ""}</span>
+            <span>
+              <span className="mr-1 font-bold text-tinta-600">{i + 1}.</span>
+              <TextoMat texto={a} />
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="grid grid-cols-3 gap-2">
+        {r.imagenes?.map((im, i) => (
+          <figure key={i} className="text-center text-xs font-bold text-tinta-600">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={svgUrl(valorImagen(im))} alt={im.descripcion} className="aspect-[4/3] w-full rounded-md border border-slate-200 bg-white object-contain p-1" />
+            {String.fromCharCode(97 + i)})
+          </figure>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function CuerpoReactivo({ r, solucion, th, textoArchivo = "", textoVoz = "" }: { r: Reactivo; solucion: boolean; th: TextosHoja; textoArchivo?: string; textoVoz?: string }) {
+  // Llena el espacio: el alumno escribe en los espacios del texto; en la solución, la respuesta de cada uno.
+  if (r.tipo === "completar") {
+    return solucion && r.respuesta.trim() ? (
+      <p className={`mt-2.5 text-[14.5px] font-semibold ${TINTA}`}>
+        {r.respuesta
+          .split("|")
+          .map((x, i) => `(${i + 1}) ${x.trim()}`)
+          .join("   ")}
+      </p>
+    ) : null;
+  }
+  if (r.tipo === "relacion_imagenes" && r.imagenes?.length) return <RelacionImagenes r={r} solucion={solucion} />;
   if (r.tipo === "carga_archivo") {
     return solucion && r.respuesta.trim() ? (
       <div className={`mt-3 whitespace-pre-line rounded-xl border border-slate-300 p-4 text-[14.5px] leading-relaxed ${TINTA}`}>
@@ -511,7 +553,8 @@ export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
           {/* Opciones, verdadero/falso y columnas; en abiertos y desarrollos el alumno escribe en su hoja. */}
           {((r.tipo === "opcion_multiple" && r.opciones?.length) ||
             r.tipo === "verdadero_falso" ||
-            ((r.tipo === "relacion_columnas" || r.tipo === "parentesis") && (r.columnaA?.length || r.columnaB?.length))) && <CuerpoReactivo r={r} solucion={false} th={th} />}
+            ((r.tipo === "relacion_columnas" || r.tipo === "parentesis") && (r.columnaA?.length || r.columnaB?.length)) ||
+            (r.tipo === "relacion_imagenes" && r.imagenes?.length)) && <CuerpoReactivo r={r} solucion={false} th={th} />}
           {r.tipo === "carga_archivo" && <AvisoArchivo texto={r.grabacion ? t.altaReactivos.voz.hoja : t.altaReactivos.hojaArchivo} voz={r.grabacion} />}
         </li>
         </Fragment>

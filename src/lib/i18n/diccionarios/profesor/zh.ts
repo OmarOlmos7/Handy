@@ -399,6 +399,7 @@ const profesor: Diccionario["profesor"] = {
     desarrollo: "解答题",
     abierto: "开放题",
     carga_archivo: "上传文件",
+    completar: "填空",
   },
   asignaturas: {
     vistaTabla: "表格",
@@ -837,6 +838,7 @@ const profesor: Diccionario["profesor"] = {
       desarrollo: "解答题",
       abierto: "开放题",
       carga_archivo: "上传文件",
+      completar: "填空",
     },
     identificacion: "1. 提交信息",
     nombre: "姓名",

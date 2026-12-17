@@ -402,6 +402,7 @@ const profesor = {
     desarrollo: "Desarrollo",
     abierto: "Abierto",
     carga_archivo: "Carga de archivo",
+    completar: "Llena el espacio",
   },
   asignaturas: {
     vistaTabla: "Tabla",
@@ -844,6 +845,7 @@ const profesor = {
       desarrollo: "Desarrollo",
       abierto: "Respuesta abierta",
       carga_archivo: "Carga de archivo",
+      completar: "Llena el espacio",
     },
     identificacion: "1. Datos de la entrega",
     nombre: "Nombre",
