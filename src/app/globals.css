@@ -28,6 +28,17 @@ body {
   color: #0f172a;
 }
 
+/* Vistas de trabajo (marco de barra-app.tsx): la ventana nunca se desplaza; encabezado y franja
+   izquierda quedan fijos y solo el centro blanco (#contenido) lleva su barra de desplazamiento. */
+@media screen {
+  html:has([data-marco]),
+  html:has([data-marco]) body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
 @media print {
   .no-imprimir {
     display: none !important;
@@ -204,8 +215,39 @@ body {
   50% { filter: brightness(1.15); }
 }
 .paso-siguiente { animation: paso-siguiente 1.4s ease-out infinite, paso-siguiente-brillo 1.4s ease-in-out infinite; }
+
+/* Paso recién terminado (animacion-flujo.tsx): la línea se llena de verde poco a poco hacia el
+   siguiente paso (1.1 s); ese paso espera en gris y al llegar la línea destella tres veces. */
+@keyframes linea-crece {
+  from { background-size: 100% 0%; }
+  to { background-size: 100% 100%; }
+}
+@keyframes linea-crece-h {
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
+}
+.linea-crece,
+.linea-crece-h {
+  background: linear-gradient(#059669, #059669) no-repeat top left / 100% 100%, #e2e8f0;
+}
+.linea-crece { animation: linea-crece 1.1s ease-in-out both; }
+.linea-crece-h { animation: linea-crece-h 1.1s ease-in-out both; }
+@keyframes paso-espera {
+  from, to { background-color: #e2e8f0; color: #64748b; box-shadow: none; filter: none; }
+}
+@keyframes paso-llega {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); filter: brightness(1); }
+  50% { transform: scale(1.3); box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); filter: brightness(1.25); }
+}
+.paso-siguiente.paso-llega {
+  animation:
+    paso-espera 1.1s linear,
+    paso-llega 0.6s ease-in-out 1.1s 3,
+    paso-siguiente 1.4s ease-out 2.9s infinite,
+    paso-siguiente-brillo 1.4s ease-in-out 2.9s infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .paso-siguiente { animation: none; }
+  .paso-siguiente, .paso-siguiente.paso-llega, .linea-crece, .linea-crece-h { animation: none; }
 }
 
 /* Temporizador del salón: al llegar a cero, el fondo parpadea en rojo. */
