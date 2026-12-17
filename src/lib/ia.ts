@@ -152,7 +152,7 @@ export function indicacionIdioma(idioma: Idioma | undefined, variante?: string):
 }
 
 /** Llamadas que diseñan la actividad (generar, editar, resolver, rúbrica, instrucciones). */
-const TIPOS_DISENO: TipoConsumoIA[] = ["generar", "editar", "resolver", "rubrica", "instrucciones", "proyecto_rubrica"];
+const TIPOS_DISENO: TipoConsumoIA[] = ["generar", "editar", "resolver", "rubrica", "instrucciones", "proyecto_rubrica", "importar"];
 
 /**
  * Precisión de la llamada: la indicada; si no, para diseñar, la de "Diseño de actividades" del
@@ -190,6 +190,8 @@ export async function pedir<T>(params: {
   system: string;
   contenido: Anthropic.Beta.BetaContentBlockParam[];
   esquema: z.ZodType<T>;
+  /** Tope de tokens de la respuesta (16 000 por omisión; más para transcribir exámenes largos). */
+  maxTokens?: number;
 }): Promise<T> {
   const { modelo, esfuerzo } = parametrosIA(precisionDe(params.uso, params.tipo));
   // Si un clasificador de seguridad rechaza la petición, la API la reintenta con otro modelo
@@ -199,12 +201,14 @@ export async function pedir<T>(params: {
   try {
     respuesta = await cliente().beta.messages.parse({
       model: modelo,
-      max_tokens: 16000,
+      max_tokens: params.maxTokens ?? 16000,
       ...respaldo,
       output_config: { effort: esfuerzo, format: betaZodOutputFormat(params.esquema) },
       system: params.system + indicacionIdioma(idiomaDe(params.uso), varianteDe(params.uso)),
       messages: [{ role: "user", content: params.contenido }],
-    });
+    },
+    // Con un tope alto el SDK pide un tiempo explícito (las rutas tienen 5 minutos).
+    params.maxTokens && params.maxTokens > 16000 ? { timeout: 290_000 } : undefined);
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) throw new ErrorIA("La llave de la API de Claude no es válida.");
     if (e instanceof Anthropic.RateLimitError) throw new ErrorIA("Límite de uso de la API alcanzado. Intenta en un minuto.");
@@ -627,6 +631,9 @@ function normalizarGenerada(
             : svgSeguro(r.ilustracion),
         ubicacionIlustracion: r.ubicacionIlustracion === "abajo" ? "abajo" : undefined,
         grabacion: voz || undefined,
+        // Reactivos cargados de un examen: al editar se conservan su recurso (audio, lectura) y sus figuras.
+        recurso: anterior?.recurso,
+        figuras: anterior?.figuras,
       };
     }),
   };
@@ -938,7 +945,19 @@ export async function resolverActividad(
     tolerancia: r.tolerancia,
     puntos: r.puntos,
     tema: r.tema,
+    ...(r.recurso ? { recurso: act.recursosReactivos?.find((x) => x.id === r.recurso)?.titulo } : {}),
   }));
+  // Reactivos cargados de un examen: las lecturas van como texto; los audios no se pueden escuchar.
+  const recursos = (act.recursosReactivos ?? []).filter((x) => act.reactivos.some((r) => r.recurso === x.id));
+  const textoRecursos = recursos.length
+    ? `Recursos que usan los reactivos (campo recurso):\n${recursos
+        .map((x) =>
+          x.tipo === "audio"
+            ? `- Audio "${x.titulo}": NO puedes escucharlo. En los reactivos cerrados que dependen de él deja respuesta vacía (el profesor la escribe); en los abiertos, pon solo los criterios de una buena respuesta.`
+            : `- ${x.tipo === "lectura" ? "Lectura" : "Imagen"} "${x.titulo}":\n${x.texto ?? "(sin texto)"}`,
+        )
+        .join("\n")}\n`
+    : "";
   const salida = await pedir({
     tipo: "resolver",
     uso,
@@ -952,6 +971,7 @@ export async function resolverActividad(
         text:
           (datos.material ? NOTA_RESOLVER_CONTENIDO : "") +
           `Actividad: ${act.titulo}\n` +
+          textoRecursos +
           (comoTexto.length ? `Reactivos:\n${JSON.stringify(comoTexto, null, 1)}\n` : "") +
           `Criterios e indicaciones del profesor para evaluar: ${act.instrucciones?.trim() || "ninguno"}${criteriosParaIA(act)}\n` +
           `Condiciones para resolver: ${datos.condiciones.trim() || "ninguna"}\n\nResuelve la actividad y genera la rúbrica.`,
@@ -967,7 +987,9 @@ export async function resolverActividad(
     ...propuesta,
     reactivos: act.reactivos.map((r) => {
       const ia = propuesta.reactivos.find((x) => x.numero === r.numero);
-      return ia ? { ...r, respuesta: ia.respuesta, pasos: ia.pasos, solucionPasos: ia.solucionPasos, habilidad: r.habilidad || ia.habilidad } : r;
+      // La clave que traía el examen cargado manda sobre la de la IA.
+      const respuesta = act.importada && r.respuesta.trim() ? r.respuesta : ia?.respuesta;
+      return ia ? { ...r, respuesta: respuesta ?? "", pasos: ia.pasos, solucionPasos: ia.solucionPasos, habilidad: r.habilidad || ia.habilidad } : r;
     }),
   };
 }

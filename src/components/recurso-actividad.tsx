@@ -1,0 +1,85 @@
+"use client";
+
+// Recurso que acompaña a un grupo de reactivos cargados a plataforma: el audio que se escucha, el
+// texto que se lee (con el original del examen a la mano) o la imagen que se observa.
+import type { RecursoAlumno } from "@/lib/plataforma";
+import { useTextos } from "./proveedor-textos";
+
+const ICONO: Record<RecursoAlumno["tipo"], string> = { audio: "🎧", lectura: "📖", imagen: "🖼️" };
+
+export function RecursoActividad({ recurso }: { recurso: RecursoAlumno }) {
+  const { t } = useTextos();
+  const ti = t.importar;
+  const indicacion = recurso.tipo === "audio" ? ti.escucha : recurso.tipo === "lectura" ? ti.lee : ti.observa;
+  return (
+    <section className="rounded-2xl bg-tinta-50 p-4 ring-1 ring-tinta-200 sm:p-5" aria-label={recurso.titulo}>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3 className="text-base font-semibold text-tinta-900">
+          <span aria-hidden>{ICONO[recurso.tipo]} </span>
+          {recurso.titulo}
+        </h3>
+        <span className="text-xs font-medium uppercase tracking-wide text-tinta-700">{indicacion}</span>
+      </div>
+      {recurso.tipo === "audio" ? (
+        <div className="mt-3 space-y-2">
+          {recurso.texto && <p className="whitespace-pre-line text-sm text-slate-700">{recurso.texto}</p>}
+          {recurso.audio ? (
+            recurso.video ? (
+              <video controls preload="metadata" src={recurso.audio} className="w-full max-w-2xl rounded-lg bg-black" />
+            ) : (
+              <audio controls preload="metadata" src={recurso.audio} className="w-full max-w-2xl" />
+            )
+          ) : (
+            <p className="rounded-lg bg-aviso-suave px-3 py-2 text-sm text-aviso">{ti.sinAudio}</p>
+          )}
+        </div>
+      ) : recurso.tipo === "lectura" ? (
+        <div className="mt-3 space-y-3">
+          {recurso.texto && (
+            <div className="max-h-[32rem] overflow-y-auto rounded-xl bg-white p-4 text-[15px] leading-relaxed text-slate-800 ring-1 ring-slate-200">
+              {recurso.texto.split(/\n{1,}/).map((p, i) => (
+                <p key={i} className="mb-2 last:mb-0">
+                  {p}
+                </p>
+              ))}
+            </div>
+          )}
+          {recurso.imagen &&
+            (recurso.texto ? (
+              <details className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+                <summary className="cursor-pointer text-sm font-medium text-tinta-700">{ti.verOriginal}</summary>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={recurso.imagen} alt={recurso.titulo} className="mt-3 w-full rounded-lg" />
+              </details>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={recurso.imagen} alt={recurso.titulo} className="w-full rounded-lg bg-white ring-1 ring-slate-200" />
+            ))}
+        </div>
+      ) : (
+        <div className="mt-3 space-y-2">
+          {recurso.imagen && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={recurso.imagen} alt={recurso.texto || recurso.titulo} className="mx-auto max-h-[28rem] rounded-lg bg-white ring-1 ring-slate-200" />
+          )}
+          {recurso.texto && !recurso.imagen && <p className="text-sm text-slate-700">{recurso.texto}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Imágenes recortadas del examen que acompañan al enunciado de un reactivo. */
+export function FigurasReactivo({ figuras }: { figuras: { url: string; etiqueta?: string }[] }) {
+  return (
+    <div className={`mt-3 grid gap-3 ${figuras.length > 1 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1"}`}>
+      {figuras.map((f, i) => (
+        <figure key={i} className="rounded-lg bg-white p-2 ring-1 ring-slate-200">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={f.url} alt={f.etiqueta ?? ""} className="mx-auto max-h-56 w-auto object-contain" />
+          {f.etiqueta && <figcaption className="mt-1 text-center text-sm font-semibold text-slate-700">{f.etiqueta}</figcaption>}
+        </figure>
+      ))}
+    </div>
+  );
+}

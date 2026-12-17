@@ -17,15 +17,23 @@ import { SelectorTemario, type AsignaturaParaAlta } from "./selector-temario";
 import { AltaContenido, useErrorArchivos } from "./alta-contenido";
 import { BarraTipos } from "./chips-tipo";
 import { SelectorIdiomaActividad } from "./selector-idioma-actividad";
-import { MAX_ANEXOS, ACEPTA_FOTOS_PDF } from "@/lib/contenido";
+import { MAX_ANEXOS, ACEPTA_FOTOS_PDF, ACEPTA_ARCHIVOS } from "@/lib/contenido";
+import { MAX_ARCHIVOS_IMPORTAR, MAX_AUDIOS_IMPORTAR } from "@/lib/importar-reactivos";
+
+/** Examen para "Cargar reactivos a plataforma": PDF, fotos o Word. */
+const ACEPTA_EXAMEN = `${ACEPTA_FOTOS_PDF},.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document`;
+/** Audios y videos del examen (los mismos que se aceptan como anexos). */
+const ACEPTA_AUDIOS = ACEPTA_ARCHIVOS.split(",")
+  .filter((x) => /^(audio|video)\//.test(x) || /^\.(mp3|m4a|wav|ogg|oga|aac|weba|mp4|m4v|webm|mov|ogv)$/.test(x))
+  .join(",");
 import { esEtiquetaContenido, esEtiquetaProyecto } from "@/lib/iconos-tipo";
 import { esEtiquetaEntrega, esEtiquetaQuiz, type TipoQuiz } from "@/lib/alta-reactivos";
 import { CampoInstruccionesActividad, OpcionModalidad, OpcionesEntrega, SubmenuTiposQuiz } from "./opciones-alta";
 
-type Modo = "ia" | "escaneada";
+type Modo = "ia" | "escaneada" | "importar";
 type Formato = "manuscrita" | "plataforma";
 
-/** Paso 1: crear la actividad con IA o cargarla escaneada. */
+/** Paso 1: crear la actividad con IA, cargarla escaneada o cargar los reactivos de un examen a plataforma. */
 export function NuevaActividad({
   grupos,
   hoy,
@@ -61,10 +69,13 @@ export function NuevaActividad({
   const [etiqueta, setEtiqueta] = useState(tipoInicial);
   const [formatoAct, setFormatoAct] = useState<Formato>("manuscrita");
   const [modoElegido, setModo] = useState<Modo>("ia");
-  // En plataforma la actividad siempre la arma la IA (los reactivos se contestan en la app).
+  // En plataforma la actividad la arma la IA: con un prompt o transcribiendo un examen ya hecho.
   const enPlataforma = formatoAct === "plataforma";
-  const modo: Modo = enPlataforma ? "ia" : modoElegido;
+  const modo: Modo = enPlataforma && modoElegido === "escaneada" ? "ia" : modoElegido;
   const [archivos, setArchivos] = useState<File[]>([]);
+  // "Cargar reactivos a plataforma": el examen (PDF, fotos o Word) y sus audios o videos.
+  const [examen, setExamen] = useState<File[]>([]);
+  const [audios, setAudios] = useState<File[]>([]);
   const [sinSolucion, setSinSolucion] = useState(false);
   const [estilo, setEstilo] = useState<EstiloCorreccion>("margen");
   const [escala, setEscala] = useState<"100" | "10" | "sin">("100");
@@ -144,7 +155,25 @@ export function NuevaActividad({
       return;
     }
     datos.set("modo", modo);
-    datos.set("formato", formatoAct);
+    datos.set("formato", modo === "importar" ? "plataforma" : formatoAct);
+    if (modo === "importar") {
+      if (!examen.length) {
+        setEstado("error");
+        setMensaje(t.importar.sinExamen);
+        return;
+      }
+      const problema = errorArchivos(audios, MAX_AUDIOS_IMPORTAR);
+      if (problema) {
+        setEstado("error");
+        setMensaje(problema);
+        return;
+      }
+      datos.delete("prompt");
+      datos.delete("examen");
+      datos.delete("audios");
+      examen.slice(0, MAX_ARCHIVOS_IMPORTAR).forEach((f) => datos.append("examen", f));
+      audios.forEach((f) => datos.append("audios", f));
+    }
     if (esQuiz && modo === "ia") {
       datos.set("tiposReactivo", JSON.stringify(tiposQuiz));
       if (tiposQuiz.includes("carga_archivo")) datos.set("archivosCalifica", archivosCalifica);
@@ -180,7 +209,11 @@ export function NuevaActividad({
   const opcion = (valor: Modo, titulo: string, texto: string, icono: string) => (
     <button
       type="button"
-      onClick={() => setModo(valor)}
+      onClick={() => {
+        setModo(valor);
+        // Los reactivos cargados de un examen se contestan en la app.
+        if (valor === "importar") setFormatoAct("plataforma");
+      }}
       aria-pressed={modo === valor}
       className={`flex items-start gap-3 rounded-xl px-4 py-3 text-left ring-2 transition ${
         modo === valor ? "bg-tinta-50 ring-tinta-500" : "bg-white ring-slate-200 hover:ring-slate-300"
@@ -251,7 +284,11 @@ export function NuevaActividad({
             <Basculante
               etiqueta={tn.formato}
               valor={formatoAct}
-              onCambio={setFormatoAct}
+              onCambio={(f) => {
+                setFormatoAct(f);
+                // Volver a la hoja impresa deja la carga de reactivos (solo existe en plataforma).
+                if (f === "manuscrita" && modoElegido === "importar") setModo("ia");
+              }}
               opciones={[
                 { valor: "manuscrita", texto: tn.manuscrita, icono: "✍️", ayuda: tn.manuscritaTexto },
                 { valor: "plataforma", texto: tn.plataformaCorto, icono: "📱", ayuda: tn.enPlataformaTexto },
@@ -385,13 +422,39 @@ export function NuevaActividad({
           </>
         ) : (
           <>
-            {!enPlataforma && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {opcion("ia", tn.conIA, tn.conIATexto, "✨")}
-                {opcion("escaneada", tn.escaneada, tn.escaneadaTexto, "📄")}
+            <div className={`grid gap-3 ${enPlataforma ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+              {opcion("ia", tn.conIA, tn.conIATexto, "✨")}
+              {!enPlataforma && opcion("escaneada", tn.escaneada, tn.escaneadaTexto, "📄")}
+              {opcion("importar", t.importar.tarjeta, t.importar.tarjetaTexto, "📥")}
+            </div>
+            {modo === "importar" ? (
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm font-bold text-slate-900">{t.importar.examen}</p>
+                  <label className="mt-1 block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 hover:border-tinta-500 hover:bg-tinta-50">
+                    {examen.length
+                      ? formato(examen.length > 1 ? t.importar.archivoN : t.importar.archivo1, { n: examen.length, lista: examen.map((f) => f.name).join(", ") })
+                      : t.importar.elegirExamen}
+                    <input type="file" accept={ACEPTA_EXAMEN} multiple className="sr-only" onChange={(e) => setExamen(Array.from(e.target.files ?? []).slice(0, MAX_ARCHIVOS_IMPORTAR))} />
+                  </label>
+                  <p className="mt-1 text-xs text-slate-500">{t.importar.tipos}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">🎧 {t.importar.audios}</p>
+                  <label className="mt-1 block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-sm text-slate-500 hover:border-tinta-500 hover:bg-tinta-50">
+                    {audios.length
+                      ? audios.map((f, i) => `${i + 1}) ${f.name}`).join("  ·  ")
+                      : t.importar.elegirAudios}
+                    <input type="file" accept={ACEPTA_AUDIOS} multiple className="sr-only" onChange={(e) => setAudios(Array.from(e.target.files ?? []).slice(0, MAX_AUDIOS_IMPORTAR))} />
+                  </label>
+                  <p className="mt-1 text-xs text-slate-500">{t.importar.audiosAyuda}</p>
+                </div>
+                <label className="block text-sm font-bold text-slate-900">
+                  {t.importar.indicaciones}
+                  <textarea name="indicaciones" rows={3} maxLength={2000} className={`${campo} font-normal`} placeholder={t.importar.indicacionesEjemplo} />
+                </label>
               </div>
-            )}
-            {modo === "ia" ? (
+            ) : modo === "ia" ? (
               <>
                 {/* e) Qué actividad requiere: por ejercicio, su tema, descripción, ponderación y forma de evaluar. */}
                 <label className="block text-sm font-bold text-slate-900">
@@ -492,22 +555,24 @@ export function NuevaActividad({
 
         {estado === "enviando" && (
           <p className="rounded-lg bg-tinta-50 p-3 text-sm text-tinta-700" role="status">
-            {esContenido ? tc.subiendo : modo === "ia" ? tn.disenando : tn.subiendo}
+            {esContenido ? tc.subiendo : modo === "importar" ? t.importar.cargando : modo === "ia" ? tn.disenando : tn.subiendo}
           </p>
         )}
         {estado === "error" && <p className="rounded-lg bg-error-suave p-3 text-sm text-error">{mensaje}</p>}
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-slate-500">{tn.sinCreditos}</p>
-          <Boton type="submit" disabled={estado === "enviando" || (!esContenido && modo === "escaneada" && archivos.length === 0)}>
+          <Boton type="submit" disabled={estado === "enviando" || (!esContenido && modo === "escaneada" && archivos.length === 0) || (!esContenido && modo === "importar" && examen.length === 0)}>
             {esContenido
               ? estado === "enviando"
                 ? tc.creando
                 : tc.crear
               : estado === "enviando"
-                ? (modo === "ia" ? tn.generando : tn.subiendoCorto)
-                : modo === "ia"
-                  ? tn.generar
-                  : tn.cargar}
+                ? (modo === "importar" ? t.importar.botonCargando : modo === "ia" ? tn.generando : tn.subiendoCorto)
+                : modo === "importar"
+                  ? t.importar.boton
+                  : modo === "ia"
+                    ? tn.generar
+                    : tn.cargar}
           </Boton>
         </div>
       </div>

@@ -21,6 +21,8 @@ export async function puedeVerArchivo(db: BaseDeDatos, ruta: string[]): Promise<
   const enCurso = matriculaEnCurso(alumno, actividad.grupoId);
   // Material de una actividad de contenido: lo ven todos los alumnos del curso.
   if (tipo === "anexos" && actividad.contenido && enCurso) return "si";
+  // Audios, lecturas e imágenes de los reactivos cargados a plataforma: los ven los alumnos del curso.
+  if (tipo === "recursos" && enCurso) return "si";
   if (tipo === "entregas" && matricula && enCurso === matricula) {
     const entrega = db.entregas.find((e) => e.actividadId === actividadId && e.matricula === matricula);
     if (entrega?.estado === "aprobada" && resultadosDisponibles(actividad)) return "si";

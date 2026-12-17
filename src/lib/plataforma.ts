@@ -198,6 +198,38 @@ export interface ReactivoAlumno {
   lineas?: number;
   /** Se responde grabando la voz. */
   grabacion?: boolean;
+  /** Recurso que acompaña al reactivo (id en la lista de recursos de la actividad). */
+  recurso?: string;
+  /** Imágenes recortadas del examen original: dirección para mostrarlas y su rótulo. */
+  figuras?: { url: string; etiqueta?: string }[];
+}
+
+/** Recurso (audio, lectura o imagen) tal como lo ve el alumno. */
+export interface RecursoAlumno {
+  id: string;
+  tipo: "audio" | "lectura" | "imagen";
+  titulo: string;
+  texto?: string;
+  /** Audio o video para reproducir. */
+  audio?: string;
+  video?: boolean;
+  /** Imagen del documento original (la lectura como venía o la imagen). */
+  imagen?: string;
+}
+
+/** Dirección de un archivo guardado (la sirve /api/archivos con sus permisos). */
+export const urlArchivo = (ruta: string) => `/api/archivos/${ruta}`;
+
+export function recursosParaAlumno(act: Pick<Actividad, "recursosReactivos">): RecursoAlumno[] {
+  return (act.recursosReactivos ?? []).map((r) => ({
+    id: r.id,
+    tipo: r.tipo,
+    titulo: r.titulo,
+    texto: r.texto,
+    audio: r.archivo ? urlArchivo(r.archivo) : undefined,
+    video: r.clase === "video" || undefined,
+    imagen: r.imagen ? urlArchivo(r.imagen) : undefined,
+  }));
 }
 
 export function reactivosParaAlumno(act: Pick<Actividad, "reactivos">): ReactivoAlumno[] {
@@ -214,5 +246,7 @@ export function reactivosParaAlumno(act: Pick<Actividad, "reactivos">): Reactivo
     ubicacionIlustracion: r.ubicacionIlustracion,
     lineas: r.lineas,
     grabacion: r.grabacion,
+    recurso: r.recurso,
+    figuras: r.figuras?.map((f) => ({ url: urlArchivo(f.archivo), etiqueta: f.etiqueta })),
   }));
 }

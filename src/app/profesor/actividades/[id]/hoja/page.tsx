@@ -14,7 +14,8 @@ import { versionesCompletas } from "@/lib/versiones";
 import { textos, textosDeActividad } from "@/lib/i18n/servidor";
 import { ProveedorTextos } from "@/components/proveedor-textos";
 import { ResponderActividad } from "@/components/responder-actividad";
-import { esPlataforma, reactivosParaAlumno } from "@/lib/plataforma";
+import { esPlataforma, reactivosParaAlumno, recursosParaAlumno } from "@/lib/plataforma";
+import { PanelRecursos } from "@/components/panel-recursos";
 import { formato } from "@/lib/i18n/idiomas";
 import { MaterialContenido } from "@/components/material-contenido";
 import { esCuestionarioContenido, esSoloMaterial } from "@/lib/contenido";
@@ -123,6 +124,16 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
               puedeDeshacer={!!actividad.hojaAnterior}
               bloqueada={db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")}
             />
+            {/* Reactivos cargados de un examen: audios, lecturas e imágenes, y el examen original. */}
+            {(actividad.importada || actividad.recursosReactivos?.length) && (
+              <PanelRecursos
+                actividadId={id}
+                recursos={actividad.recursosReactivos ?? []}
+                reactivos={actividad.reactivos.map((r) => ({ numero: r.numero, recurso: r.recurso }))}
+                originales={actividad.importada?.archivos ?? []}
+                omitidas={actividad.importada?.omitidas ?? []}
+              />
+            )}
             <FichaInstrucciones actividad={actividad} curso={curso} t={impreso.t} locale={impreso.locale} logo={logo} qrSrc={qr}>
               <Enlace enlace={enlace} titulo={th.enlaceAlumnos} />
               {lista.length > 1 && <p className="mt-2 text-xs text-slate-500">{th.plataformaVersiones}</p>}
@@ -132,7 +143,7 @@ export default async function HojaImprimible({ params }: PageProps<"/profesor/ac
               {lista.map((v) => (
                 <section key={v.letra} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 sm:p-6">
                   {lista.length > 1 && <h2 className="mb-3 text-sm font-semibold text-slate-500">{formato(th.versionN, { v: v.letra })}</h2>}
-                  <ResponderActividad actividadId={id} reactivos={reactivosParaAlumno(v.actividad)} vistaPrevia />
+                  <ResponderActividad actividadId={id} reactivos={reactivosParaAlumno(v.actividad)} recursos={recursosParaAlumno(actividad)} vistaPrevia />
                 </section>
               ))}
             </ProveedorTextos>

@@ -76,7 +76,8 @@ export default async function Editar({ params }: PageProps<"/profesor/actividade
           motor: precision.motor,
           esfuerzo: precision.esfuerzo,
           // Opciones del alta que también se editan.
-          origenIA: actividad.origen === "ia",
+          // Los reactivos cargados de un examen no tienen prompt para regenerar.
+          origenIA: actividad.origen === "ia" && !actividad.importada,
           plataforma: esPlataforma(actividad),
           contenido: Boolean(actividad.contenido),
           prompt: actividad.prompt ?? "",

@@ -21,6 +21,11 @@ import { MAX_ANEXOS, camposContenidoSimple, cuestionarioContenido, leerPreguntas
 import { hayQueLeer, materialParaIA } from "@/lib/material-ia";
 import { ErrorArchivos, guardarArchivosContenido } from "@/lib/subir-contenido";
 import { diccionarioDe } from "@/lib/i18n/diccionario";
+import { ErrorImportar, guardarRecorte, paginasDelExamen } from "@/lib/importar-servidor";
+import { importarReactivos } from "@/lib/ia-importar";
+import { MAX_ARCHIVOS_IMPORTAR, MAX_AUDIOS_IMPORTAR, normalizarImportada } from "@/lib/importar-reactivos";
+import { claseDeArchivo } from "@/lib/contenido";
+import type { FiguraReactivo, RecursoActividad } from "@/lib/tipos";
 import { esEtiquetaQuiz, leerArchivosCalifica, leerEntregaPermite, leerInstruccionesActividad, leerTiposQuiz, pistaTiposQuiz } from "@/lib/alta-reactivos";
 
 export const maxDuration = 300;
@@ -28,6 +33,8 @@ export const maxDuration = 300;
 // Paso 1: crear la actividad. Dos opciones:
 // - "ia": Claude genera la actividad (reactivos, puntos, instrucciones) a partir del prompt del profesor.
 // - "escaneada": el profesor sube su actividad en blanco (fotos o PDF).
+// - "importar": "Cargar reactivos a plataforma": el profesor sube un examen ya hecho (PDF, fotos o
+//   Word) y sus audios; la IA transcribe los reactivos con su tipo y se conservan los recursos.
 // - "contenido": el profesor anexa material (PDF, Word, Excel, PowerPoint, audio o video) con
 //   instrucciones; el alumno entrega a mano (fotos) o con evidencia digital.
 // Generar o cargar la actividad no consume créditos.
@@ -62,8 +69,9 @@ export async function POST(req: Request) {
   // Variante regional del idioma (español de Argentina, de España…), con el país de 2 letras.
   const variante = leerVariante(form.get("variante"), esIdioma(idiomaElegido) ? idiomaElegido : undefined);
   // Manuscrita (hoja impresa con QR) o en plataforma (el alumno contesta en la app).
-  const formato = leerFormato(form.get("formato"));
-  if (formato === "plataforma" && modo !== "ia" && modo !== "contenido") return Response.json({ error: "Las actividades en plataforma se generan con IA" }, { status: 400 });
+  // Los reactivos cargados de un examen siempre se responden en la plataforma.
+  const formato = modo === "importar" ? "plataforma" : leerFormato(form.get("formato"));
+  if (formato === "plataforma" && modo !== "ia" && modo !== "contenido" && modo !== "importar") return Response.json({ error: "Las actividades en plataforma se generan con IA" }, { status: 400 });
   const id = slug(titulo);
   const base: Actividad = {
     id,
@@ -100,7 +108,7 @@ export async function POST(req: Request) {
     // Tarea, Actividad y Ensayo: lo que permite la entrega (cargar PDF, tomar foto).
     entregaPermite: modo === "contenido" ? undefined : leerEntregaPermite(limpiarEtiqueta(form.get("etiqueta")), form.get("permiteArchivo"), form.get("permiteFoto")),
     // En plataforma: timer de actividad (minutos) y número de intentos.
-    ...(formato === "plataforma" && modo === "ia" ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
+    ...(formato === "plataforma" && (modo === "ia" || modo === "importar") ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
   };
 
   if (modo === "ia") {
@@ -176,6 +184,76 @@ export async function POST(req: Request) {
     } catch {
       borrarCarpeta(`actividades/${id}`);
       return Response.json({ error: "Algún archivo no es una imagen o PDF válido" }, { status: 400 });
+    }
+  } else if (modo === "importar") {
+    const examen = form.getAll("examen").filter((f): f is File => f instanceof File && f.size > 0);
+    const audios = form.getAll("audios").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!examen.length) return Response.json({ error: "Sube el examen: PDF, fotos o Word" }, { status: 400 });
+    if (examen.length > MAX_ARCHIVOS_IMPORTAR) return Response.json({ error: `Máximo ${MAX_ARCHIVOS_IMPORTAR} archivos del examen` }, { status: 400 });
+    if (audios.length > MAX_AUDIOS_IMPORTAR) return Response.json({ error: `Máximo ${MAX_AUDIOS_IMPORTAR} audios` }, { status: 400 });
+    const noAudio = audios.find((f) => {
+      const c = claseDeArchivo(f.name, f.type);
+      return c !== "audio" && c !== "video";
+    });
+    if (noAudio) return Response.json({ error: `${noAudio.name} no es un audio ni un video` }, { status: 400 });
+    const indicaciones = String(form.get("indicaciones") ?? "").trim().slice(0, 2000);
+    const idioma = esIdioma(idiomaElegido) ? idiomaElegido : undefined;
+    try {
+      const { originales, paginas, jpgs } = await paginasDelExamen(examen, `actividades/${id}/examen`);
+      // Audios y videos del profesor: se guardan como los anexos (revisados por su contenido).
+      const guardados = audios.length ? (await guardarArchivosContenido(audios, `actividades/${id}/recursos`, MAX_AUDIOS_IMPORTAR, "audio-")).anexos : [];
+      const salida = await importarReactivos(
+        { titulo, materia: grupo.materia, paginas, audios: audios.map((f) => f.name), indicaciones, escala: base.escala ?? 100 },
+        { profesorId: profesor.id, actividadId: id, precision: base.precisionDiseno, idioma, variante },
+      );
+      const limpia = normalizarImportada(salida, { paginas: jpgs.length, audios: guardados.length, escala: base.escala ?? 100 });
+      // Recursos: el audio que le toca y los recortes de las lecturas e imágenes del original.
+      const recursos: RecursoActividad[] = [];
+      for (const r of limpia.recursos) {
+        const { audio, recorte, ...resto } = r;
+        const anexo = audio ? guardados[audio - 1] : undefined;
+        const imagen = recorte ? await guardarRecorte(jpgs, recorte, `actividades/${id}/recursos/${r.id}.jpg`) : undefined;
+        recursos.push({ ...resto, ...(anexo ? { archivo: anexo.ruta, nombre: anexo.nombre, clase: anexo.clase } : {}), ...(imagen ? { imagen } : {}) });
+      }
+      // Audios que la IA no asignó: se agregan como recursos sueltos para que el profesor los acomode.
+      for (const a of guardados) {
+        if (recursos.some((r) => r.archivo === a.ruta)) continue;
+        recursos.push({ id: `r${recursos.length + 1}`, tipo: "audio", titulo: a.nombre, archivo: a.ruta, nombre: a.nombre, clase: a.clase });
+      }
+      const reactivos = [];
+      for (const [i, r] of limpia.reactivos.entries()) {
+        const figuras: FiguraReactivo[] = [];
+        for (const [k, f] of limpia.figuras[i].entries()) {
+          const archivo = await guardarRecorte(jpgs, f.recorte, `actividades/${id}/recursos/reactivo-${r.numero}-${k + 1}.jpg`);
+          if (archivo) figuras.push({ archivo, ...(f.etiqueta ? { etiqueta: f.etiqueta } : {}) });
+        }
+        reactivos.push(figuras.length ? { ...r, figuras } : r);
+      }
+      Object.assign(base, {
+        origen: "ia",
+        importada: { archivos: originales, ...(limpia.omitidas.length ? { omitidas: limpia.omitidas } : {}) },
+        prompt: indicaciones || undefined,
+        recursosReactivos: recursos.length ? recursos : undefined,
+        instruccionesAlumno: limpia.instrucciones,
+        criterios: [],
+        reactivos,
+        paginas: 1,
+        idioma: base.idioma ?? idioma,
+      });
+    } catch (e) {
+      console.error(e);
+      borrarCarpeta(`actividades/${id}`);
+      if (e instanceof ErrorImportar) {
+        const motivo = {
+          tipo: `No se acepta ${e.nombre}: sube PDF, fotos (JPG, PNG) o Word`,
+          invalido: `${e.nombre} no se pudo leer`,
+          paginas: `El examen tiene demasiadas páginas (máximo 20)`,
+          vacio: "No se encontraron páginas en el examen",
+        }[e.clave];
+        return Response.json({ error: motivo }, { status: 400 });
+      }
+      if (e instanceof ErrorArchivos) return Response.json({ error: `No se pudo guardar el audio ${e.nombre ?? ""}`.trim() }, { status: 400 });
+      return Response.json({ error: e instanceof ErrorIA ? e.message : "No se pudieron cargar los reactivos del examen." }, { status: 502 });
     }
   } else if (modo === "contenido") {
     // Contenido simplificado: material para consultar (texto, archivo o video) y, si se piden,

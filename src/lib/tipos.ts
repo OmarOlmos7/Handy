@@ -100,6 +100,44 @@ export interface Reactivo {
    * profesor: el audio no va a la IA.
    */
   grabacion?: boolean;
+  /**
+   * Recurso de la actividad que acompaña al reactivo (audio, texto de lectura o imagen), por su id
+   * en `Actividad.recursosReactivos`. Los reactivos seguidos con el mismo recurso se muestran juntos debajo
+   * de él (reactivos cargados a plataforma desde un examen).
+   */
+  recurso?: string;
+  /** Imágenes recortadas del documento original que acompañan al enunciado (con su letra o rótulo). */
+  figuras?: FiguraReactivo[];
+}
+
+/** Imagen recortada del examen original que acompaña a un reactivo cargado a plataforma. */
+export interface FiguraReactivo {
+  /** Ruta relativa a la carpeta de datos (actividades/<id>/recursos/...). */
+  archivo: string;
+  /** Rótulo que se muestra debajo ("a", "Foto 1"…); vacío si no lleva. */
+  etiqueta?: string;
+}
+
+/** Clase de recurso de una actividad cargada a plataforma. */
+export type TipoRecurso = "audio" | "lectura" | "imagen";
+
+/**
+ * Recurso que comparten varios reactivos: el audio que se escucha, el texto que se lee o la imagen
+ * que se observa antes de contestar. Sale de "Cargar reactivos a plataforma".
+ */
+export interface RecursoActividad {
+  id: string;
+  tipo: TipoRecurso;
+  titulo: string;
+  /** Lectura: texto transcrito del documento. Audio: indicación o transcripción, si venía. */
+  texto?: string;
+  /** Audio o video que subió el profesor (ruta relativa a la carpeta de datos). */
+  archivo?: string;
+  /** Nombre original del audio o video. */
+  nombre?: string;
+  clase?: ClaseArchivo;
+  /** Imagen recortada del documento (la lectura tal como venía, o la imagen del recurso). */
+  imagen?: string;
 }
 
 export interface Alumno {
@@ -283,6 +321,13 @@ export interface Actividad {
   prompt?: string;
   /** Actividad de contenido: material anexo y tipo de entrega del alumno. */
   contenido?: ContenidoActividad;
+  /**
+   * "Cargar reactivos a plataforma": los reactivos salieron de un examen que subió el profesor
+   * (PDF, fotos o Word). Se guardan los archivos originales; no se regenera con un prompt.
+   */
+  importada?: { archivos: string[]; omitidas?: string[] };
+  /** Audios, lecturas e imágenes que acompañan a los reactivos (ver `Reactivo.recurso`). */
+  recursosReactivos?: RecursoActividad[];
   /** Instrucciones para el alumno que van impresas en la hoja. */
   instruccionesAlumno?: string[];
   /**
@@ -741,7 +786,8 @@ export type TipoConsumoIA =
   | "pascal_chat"
   | "planeacion"
   | "planeacion_unidad"
-  | "comprension";
+  | "comprension"
+  | "importar";
 
 /** Tokens que gastó una llamada a la IA. No guarda textos ni datos del alumno. */
 export interface ConsumoIA {
