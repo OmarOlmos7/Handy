@@ -217,6 +217,8 @@ export interface RecursoAlumno {
   video?: boolean;
   /** Imagen del documento original (la lectura como venía o la imagen). */
   imagen?: string;
+  /** Recortes siguientes de la misma lectura (otras páginas). */
+  imagenesExtra?: string[];
 }
 
 /** Dirección de un archivo guardado (la sirve /api/archivos con sus permisos). */
@@ -231,6 +233,7 @@ export function recursosParaAlumno(act: Pick<Actividad, "recursosReactivos">): R
     audio: r.archivo ? urlArchivo(r.archivo) : undefined,
     video: r.clase === "video" || undefined,
     imagen: r.imagen ? urlArchivo(r.imagen) : undefined,
+    ...(r.imagenesExtra?.length ? { imagenesExtra: r.imagenesExtra.map(urlArchivo) } : {}),
     ...(r.bloques ? { bloques: r.bloques } : {}),
   }));
 }

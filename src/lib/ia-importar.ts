@@ -27,13 +27,13 @@ Tipo de cada reactivo, según cómo se responde en el examen:
 
 Recursos (lo que el alumno escucha, lee u observa antes de contestar y comparten varios reactivos):
 - audio: cada audio o video que se escucha (por ejemplo "Écoute le dialogue", "Deuxième audio"). audio: el número del archivo de la lista de audios subidos que le corresponde, en el orden en que aparecen en el examen; 0 si el profesor no subió ese audio. texto: la indicación breve del examen sobre el audio, o cadena vacía. pagina 0 y caja en 0.
-- lectura: cada texto que se lee para contestar (artículo, página web, carta, tabla). texto: TRANSCRIPCIÓN COMPLETA Y FIEL del texto de lectura, con sus párrafos separados por salto de línea y su título; si tiene varios bloques (testimonios, columnas), transcríbelos todos en orden. Además, pagina y la caja de la región de la página donde está el texto (para conservar el original).
-- imagen: una imagen, gráfica, mapa o tabla que acompaña a varios reactivos. texto: descripción breve. pagina y caja de su región.
+- lectura: cada texto, escenario o caso que se lee para contestar (artículo, página web, carta, tabla, situación). NO lo transcribas: el alumno verá el recorte original de la página. texto: cadena vacía. pagina y la caja que encierra el texto COMPLETO (título, todas sus columnas y bloques), sin preguntas ni instrucciones de otras secciones. Si ocupa más de una página, un recurso por página con la misma palabra en el titulo ("Premier texte (1/2)", "(2/2)"). Solo si el examen llegó como texto (Word sin imágenes) copia el texto de la lectura en texto.
+- imagen: una imagen, gráfica, mapa o tabla que acompaña a varios reactivos. texto: cadena vacía (no la describas ni transcribas). pagina y caja de su región.
 - clave: un identificador corto y único ("A1", "L1", "I1"). titulo: el rótulo del examen ("Premier texte", "Audio 1").
 - En cada reactivo, recurso es la clave del recurso que usa o cadena vacía. Todos los incisos de un mismo audio o lectura llevan la misma clave.
 - figuras: imágenes que acompañan a un solo reactivo (por ejemplo las fotos a, b, c para asociar). Cada una con su pagina, su caja y su etiqueta ("a", "b", "c"). Lista vacía si no lleva.
 
-Cajas: x, y, ancho y alto son fracciones (0 a 1) del ancho y alto de la página, medidas desde la esquina superior izquierda. Encierra la región completa con un margen mínimo. En figuras encierra SOLO la imagen: sin la letra, los renglones para responder ni el texto de la sección siguiente.
+Cajas: x, y, ancho y alto son fracciones (0 a 1) del ancho y alto de la página, medidas desde la esquina superior izquierda. Mide con cuidado: que no quede fuera ningún renglón ni borde de la región, con un margen mínimo. En figuras encierra SOLO la imagen: sin la letra, los renglones para responder ni el texto de la sección siguiente.
 
 Más reglas:
 - enunciado: el texto del reactivo tal cual, sin la letra del inciso, sin las opciones, sin casillas, sin renglones para responder y sin los puntos. Si es un inciso, incluye lo necesario de la instrucción del bloque para entenderlo solo (por ejemplo "Avec cette nouvelle forme de travail, les salariés sont moins productifs."). Expresiones matemáticas en LaTeX entre $…$.

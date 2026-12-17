@@ -69,6 +69,8 @@ export interface Reactivo {
   enunciado: string;
   /** Respuesta correcta para reactivos cerrados, o resultado final para desarrollos. */
   respuesta: string;
+  /** El profesor marcó a mano la respuesta correcta (paso Solución): la IA no la cambia. */
+  claveManual?: boolean;
   puntos: number;
   tema: string;
   habilidad: string;
@@ -129,7 +131,7 @@ export interface RecursoActividad {
   id: string;
   tipo: TipoRecurso;
   titulo: string;
-  /** Lectura: texto transcrito del documento. Audio: indicación o transcripción, si venía. */
+  /** Lectura: texto del documento solo si llegó como texto (con recorte no se transcribe). Audio: indicación. */
   texto?: string;
   /** Audio o video que subió el profesor (ruta relativa a la carpeta de datos). */
   archivo?: string;
@@ -138,6 +140,8 @@ export interface RecursoActividad {
   clase?: ClaseArchivo;
   /** Imagen recortada del documento (la lectura tal como venía, o la imagen del recurso). */
   imagen?: string;
+  /** Recortes que siguen a `imagen` cuando la lectura ocupa varias páginas del examen. */
+  imagenesExtra?: string[];
   /** "contenido" (creación manual): bloques de texto, fórmulas, tablas, imágenes, videos, archivos y ligas. */
   bloques?: BloqueManual[];
 }

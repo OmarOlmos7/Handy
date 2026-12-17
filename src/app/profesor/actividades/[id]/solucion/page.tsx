@@ -14,6 +14,9 @@ import { formato } from "@/lib/i18n/idiomas";
 import { versionesCompletas } from "@/lib/versiones";
 import { respuestaMat } from "@/lib/notacion";
 import { PaginasSolucionWeb } from "@/components/grafica-solucion";
+import { MarcarRespuestas } from "@/components/marcar-respuestas";
+import { admiteClaveManual } from "@/lib/clave-manual";
+import { esPlataforma, urlArchivo } from "@/lib/plataforma";
 
 /** Paso 2 del flujo: preparar la solución (escaneada o con IA) y verla escrita sobre la hoja. */
 export default async function Solucion({ params }: PageProps<"/profesor/actividades/[id]/solucion">) {
@@ -31,6 +34,30 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
   // Ancho de la hoja (carta) o de la solución en texto o fotos.
   const ancho = enHoja ? "max-w-[8.5in]" : "max-w-3xl";
   const puedeGenerar = actividad.reactivos.length > 0 || Boolean(actividad.archivos?.length);
+  // En plataforma, el profesor puede marcar a mano la respuesta de los reactivos cerrados.
+  const plataforma = esPlataforma(actividad);
+  const cerrados = plataforma ? actividad.reactivos.filter(admiteClaveManual) : [];
+  const marcar = cerrados.length > 0 && (
+    <div className={`mx-auto ${ancho}`}>
+      <MarcarRespuestas
+        actividadId={id}
+        reactivos={cerrados.map((r) => ({
+          numero: r.numero,
+          tipo: r.tipo,
+          enunciado: r.enunciado,
+          respuesta: r.respuesta,
+          opciones: r.opciones,
+          columnaA: r.columnaA,
+          columnaB: r.columnaB,
+          claveManual: r.claveManual,
+          imagenes: r.imagenes?.map((im) => im.svg),
+          figuras: r.figuras?.map((f) => ({ url: urlArchivo(f.archivo), etiqueta: f.etiqueta })),
+        }))}
+        bloqueado={db.entregas.some((e) => e.actividadId === id && e.estado !== "sin_entregar")}
+        conVersiones={Boolean(actividad.versiones?.length)}
+      />
+    </div>
+  );
   const opciones = (reemplazar: boolean) => (
     <OpcionesSolucion
       actividadId={id}
@@ -73,6 +100,7 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
           </div>
         </Tarjeta>
       ) : !conSolucion ? (
+        <div className="space-y-6">
         <Tarjeta className="mx-auto max-w-2xl">
           <h2 className="text-lg font-semibold">{ts.paso2}</h2>
           <p className="mt-2 text-sm text-slate-600">
@@ -81,6 +109,8 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
           <div className="mt-5">{opciones(false)}</div>
           <p className="mt-3 text-xs text-slate-400">{ts.sinCreditos}</p>
         </Tarjeta>
+        {marcar}
+        </div>
       ) : (
         <div className="space-y-6">
           {/* Cambios a la solución, arriba de todo. */}
@@ -89,6 +119,8 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
             <p className="mb-3 text-sm font-medium">{ts.rehacer}</p>
             {opciones(true)}
           </Tarjeta>
+
+          {marcar}
 
           {/* Versiones con reactivos por revisar: la segunda resolución no coincidió. */}
           {(actividad.versiones ?? [])
@@ -140,6 +172,9 @@ export default async function Solucion({ params }: PageProps<"/profesor/activida
                       />
                     ),
                   )
+                ) : plataforma ? (
+                  // En plataforma no hay hoja impresa: la clave (del examen o marcada a mano) reactivo por reactivo.
+                  <SolucionTexto reactivos={actividad.reactivos} />
                 ) : (
                   Array.from({ length: actividad.paginas }, (_, i) => (
                     <Hoja key={i} actividad={actividad} pagina={i + 1} modo="solucion" grupoTexto={`${grupo.materia} · ${grupo.nombre}`} />

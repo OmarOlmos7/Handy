@@ -88,6 +88,14 @@ export interface RecursoImportado extends RecursoActividad {
   /** Número del audio subido que le corresponde (1, 2…). */
   audio?: number;
   recorte?: CajaRecorte;
+  /** Regiones de las páginas siguientes cuando la lectura continúa ("Premier texte (2/2)"). */
+  recortesExtra?: CajaRecorte[];
+}
+
+/** Título sin la marca de continuación ("Premier texte (2/2)" → "Premier texte"). */
+export function tituloBase(titulo: string): { base: string; parte?: number } {
+  const m = titulo.trim().match(/^(.*?)\s*\((\d+)\s*\/\s*\d+\)\s*$/);
+  return m ? { base: m[1].trim(), parte: Number(m[2]) } : { base: titulo.trim() };
 }
 
 export interface ImportadaNormalizada {
@@ -207,14 +215,24 @@ export function normalizarImportada(salida: SalidaImportada, datos: { paginas: n
     const id = `r${recursos.length + 1}`;
     const tipo: TipoRecurso = x.tipo;
     const recorte = tipo === "audio" ? undefined : cajaValida(x, datos.paginas);
-    const texto = x.texto.trim().slice(0, 20_000);
+    // Con recorte de la página se conserva el original tal cual: sin transcripción ni descripción.
+    const texto = recorte ? "" : x.texto.trim().slice(0, 20_000);
     // Una lectura o imagen sin texto ni región no sirve de nada.
     if (tipo !== "audio" && !texto && !recorte) continue;
+    // Continuación de una lectura en otra página: se une al recurso anterior como otro recorte.
+    const { base, parte } = tituloBase(x.titulo);
+    const previo = recursos.at(-1);
+    if (tipo === "lectura" && recorte && parte && parte > 1 && previo?.tipo === "lectura" && previo.recorte && tituloBase(previo.titulo).base === base) {
+      previo.titulo = base || previo.titulo;
+      previo.recortesExtra = [...(previo.recortesExtra ?? []), recorte].slice(0, 5);
+      ids.set(clave, previo.id);
+      continue;
+    }
     ids.set(clave, id);
     recursos.push({
       id,
       tipo,
-      titulo: x.titulo.trim().slice(0, 160) || clave,
+      titulo: (parte === 1 ? base : x.titulo.trim()).slice(0, 160) || clave,
       texto: texto || undefined,
       audio: tipo === "audio" && x.audio >= 1 && x.audio <= datos.audios ? x.audio : undefined,
       recorte,
