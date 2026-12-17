@@ -429,7 +429,7 @@ export function BarraApp({
     <DestinoLateral.Provider value={destino}>
     <DestinoLateralMedio.Provider value={destinoMedio}>
     <DestinoDerecho.Provider value={marcoDerecho}>
-    <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
+    <div data-marco className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
       {/* Encabezado fijo: logo al extremo izquierdo; fecha, clima y cuenta a la derecha. */}
       <header className="no-imprimir z-30 flex flex-none items-center gap-3 border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
         <div className={`flex min-w-0 items-center gap-2 ${plegada ? "" : "lg:w-[15.5rem]"}`}>
@@ -498,8 +498,10 @@ export function BarraApp({
           </aside>
         )}
 
-        {/* Contenido central: lo único que se desplaza. */}
-        <main ref={centro} id="contenido" className="min-w-0 flex-1 overflow-y-auto print:overflow-visible">
+        {/* Contenido central: lo único que se desplaza. `relative` encierra aquí los elementos con
+            posición absoluta (p. ej. los sr-only de los formularios), que si no alargaban la ventana y
+            al llegar al final del centro la rueda seguía con la ventana y se llevaba encabezado y franja. */}
+        <main ref={centro} id="contenido" className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain print:static print:overflow-visible">
           <div className="px-4 py-6 sm:px-6 lg:px-8 print:p-0">{children}</div>
         </main>
 

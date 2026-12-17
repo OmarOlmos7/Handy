@@ -8,6 +8,8 @@ import type { Actividad, BaseDeDatos } from "@/lib/tipos";
 import { textos } from "@/lib/i18n/servidor";
 import { solucionLista } from "@/lib/modalidad";
 import { esCuestionarioContenido, esSoloMaterial } from "@/lib/contenido";
+import { AnimacionFlujo } from "./animacion-flujo";
+import { altaLista } from "@/lib/flujo";
 
 export type PasoFlujo = 1 | 2 | 3 | 4 | 5;
 
@@ -29,7 +31,7 @@ export function avanceFlujo(db: BaseDeDatos | undefined, actividad: Actividad | 
   const hechos = new Set<PasoFlujo>();
   const visibles = pasosDe(actividad);
   if (actividad && db) {
-    hechos.add(1);
+    if (altaLista(actividad)) hechos.add(1);
     if (solucionLista(actividad)) hechos.add(2);
     if (actividad.rubricaConfirmada) hechos.add(3);
     const entregas = entregasDe(db, actividad.id);
@@ -51,6 +53,7 @@ function enlace(id: string | undefined, paso: PasoFlujo) {
 function Circulo({ numero, hecho, enCurso }: { numero: number; hecho: boolean; enCurso: boolean }) {
   return (
     <span
+      data-circulo
       className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
         hecho ? "bg-emerald-600 text-white" : enCurso ? "paso-siguiente bg-emerald-600 text-white ring-4 ring-emerald-100" : "bg-slate-200 text-slate-500"
       }`}
@@ -93,7 +96,9 @@ export async function ConFlujo({
   const estado = (n: PasoFlujo) => ({ hecho: hechos.has(n), enCurso: !hechos.has(n) && n === enCurso });
   return (
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 print:block">
-      <nav aria-label={tf.avance} className="no-imprimir">
+      <nav aria-label={tf.avance} data-flujo={actividad?.id} className="no-imprimir">
+        {/* Al terminar un paso: la línea crece hacia el siguiente y este destella. */}
+        {actividad && <AnimacionFlujo actividadId={actividad.id} hechos={visibles.filter((n) => hechos.has(n))} enCurso={hechos.has(enCurso) ? undefined : enCurso} />}
         {/* Celular y tableta: fila compacta. */}
         <ol className="mb-5 flex items-start lg:hidden">
           {PASOS.map((p, i) => {
@@ -101,7 +106,7 @@ export async function ConFlujo({
             return (
               <li key={p.numero} data-paso={p.numero} className="relative flex flex-1 flex-col items-center text-center">
                 {i > 0 && (
-                  <span className={`absolute right-1/2 top-4 h-0.5 w-full ${hechos.has(PASOS[i - 1].numero) ? "bg-emerald-600" : "bg-slate-200"}`} />
+                  <span data-linea-movil={PASOS[i - 1].numero} className={`absolute right-1/2 top-4 h-0.5 w-full ${hechos.has(PASOS[i - 1].numero) ? "bg-emerald-600" : "bg-slate-200"}`} />
                 )}
                 {(() => {
                   const href = enlace(actividad?.id, p.numero);
