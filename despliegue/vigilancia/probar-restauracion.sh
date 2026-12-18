@@ -27,7 +27,7 @@ if [ -f "$archivo.sha256" ]; then
 fi
 
 limpiar
-tar tzf "$archivo" 2>/dev/null | grep -qx './db.json' || fallar "$(basename "$archivo") no trae db.json (la base)."
+trae_base "$archivo" || fallar "$(basename "$archivo") no trae db.json (la base)."
 
 docker volume create "$VOL" >/dev/null
 docker run --rm --network none --user root --entrypoint sh \
