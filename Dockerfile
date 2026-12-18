@@ -49,6 +49,11 @@ COPY --from=build --chown=node:node /app/public ./public
 COPY --from=geoip --chown=node:node /app/geoip ./geoip
 # Hoja de estilos y fuentes de KaTeX para imprimir fórmulas en el PDF.
 COPY --from=build --chown=node:node /app/node_modules/katex/dist ./node_modules/katex/dist
+# Comprobación de salud: Docker pide /api/salud cada 30 s; tras 3 fallas marca el contenedor
+# "unhealthy" (despliegue/vigilar.sh lo reinicia y despliegue/actualizar.sh no retira la versión
+# anterior hasta que la nueva sale "healthy"). 90 s de gracia para arrancar.
+COPY --chown=node:node scripts/salud.mjs ./salud.mjs
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --start-interval=5s --retries=3 CMD ["node", "salud.mjs"]
 USER node
 EXPOSE 3000
 VOLUME ["/datos"]

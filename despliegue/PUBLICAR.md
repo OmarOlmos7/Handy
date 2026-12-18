@@ -246,26 +246,77 @@ Play (con Expo) puede venir después y usará el mismo VPS como servidor.
 **Actualizar después de fusionar cambios en GitHub:**
 
 ```bash
-cd /opt/retroalimenta && git pull && docker compose up -d --build
+cd /opt/retroalimenta && git pull && bash despliegue/actualizar.sh
 ```
+
+El script construye la versión nueva mientras la actual sigue en línea, la prueba
+aislada y solo entonces la cambia (unos segundos, en los que Caddy retiene las
+peticiones). Si la nueva no sale sana, regresa sola a la anterior y lo anota en
+`/var/log/ieureka.log`. El comando de antes (`docker compose up -d --build`) sigue
+funcionando, pero sin esas protecciones.
 
 Los datos no se pierden: viven en el volumen `datos`, fuera del contenedor.
 
 **Respaldo manual de los datos** (fotos, calificaciones):
 
 ```bash
-cd /opt/retroalimenta
-docker compose run --rm --user root -v "$PWD:/respaldo" --entrypoint tar app czf /respaldo/datos-$(date +%F).tar.gz -C /datos .
+cd /opt/retroalimenta && bash despliegue/vigilancia/respaldo.sh
 ```
 
-Descarga el `.tar.gz` a tu computadora (`scp root@TU_IP:/opt/retroalimenta/datos-*.tar.gz .`).
-Además, en hPanel → VPS → **Instantáneas y respaldos**, activa los respaldos
-semanales o toma una instantánea antes de cada cambio grande.
+Queda en `/opt/respaldos/`. Descárgalo a tu computadora con
+`scp root@TU_IP:/opt/respaldos/datos-*.tar.gz .`. Además, en hPanel → VPS →
+**Instantáneas y respaldos**, activa los respaldos semanales o toma una
+instantánea antes de cada cambio grande.
 
 **Cambiar el código de invitación:** edítalo en `.env` y ejecuta
 `docker compose up -d`.
 
 **Reiniciar todo:** `docker compose restart`.
+
+## Vigilancia y recuperación automática
+
+Se instala una sola vez en la Terminal del VPS:
+
+```bash
+cd /opt/retroalimenta && git pull && bash despliegue/actualizar.sh && bash despliegue/vigilancia/instalar.sh
+```
+
+Qué queda funcionando:
+
+| Qué | Cómo |
+| --- | --- |
+| Comprobación de salud | Docker pide `/api/salud` cada 30 s (proceso vivo, datos escribibles, `db.json` legible, más de 100 MB libres). Tras 3 fallas la app queda "unhealthy". |
+| Reinicio automático | `restart: unless-stopped` levanta la app y Caddy si el proceso muere o se reinicia el VPS. Si la app sigue viva pero no responde, `vigilar.sh` (cron, cada minuto) la reinicia; máximo 3 veces por hora para no entrar en ciclo. |
+| Registros con rotación | Docker guarda hasta 5 archivos de 20 MB por servicio; la bitácora `/var/log/ieureka.log` rota cada semana (8 semanas). |
+| Despliegue seguro | `despliegue/actualizar.sh` (arriba). |
+| Respaldos | Diario a las 3:30 a. m. (centro de México) en `/opt/respaldos`, 14 días, con suma de verificación. |
+| Prueba de restauración | Cada domingo restaura el respaldo más reciente en un volumen aparte, arranca la app con él (sin red) y comprueba la salud y los conteos. |
+| Monitoreo externo | GitHub Actions (`.github/workflows/monitoreo-servidor.yml`) revisa cada 5 minutos, desde fuera del VPS, `https://ieureka-eskola.com/api/salud`, la página de ingreso y el certificado. Si falla abre el issue "Servidor con fallas" (te llega por correo) y lo cierra al recuperarse. También avisa si el respaldo tiene más de 36 h o la prueba de restauración falló o tiene más de 9 días. |
+
+Comandos útiles:
+
+```bash
+docker compose ps                    # app y caddy deben decir "(healthy)"
+tail -n 40 /var/log/ieureka.log      # reinicios, despliegues y respaldos
+docker compose exec app node -e "fetch('http://127.0.0.1:3000/api/salud').then(r=>r.text()).then(console.log)"   # detalle de la salud
+ls -lh /opt/respaldos                # respaldos guardados
+```
+
+**Restaurar un respaldo de verdad** (solo si se dañaron los datos):
+
+```bash
+cd /opt/retroalimenta
+bash despliegue/vigilancia/probar-restauracion.sh /opt/respaldos/datos-AAAA-MM-DD_HHMM.tar.gz   # primero, comprobarlo
+docker compose stop app
+docker run --rm --user root --entrypoint sh -v retroalimenta_datos:/datos -v /opt/respaldos:/r:ro ieureka-app:latest \
+  -c 'cd /datos && find . -mindepth 1 -delete && tar xzf /r/datos-AAAA-MM-DD_HHMM.tar.gz && chown -R node:node /datos'
+docker compose up -d
+```
+
+Para un aviso más rápido que el de GitHub (que a veces se retrasa unos minutos),
+puedes dar de alta además un monitor gratuito en UptimeRobot o Better Stack con la
+dirección `https://ieureka-eskola.com/api/salud`. Las incidencias de Hostinger
+mismas se publican en https://statuspage.hostinger.com (puedes suscribirte ahí).
 
 ## Si algo falla
 
@@ -276,6 +327,9 @@ semanales o toma una instantánea antes de cada cambio grande.
 | Al registrarse dice "El código de invitación no es correcto" | Debe coincidir exacto con `REGISTRO_CODIGO` en `.env`. |
 | Olvidaste tu contraseña de profesor | Aún no hay recuperación por correo; pídeme que la restablezca desde el servidor. |
 | "Falta la llave de la API de Claude" | `RETROALIMENTA_CLAUDE_KEY` vacío o mal copiado en `.env`. |
+| `docker compose ps` dice "unhealthy" | El comando de salud (arriba) dice cuál comprobación falla: `datos` (permisos del volumen), `base` (`db.json` dañado: restaura el respaldo), `disco` (libera espacio: `docker system prune`, respaldos viejos). |
+| Página "Volvemos en un momento" | La app no responde tras 30 s de reintentos. `docker compose logs --tail 80 app` y `tail /var/log/ieureka.log`. |
+| `actualizar.sh` dice "FALLÓ la prueba de humo" | La versión nueva no arranca; la anterior sigue en línea. Copia el error de la bitácora y pásamelo. |
 | La evaluación se queda cargando | `docker compose logs app`; revisa saldo y límite de la API en console.anthropic.com. |
 | Error al compilar por memoria | Usa KVM 2, o crea swap: `fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`. |
 
@@ -285,3 +339,6 @@ semanales o toma una instantánea antes de cada cambio grande.
 - `docker-compose.yml`: la app más Caddy (HTTPS automático).
 - `despliegue/Caddyfile`: dominio, HTTPS, redirección de www y tiempos de espera.
 - `despliegue/env.ejemplo`: plantilla del `.env`.
+- `despliegue/actualizar.sh`: actualización con comprobación de salud y regreso automático.
+- `despliegue/vigilancia/`: instalación, vigilante de reinicios, respaldo y prueba de restauración.
+- `scripts/salud.mjs` y `src/app/api/salud/route.ts`: la comprobación de salud.

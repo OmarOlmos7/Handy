@@ -1,0 +1,111 @@
+# Monitoreo externo de iEureka eskola: desde los servidores de GitHub (fuera del VPS) revisa cada
+# 5 minutos que el sitio responda por HTTPS, que /api/salud diga "ok" y que el certificado no esté
+# por vencer. Si algo falla abre un issue "Servidor con fallas" (GitHub avisa por correo y en la
+# app) y lo cierra solo cuando se recupera. También avisa si los respaldos se atrasan.
+# Para cambiar el dominio: Settings → Secrets and variables → Actions → Variables → MONITOR_URL.
+# Nota: GitHub corre los horarios solo desde la rama principal (main) y puede retrasarlos unos
+# minutos en horas de mucha carga.
+name: Monitoreo del servidor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+concurrency:
+  group: monitoreo-servidor
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL_BASE: ${{ vars.MONITOR_URL || 'https://ieureka-eskola.com' }}
+      GH_TOKEN: ${{ github.token }}
+      ETIQUETA: monitoreo
+      TITULO: Servidor con fallas
+    steps:
+      - name: Revisar HTTPS, salud y certificado
+        id: revisar
+        run: |
+          set -u
+          problemas=()
+          avisos=()
+          host=$(echo "$URL_BASE" | sed -E 's#^https?://##; s#/.*$##')
+
+          # Hasta 3 intentos separados 20 s, para no alarmar por un parpadeo o un reinicio.
+          for intento in 1 2 3; do
+            codigo=$(curl -sS -m 20 -o salud.json -w '%{http_code}' "$URL_BASE/api/salud" || echo 000)
+            estado=$(jq -r '.estado // "desconocido"' salud.json 2>/dev/null || echo desconocido)
+            [ "$codigo" = 200 ] && [ "$estado" = ok ] && break
+            [ "$intento" -lt 3 ] && sleep 20
+          done
+          if [ "$codigo" != 200 ] || [ "$estado" != ok ]; then
+            fallas=$(jq -r '[.comprobaciones[]? | select(.ok == false) | "\(.nombre): \(.detalle)"] | join("; ")' salud.json 2>/dev/null || true)
+            problemas+=("/api/salud respondió HTTP $codigo (estado: $estado) tras 3 intentos. ${fallas}")
+          else
+            while IFS= read -r a; do [ -n "$a" ] && avisos+=("$a"); done < <(jq -r '.avisos[]?' salud.json)
+          fi
+
+          portada=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -L "$URL_BASE/ingresar" || echo 000)
+          [ "$portada" = 200 ] || problemas+=("La página de ingreso respondió HTTP $portada.")
+
+          vence=$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+          if [ -z "$vence" ]; then
+            problemas+=("No se pudo leer el certificado HTTPS de $host.")
+          else
+            dias=$(( ($(date -d "$vence" +%s) - $(date +%s)) / 86400 ))
+            echo "Certificado vence en $dias días ($vence)."
+            [ "$dias" -ge 14 ] || problemas+=("El certificado HTTPS vence en $dias días; Caddy debió renovarlo. Revisa docker compose logs caddy.")
+          fi
+
+          {
+            echo "## Monitoreo de $URL_BASE"
+            echo "- /api/salud: HTTP $codigo, estado $estado"
+            echo "- Ingreso: HTTP $portada"
+            for p in "${problemas[@]}"; do echo "- ❌ $p"; done
+            for a in "${avisos[@]}"; do echo "- ⚠️ $a"; done
+          } | tee -a "$GITHUB_STEP_SUMMARY" > reporte.md
+
+          if [ ${#problemas[@]} -gt 0 ]; then echo "resultado=falla" >> "$GITHUB_OUTPUT"
+          elif [ ${#avisos[@]} -gt 0 ]; then echo "resultado=aviso" >> "$GITHUB_OUTPUT"
+          else echo "resultado=ok" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Abrir o actualizar el issue
+        if: steps.revisar.outputs.resultado != 'ok'
+        run: |
+          gh label create "$ETIQUETA" --repo "$GITHUB_REPOSITORY" --color B60205 --description "Avisos del monitoreo del servidor" 2>/dev/null || true
+          abierto=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$ETIQUETA" --state open --json number --jq '.[0].number')
+          {
+            cat reporte.md
+            echo
+            echo "Revisión: $(date -u '+%F %H:%M') UTC · [ejecución]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo
+            echo "Qué hacer en la Terminal del VPS: \`cd /opt/retroalimenta && docker compose ps && tail -n 40 /var/log/ieureka.log\`"
+          } > cuerpo.md
+          if [ -z "$abierto" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITULO" --label "$ETIQUETA" --assignee "$GITHUB_REPOSITORY_OWNER" --body-file cuerpo.md \
+              || gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITULO" --label "$ETIQUETA" --body-file cuerpo.md
+          else
+            # Un comentario por hora como máximo, para no saturar las notificaciones.
+            ultimo=$(gh api "repos/$GITHUB_REPOSITORY/issues/$abierto/comments?per_page=100" --jq '.[-1].created_at // empty')
+            [ -n "$ultimo" ] || ultimo=$(gh api "repos/$GITHUB_REPOSITORY/issues/$abierto" --jq '.created_at')
+            if [ -z "$ultimo" ] || [ $(( $(date +%s) - $(date -d "$ultimo" +%s) )) -ge 3600 ]; then
+              gh issue comment "$abierto" --repo "$GITHUB_REPOSITORY" --body-file cuerpo.md
+            fi
+          fi
+          # Una falla deja la ejecución en rojo (GitHub también avisa por correo); un aviso no.
+          [ "${{ steps.revisar.outputs.resultado }}" != falla ]
+
+      - name: Cerrar el issue si ya se recuperó
+        if: steps.revisar.outputs.resultado == 'ok'
+        run: |
+          abierto=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$ETIQUETA" --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$abierto" ]; then
+            gh issue close "$abierto" --repo "$GITHUB_REPOSITORY" --comment "✅ El servidor respondió bien a las $(date -u '+%F %H:%M') UTC. Se cierra solo."
+          fi
