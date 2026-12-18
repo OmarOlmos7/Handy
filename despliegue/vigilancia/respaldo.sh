@@ -31,7 +31,7 @@ if ! tar tzf "$temporal" >/dev/null; then
   registrar "FALLÓ el respaldo: el archivo salió dañado."
   exit 1
 fi
-if tar tzf "$temporal" | grep -qx './db.json'; then
+if trae_base "$temporal"; then
   if ! tar xzOf "$temporal" ./db.json | python3 -c 'import json,sys; json.load(sys.stdin)'; then
     rm -f "$temporal"
     registrar "FALLÓ el respaldo: db.json no es JSON válido. No se reemplazan los respaldos anteriores."

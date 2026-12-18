@@ -62,3 +62,7 @@ anotar_estado_respaldos() {
     fs.writeFileSync(ruta, JSON.stringify(e, null, 2), { mode: 0o644 });
   ' || registrar "No se pudo anotar $campo en el volumen de datos."
 }
+
+# ¿El respaldo trae la base? Se lee la lista completa con awk: con `grep -q` el grep sale al primer
+# acierto, tar muere por SIGPIPE y, con pipefail, la comprobación fallaba en respaldos grandes.
+trae_base() { tar tzf "$1" 2>/dev/null | awk '$0 == "./db.json" || $0 == "db.json" { e = 1 } END { exit !e }'; }

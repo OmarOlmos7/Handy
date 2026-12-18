@@ -329,6 +329,7 @@ mismas se publican en https://statuspage.hostinger.com (puedes suscribirte ahí)
 | "Falta la llave de la API de Claude" | `RETROALIMENTA_CLAUDE_KEY` vacío o mal copiado en `.env`. |
 | `docker compose ps` dice "unhealthy" | El comando de salud (arriba) dice cuál comprobación falla: `datos` (permisos del volumen), `base` (`db.json` dañado: restaura el respaldo), `disco` (libera espacio: `docker system prune`, respaldos viejos). |
 | Página "Volvemos en un momento" | La app no responde tras 30 s de reintentos. `docker compose logs --tail 80 app` y `tail /var/log/ieureka.log`. |
+| Aviso `volume "retroalimenta_datos" already exists but was not created by Docker Compose` | Es solo un aviso: los volúmenes se crearon a mano al mudar de VPS. Compose los usa igual y los datos están ahí; no hay que cambiar nada. |
 | `actualizar.sh` dice "FALLÓ la prueba de humo" | La versión nueva no arranca; la anterior sigue en línea. Copia el error de la bitácora y pásamelo. |
 | La evaluación se queda cargando | `docker compose logs app`; revisa saldo y límite de la API en console.anthropic.com. |
 | Error al compilar por memoria | Usa KVM 2, o crea swap: `fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`. |
