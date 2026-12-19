@@ -21,8 +21,10 @@ export async function puedeVerArchivo(db: BaseDeDatos, ruta: string[]): Promise<
   const enCurso = matriculaEnCurso(alumno, actividad.grupoId);
   // Material de una actividad de contenido: lo ven todos los alumnos del curso.
   if (tipo === "anexos" && actividad.contenido && enCurso) return "si";
-  // Audios, lecturas e imágenes de los reactivos cargados a plataforma: los ven los alumnos del curso.
-  if (tipo === "recursos" && enCurso) return "si";
+  // Audios, lecturas e imágenes de los reactivos cargados a plataforma: son parte del enunciado, así
+  // que los ve todo alumno con sesión al que la página de la actividad ya le muestra los reactivos
+  // (no solo quien aparece en la lista del curso con el mismo correo; si no, veía el texto sin la imagen).
+  if (tipo === "recursos" && (enCurso || alumno)) return "si";
   // Creación manual: las imágenes, videos y archivos del contenido son parte de la actividad, que
   // se ve con su liga o QR aun antes de iniciar sesión (como el texto de los reactivos).
   if (tipo === "recursos" && matricula === "manual") return "si";

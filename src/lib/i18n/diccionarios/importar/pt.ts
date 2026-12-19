@@ -22,6 +22,7 @@ const importar: typeof es = {
   observa: "Observe e responda",
   verOriginal: "Ver como estava na prova",
   sinAudio: "O professor ainda não enviou este áudio.",
+  audioImpreso: "Ouça este áudio na plataforma: abra a atividade com o QR.",
   ampliar: "Abrir em tamanho real",
   cambiarImagen: "Trocar imagem",
   recorteAyuda: "É o recorte original da prova; se não ficou bom, envie uma captura correta.",

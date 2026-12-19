@@ -22,6 +22,7 @@ const importar = {
   observa: "Observa y contesta",
   verOriginal: "Ver como venía en el examen",
   sinAudio: "El profesor aún no sube este audio.",
+  audioImpreso: "El audio se escucha en la plataforma: abre la actividad con el QR.",
   ampliar: "Abrir en tamaño completo",
   cambiarImagen: "Cambiar imagen",
   recorteAyuda: "Es el recorte original del examen; si no quedó bien, sube una captura correcta.",

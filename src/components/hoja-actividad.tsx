@@ -26,6 +26,8 @@ import { BloquesManual, BloqueVista } from "./bloques-manual";
 import { recursosAlFinal } from "@/lib/manual";
 import type { BloqueManual } from "@/lib/tipos";
 import { srcImagen, valorImagen } from "@/lib/imagen-reactivo";
+import { figurasParaAlumno, recursosParaAlumno, urlArchivo } from "@/lib/plataforma";
+import { FigurasReactivo, RecursoActividad } from "./recurso-actividad";
 
 /** Creación manual: bloques de contenido que van antes del reactivo i (la primera vez que aparece su recurso). */
 function contenidoAntes(actividad: Actividad, i: number): BloqueManual[] {
@@ -513,13 +515,38 @@ function Paginas({ paginada, etiqueta, children }: { paginada: boolean; etiqueta
  * enunciado, dibujo y opciones, sin cuadros para escribir ni respuestas. El alumno resuelve en su
  * hoja y entrega las fotos.
  */
-export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
+export async function ReactivosWeb({
+  actividad,
+  url = urlArchivo,
+  impreso = false,
+}: {
+  actividad: Actividad;
+  /** Dirección de cada imagen guardada; la impresión en PDF las incrusta. */
+  url?: (ruta: string) => string;
+  impreso?: boolean;
+}) {
   const { t } = await textos();
   const th = t.profesor.hojaImpresa;
+  // Reactivos cargados desde un examen: el audio, la lectura o la imagen que los acompaña va una
+  // vez, antes del primer reactivo que lo usa (como al responder en la plataforma).
+  const recursos = recursosParaAlumno(actividad, url).filter((x) => x.tipo !== "contenido");
+  const recursoAntes = (i: number) => {
+    const r = actividad.reactivos[i];
+    if (!r?.recurso || actividad.reactivos[i - 1]?.recurso === r.recurso) return undefined;
+    return recursos.find((x) => x.id === r.recurso);
+  };
   return (
     <ol className="space-y-6">
-      {actividad.reactivos.map((r, i) => (
+      {actividad.reactivos.map((r, i) => {
+        const recurso = recursoAntes(i);
+        const figuras = figurasParaAlumno(r, url);
+        return (
         <Fragment key={r.numero}>
+        {recurso && (
+          <li className="border-t border-slate-200 pt-5 first:border-t-0 first:pt-0">
+            <RecursoActividad recurso={recurso} impreso={impreso} />
+          </li>
+        )}
         {contenidoAntes(actividad, i).length > 0 && (
           <li className="border-t border-slate-200 pt-5 first:border-t-0 first:pt-0">
             <BloquesManual bloques={contenidoAntes(actividad, i)} t={t.manual.vista} />
@@ -550,6 +577,7 @@ export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={svgUrl(r.ilustracion)} alt="" className="mx-auto mt-3 block h-auto w-full max-w-[320px] rounded-lg border border-slate-200 bg-white p-1.5" />
           )}
+          {figuras && figuras.length > 0 && <FigurasReactivo figuras={figuras} />}
           {/* Opciones, verdadero/falso y columnas; en abiertos y desarrollos el alumno escribe en su hoja. */}
           {((r.tipo === "opcion_multiple" && r.opciones?.length) ||
             r.tipo === "verdadero_falso" ||
@@ -558,7 +586,8 @@ export async function ReactivosWeb({ actividad }: { actividad: Actividad }) {
           {r.tipo === "carga_archivo" && <AvisoArchivo texto={r.grabacion ? t.altaReactivos.voz.hoja : t.altaReactivos.hojaArchivo} voz={r.grabacion} />}
         </li>
         </Fragment>
-      ))}
+        );
+      })}
       {contenidoFinal(actividad).length > 0 && (
         <li className="border-t border-slate-200 pt-5">
           <BloquesManual bloques={contenidoFinal(actividad)} t={t.manual.vista} />

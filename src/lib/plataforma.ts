@@ -233,7 +233,11 @@ export interface RecursoAlumno {
 /** Dirección de un archivo guardado (la sirve /api/archivos con sus permisos). */
 export const urlArchivo = (ruta: string) => `/api/archivos/${ruta}`;
 
-export function recursosParaAlumno(act: Pick<Actividad, "recursosReactivos">): RecursoAlumno[] {
+/**
+ * Recursos de la actividad como los ve el alumno. `url` arma la dirección de cada archivo (la impresión
+ * en PDF los incrusta, porque el navegador que imprime no tiene la sesión del alumno).
+ */
+export function recursosParaAlumno(act: Pick<Actividad, "recursosReactivos">, url: (ruta: string) => string = urlArchivo): RecursoAlumno[] {
   return (act.recursosReactivos ?? []).map((r) => ({
     id: r.id,
     tipo: r.tipo,
@@ -241,8 +245,8 @@ export function recursosParaAlumno(act: Pick<Actividad, "recursosReactivos">): R
     texto: r.texto,
     audio: r.archivo ? urlArchivo(r.archivo) : undefined,
     video: r.clase === "video" || undefined,
-    imagen: r.imagen ? urlArchivo(r.imagen) : undefined,
-    ...(r.imagenesExtra?.length ? { imagenesExtra: r.imagenesExtra.map(urlArchivo) } : {}),
+    imagen: r.imagen ? url(r.imagen) : undefined,
+    ...(r.imagenesExtra?.length ? { imagenesExtra: r.imagenesExtra.map(url) } : {}),
     ...(r.bloques ? { bloques: r.bloques } : {}),
   }));
 }
@@ -263,6 +267,11 @@ export function reactivosParaAlumno(act: Pick<Actividad, "reactivos">): Reactivo
     lineas: r.lineas,
     grabacion: r.grabacion,
     recurso: r.recurso,
-    figuras: r.figuras?.map((f) => ({ url: urlArchivo(f.archivo), etiqueta: f.etiqueta })),
+    figuras: figurasParaAlumno(r),
   }));
+}
+
+/** Imágenes recortadas del examen que acompañan al reactivo, con la dirección para mostrarlas. */
+export function figurasParaAlumno(r: Pick<Reactivo, "figuras">, url: (ruta: string) => string = urlArchivo): ReactivoAlumno["figuras"] {
+  return r.figuras?.map((f) => ({ url: url(f.archivo), etiqueta: f.etiqueta }));
 }

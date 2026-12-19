@@ -7,6 +7,7 @@ import { ImprimirAlAbrir } from "@/components/imprimir-al-abrir";
 import { ProveedorTextos } from "@/components/proveedor-textos";
 import { actividadDe, grupoDe, leer } from "@/lib/almacen";
 import { firmaImpresionValida } from "@/lib/firma-impresion";
+import { dataUrlArchivo } from "@/lib/incrustar-archivo";
 import { textos, textosDeActividad } from "@/lib/i18n/servidor";
 import { srcLogoDeActividad } from "@/lib/logo";
 import { esPlataforma } from "@/lib/plataforma";
@@ -71,7 +72,7 @@ export default async function ImprimirActividad({ params, searchParams }: PagePr
               qrSrc={qr}
               version={conProblemas ? version : undefined}
               sinCriterios
-              problemas={conProblemas ? <ReactivosWeb actividad={suya} /> : undefined}
+              problemas={conProblemas ? <ReactivosWeb actividad={suya} url={dataUrlArchivo} impreso /> : undefined}
             />
             <div className="break-before-page">
               <HojaRubrica actividad={actividad} t={impreso.t} />

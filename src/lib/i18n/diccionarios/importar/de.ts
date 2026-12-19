@@ -22,6 +22,7 @@ const importar: typeof es = {
   observa: "Sieh hin und antworte",
   verOriginal: "So wie in der Prüfung ansehen",
   sinAudio: "Deine Lehrkraft hat dieses Audio noch nicht hochgeladen.",
+  audioImpreso: "Hör dir das Audio auf der Plattform an: Öffne die Aktivität mit dem QR-Code.",
   ampliar: "In voller Größe öffnen",
   cambiarImagen: "Bild ändern",
   recorteAyuda: "Das ist der Originalausschnitt aus der Prüfung; falls er nicht passt, lade einen richtigen Screenshot hoch.",
