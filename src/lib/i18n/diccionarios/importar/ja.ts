@@ -22,6 +22,7 @@ const importar: typeof es = {
   observa: "見て答えましょう",
   verOriginal: "試験の原文を見る",
   sinAudio: "先生がまだこの音声をアップロードしていません。",
+  audioImpreso: "この音声はプラットフォームで聞けます。QRコードから課題を開きましょう。",
   ampliar: "原寸で開く",
   cambiarImagen: "画像を変更",
   recorteAyuda: "試験の原本から切り抜いた画像です。うまく切り抜けていない場合は正しい画像をアップロードしてください。",

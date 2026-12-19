@@ -8,7 +8,8 @@ import { BloquesManual } from "./bloques-manual";
 
 const ICONO: Record<RecursoAlumno["tipo"], string> = { audio: "🎧", lectura: "📖", imagen: "🖼️", contenido: "📝" };
 
-export function RecursoActividad({ recurso }: { recurso: RecursoAlumno }) {
+/** `impreso`: en el PDF no hay reproductor; el audio se anuncia para escucharlo en la plataforma. */
+export function RecursoActividad({ recurso, impreso = false }: { recurso: RecursoAlumno; impreso?: boolean }) {
   const { t } = useTextos();
   const ti = t.importar;
   // Creación manual: el contenido que armó el profesor, tal cual, antes del reactivo que sigue.
@@ -32,7 +33,9 @@ export function RecursoActividad({ recurso }: { recurso: RecursoAlumno }) {
       {recurso.tipo === "audio" ? (
         <div className="mt-3 space-y-2">
           {recurso.texto && <p className="whitespace-pre-line text-sm text-slate-700">{recurso.texto}</p>}
-          {recurso.audio ? (
+          {impreso ? (
+            <p className="rounded-lg bg-white px-3 py-2 text-sm text-tinta-800 ring-1 ring-tinta-200">🎧 {ti.audioImpreso}</p>
+          ) : recurso.audio ? (
             recurso.video ? (
               <video controls preload="metadata" src={recurso.audio} className="w-full max-w-2xl rounded-lg bg-black" />
             ) : (

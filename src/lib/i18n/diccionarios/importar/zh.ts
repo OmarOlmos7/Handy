@@ -22,6 +22,7 @@ const importar: typeof es = {
   observa: "观察后作答",
   verOriginal: "查看试卷原样",
   sinAudio: "老师还没有上传这段音频。",
+  audioImpreso: "请在平台上收听这段音频：扫描二维码打开活动。",
   ampliar: "查看原图",
   cambiarImagen: "更换图片",
   recorteAyuda: "这是从试卷原件裁剪的图片；如果裁剪不对，请上传正确的截图。",
