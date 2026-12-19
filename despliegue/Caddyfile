@@ -1,0 +1,32 @@
+# Caddy obtiene y renueva el certificado HTTPS de Let's Encrypt para {$DOMINIO}
+# y pasa todo a la app. El acceso lo controla la app: cuentas de profesor con
+# correo y contraseña; los alumnos entregan sin cuenta con nombre y matrícula.
+{$DOMINIO} {
+	encode zstd gzip
+	request_body {
+		max_size 210MB
+	}
+	reverse_proxy app:3000 {
+		# Mientras la app se reinicia o se cambia de versión (unos segundos), Caddy reintenta
+		# en vez de mostrar un error 502 de inmediato.
+		lb_try_duration 30s
+		lb_try_interval 1s
+		# La evaluación con IA tarda; se da margen de sobra.
+		transport http {
+			read_timeout 5m
+			write_timeout 5m
+		}
+	}
+	# Si la app no responde ni tras los reintentos, una página clara en vez del error en blanco.
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control "no-store"
+		header Retry-After "60"
+		respond `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iEureka eskola</title><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;text-align:center;color:#1e293b"><h1 style="font-size:1.5rem">Volvemos en un momento</h1><p>Estamos reiniciando o actualizando la plataforma. Tu trabajo guardado no se pierde. Intenta de nuevo en un minuto.</p></body></html>` 503
+	}
+}
+
+# Redirige www.{$DOMINIO} al dominio principal.
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}
