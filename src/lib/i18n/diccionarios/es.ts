@@ -26,6 +26,7 @@ import manual from "./manual/es";
 import modelosIA from "./modelos-ia/es";
 import planeacion from "./planeacion/es";
 import detonadores from "./detonadores/es";
+import consultas from "./consultas/es";
 
 const es = {
   comun: {
@@ -512,6 +513,7 @@ const es = {
   modelosIA,
   planeacion,
   detonadores,
+  consultas,
 };
 
 export default es;

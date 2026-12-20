@@ -22,6 +22,7 @@ export type IconoMenu =
   | "panel"
   | "calendario"
   | "temporizador"
+  | "consultas"
   | "avisos"
   | "nueva"
   | "proyecto"
@@ -169,6 +170,14 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
       return (
         <svg {...trazo}>
           <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
+        </svg>
+      );
+    case "consultas":
+      // Consultas en vivo: globo de diálogo con barras de resultados.
+      return (
+        <svg {...trazo}>
+          <path d="M4 4h16v12H10l-5 4v-4H4Z" />
+          <path d="M8.5 12.5V10M12 12.5V7.5M15.5 12.5V9" />
         </svg>
       );
     case "ia":
