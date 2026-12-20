@@ -172,7 +172,7 @@ export default async function Precios() {
                   </p>
                   <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
                     {pr.consumo}
-                    <span className="flex gap-1" aria-label={formato(pr.consumoDe, { n: consumo })}>
+                    <span className="flex gap-1" role="img" aria-label={formato(pr.consumoDe, { n: consumo })}>
                       {[1, 2, 3, 4, 5].map((i) => (
                         <span key={i} className={`h-1.5 w-4 rounded-full ${i <= consumo ? "bg-tinta-500" : "bg-slate-200"}`} />
                       ))}
