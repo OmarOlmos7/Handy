@@ -16,6 +16,7 @@ export function ReevaluarEntrega({
   matricula,
   modelo,
   respaldo,
+  adaptativo,
   opciones,
 }: {
   actividadId: string;
@@ -23,6 +24,8 @@ export function ReevaluarEntrega({
   /** "Haiku 5.5 - Alto" (con lo que se evaluó la última vez). */
   modelo: string;
   respaldo: boolean;
+  /** Selección adaptativa: entrega de la muestra o que subió al siguiente modelo. */
+  adaptativo?: "muestra" | "subida";
   /** Modelos superiores con su costo para esta entrega; vacío si ya se usó el más preciso. */
   opciones: { clave: string; nombre: string; creditos: string }[];
 }) {
@@ -58,7 +61,7 @@ export function ReevaluarEntrega({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200">
-      <span className="font-medium text-slate-800">{formato(respaldo ? tm.conRespaldo : tm.evaluadaCon, { m: modelo })}</span>
+      <span className="font-medium text-slate-800">{formato(adaptativo === "muestra" ? tm.adaptativo.muestraEntrega : adaptativo === "subida" ? tm.adaptativo.subidaEntrega : respaldo ? tm.conRespaldo : tm.evaluadaCon, { m: modelo })}</span>
       {opciones.length === 0 ? (
         <span className="text-xs text-slate-500">{tm.sinSuperior}</span>
       ) : (

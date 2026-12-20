@@ -58,6 +58,7 @@ export default async function Revision({ params }: PageProps<"/profesor/activida
           matricula={matricula}
           modelo={nombreModelo(usado)}
           respaldo={Boolean(entrega.modeloEvaluacion?.respaldo)}
+          adaptativo={entrega.modeloEvaluacion?.adaptativo}
           opciones={opciones}
         />
       )}

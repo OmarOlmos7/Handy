@@ -7,7 +7,7 @@ import { actividadDe, entregasDe, grupoDe } from "@/lib/almacen";
 import { aCampoFechaHora } from "@/lib/resultados";
 import { datosProfesor } from "@/lib/sesion";
 import { textos } from "@/lib/i18n/servidor";
-import { configuracionDe, ESCALA, indiceEscala, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
+import { ESCALA, indiceEscala, precisionEvaluacion } from "@/lib/configuracion";
 import { etiquetasPorGrupo } from "@/lib/etiquetas";
 import { esPlataforma } from "@/lib/plataforma";
 import { formato } from "@/lib/i18n/idiomas";
@@ -55,8 +55,6 @@ export default async function Editar({ params }: PageProps<"/profesor/actividade
         asignaturas={(db.asignaturas ?? []).map((a) => ({ id: a.id, nombre: a.nombre, unidades: a.unidades }))}
         materia={grupo.materia}
         asignaturaCurso={asignaturaDelCurso(db, grupo)?.id ?? ""}
-        esfuerzos={configuracionDe(profesor.config).esfuerzos}
-        general={configuracionDe(profesor.config).modelos[usoEvaluacion(actividad)]}
         noCambia={noCambia}
         inicial={{
           titulo: actividad.titulo,

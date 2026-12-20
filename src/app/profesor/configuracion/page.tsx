@@ -12,6 +12,7 @@ import { IconoDesarchivar } from "@/components/iconos";
 import { Boton, BotonLink, Encabezado, Tarjeta, campo, fechaLarga } from "@/components/ui";
 import { saldo } from "@/lib/almacen";
 import { colorDe } from "@/lib/colores";
+import { adaptativoActivo } from "@/lib/modelo-adaptativo";
 import { NIVELES_REPORTE, configuracionDe, valoresEscala, type NivelReporte } from "@/lib/configuracion";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { IDIOMAS, NOMBRE_IDIOMA, formato } from "@/lib/i18n/idiomas";
@@ -251,7 +252,7 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
           </h2>
           <p className="mt-1 text-sm text-slate-500">{t.modelosIA.texto}</p>
           <form action={guardarPrecision} className="mt-4">
-            <ConfigModelos modelos={conf.modelos} />
+            <ConfigModelos modelos={conf.modelos} adaptativo={adaptativoActivo(profesor.config)} />
             <p className="mt-3 text-xs text-slate-500">{formato(c.consumoNota, valoresEscala(locale))}</p>
             <Boton type="submit" className="mt-4">
               {t.modelosIA.guardar}
