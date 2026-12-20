@@ -42,6 +42,7 @@ const manual: typeof es = {
       video: "Vídeo",
       archivo: "Arquivo",
       liga: "Link",
+      recuadro: "Quadro",
       reactivo: "Questão",
     },
     textoAyuda: "Digite $x^2$ para uma fórmula na linha e **assim** para negrito.",
@@ -84,6 +85,12 @@ const manual: typeof es = {
       url: "Link do YouTube, Vimeo ou outro site",
       titulo: "Título do vídeo (opcional)",
       sinVista: "Este link não pode ser incorporado: o aluno o abrirá em outra aba.",
+    },
+    recuadro: {
+      etiqueta: "Rótulo (ex.: PREVEJA)",
+      color: "Cor:",
+      texto: "Texto do quadro… (uma linha por ideia)",
+      colores: { ambar: "Âmbar", azul: "Azul", verde: "Verde", morado: "Roxo", gris: "Cinza" },
     },
     liga: {
       url: "https://…",

@@ -42,6 +42,7 @@ const manual: typeof es = {
       video: "视频",
       archivo: "文件",
       liga: "链接",
+      recuadro: "提示框",
       reactivo: "题目",
     },
     textoAyuda: "行内公式写 $x^2$，粗体写 **这样**。",
@@ -84,6 +85,12 @@ const manual: typeof es = {
       url: "YouTube、Vimeo 或其他网站的链接",
       titulo: "视频标题（可选）",
       sinVista: "此链接无法嵌入：学生将在新标签页中打开。",
+    },
+    recuadro: {
+      etiqueta: "标签（如：预测）",
+      color: "颜色：",
+      texto: "提示框内容……（每行一个要点）",
+      colores: { ambar: "琥珀", azul: "蓝", verde: "绿", morado: "紫", gris: "灰" },
     },
     liga: {
       url: "https://…",

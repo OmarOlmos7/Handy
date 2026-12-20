@@ -42,6 +42,7 @@ const manual: typeof es = {
       video: "Vidéo",
       archivo: "Fichier",
       liga: "Lien",
+      recuadro: "Encadré",
       reactivo: "Question",
     },
     textoAyuda: "Tapez $x^2$ pour une formule dans la ligne et **ainsi** pour le gras.",
@@ -84,6 +85,12 @@ const manual: typeof es = {
       url: "Lien YouTube, Vimeo ou autre",
       titulo: "Titre de la vidéo (facultatif)",
       sinVista: "Ce lien ne peut pas être intégré : l'élève l'ouvrira dans un nouvel onglet.",
+    },
+    recuadro: {
+      etiqueta: "Étiquette (ex. PRÉDIS)",
+      color: "Couleur :",
+      texto: "Texte de l’encadré… (une ligne par idée)",
+      colores: { ambar: "Ambre", azul: "Bleu", verde: "Vert", morado: "Violet", gris: "Gris" },
     },
     liga: {
       url: "https://…",

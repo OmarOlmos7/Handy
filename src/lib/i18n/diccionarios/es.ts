@@ -23,6 +23,7 @@ import permisoArchivos from "./permiso-archivos/es";
 import altaReactivos from "./alta-reactivos/es";
 import importar from "./importar/es";
 import manual from "./manual/es";
+import secuencia from "./secuencia/es";
 import modelosIA from "./modelos-ia/es";
 import planeacion from "./planeacion/es";
 import detonadores from "./detonadores/es";
@@ -509,6 +510,7 @@ const es = {
   altaReactivos,
   importar,
   manual,
+  secuencia,
   modelosIA,
   planeacion,
   detonadores,

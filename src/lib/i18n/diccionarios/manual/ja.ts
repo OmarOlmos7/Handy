@@ -42,6 +42,7 @@ const manual: typeof es = {
       video: "動画",
       archivo: "ファイル",
       liga: "リンク",
+      recuadro: "囲み枠",
       reactivo: "設問",
     },
     textoAyuda: "行内の数式は $x^2$、太字は **このように** と書きます。",
@@ -84,6 +85,12 @@ const manual: typeof es = {
       url: "YouTube、Vimeoなどのリンク",
       titulo: "動画のタイトル（任意）",
       sinVista: "このリンクは埋め込めません。生徒は新しいタブで開きます。",
+    },
+    recuadro: {
+      etiqueta: "見出し（例：予想しよう）",
+      color: "色：",
+      texto: "枠の本文…（1行に1つ）",
+      colores: { ambar: "琥珀", azul: "青", verde: "緑", morado: "紫", gris: "灰" },
     },
     liga: {
       url: "https://…",

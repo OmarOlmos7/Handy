@@ -22,6 +22,7 @@ import permisoArchivos from "./permiso-archivos/ja";
 import altaReactivos from "./alta-reactivos/ja";
 import importar from "./importar/ja";
 import manual from "./manual/ja";
+import secuencia from "./secuencia/ja";
 import modelosIA from "./modelos-ia/ja";
 import planeacion from "./planeacion/ja";
 import detonadores from "./detonadores/ja";
@@ -506,6 +507,7 @@ const ja: Diccionario = {
   altaReactivos,
   importar,
   manual,
+  secuencia,
   modelosIA,
   planeacion,
   detonadores,

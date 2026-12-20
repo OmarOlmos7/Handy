@@ -6,14 +6,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BloqueManual, FormatoActividad, ReactivoManual, SeccionManual, TipoBloqueManual, TipoReactivo } from "@/lib/tipos";
-import { MAX_COLUMNAS, MAX_FILAS, MAX_OPCIONES, TIPOS_MANUAL, espaciosDeTexto, urlSegura, videoIncrustado } from "@/lib/manual";
+import { COLORES_RECUADRO, MAX_COLUMNAS, MAX_ETIQUETA, MAX_FILAS, MAX_OPCIONES, TIPOS_MANUAL, espaciosDeTexto, urlSegura, videoIncrustado } from "@/lib/manual";
 import { srcImagen } from "@/lib/imagen-reactivo";
 import { ACEPTA_ARCHIVOS, ACEPTA_FOTOS } from "@/lib/contenido";
 import { formato as fmt } from "@/lib/i18n/idiomas";
 import { useTextos } from "./proveedor-textos";
 import { TextoMat } from "./texto-mat";
 import { EditorEcuacion, InsertarFormula, insertarEn } from "./editor-ecuacion";
-import { BloqueVista } from "./bloques-manual";
+import { BloqueVista, ESTILO_RECUADRO } from "./bloques-manual";
 import { ArchivoManual } from "./archivo-manual";
 import { Boton, campo } from "./ui";
 import { Basculante } from "./basculante";
@@ -27,6 +27,7 @@ const ICONO_BLOQUE: Record<TipoBloqueManual, string> = {
   video: "🎬",
   archivo: "📎",
   liga: "🔗",
+  recuadro: "🟦",
   reactivo: "❓",
 };
 
@@ -95,6 +96,7 @@ function bloqueNuevo(tipo: TipoBloqueManual, formato: FormatoActividad): BloqueM
       ],
     };
   if (tipo === "reactivo") return { id, tipo, reactivo: reactivoNuevo(TIPOS_MANUAL[formato][0]) };
+  if (tipo === "recuadro") return { id, tipo, etiqueta: "", color: "azul", texto: "" };
   return { id, tipo, texto: "" };
 }
 
@@ -336,7 +338,7 @@ function ElegirArchivo({ acepta, texto, onArchivo, subiendo, error }: { acepta: 
   );
 }
 
-function CampoTexto({ valor, onCambio, placeholder, filas = 4 }: { valor: string; onCambio: (v: string) => void; placeholder?: string; filas?: number }) {
+function CampoTexto({ valor, onCambio, placeholder, filas = 4, sinVista = false }: { valor: string; onCambio: (v: string) => void; placeholder?: string; filas?: number; sinVista?: boolean }) {
   const te = useTextos().t.manual.editor;
   const area = useRef<HTMLTextAreaElement>(null);
   return (
@@ -346,7 +348,7 @@ function CampoTexto({ valor, onCambio, placeholder, filas = 4 }: { valor: string
         <InsertarFormula onInsertar={(tex) => insertarEn(area.current, valor, tex, onCambio)} />
         <span className="text-xs text-slate-500">{te.textoAyuda}</span>
       </div>
-      {/\$|\*\*/.test(valor) && (
+      {!sinVista && /\$|\*\*/.test(valor) && (
         <div className="mt-2 whitespace-pre-line rounded-lg bg-white px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200">
           <TextoMat texto={valor} />
         </div>
@@ -427,6 +429,33 @@ function EditorBloque({
           <input value={b.url ?? ""} onChange={(e) => onCambio({ url: e.target.value })} placeholder={te.liga.url} inputMode="url" className={`${campo} mt-0`} />
           <input value={b.texto ?? ""} onChange={(e) => onCambio({ texto: e.target.value })} placeholder={te.liga.texto} className={`${campo} mt-0`} />
           {b.url && !urlSegura(b.url) && <p className="text-xs text-error sm:col-span-2">{te.liga.invalida}</p>}
+        </div>
+      );
+    case "recuadro":
+      return (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={b.etiqueta ?? ""}
+              onChange={(e) => onCambio({ etiqueta: e.target.value.slice(0, MAX_ETIQUETA) })}
+              placeholder={te.recuadro.etiqueta}
+              className={`${campo} mt-0 max-w-xs flex-1 font-semibold uppercase`}
+            />
+            <span className="text-xs text-slate-500">{te.recuadro.color}</span>
+            {COLORES_RECUADRO.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => onCambio({ color: c })}
+                title={te.recuadro.colores[c]}
+                aria-label={te.recuadro.colores[c]}
+                aria-pressed={(b.color ?? "azul") === c}
+                className={`h-7 w-7 rounded-full border-4 ring-offset-1 ${ESTILO_RECUADRO[c].caja} ${(b.color ?? "azul") === c ? "ring-2 ring-tinta-500" : "ring-1 ring-slate-200"}`}
+              />
+            ))}
+          </div>
+          <CampoTexto valor={b.texto ?? ""} onCambio={(texto) => onCambio({ texto })} placeholder={te.recuadro.texto} filas={4} sinVista />
+          <BloqueVista b={b} impreso={false} t={t.manual.vista} />
         </div>
       );
     case "reactivo":

@@ -22,6 +22,7 @@ import permisoArchivos from "./permiso-archivos/de";
 import altaReactivos from "./alta-reactivos/de";
 import importar from "./importar/de";
 import manual from "./manual/de";
+import secuencia from "./secuencia/de";
 import modelosIA from "./modelos-ia/de";
 import planeacion from "./planeacion/de";
 import detonadores from "./detonadores/de";
@@ -507,6 +508,7 @@ const de: Diccionario = {
   altaReactivos,
   importar,
   manual,
+  secuencia,
   modelosIA,
   planeacion,
   detonadores,

@@ -42,6 +42,7 @@ const manual: typeof es = {
       video: "Video",
       archivo: "Datei",
       liga: "Link",
+      recuadro: "Infokasten",
       reactivo: "Frage",
     },
     textoAyuda: "Schreibe $x^2$ für eine Formel im Text und **so** für Fettdruck.",
@@ -84,6 +85,12 @@ const manual: typeof es = {
       url: "Link zu YouTube, Vimeo oder einer anderen Seite",
       titulo: "Titel des Videos (optional)",
       sinVista: "Dieser Link kann nicht eingebettet werden: die Schüler öffnen ihn in einem neuen Tab.",
+    },
+    recuadro: {
+      etiqueta: "Überschrift (z. B. VORHERSAGEN)",
+      color: "Farbe:",
+      texto: "Text des Kastens… (eine Zeile pro Idee)",
+      colores: { ambar: "Bernstein", azul: "Blau", verde: "Grün", morado: "Violett", gris: "Grau" },
     },
     liga: {
       url: "https://…",
