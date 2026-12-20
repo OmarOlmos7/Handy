@@ -27,12 +27,18 @@ export function RevisionAlumno({
   entregaInicial,
   grupoTexto,
   siguienteHref,
+  soloPanel = false,
+  alCerrar,
 }: {
   actividad: Actividad;
   alumno: Alumno;
   entregaInicial: Entrega;
   grupoTexto: string;
   siguienteHref?: string;
+  /** Solo la evaluación editable (la hoja la muestra otro visor, p. ej. el PDF de la vista individual). */
+  soloPanel?: boolean;
+  /** Con él, aparece "Terminar revisión" para volver al resumen. */
+  alCerrar?: () => void;
 }) {
   const { t, locale } = useTextos();
   const tr = t.profesor.revision;
@@ -94,8 +100,8 @@ export function RevisionAlumno({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-      {esPlataforma(actividad) ? (
+    <div className={soloPanel ? "" : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]"}>
+      {soloPanel ? null : esPlataforma(actividad) ? (
         // En plataforma: las respuestas del alumno, con los puntos y comentarios que se editan a la derecha.
         <div>
           <RespuestasEntrega actividad={actividad} entrega={entrega} t={t} puntaje={!actividad.sinPuntaje} />
@@ -197,6 +203,15 @@ export function RevisionAlumno({
             >
               {tr.formato}
             </Link>
+            {alCerrar && (
+              <button
+                type="button"
+                onClick={alCerrar}
+                className="inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50"
+              >
+                {t.profesor.evaluacionIndividual.terminar}
+              </button>
+            )}
             {siguienteHref && (
               <Link href={siguienteHref} className="inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium text-tinta-700 hover:bg-tinta-50">
                 {tr.siguiente}
