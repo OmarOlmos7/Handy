@@ -22,6 +22,7 @@ import permisoArchivos from "./permiso-archivos/zh";
 import altaReactivos from "./alta-reactivos/zh";
 import importar from "./importar/zh";
 import manual from "./manual/zh";
+import secuencia from "./secuencia/zh";
 import modelosIA from "./modelos-ia/zh";
 import planeacion from "./planeacion/zh";
 import detonadores from "./detonadores/zh";
@@ -488,6 +489,7 @@ const zh: Diccionario = {
   altaReactivos,
   importar,
   manual,
+  secuencia,
   modelosIA,
   planeacion,
   detonadores,

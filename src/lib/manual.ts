@@ -2,17 +2,21 @@
 // contenido (texto, fórmulas, tablas, imágenes, videos, archivos y ligas) y los reactivos. Todo se
 // guarda en `Actividad.manual`; al guardar, el código lo vuelve reactivos numerados y recursos de
 // tipo "contenido" que se muestran encima del reactivo que sigue, en la hoja y en la plataforma.
-import type { BloqueManual, FormatoActividad, Reactivo, ReactivoManual, RecursoActividad, SeccionManual, TipoBloqueManual, TipoReactivo } from "./tipos";
+import type { BloqueManual, ColorRecuadro, FormatoActividad, Reactivo, ReactivoManual, RecursoActividad, SeccionManual, TipoBloqueManual, TipoReactivo } from "./tipos";
 import { claseDeArchivo } from "./contenido";
 
 export const MAX_SECCIONES = 20;
-export const MAX_BLOQUES = 80;
+export const MAX_BLOQUES = 150;
 export const MAX_TEXTO = 6000;
 export const MAX_FILAS = 30;
 export const MAX_COLUMNAS = 10;
 export const MAX_OPCIONES = 10;
 
-export const TIPOS_BLOQUE: TipoBloqueManual[] = ["titulo", "texto", "ecuacion", "tabla", "imagen", "video", "archivo", "liga", "reactivo"];
+export const TIPOS_BLOQUE: TipoBloqueManual[] = ["titulo", "texto", "ecuacion", "tabla", "imagen", "video", "archivo", "liga", "recuadro", "reactivo"];
+
+/** Colores del recuadro, en el orden del selector del editor. */
+export const COLORES_RECUADRO: ColorRecuadro[] = ["ambar", "azul", "verde", "morado", "gris"];
+export const MAX_ETIQUETA = 60;
 
 /**
  * Tipos de reactivo del selector del editor, en el orden en que se muestran: en plataforma, los que
@@ -166,6 +170,10 @@ function normalizarBloque(x: unknown, carpeta: string, formato: FormatoActividad
   const id = typeof b.id === "string" && /^[\w-]{1,40}$/.test(b.id) ? b.id : `b${i + 1}`;
   const bloque: BloqueManual = { id, tipo };
   if (typeof b.texto === "string") bloque.texto = b.texto.slice(0, MAX_TEXTO);
+  if (tipo === "recuadro") {
+    bloque.etiqueta = corto(b.etiqueta, MAX_ETIQUETA);
+    bloque.color = COLORES_RECUADRO.includes(b.color as ColorRecuadro) ? (b.color as ColorRecuadro) : "azul";
+  }
   if (tipo === "video" || tipo === "liga") bloque.url = urlSegura(b.url);
   if (tipo === "imagen" || tipo === "video" || tipo === "archivo") {
     // Solo archivos de la carpeta del editor de esta actividad (los sube /api/actividades/[id]/manual).
@@ -319,6 +327,8 @@ export function textoDeBloques(bloques: BloqueManual[]): string {
           return `[Archivo: ${b.nombre ?? ""}${b.texto ? ` — ${b.texto}` : ""}]`;
         case "liga":
           return `[Liga: ${b.texto || b.url || ""}]`;
+        case "recuadro":
+          return [b.etiqueta, b.texto].filter((x) => x?.trim()).join(": ");
         default:
           return "";
       }
@@ -333,6 +343,7 @@ function conContenido(b: BloqueManual): boolean {
   if (b.tipo === "imagen" || b.tipo === "archivo") return Boolean(b.archivo);
   if (b.tipo === "video") return Boolean(b.archivo || b.url);
   if (b.tipo === "liga") return Boolean(b.url);
+  if (b.tipo === "recuadro") return Boolean(b.texto?.trim() || b.etiqueta?.trim());
   return Boolean(b.texto?.trim());
 }
 

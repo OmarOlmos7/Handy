@@ -42,6 +42,7 @@ const manual: typeof es = {
       video: "Video",
       archivo: "File",
       liga: "Link",
+      recuadro: "Callout box",
       reactivo: "Question",
     },
     textoAyuda: "Type $x^2$ for an inline formula and **this** for bold.",
@@ -84,6 +85,12 @@ const manual: typeof es = {
       url: "YouTube, Vimeo or other link",
       titulo: "Video title (optional)",
       sinVista: "This link can't be embedded: the student will open it in a new tab.",
+    },
+    recuadro: {
+      etiqueta: "Label (e.g. PREDICT)",
+      color: "Color:",
+      texto: "Box text… (one line per idea)",
+      colores: { ambar: "Amber", azul: "Blue", verde: "Green", morado: "Purple", gris: "Gray" },
     },
     liga: {
       url: "https://…",

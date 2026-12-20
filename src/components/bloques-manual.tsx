@@ -1,7 +1,7 @@
 // Contenido de una actividad de "Creación manual" (texto, fórmulas, tablas, imágenes, videos,
 // archivos y ligas), tal como lo ve el alumno: en la web (`impreso` = false) o en la hoja impresa.
 // Sin estado propio: sirve en componentes del servidor (hoja) y del navegador (plataforma).
-import type { BloqueManual } from "@/lib/tipos";
+import type { BloqueManual, ColorRecuadro } from "@/lib/tipos";
 import { urlArchivo } from "@/lib/plataforma";
 import { videoIncrustado } from "@/lib/manual";
 import { ICONO_CLASE } from "@/lib/contenido";
@@ -48,6 +48,30 @@ export function TablaManual({ tabla, impreso = false }: { tabla: string[][]; imp
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Fondo, borde y rótulo de cada color de recuadro (se imprimen igual que en pantalla). */
+export const ESTILO_RECUADRO: Record<ColorRecuadro, { caja: string; etiqueta: string }> = {
+  ambar: { caja: "border-amber-400 bg-amber-50", etiqueta: "text-amber-800" },
+  azul: { caja: "border-sky-500 bg-sky-50", etiqueta: "text-sky-800" },
+  verde: { caja: "border-emerald-500 bg-emerald-50", etiqueta: "text-emerald-800" },
+  morado: { caja: "border-violet-500 bg-violet-50", etiqueta: "text-violet-800" },
+  gris: { caja: "border-slate-400 bg-slate-50", etiqueta: "text-slate-700" },
+};
+
+/** Recuadro con rótulo («PARA EMPEZAR A PENSAR», «PREDICE»…): texto con renglones y $fórmulas$. */
+export function Recuadro({ etiqueta, texto, color = "azul", impreso = false }: { etiqueta?: string; texto?: string; color?: ColorRecuadro; impreso?: boolean }) {
+  const estilo = ESTILO_RECUADRO[color] ?? ESTILO_RECUADRO.azul;
+  return (
+    <div className={`rounded-lg border-l-4 px-4 py-2.5 ${estilo.caja}`}>
+      {etiqueta && <p className={`text-[12px] font-bold uppercase tracking-wider ${estilo.etiqueta}`}>{etiqueta}</p>}
+      {texto && (
+        <p className={`mt-0.5 whitespace-pre-line leading-relaxed text-slate-800 ${impreso ? "text-[14.5px]" : "text-[15px]"}`}>
+          <TextoMat texto={texto} />
+        </p>
+      )}
     </div>
   );
 }
@@ -125,6 +149,8 @@ export function BloqueVista({ b, impreso, t }: { b: BloqueManual; impreso: boole
         );
       }
       return <ArchivoManual ruta={b.archivo} nombre={b.nombre ?? ""} clase={b.clase} nota={b.texto} />;
+    case "recuadro":
+      return <Recuadro etiqueta={b.etiqueta} texto={b.texto} color={b.color} impreso={impreso} />;
     case "liga":
       if (!b.url) return null;
       return impreso ? (

@@ -25,7 +25,9 @@ import { ErrorImportar, guardarRecorte, paginasDelExamen } from "@/lib/importar-
 import { importarReactivos } from "@/lib/ia-importar";
 import { MAX_ARCHIVOS_IMPORTAR, MAX_AUDIOS_IMPORTAR, normalizarImportada } from "@/lib/importar-reactivos";
 import { claseDeArchivo } from "@/lib/contenido";
-import { seccionesDeEstructura } from "@/lib/manual";
+import { compilarManual, seccionesDeEstructura } from "@/lib/manual";
+import { generarSecuencia } from "@/lib/ia-secuencia";
+import { estructuraDeSecciones, leerEnfoque, leerFases, leerMinutos as leerMinutosClase, secuenciaASecciones } from "@/lib/secuencia";
 import type { FiguraReactivo, RecursoActividad } from "@/lib/tipos";
 import { esEtiquetaQuiz, leerArchivosCalifica, leerEntregaPermite, leerInstruccionesActividad, leerTiposQuiz, pistaTiposQuiz } from "@/lib/alta-reactivos";
 
@@ -38,6 +40,9 @@ export const maxDuration = 300;
 //   Word) y sus audios; la IA transcribe los reactivos con su tipo y se conservan los recursos.
 // - "manual": "Creación manual": el profesor escribe la estructura y arma el contenido y los
 //   reactivos a mano en el editor.
+// - "secuencia": "Secuencia didáctica": la IA redacta la secuencia de aprendizaje activo (para
+//   empezar a pensar, objetivo, caja de herramientas, fases con predicción, pasos y preguntas, y
+//   cierre) y queda como una actividad de "Creación manual" que el profesor ajusta en el editor.
 // - "contenido": el profesor anexa material (PDF, Word, Excel, PowerPoint, audio o video) con
 //   instrucciones; el alumno entrega a mano (fotos) o con evidencia digital.
 // Generar o cargar la actividad no consume créditos.
@@ -74,7 +79,7 @@ export async function POST(req: Request) {
   // Manuscrita (hoja impresa con QR) o en plataforma (el alumno contesta en la app).
   // Los reactivos cargados de un examen siempre se responden en la plataforma.
   const formato = modo === "importar" ? "plataforma" : leerFormato(form.get("formato"));
-  if (formato === "plataforma" && modo !== "ia" && modo !== "contenido" && modo !== "importar" && modo !== "manual") return Response.json({ error: "Las actividades en plataforma se generan con IA" }, { status: 400 });
+  if (formato === "plataforma" && modo !== "ia" && modo !== "contenido" && modo !== "importar" && modo !== "manual" && modo !== "secuencia") return Response.json({ error: "Las actividades en plataforma se generan con IA" }, { status: 400 });
   const id = slug(titulo);
   const base: Actividad = {
     id,
@@ -111,7 +116,7 @@ export async function POST(req: Request) {
     // Tarea, Actividad y Ensayo: lo que permite la entrega (cargar PDF, tomar foto).
     entregaPermite: modo === "contenido" ? undefined : leerEntregaPermite(limpiarEtiqueta(form.get("etiqueta")), form.get("permiteArchivo"), form.get("permiteFoto")),
     // En plataforma: timer de actividad (minutos) y número de intentos.
-    ...(formato === "plataforma" && (modo === "ia" || modo === "importar" || modo === "manual") ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
+    ...(formato === "plataforma" && (modo === "ia" || modo === "importar" || modo === "manual" || modo === "secuencia") ? { tiempoMinutos: leerMinutos(form.get("tiempo")), intentos: leerIntentos(form.get("intentos")) } : {}),
   };
 
   if (modo === "ia") {
@@ -284,6 +289,39 @@ export async function POST(req: Request) {
       paginas: 1,
       idioma: base.idioma ?? detectarIdioma(`${titulo}\n${estructura}`),
     });
+  } else if (modo === "secuencia") {
+    const peticion = String(form.get("peticion") ?? "").trim().slice(0, 4000);
+    if (peticion.length < 10) return Response.json({ error: "Escribe qué quieres que aprendan (al menos 10 caracteres)" }, { status: 400 });
+    const recursosTexto = String(form.get("recursos") ?? "").trim().slice(0, 2000);
+    const enfoque = leerEnfoque(form.get("enfoque"));
+    const fases = leerFases(form.get("fases"));
+    const minutos = leerMinutosClase(form.get("minutos"));
+    const instruccionesActividad = leerInstruccionesActividad(form.get("instruccionesActividad"));
+    const idioma = (esIdioma(idiomaElegido) ? idiomaElegido : detectarIdioma(`${titulo}\n${peticion}`)) ?? "es";
+    const rotulos = diccionarioDe(idioma).secuencia.rotulos;
+    try {
+      const secuencia = await generarSecuencia(
+        { titulo, materia: grupo.materia, peticion, recursos: recursosTexto, enfoque, momentos: rotulos.momentos[enfoque], fases, minutos, formato: base.formato ?? "manuscrita", temario: temarioComoTexto(temario) || undefined },
+        { profesorId: profesor.id, actividadId: id, precision: base.precisionDiseno, idioma, variante },
+      );
+      const secciones = secuenciaASecciones(secuencia, { formato: base.formato ?? "manuscrita", total: base.sinPuntaje ? 100 : (base.escala ?? 100), enfoque, rotulos });
+      const { reactivos, recursos } = compilarManual(secciones, temario?.temas?.[0] ?? "");
+      Object.assign(base, {
+        origen: "ia",
+        manual: { estructura: estructuraDeSecciones(secciones), secciones },
+        secuencia: { peticion, recursos: recursosTexto, enfoque, fases, minutos, generadaEn: new Date().toISOString() },
+        instruccionesActividad,
+        instruccionesAlumno: [],
+        criterios: [],
+        reactivos,
+        recursosReactivos: recursos.length ? recursos : undefined,
+        paginas: base.formato === "plataforma" ? 1 : paginasEstimadas(reactivos, instruccionesActividad ? [instruccionesActividad] : []),
+        idioma: base.idioma ?? idioma,
+      });
+    } catch (e) {
+      console.error(e);
+      return Response.json({ error: e instanceof ErrorIA ? e.message : "No se pudo generar la secuencia didáctica." }, { status: 502 });
+    }
   } else if (modo === "contenido") {
     // Contenido simplificado: material para consultar (texto, archivo o video) y, si se piden,
     // preguntas de comprensión de opción múltiple que se califican al instante (1 intento).

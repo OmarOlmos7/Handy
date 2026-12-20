@@ -27,8 +27,8 @@ export default async function Manual({ params }: PageProps<"/profesor/actividade
           { texto: `${grupo.materia} · ${grupo.nombre}`, href: `/profesor/grupos/${grupo.id}` },
           { texto: actividad.titulo, href: `/profesor/actividades/${id}/hoja` },
         ]}
-        titulo={`${te.titulo} · ${actividad.titulo}`}
-        subtitulo={te.subtitulo}
+        titulo={`${actividad.secuencia ? t.secuencia.tarjeta : te.titulo} · ${actividad.titulo}`}
+        subtitulo={actividad.secuencia ? t.secuencia.editorSubtitulo : te.subtitulo}
       />
       <ConFlujo vista={1} db={db} actividad={actividad}>
         <EditorManual

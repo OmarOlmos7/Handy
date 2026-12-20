@@ -43,6 +43,7 @@ const manual = {
       video: "Video",
       archivo: "Archivo",
       liga: "Liga",
+      recuadro: "Recuadro",
       reactivo: "Reactivo",
     },
     textoAyuda: "Escribe $x^2$ para una fórmula en el renglón y **así** para negritas.",
@@ -85,6 +86,12 @@ const manual = {
       url: "Liga de YouTube, Vimeo u otro sitio",
       titulo: "Título del video (opcional)",
       sinVista: "Esta liga no se puede incrustar: el alumno la abrirá en otra pestaña.",
+    },
+    recuadro: {
+      etiqueta: "Rótulo (p. ej. PREDICE)",
+      color: "Color:",
+      texto: "Texto del recuadro… (un renglón por idea)",
+      colores: { ambar: "Ámbar", azul: "Azul", verde: "Verde", morado: "Morado", gris: "Gris" },
     },
     liga: {
       url: "https://…",

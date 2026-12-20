@@ -154,7 +154,10 @@ export interface RecursoActividad {
 }
 
 /** Clase de bloque del editor de "Creación manual". */
-export type TipoBloqueManual = "titulo" | "texto" | "ecuacion" | "tabla" | "imagen" | "video" | "archivo" | "liga" | "reactivo";
+export type TipoBloqueManual = "titulo" | "texto" | "ecuacion" | "tabla" | "imagen" | "video" | "archivo" | "liga" | "recuadro" | "reactivo";
+
+/** Color del recuadro (secuencia didáctica: «Para empezar a pensar», «Objetivo», «Predice»…). */
+export type ColorRecuadro = "ambar" | "azul" | "verde" | "morado" | "gris";
 
 /**
  * Bloque del editor de "Creación manual". Los de contenido se muestran tal cual al alumno (en la
@@ -173,6 +176,9 @@ export interface BloqueManual {
   clase?: ClaseArchivo;
   /** Tabla: renglones de celdas; el primero es el encabezado. */
   tabla?: string[][];
+  /** Recuadro: rótulo en mayúsculas («PARA EMPEZAR A PENSAR», «PREDICE») y su color. */
+  etiqueta?: string;
+  color?: ColorRecuadro;
   /** Reactivo que arma el profesor (se numera y se pasa a `Reactivo` al guardar). */
   reactivo?: ReactivoManual;
 }
@@ -195,6 +201,19 @@ export interface ReactivoManual {
   tolerancia?: number;
   /** Abiertos y desarrollos en la hoja impresa: renglones de espacio para responder. */
   lineas?: number;
+}
+
+/** Enfoque de la secuencia didáctica: define los momentos de trabajo de cada fase. */
+export type EnfoqueSecuencia = "simulador" | "indagacion" | "problemas" | "lectura";
+
+/** Lo que guarda una actividad creada como "Secuencia didáctica". */
+export interface SecuenciaGuardada {
+  peticion: string;
+  recursos: string;
+  enfoque: EnfoqueSecuencia;
+  fases: number;
+  minutos: number;
+  generadaEn: string;
 }
 
 /** Sección de la estructura de una actividad de "Creación manual". */
@@ -397,6 +416,11 @@ export interface Actividad {
    * editor. Al guardar, el código las vuelve `reactivos` y `recursosReactivos` ("contenido").
    */
   manual?: { estructura: string; secciones: SeccionManual[] };
+  /**
+   * "Secuencia didáctica": lo que pidió el profesor y la secuencia que redactó la IA. El contenido
+   * y los reactivos se guardan en `manual` (se editan en el editor de "Creación manual").
+   */
+  secuencia?: SecuenciaGuardada;
   /** Audios, lecturas e imágenes que acompañan a los reactivos (ver `Reactivo.recurso`). */
   recursosReactivos?: RecursoActividad[];
   /** Instrucciones para el alumno que van impresas en la hoja. */

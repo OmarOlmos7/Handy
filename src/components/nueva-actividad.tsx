@@ -19,6 +19,8 @@ import { BarraTipos } from "./chips-tipo";
 import { SelectorIdiomaActividad } from "./selector-idioma-actividad";
 import { MAX_ANEXOS, ACEPTA_FOTOS_PDF, ACEPTA_ARCHIVOS } from "@/lib/contenido";
 import { MAX_ARCHIVOS_IMPORTAR, MAX_AUDIOS_IMPORTAR } from "@/lib/importar-reactivos";
+import { ENFOQUES, MAX_FASES, MINUTOS, MIN_FASES } from "@/lib/secuencia";
+import type { EnfoqueSecuencia } from "@/lib/tipos";
 
 /** Examen para "Cargar reactivos a plataforma": PDF, fotos o Word. */
 const ACEPTA_EXAMEN = `${ACEPTA_FOTOS_PDF},.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document`;
@@ -30,7 +32,7 @@ import { esEtiquetaContenido, esEtiquetaProyecto } from "@/lib/iconos-tipo";
 import { esEtiquetaEntrega, esEtiquetaQuiz, type TipoQuiz } from "@/lib/alta-reactivos";
 import { CampoInstruccionesActividad, OpcionModalidad, OpcionesEntrega, SubmenuTiposQuiz } from "./opciones-alta";
 
-type Modo = "ia" | "escaneada" | "importar" | "manual";
+type Modo = "ia" | "escaneada" | "importar" | "manual" | "secuencia";
 type Formato = "manuscrita" | "plataforma";
 
 /** Paso 1: crear la actividad con IA, cargarla escaneada, cargar los reactivos de un examen a plataforma o armarla a mano. */
@@ -94,6 +96,11 @@ export function NuevaActividad({
   // "Creación manual" también existe para Contenido: entonces se arma como cualquier otra actividad.
   const esContenido = esContenidoEtiqueta && modoElegido !== "manual";
   const tma = t.manual;
+  const tsq = t.secuencia;
+  // "Secuencia didáctica": enfoque, número de fases y duración de la clase.
+  const [enfoque, setEnfoque] = useState<EnfoqueSecuencia>("simulador");
+  const [fases, setFases] = useState(4);
+  const [minutos, setMinutos] = useState<number>(90);
   const [anexos, setAnexos] = useState<File[]>([]);
   const [instruccionesAlumno, setInstruccionesAlumno] = useState("");
   const [comprension, setComprension] = useState(0);
@@ -166,6 +173,14 @@ export function NuevaActividad({
       if (!String(datos.get("estructura") ?? "").trim()) {
         setEstado("error");
         setMensaje(tma.sinEstructura);
+        return;
+      }
+      datos.delete("prompt");
+    }
+    if (modo === "secuencia") {
+      if (String(datos.get("peticion") ?? "").trim().length < 10) {
+        setEstado("error");
+        setMensaje(tsq.sinPeticion);
         return;
       }
       datos.delete("prompt");
@@ -453,8 +468,9 @@ export function NuevaActividad({
                 {opcion("manual", tma.tarjeta, tma.tarjetaTexto, "🛠️")}
               </div>
             ) : (
-              <div className={`grid gap-3 ${enPlataforma ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
+              <div className={`grid gap-3 sm:grid-cols-2 ${enPlataforma ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
                 {opcion("ia", tn.conIA, tn.conIATexto, "✨")}
+                {opcion("secuencia", tsq.tarjeta, tsq.tarjetaTexto, "🧭")}
                 {!enPlataforma && opcion("escaneada", tn.escaneada, tn.escaneadaTexto, "📄")}
                 {opcion("importar", t.importar.tarjeta, t.importar.tarjetaTexto, "📥")}
                 {opcion("manual", tma.tarjeta, tma.tarjetaTexto, "🛠️")}
@@ -470,6 +486,53 @@ export function NuevaActividad({
                 </label>
                 <CampoInstruccionesActividad />
               </>
+            ) : modo === "secuencia" ? (
+              <div className="space-y-4">
+                {/* Secuencia didáctica: lo que quiere lograr, recursos, enfoque, fases y duración. */}
+                <label className="block text-sm font-bold text-slate-900">
+                  {tsq.peticion}
+                  <textarea name="peticion" rows={6} required minLength={10} maxLength={4000} className={`${campo} font-normal`} placeholder={tsq.peticionEjemplo} />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">{tsq.peticionAyuda}</span>
+                </label>
+                <label className="block text-sm font-bold text-slate-900">
+                  {tsq.recursos}
+                  <textarea name="recursos" rows={3} maxLength={2000} className={`${campo} font-normal`} placeholder={tsq.recursosEjemplo} />
+                  <span className="mt-1 block text-xs font-normal text-slate-500">{tsq.recursosAyuda}</span>
+                </label>
+                <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+                  <div className="w-fit max-w-full min-w-0">
+                    <input type="hidden" name="enfoque" value={enfoque} />
+                    <Basculante
+                      etiqueta={tsq.enfoque}
+                      valor={enfoque}
+                      onCambio={setEnfoque}
+                      opciones={ENFOQUES.map((e) => ({ valor: e, texto: tsq.enfoques[e].texto, ayuda: tsq.enfoques[e].ayuda }))}
+                      ayuda={tsq.enfoques[enfoque].ayuda}
+                    />
+                  </div>
+                  <div className="w-fit max-w-full min-w-0">
+                    <input type="hidden" name="fases" value={fases} />
+                    <Basculante
+                      etiqueta={tsq.fases}
+                      valor={String(fases)}
+                      onCambio={(v) => setFases(Number(v))}
+                      opciones={Array.from({ length: MAX_FASES - MIN_FASES + 1 }, (_, k) => ({ valor: String(k + MIN_FASES), texto: String(k + MIN_FASES) }))}
+                      ayuda={tsq.fasesAyuda}
+                    />
+                  </div>
+                  <div className="w-fit max-w-full min-w-0">
+                    <input type="hidden" name="minutos" value={minutos} />
+                    <Basculante
+                      etiqueta={`⏱️ ${tsq.minutos}`}
+                      valor={String(minutos)}
+                      onCambio={(v) => setMinutos(Number(v))}
+                      opciones={MINUTOS.map((m) => ({ valor: String(m), texto: `${m}′` }))}
+                      ayuda={tsq.minutosAyuda}
+                    />
+                  </div>
+                </div>
+                <CampoInstruccionesActividad />
+              </div>
             ) : modo === "importar" ? (
               <div className="space-y-4">
                 <div>
@@ -598,7 +661,7 @@ export function NuevaActividad({
 
         {estado === "enviando" && (
           <p className="rounded-lg bg-tinta-50 p-3 text-sm text-tinta-700" role="status">
-            {esContenido ? tc.subiendo : modo === "manual" ? tma.creando : modo === "importar" ? t.importar.cargando : modo === "ia" ? tn.disenando : tn.subiendo}
+            {esContenido ? tc.subiendo : modo === "manual" ? tma.creando : modo === "secuencia" ? tsq.creando : modo === "importar" ? t.importar.cargando : modo === "ia" ? tn.disenando : tn.subiendo}
           </p>
         )}
         {estado === "error" && <p className="rounded-lg bg-error-suave p-3 text-sm text-error">{mensaje}</p>}
@@ -610,9 +673,11 @@ export function NuevaActividad({
                 ? tc.creando
                 : tc.crear
               : estado === "enviando"
-                ? (modo === "manual" ? tma.botonCargando : modo === "importar" ? t.importar.botonCargando : modo === "ia" ? tn.generando : tn.subiendoCorto)
+                ? (modo === "manual" ? tma.botonCargando : modo === "secuencia" ? tsq.botonCargando : modo === "importar" ? t.importar.botonCargando : modo === "ia" ? tn.generando : tn.subiendoCorto)
                 : modo === "manual"
                   ? tma.boton
+                  : modo === "secuencia"
+                  ? tsq.boton
                   : modo === "importar"
                   ? t.importar.boton
                   : modo === "ia"
