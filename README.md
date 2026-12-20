@@ -62,6 +62,13 @@ A la IA solo se envían las fotos de las hojas y la rúbrica. Nunca el nombre ni
 matrícula del alumno. Pide a los alumnos que no escriban datos personales extra en
 la hoja más allá de su nombre.
 
+## Expediente para instituciones (TEDU del Tec)
+
+En `docs/tedu/` está la documentación para la evaluación de proveedores de tecnología del Tec
+de Monterrey (rúbrica TEDU y evaluación técnica TCA): análisis de cumplimiento, ficha técnica,
+uso de IA, privacidad, seguridad, accesibilidad, integración con Canvas, soporte/SLA,
+licenciamiento, subencargados y respuesta a incidentes. Empieza por `docs/tedu/README.md`.
+
 ## Comandos
 
 ```bash

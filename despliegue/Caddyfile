@@ -3,6 +3,17 @@
 # correo y contraseña; los alumnos entregan sin cuenta con nombre y matrícula.
 {$DOMINIO} {
 	encode zstd gzip
+	# Encabezados de seguridad (expediente TEDU, docs/tedu/seguridad.md). Si se activa LTI con
+	# Canvas, X-Frame-Options se cambia por una CSP frame-ancestors con el dominio de Canvas.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()"
+		-Server
+		-X-Powered-By
+	}
 	request_body {
 		max_size 210MB
 	}
