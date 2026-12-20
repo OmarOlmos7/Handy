@@ -38,6 +38,10 @@ import { AlumnosEnActividad } from "@/components/administrar-alumnos";
 import { filasAlumnos } from "@/lib/alumnos-grupo";
 import { CopiarActividad } from "@/components/copiar-elemento";
 import { tituloCopia } from "@/lib/copiar";
+import { createHash } from "node:crypto";
+import { actividadDeVersion } from "@/lib/versiones";
+import { esPlataforma } from "@/lib/plataforma";
+import { EvaluacionIndividual, NavegacionAlumnos, SelectorVistaEvaluacion, type VistaEvaluacion } from "@/components/evaluacion-individual";
 
 export default async function EntregasActividad({ params, searchParams }: PageProps<"/profesor/actividades/[id]">) {
   const { id } = await params;
@@ -79,6 +83,18 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
   const filtro = leerFiltro(busqueda.ver);
   const lista = ordenarEntregas(entregas, nombre, orden, filtro);
   const conteos = { todas: entregas.length, entregadas: recibidas.length, sin_entregar: entregas.length - recibidas.length };
+  // Vista individual (un alumno a la vez, por omisión) o la lista general; ambas con el mismo orden y filtro.
+  const vista: VistaEvaluacion = busqueda.vista === "lista" ? "lista" : "individual";
+  const consulta: Record<string, string> = {};
+  if (orden !== "apellido") consulta.orden = orden;
+  if (filtro !== "todas") consulta.ver = filtro;
+  const hrefAlumno = (m: string, revisar = false) => {
+    const p = new URLSearchParams({ ...consulta, alumno: m });
+    if (revisar) p.set("revisar", "1");
+    return `/profesor/actividades/${id}?${p}`;
+  };
+  const posicion = Math.max(0, lista.findIndex((e) => e.matricula === busqueda.alumno));
+  const actual = lista[posicion];
   // Altas, bajas y cambios de alumnos desde la evaluación (aplican a todo el curso).
   const correosConCuenta = new Set((await leer()).cuentasAlumno.map((c) => c.correo));
   const filas = filasAlumnos(db, grupo, correosConCuenta, locale);
@@ -262,7 +278,84 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
       </div>
 
       <AlumnosEnActividad grupoId={grupo.id} alumnos={filas} />
-      <OrdenLista orden={orden} filtro={filtro} conteos={conteos} />
+      <div className="flex flex-wrap items-end gap-x-8">
+        <SelectorVistaEvaluacion vista={vista} consulta={{ ...consulta, ...(typeof busqueda.alumno === "string" ? { alumno: busqueda.alumno } : {}) }} />
+        <OrdenLista orden={orden} filtro={filtro} conteos={conteos} conservar={vista === "lista" ? { vista } : {}} />
+      </div>
+      {vista === "individual" ? (
+        !actual ? (
+          <Tarjeta>
+            <p className="text-center text-sm text-slate-500">{t.profesor.lista.vacio}</p>
+          </Tarjeta>
+        ) : (
+          <>
+            <NavegacionAlumnos
+              posicion={posicion + 1}
+              total={lista.length}
+              anteriorHref={posicion > 0 ? hrefAlumno(lista[posicion - 1].matricula) : undefined}
+              siguienteHref={posicion < lista.length - 1 ? hrefAlumno(lista[posicion + 1].matricula) : undefined}
+              alumnos={lista.map((e) => ({ matricula: e.matricula, nombre: nombre(e.matricula), href: hrefAlumno(e.matricula) }))}
+              actual={actual.matricula}
+            />
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h2 className="text-lg font-semibold text-slate-900">{nombre(actual.matricula)}</h2>
+              <span className="font-mono text-xs text-slate-600">{actual.matricula}</span>
+              {actual.estado === "entregada" && evaluandoAhora(actual.evaluandoDesde) ? (
+                <Insignia tono="azul">{ta.evaluandoIA}</Insignia>
+              ) : enEsperaDeCreditos(actual) ? (
+                <Insignia tono="ambar">{ta.esperaInsignia}</Insignia>
+              ) : (
+                <InsigniaEntrega estado={actual.estado} />
+              )}
+              {actividad.versiones?.length && actual.estado !== "sin_entregar" ? (
+                <Insignia>{formato(t.comun.version, { v: actual.version ?? "A" })}</Insignia>
+              ) : null}
+              {actual.resultados.filter((r) => r.confianza === "baja").length > 0 && (
+                <Insignia tono="ambar">{formato(ta.conBaja, { n: actual.resultados.filter((r) => r.confianza === "baja").length })}</Insignia>
+              )}
+              <span className="ml-auto flex items-center gap-3">
+                {actual.estado !== "sin_entregar" && (
+                  <Link
+                    href={`/entregar/${id}?m=${encodeURIComponent(actual.matricula)}&n=${encodeURIComponent(nombre(actual.matricula))}`}
+                    className="text-xs text-tinta-700 hover:underline"
+                  >
+                    {tc.reemplazarHojas}
+                  </Link>
+                )}
+                {actual.estado !== "sin_entregar" && <BorrarEntrega actividadId={id} matricula={actual.matricula} nombre={nombre(actual.matricula)} />}
+              </span>
+              {actual.error && !enEsperaDeCreditos(actual) && <p className="basis-full text-xs text-error">{actual.error}</p>}
+            </div>
+            {actual.estado === "sin_entregar" ? (
+              <Tarjeta className="text-center">
+                <p className="text-sm text-slate-600">{t.profesor.evaluacionIndividual.sinEntregar}</p>
+                <BotonLink
+                  href={`/entregar/${id}?m=${encodeURIComponent(actual.matricula)}&n=${encodeURIComponent(nombre(actual.matricula))}`}
+                  variante="secundario"
+                  className="mt-3"
+                >
+                  {tc.subirHojas}
+                </BotonLink>
+              </Tarjeta>
+            ) : actual.resultados.length === 0 ? (
+              <Tarjeta className="text-center">
+                <p className="text-sm text-slate-600">{t.profesor.evaluacionIndividual.sinEvaluar}</p>
+              </Tarjeta>
+            ) : (
+              <EvaluacionIndividual
+                key={`${actual.matricula}-${actual.evaluadaEn ?? ""}`}
+                actividad={actividadDeVersion(actividad, actual.version)}
+                alumno={grupo.alumnos.find((a) => a.matricula === actual.matricula) ?? { matricula: actual.matricula, nombre: nombre(actual.matricula), correo: "" }}
+                entrega={actual}
+                grupoTexto={`${grupo.materia} · ${grupo.nombre}`}
+                conPdf={Boolean(actual.imagenes?.length || actual.pdf || !esPlataforma(actividad))}
+                version={createHash("sha1").update(JSON.stringify([actual.resultados, actual.positivos, actual.mejoras, actual.estado])).digest("hex").slice(0, 12)}
+                revisarInicial={busqueda.revisar === "1"}
+              />
+            )}
+          </>
+        )
+      ) : (
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -315,7 +408,7 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
                   <td className="whitespace-nowrap px-4 py-3 text-right">
                     {e.resultados.length > 0 ? (
                       <span className="inline-flex items-center gap-3">
-                        <Link href={`/profesor/actividades/${id}/revision/${e.matricula}`} className="font-medium text-tinta-700 hover:underline">
+                        <Link href={hrefAlumno(e.matricula, true)} className="font-medium text-tinta-700 hover:underline">
                           {ta.revisar}
                         </Link>
                         {(e.imagenes?.length || e.pdf) && (
@@ -344,6 +437,7 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
           </tbody>
         </table>
       </div>
+      )}
       </ConFlujo>
     </>
   );

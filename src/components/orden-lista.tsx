@@ -16,10 +16,13 @@ export function OrdenLista({
   orden,
   filtro,
   conteos,
+  conservar = {},
 }: {
   orden: OrdenLista;
   filtro: FiltroEntrega;
   conteos: Record<FiltroEntrega, number>;
+  /** Otros parámetros de la URL que se conservan al cambiar (p. ej. la vista de Evaluación). */
+  conservar?: Record<string, string>;
 }) {
   const { t } = useTextos();
   const tl = t.profesor.lista;
@@ -28,7 +31,7 @@ export function OrdenLista({
   const [, iniciar] = useTransition();
 
   function cambiar(clave: "orden" | "ver", valor: string) {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams(conservar);
     const valores = { orden, ver: filtro as string, [clave]: valor };
     if (valores.orden !== "apellido") p.set("orden", valores.orden);
     if (valores.ver !== "todas") p.set("ver", valores.ver);
