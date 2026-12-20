@@ -1,5 +1,5 @@
-import { ModeloEvaluacionActividad } from "@/components/precision-ia";
-import { guardarModeloEvaluacion } from "@/app/acciones";
+import { EstadoModeloAdaptativo } from "@/components/modelo-adaptativo";
+import { adaptativoActivo, nuevaSeleccion } from "@/lib/modelo-adaptativo";
 import { estadoEnvio } from "@/lib/periodo";
 import { IconoGrafica } from "@/components/iconos";
 import { ConFlujo } from "@/components/flujo-actividad";
@@ -26,7 +26,7 @@ import { evaluandoAhora } from "@/lib/evaluacion";
 import { enEsperaDeCreditos } from "@/lib/espera-creditos";
 import { datosProfesor } from "@/lib/sesion";
 import { calificacion, calificada, escalaDe, formatoCal } from "@/lib/estadisticas";
-import { configuracionDe, esPrecision, porcentajeAltasBajas, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
+import { configuracionDe, porcentajeAltasBajas, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
 import { fechaHoraLarga, resultadosDisponibles } from "@/lib/resultados";
 import { textos } from "@/lib/i18n/servidor";
 import { listaParaRubrica } from "@/lib/modalidad";
@@ -193,12 +193,11 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
       )}
 
       {!cuestionario && (
-      <ModeloEvaluacionActividad
-        actual={precisionEvaluacion(actividad, profesor.config)}
-        propio={esPrecision(actividad.precision)}
-        general={conf.modelos[usoEvaluacion(actividad)]}
-        guardar={guardarModeloEvaluacion.bind(null, id)}
-      />
+        <EstadoModeloAdaptativo
+          adaptativo={adaptativoActivo(profesor.config)}
+          seleccion={actividad.seleccionModelo ?? nuevaSeleccion(actividad, Math.max(grupo.alumnos.length, 1), profesor.config?.historialModelos)}
+          fija={precisionEvaluacion(actividad, profesor.config)}
+        />
       )}
 
       {actividad.rubricaConfirmada && !cuestionario && (

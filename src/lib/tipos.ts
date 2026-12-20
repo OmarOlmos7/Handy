@@ -1,3 +1,4 @@
+import type { HistorialModelos, SeleccionModelo } from "./modelo-adaptativo";
 // Modelo de datos de la plataforma. Cuando exista la API (FastAPI), estos
 // tipos deben coincidir con los esquemas que devuelva el backend.
 
@@ -484,6 +485,8 @@ export interface Actividad {
   precision?: PrecisionIA;
   /** Modelo y esfuerzo para diseñar esta actividad, elegidos en su alta; sin valor, el de Configuración. */
   precisionDiseno?: PrecisionIA;
+  /** Selección adaptativa del modelo que evalúa esta actividad (muestra, análisis y modelo elegido). */
+  seleccionModelo?: SeleccionModelo;
   /** Criterios de evaluación con su porcentaje, tomados de las indicaciones del profesor. */
   criterios?: CriterioEvaluacion[];
   /** Recomendaciones del profesor a seguir al evaluar. */
@@ -656,7 +659,12 @@ export interface Entrega {
    * Modelo y esfuerzo con que la IA evaluó la entrega la última vez; `respaldo` si Haiku no dio
    * respuesta y se pasó a Sonnet 5.5 bajo.
    */
-  modeloEvaluacion?: PrecisionIA & { respaldo?: boolean };
+  /**
+   * Modelo que evaluó la entrega. `respaldo`: Haiku no dio respuesta y pasó a Sonnet. `adaptativo`:
+   * "muestra" si fue parte de la muestra de calibración (evaluada con los tres modelos; queda la de
+   * Opus) o "subida" si el modelo elegido dudó y la entrega subió al siguiente.
+   */
+  modeloEvaluacion?: PrecisionIA & { respaldo?: boolean; adaptativo?: "muestra" | "subida" };
   /** Último error de evaluación, si lo hubo. */
   error?: string;
   /**
@@ -791,6 +799,13 @@ export interface ConfiguracionProfesor {
   esfuerzos?: Partial<Record<MotorIA, EsfuerzoIA>>;
   /** Modelo y esfuerzo de la IA para cada uso: diseño, evaluación manuscrita o en plataforma y asistente Pascal. */
   modelos?: Partial<Record<UsoModelo, PrecisionIA>>;
+  /**
+   * Selección adaptativa del modelo de evaluación (encendida si no es false): una muestra de entregas
+   * se evalúa con Haiku, Sonnet y Opus y el resto con el más barato que iguala a Opus.
+   */
+  evaluacionAdaptativa?: boolean;
+  /** Modelo que eligió la selección adaptativa en actividades anteriores, por tipo de actividad. */
+  historialModelos?: HistorialModelos;
   /** Idioma de la interfaz ("es", "en", "fr", "de", "ja", "pt" o "zh"). */
   idioma?: string;
   /** Versión del logo propio (fecha en que se subió); sin ella se usa el de iEureka eskola. */

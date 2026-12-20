@@ -6,9 +6,8 @@ import { FechasActividad } from "./fechas-actividad";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { modificarActividad } from "@/app/acciones";
-import type { EsfuerzoIA, EstiloCorreccion, MotorIA, PrecisionIA, TemarioActividad, TipoReactivo } from "@/lib/tipos";
+import type { EsfuerzoIA, EstiloCorreccion, MotorIA, TemarioActividad, TipoReactivo } from "@/lib/tipos";
 import { LARGO_ETIQUETA } from "@/lib/etiquetas";
-import { DeslizadorPrecision } from "./precision-ia";
 import { SelectorTemario, type AsignaturaParaAlta } from "./selector-temario";
 import { IDIOMAS, NOMBRE_IDIOMA, formato, type Idioma } from "@/lib/i18n/idiomas";
 import { OpcionEstilo, OpcionSolucion } from "./opcion-solucion";
@@ -39,8 +38,6 @@ export function EditarActividad({
   asignaturas = [],
   materia,
   asignaturaCurso,
-  esfuerzos,
-  general,
   noCambia,
   inicial,
 }: {
@@ -56,9 +53,6 @@ export function EditarActividad({
   materia?: string;
   /** Asignatura enlazada al curso ("" = ninguna). */
   asignaturaCurso?: string;
-  esfuerzos: Record<MotorIA, EsfuerzoIA>;
-  /** Nivel de Configuración para el formato de la actividad. */
-  general?: PrecisionIA;
   /** Lo que no se cambia al reeditar (formato, cómo se creó y curso), ya escrito. */
   noCambia: string;
   inicial: {
@@ -379,7 +373,7 @@ export function EditarActividad({
           }}
         />
         <OpcionEstilo estilo={estilo} onCambio={setEstilo} />
-        <DeslizadorPrecision inicial={inicial.motor} esfuerzoInicial={inicial.esfuerzo} esfuerzos={esfuerzos} general={general} />
+        {/* El modelo de evaluación ya no se elige aquí: lo elige la selección adaptativa (o Configuración). */}
         {inicial.instruccionesAlumno && (
           <label className="block text-sm font-medium text-slate-700">
             {te.instrucciones}

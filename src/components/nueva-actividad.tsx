@@ -39,6 +39,7 @@ export function NuevaActividad({
   hoy,
   grupoInicial,
   modelos = MODELOS_PREDETERMINADOS,
+  adaptativo = true,
   idiomaInicial = "es",
   paisInicial,
   tipoInicial = "",
@@ -50,6 +51,8 @@ export function NuevaActividad({
   grupoInicial?: string;
   /** Modelos de IA de la configuración del profesor (diseño, evaluación manuscrita y en plataforma). */
   modelos?: Record<UsoModelo, PrecisionIA>;
+  /** Selección adaptativa del modelo de evaluación encendida en Configuración. */
+  adaptativo?: boolean;
   /** Idioma con el que arranca "Idioma de la actividad" (el oficial del país del profesor). */
   idiomaInicial?: Idioma;
   /** País del profesor, para preseleccionar la variante del idioma (Español de México, de Argentina…). */
@@ -589,7 +592,7 @@ export function NuevaActividad({
           )}
         </div>
 
-        <PrecisionConfigurada modelos={modelos} plataforma={enPlataforma} />
+        <PrecisionConfigurada modelos={modelos} plataforma={enPlataforma} adaptativo={adaptativo} />
 
         <FechasActividad />
 

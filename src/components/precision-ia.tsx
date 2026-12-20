@@ -6,7 +6,7 @@ import { COLORES_ESCALA, ESCALA, INFO_MOTOR, degradadoEscala, MODELOS_PREDETERMI
 import { formato } from "@/lib/i18n/idiomas";
 import type { EsfuerzoIA, MotorIA, PrecisionIA, UsoModelo } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
-import { Boton } from "./ui";
+import { Interruptor } from "./interruptor";
 
 /**
  * Barra deslizable de precisión: ocho puntos de Rápido (Haiku 5.5, esfuerzo bajo) a Avanzado
@@ -112,11 +112,18 @@ function nombreModelo(p: PrecisionIA, esfuerzos: Record<EsfuerzoIA, string>) {
  * Configuración: tres selectores de modelo y esfuerzo, uno por uso (diseño de actividades,
  * evaluación manuscrita y evaluación en plataforma). Mandan "diseno_punto", "manuscrita_punto"…
  */
-export function ConfigModelos({ modelos }: { modelos: Record<UsoModelo, PrecisionIA> }) {
+export function ConfigModelos({ modelos, adaptativo: adaptativoInicial = true }: { modelos: Record<UsoModelo, PrecisionIA>; adaptativo?: boolean }) {
   const { t } = useTextos();
   const tm = t.modelosIA;
+  const ta = tm.adaptativo;
+  const [adaptativo, setAdaptativo] = useState(adaptativoInicial);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      {/* Selección adaptativa del modelo de evaluación (encendida por omisión). */}
+      <section className="rounded-xl bg-tinta-50/60 p-4 ring-1 ring-tinta-100 lg:col-span-2">
+        <input type="hidden" name="adaptativo" value={adaptativo ? "1" : "0"} />
+        <Interruptor etiqueta={ta.interruptor} activo={adaptativo} onCambio={setAdaptativo} textoSi={ta.si} textoNo={ta.no} ayuda={adaptativo ? ta.ayuda : ta.apagada} />
+      </section>
       {USOS_MODELO.map((uso) => (
         <section key={uso} aria-labelledby={`modelo-${uso}`} className="rounded-xl p-4 ring-1 ring-slate-200">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -171,109 +178,22 @@ export function DeslizadorPrecision({
 }
 
 /**
- * Alta de actividad: ya no lleva barra de precisión. Dice con qué modelos trabajará la IA (los de
- * Configuración: diseño y evaluación del formato elegido) y lleva ahí para cambiarlos.
+ * Alta de actividad: sin selección de modelo. Con la selección adaptativa encendida dice que la IA
+ * elige sola el modelo de evaluación; apagada, con qué modelos trabajará (los de Configuración).
  */
-export function PrecisionConfigurada({ modelos, plataforma }: { modelos: Record<UsoModelo, PrecisionIA>; plataforma: boolean }) {
+export function PrecisionConfigurada({ modelos, plataforma, adaptativo = true }: { modelos: Record<UsoModelo, PrecisionIA>; plataforma: boolean; adaptativo?: boolean }) {
   const { t, locale } = useTextos();
   const c = t.configuracion;
-  const tm = t.modelosIA;
-  const [abierto, setAbierto] = useState(false);
-  const [diseno, setDiseno] = useState(modelos.diseno);
+  const ta = t.modelosIA.adaptativo;
   const evaluacion = modelos[plataforma ? "plataforma" : "manuscrita"];
   const e = ESCALA[indiceEscala(evaluacion)];
   const creditos = e.creditos === 1 ? c.creditoPagina : formato(c.creditosPagina, { n: e.creditos.toLocaleString(locale) });
   return (
-    <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span>{formato(abierto ? tm.altaPropia : tm.alta, { d: nombreModelo(abierto ? diseno : modelos.diseno, t.esfuerzos), e: nombreModelo(evaluacion, t.esfuerzos), c: creditos })}</span>
-        <Link href="/profesor/configuracion#precision" className="font-medium text-tinta-700 underline-offset-2 hover:underline">
-          {t.profesor.deslizador.cambiar}
-        </Link>
-      </p>
-      <button
-        type="button"
-        onClick={() => setAbierto(!abierto)}
-        aria-expanded={abierto}
-        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50"
-      >
-        <span aria-hidden className={`text-slate-400 transition ${abierto ? "rotate-90" : ""}`}>▸</span>
-        {abierto ? tm.ocultar : tm.personalizar}
-      </button>
-      {/* Solo con el panel abierto se manda el modelo de diseño propio de esta actividad. */}
-      {abierto && (
-        <div className="mt-3 max-w-2xl rounded-lg bg-white p-3 ring-1 ring-slate-200">
-          <p className="mb-1 font-medium text-slate-900">{tm.usos.diseno.titulo}</p>
-          <BarraPrecision inicial={indiceEscala(modelos.diseno)} leyenda={tm.usos.diseno.titulo} nombre="diseno_" sinCobro oculta onCambio={setDiseno} />
-          <p className="mt-2 rounded-md bg-aviso-suave px-2.5 py-1.5 text-xs text-slate-800">{tm.disenoAviso}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Paso de evaluación: modelo de IA para evaluar solo esta actividad, en un panel plegable. Muestra
- * con qué modelo se evalúa (el propio o el de Configuración) y guarda el elegido en la actividad.
- */
-export function ModeloEvaluacionActividad({
-  actual,
-  propio,
-  general,
-  guardar,
-}: {
-  actual: PrecisionIA;
-  /** true si la actividad ya tiene un nivel propio. */
-  propio: boolean;
-  /** Nivel de Configuración para el formato de la actividad. */
-  general: PrecisionIA;
-  guardar: (form: FormData) => Promise<void>;
-}) {
-  const { t } = useTextos();
-  const tm = t.modelosIA;
-  const [abierto, setAbierto] = useState(false);
-  const [guardado, setGuardado] = useState("");
-  const [elegido, setElegido] = useState(actual);
-  return (
-    <section className="mb-4 rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-      <button
-        type="button"
-        onClick={() => setAbierto(!abierto)}
-        aria-expanded={abierto}
-        className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 text-left"
-      >
-        <span>
-          <span className="block font-semibold text-slate-900">{tm.evalTitulo}</span>
-          <span className="mt-0.5 flex items-center gap-2 text-sm text-slate-600">
-            <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: COLORES_ESCALA[indiceEscala(actual)] }} />
-            {formato(tm.evalActual, { m: nombreModelo(actual, t.esfuerzos) })} · {propio ? tm.evalPropio : tm.evalConfig}
-          </span>
-        </span>
-        <span className="flex items-center gap-1.5 text-sm font-medium text-tinta-700">
-          <span aria-hidden className={`transition ${abierto ? "rotate-90" : ""}`}>▸</span>
-          {abierto ? tm.ocultar : tm.evalBoton}
-        </span>
-      </button>
-      {abierto && (
-        <form
-          action={async (form) => {
-            await guardar(form);
-            setGuardado(formato(tm.evalGuardado, { m: nombreModelo(elegido, t.esfuerzos) }));
-          }}
-          className="border-t border-slate-100 px-5 py-4"
-        >
-          <div className="max-w-2xl">
-            <BarraPrecision inicial={indiceEscala(actual)} leyenda={tm.evalTitulo} oculta onCambio={(p) => { setElegido(p); setGuardado(""); }} />
-          </div>
-          <p className="mt-3 max-w-2xl rounded-md bg-aviso-suave px-2.5 py-1.5 text-xs text-slate-800">
-            {tm.evalAviso} {formato(t.modelosIA.sigueConfig, { m: nombreModelo(general, t.esfuerzos) })}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Boton type="submit">{tm.evalGuardar}</Boton>
-            {guardado && <span className="text-sm text-acierto" role="status">{guardado}</span>}
-          </div>
-        </form>
-      )}
-    </section>
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200">
+      <span>{adaptativo ? ta.alta : formato(ta.altaFija, { d: nombreModelo(modelos.diseno, t.esfuerzos), e: nombreModelo(evaluacion, t.esfuerzos), c: creditos })}</span>
+      <Link href="/profesor/configuracion#precision" className="font-medium text-tinta-700 underline-offset-2 hover:underline">
+        {ta.cambiar}
+      </Link>
+    </p>
   );
 }

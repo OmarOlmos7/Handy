@@ -7,6 +7,7 @@ import { unidadDeHoy } from "@/lib/linea-tiempo";
 import { paisDeIp } from "@/lib/clima-servidor";
 import { configuracionDe } from "@/lib/configuracion";
 import { etiquetasPorGrupo } from "@/lib/etiquetas";
+import { adaptativoActivo } from "@/lib/modelo-adaptativo";
 import { paisDeIp as paisDeIpPais } from "@/lib/i18n/geoip";
 import { idiomaPublico, ipDeCabeceras, textos } from "@/lib/i18n/servidor";
 import { datosProfesor } from "@/lib/sesion";
@@ -61,6 +62,7 @@ export async function PaginaAltaActividad({
           hoy={new Date().toISOString().slice(0, 10)}
           grupoInicial={grupo}
           modelos={conf.modelos}
+          adaptativo={adaptativoActivo(profesor.config)}
           idiomaInicial={await idiomaPublico()}
           paisInicial={pais}
           etiquetasCurso={etiquetasPorGrupo(db.grupos, db.actividades)}

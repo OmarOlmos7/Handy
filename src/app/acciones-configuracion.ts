@@ -77,7 +77,8 @@ export async function guardarPrecision(form: FormData) {
   }
   modificar((db) => {
     const p = db.profesores.find((x) => x.id === yo.id);
-    if (p) p.config = { ...p.config, modelos };
+    // Selección adaptativa del modelo de evaluación: encendida salvo que se apague aquí.
+    if (p) p.config = { ...p.config, modelos, evaluacionAdaptativa: form.get("adaptativo") === "0" ? false : undefined };
   });
   revalidatePath("/profesor", "layout");
   volver("precision", "ok", "modelosGuardados");

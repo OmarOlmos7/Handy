@@ -6,7 +6,8 @@ import { matriculaPrincipal } from "./equipos-actividad";
 import { conResultadosFijos } from "./intentos";
 import { actividadDe, grupoDe, leerAhora, modificar } from "./almacen";
 import { creditosPorPagina, precisionInicialEvaluacion, sumarCreditos } from "./configuracion";
-import { SinSaldoRespaldo, conRespaldo, sinRespuestaIA } from "./respaldo-ia";
+import { SinSaldoRespaldo } from "./respaldo-ia";
+import { evaluarConPlan, ordenParaMuestra, planParaEntrega, precisionACobrar, type EvaluacionUsada } from "./evaluar-adaptativo";
 import { actividadDeVersion } from "./versiones";
 import { saldoDe } from "./cuentas";
 import { ErrorIA, buscarRecursos, evaluarEntrega, type ArchivoReactivoIA, evaluarRespuestasPlataforma, recomendarEstudio, temasDe } from "./ia";
@@ -88,9 +89,11 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
   }
   const paginas = (entrega.imagenes?.length ?? 0) + archivos.reduce((s, x) => s + (conArchivos.find((y) => y.numero === x.numero)?.paginas ?? 1), 0);
   const config = db.profesores.find((p) => p.id === grupo.profesorId)?.config;
-  const inicial = precision ?? precisionInicialEvaluacion(actividad, config);
-  const costoDe = (p: PrecisionIA) => sumarCreditos(paginas * creditosPorPagina(p));
   const conIA = paraIA.reactivos.length > 0;
+  // Modelo de la entrega: el pedido a mano, el de la selección adaptativa o el de Configuración.
+  const plan = conIA ? planParaEntrega(actividadId, reevaluar, precisionInicialEvaluacion(actividad, config), precision) : undefined;
+  const inicial = plan ? precisionACobrar(plan) : precisionInicialEvaluacion(actividad, config);
+  const costoDe = (p: PrecisionIA) => sumarCreditos(paginas * creditosPorPagina(p));
   if (conIA && (!grupo.profesorId || saldoDe(db, grupo.profesorId) < costoDe(inicial))) {
     enEspera(actividadId, matricula, SIN_SALDO);
     return { ok: false, error: SIN_SALDO, status: 402 };
@@ -103,11 +106,11 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
     // A la IA solo van las fotos y la rúbrica: nunca el nombre ni la matrícula.
     // Cada alumno se evalúa con el texto y la solución de su versión; la rúbrica es la misma.
     const profesorId = grupo.profesorId;
-    const usada = conIA
-      ? await conRespaldo(
-          inicial,
+    const usada = plan
+      ? await evaluarConPlan(
+          plan,
+          { actividadId, matricula, reevaluar, maximos: maximosDe(paraIA.reactivos) },
           (p) => evaluarEntrega(paraIA, imagenesParaIA(imagenes), { profesorId: profesorId!, actividadId, precision: p }, archivos),
-          (r) => sinRespuestaIA(r.resultados),
           (p) => saldoDe(leerAhora(), profesorId!) >= costoDe(p),
         )
       : undefined;
@@ -161,8 +164,18 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
 }
 
 /** Lo que se guarda en la entrega del modelo que la evaluó. */
-function modeloUsado(u: { precision: PrecisionIA; respaldo: boolean }): Entrega["modeloEvaluacion"] {
-  return { motor: u.precision.motor, esfuerzo: u.precision.esfuerzo, ...(u.respaldo ? { respaldo: true } : {}) };
+function modeloUsado(u: Pick<EvaluacionUsada<unknown>, "precision" | "respaldo" | "adaptativo">): Entrega["modeloEvaluacion"] {
+  return {
+    motor: u.precision.motor,
+    esfuerzo: u.precision.esfuerzo,
+    ...(u.respaldo ? { respaldo: true } : {}),
+    ...(u.adaptativo ? { adaptativo: u.adaptativo } : {}),
+  };
+}
+
+/** Puntos posibles de cada reactivo que evalúa la IA (para comparar modelos en la muestra). */
+function maximosDe(reactivos: Pick<Reactivo, "numero" | "puntos">[]): Record<number, number> {
+  return Object.fromEntries(reactivos.map((r) => [r.numero, r.puntos]));
 }
 
 /**
@@ -176,9 +189,12 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
   const fijos = diccionarioDe(idiomaDeActividad(actividad) ?? "es").alumno.correccion;
   const { resultados, paraIA: pendientes } = calificarSinIA(version, respuestas, fijos);
   const config = leerAhora().profesores.find((p) => p.id === grupo.profesorId)?.config;
-  const inicial = precision ?? precisionInicialEvaluacion(actividad, config);
+  const fija = precisionInicialEvaluacion(actividad, config);
   const costoDe = (p: PrecisionIA) => creditosPlataforma(version, respuestas, p);
-  let costo = costoDe(inicial);
+  // El plan (y la muestra) solo se arma si algo va a la IA: lo cerrado se califica por código.
+  let plan: ReturnType<typeof planParaEntrega> | undefined;
+  const planDeEntrega = () => (plan ??= planParaEntrega(actividadId, reevaluar, fija, precision));
+  let costo = costoDe(pendientes.length ? precisionACobrar(planDeEntrega()) : fija);
   // Evidencia digital (actividad de contenido): la IA lee PDF, imágenes, Word, Excel y PowerPoint.
   // Si el alumno solo entregó audio o video, ese reactivo lo califica el profesor en la revisión.
   const materiales = new Map<number, MaterialParaIA>();
@@ -213,6 +229,7 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
     }
   }
   const db = leerAhora();
+  if (paraIA.length) costo = costoDe(precisionACobrar(planDeEntrega()));
   if (paraIA.length && (!grupo.profesorId || saldoDe(db, grupo.profesorId) < costo)) {
     enEspera(actividadId, matricula, SIN_SALDO);
     return { ok: false, error: SIN_SALDO, status: 402 };
@@ -233,10 +250,10 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
         return r.tipo === "desarrollo" ? { numero: r.numero, imagenes: imagenesParaIA(resp?.archivos ?? []) } : { numero: r.numero, texto: resp?.texto ?? "" };
       });
       const profesorId = grupo.profesorId;
-      const usada = await conRespaldo(
-        inicial,
+      const usada = await evaluarConPlan(
+        planDeEntrega(),
+        { actividadId, matricula, reevaluar, maximos: maximosDe(paraIA) },
         (p) => evaluarRespuestasPlataforma(version, enviar, { profesorId, actividadId, precision: p }),
-        (r) => sinRespuestaIA(r.resultados),
         (p) => Boolean(profesorId) && saldoDe(leerAhora(), profesorId!) >= costoDe(p),
       );
       const ia = usada.resultado;
@@ -372,6 +389,8 @@ export function entregasPorEvaluar(actividadId: string): string[] {
  */
 export async function evaluarVarias(actividadId: string, matriculas: string[]): Promise<{ evaluadas: number; sinSaldo: boolean }> {
   let evaluadas = 0;
+  // Mientras se arma la muestra del modelo adaptativo, las primeras se eligen al azar.
+  matriculas = ordenParaMuestra(actividadId, matriculas);
   for (const [i, m] of matriculas.entries()) {
     const r = await evaluarYGuardar(actividadId, m);
     if (r.ok) evaluadas++;
