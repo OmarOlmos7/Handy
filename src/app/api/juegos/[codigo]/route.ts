@@ -1,5 +1,5 @@
 import { limpiarPreguntas, MAX_TITULO_JUEGO } from "@/lib/juegos";
-import { modificarJuego } from "@/lib/juegos-servidor";
+import { limpiarArchivosJuego, modificarJuego } from "@/lib/juegos-servidor";
 import { profesorActual } from "@/lib/sesion";
 
 // PUT /api/juegos/<código> → guarda título, preguntas y reglas de puntos (autoguardado del editor).
@@ -20,5 +20,6 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/juegos/[codigo]"
     return j;
   });
   if (guardado === undefined) return Response.json({ error: "No se puede guardar con el juego en marcha" }, { status: 409 });
+  limpiarArchivosJuego(guardado);
   return Response.json({ ok: true, actualizado: guardado.actualizado });
 }

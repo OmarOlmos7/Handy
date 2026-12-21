@@ -135,3 +135,28 @@ describe("vistaJugador", () => {
     expect(v.lugar).toBe(1);
   });
 });
+
+describe("anexos", () => {
+  it("limpia anexos: tipos, nombres de archivo, un solo video y máximo 4", async () => {
+    const { limpiarAnexos, archivosDeJuego, anexosVisibles } = await import("../juegos");
+    const l = limpiarAnexos([
+      { tipo: "imagen", valor: "abc123def456.webp" },
+      { tipo: "imagen", valor: "../secreto.webp" },
+      { tipo: "video", valor: "abc123def457.mp4" },
+      { tipo: "video", valor: "abc123def458.webm" },
+      { tipo: "ecuacion", valor: "x^2" },
+      { tipo: "otro", valor: "x" },
+      { tipo: "texto", valor: "" },
+      { tipo: "texto", valor: "de más" },
+    ]);
+    expect(l.map((a) => a.tipo)).toEqual(["imagen", "video", "ecuacion", "texto"]);
+    expect(anexosVisibles(l)).toHaveLength(3);
+    expect(archivosDeJuego([{ ...p1, anexos: l }])).toEqual(["abc123def456.webp", "abc123def457.mp4"]);
+  });
+  it("las preguntas guardan sus anexos y el teléfono los recibe", () => {
+    const [q] = limpiarPreguntas([{ id: "abcd1", pregunta: "¿?", opciones: ["a", "b"], correcta: 0, segundos: 20, anexos: [{ tipo: "ecuacion", valor: "E=mc^2" }] }]);
+    expect(q.anexos).toEqual([{ tipo: "ecuacion", valor: "E=mc^2" }]);
+    const juego: Juego = { id: "123456", profesorId: "p", titulo: "T", creado: "", actualizado: "", preguntas: [q], reparto: "campana", racha: true, enVivo: { fase: "pregunta", indice: 0, abiertaEn: new Date(0).toISOString(), iniciado: "" } };
+    expect(vistaJugador(juego, jugadores, [], "j-ana-0000", 1000).pregunta?.anexos).toEqual([{ tipo: "ecuacion", valor: "E=mc^2" }]);
+  });
+});

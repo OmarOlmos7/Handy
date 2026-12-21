@@ -5,7 +5,9 @@
 // (acierto, esfuerzo y racha) y su lugar. El teléfono guarda un identificador al azar.
 import { useCallback, useEffect, useState } from "react";
 import { MAX_ALIAS, type VistaJugador } from "@/lib/juegos";
+import { TextoMat } from "../texto-mat";
 import { Boton } from "../ui";
+import { AnexosPregunta } from "./anexos";
 import { COLORES_OPCION, LETRAS, Pascal, pts } from "./comun";
 
 const CADA_MS = 1500;
@@ -168,7 +170,14 @@ export function JugadorJuego({ codigo }: { codigo: string }) {
           </span>
           <span className={`rounded-full px-3 py-1 font-mono text-lg font-bold ${restante < 5000 ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-800"}`}>{Math.ceil(restante / 1000)} s</span>
         </div>
-        <p className="mb-4 text-lg leading-snug font-semibold whitespace-pre-line text-slate-900">{p.texto}</p>
+        <p className="mb-3 text-lg leading-snug font-semibold whitespace-pre-line text-slate-900">
+          <TextoMat texto={p.texto} />
+        </p>
+        {mia === undefined && (
+          <div className="mb-4">
+            <AnexosPregunta codigo={codigo} anexos={p.anexos} enTelefono />
+          </div>
+        )}
         {mia === undefined ? (
           <div className="grid gap-3">
             {p.opciones.map((o, i) =>
@@ -182,7 +191,9 @@ export function JugadorJuego({ codigo }: { codigo: string }) {
                   style={{ background: COLORES_OPCION[i] }}
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/25 text-xl font-black">{LETRAS[i]}</span>
-                  <span className="text-base font-semibold">{o}</span>
+                  <span className="text-base font-semibold">
+                    <TextoMat texto={o} negritas="font-bold" />
+                  </span>
                 </button>
               ) : null,
             )}
@@ -213,7 +224,7 @@ export function JugadorJuego({ codigo }: { codigo: string }) {
           <p className={`text-2xl font-black ${acerto ? "text-emerald-700" : "text-slate-800"}`}>{acerto ? "¡Golazo! Correcto" : vista.contesto === undefined ? "No alcanzaste a contestar" : "¡Casi! No era esa"}</p>
           {vista.correcta !== undefined && !acerto && (
             <p className="mt-1 text-sm text-slate-600">
-              La correcta era <strong>{LETRAS[vista.correcta]}</strong>: {vista.pregunta.opciones[vista.correcta]}
+              La correcta era <strong>{LETRAS[vista.correcta]}</strong>: <TextoMat texto={vista.pregunta.opciones[vista.correcta]} />
             </p>
           )}
           {g && acerto && (

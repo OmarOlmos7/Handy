@@ -7,6 +7,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   faltaEnPregunta,
+  MAX_ANEXOS,
+  MAX_ECUACION,
+  MAX_TEXTO_ANEXO,
+  MAX_VIDEO_MB,
+  urlArchivoJuego,
+  type AnexoJuego,
+  type TipoAnexo,
   MAX_OPCION_JUEGO,
   MAX_OPCIONES_JUEGO,
   MAX_PREGUNTA_JUEGO,
@@ -22,6 +29,7 @@ import {
   type PreguntaJuego,
   type Reparto,
 } from "@/lib/juegos";
+import { TextoMat } from "../texto-mat";
 import { Boton, BotonLink, campo } from "../ui";
 import { COLORES_OPCION, LETRAS, Pascal } from "./comun";
 
@@ -202,6 +210,7 @@ export function EditorJuego({ juego }: { juego: Juego }) {
                 onChange={(e) => cambiarPregunta(i, (x) => ({ ...x, pregunta: e.target.value }))}
                 className={`${campo} text-base`}
               />
+              <EditorAnexos codigo={juego.id} anexos={p.anexos ?? []} alCambiar={(anexos) => cambiarPregunta(i, (x) => ({ ...x, anexos }))} />
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {p.opciones.map((o, k) => (
                   <div key={k} className={`flex items-center gap-2 rounded-xl p-1.5 ring-2 ${p.correcta === k ? "ring-emerald-500" : "ring-transparent"}`}>
@@ -247,6 +256,113 @@ export function EditorJuego({ juego }: { juego: Juego }) {
           + Agregar pregunta
         </Boton>
       )}
+    </div>
+  );
+}
+
+const BOTONES_ANEXO: [TipoAnexo, string, string][] = [
+  ["imagen", "🖼", "Imagen"],
+  ["texto", "¶", "Texto"],
+  ["ecuacion", "∑", "Ecuación"],
+  ["video", "🎬", "Video corto"],
+];
+
+/**
+ * Material para ilustrar una pregunta (hasta 4): imágenes y un video corto que se suben al juego,
+ * textos (admiten $fórmulas$) y ecuaciones en LaTeX con vista previa.
+ */
+function EditorAnexos({ codigo, anexos, alCambiar }: { codigo: string; anexos: AnexoJuego[]; alCambiar: (a: AnexoJuego[]) => void }) {
+  const [subiendo, setSubiendo] = useState<TipoAnexo | null>(null);
+  const [error, setError] = useState("");
+  const lleno = anexos.length >= MAX_ANEXOS;
+  const hayVideo = anexos.some((a) => a.tipo === "video");
+
+  async function subir(archivo: File, tipo: TipoAnexo) {
+    if (tipo === "video" && archivo.size > MAX_VIDEO_MB * 1024 * 1024) return setError(`El video pesa más de ${MAX_VIDEO_MB} MB. Recórtalo o grábalo más corto.`);
+    setSubiendo(tipo);
+    setError("");
+    const datos = new FormData();
+    datos.append("archivo", archivo);
+    const r = await fetch(`/api/juegos/${codigo}/archivo`, { method: "POST", body: datos }).catch(() => undefined);
+    const j = (await r?.json().catch(() => undefined)) as { nombre?: string; error?: string } | undefined;
+    setSubiendo(null);
+    if (!r?.ok || !j?.nombre) return setError(j?.error ?? "No se pudo subir el archivo.");
+    alCambiar([...anexos, { tipo, valor: j.nombre }].slice(0, MAX_ANEXOS));
+  }
+
+  const agregar = (tipo: TipoAnexo) => alCambiar([...anexos, { tipo, valor: "" }]);
+
+  const cambiar = (k: number, valor: string) => alCambiar(anexos.map((a, z) => (z === k ? { ...a, valor } : a)));
+  const quitar = (k: number) => alCambiar(anexos.filter((_, z) => z !== k));
+
+  return (
+    <div className="mt-2">
+      {anexos.length > 0 && (
+        <ul className="mb-2 grid gap-2 sm:grid-cols-2">
+          {anexos.map((a, k) => (
+            <li key={k} className="relative rounded-xl bg-slate-50 p-2 ring-1 ring-slate-200">
+              <button type="button" onClick={() => quitar(k)} className="absolute top-1 right-1 z-10 rounded-full bg-white px-2 text-sm text-error shadow hover:bg-error-suave" title="Quitar">
+                ×
+              </button>
+              {a.tipo === "imagen" && (
+                // eslint-disable-next-line @next/next/no-img-element -- vista previa de la imagen subida
+                <img src={urlArchivoJuego(codigo, a.valor)} alt="Imagen de la pregunta" className="mx-auto max-h-40 rounded-lg object-contain" />
+              )}
+              {a.tipo === "video" && <video src={urlArchivoJuego(codigo, a.valor)} controls playsInline preload="metadata" className="max-h-40 w-full rounded-lg bg-black" />}
+              {a.tipo === "texto" && (
+                <label className="block text-xs font-medium text-slate-600">
+                  ¶ Texto (lectura, dato o contexto; admite $fórmulas$)
+                  <textarea value={a.valor} maxLength={MAX_TEXTO_ANEXO} rows={3} onChange={(e) => cambiar(k, e.target.value)} className={`${campo} text-sm`} placeholder="Ej. Un tren sale de Monterrey a 80 km/h…" />
+                </label>
+              )}
+              {a.tipo === "ecuacion" && (
+                <label className="block text-xs font-medium text-slate-600">
+                  ∑ Ecuación en LaTeX
+                  <input value={a.valor} maxLength={MAX_ECUACION} onChange={(e) => cambiar(k, e.target.value)} className={`${campo} font-mono text-sm`} placeholder="x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}" />
+                  {a.valor.trim() && (
+                    <span className="mt-1 block overflow-x-auto rounded-lg bg-white px-2 py-1 text-center text-base text-slate-900">
+                      <TextoMat texto={`$$${a.valor.replace(/\$/g, "")}$$`} />
+                    </span>
+                  )}
+                </label>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="text-slate-500">Ilustrar la pregunta:</span>
+        {BOTONES_ANEXO.map(([tipo, icono, texto]) => {
+          const apagado = lleno || subiendo !== null || (tipo === "video" && hayVideo);
+          const clase = `rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-tinta-50 ${apagado ? "pointer-events-none opacity-40" : "cursor-pointer"}`;
+          const rotulo = subiendo === tipo ? "Subiendo…" : `${icono} ${texto}`;
+          // Imagen y video abren el selector de archivos del sistema (en el teléfono, también la cámara).
+          if (tipo === "imagen" || tipo === "video")
+            return (
+              <label key={tipo} className={clase} title={tipo === "video" ? `Un video por pregunta, hasta ${MAX_VIDEO_MB} MB` : undefined}>
+                {rotulo}
+                <input
+                  type="file"
+                  className="sr-only"
+                  disabled={apagado}
+                  accept={tipo === "imagen" ? "image/*" : "video/mp4,video/quicktime,video/webm"}
+                  onChange={(e) => {
+                    const archivo = e.target.files?.[0];
+                    e.target.value = "";
+                    if (archivo) void subir(archivo, tipo);
+                  }}
+                />
+              </label>
+            );
+          return (
+            <button key={tipo} type="button" disabled={apagado} onClick={() => agregar(tipo)} className={clase}>
+              {rotulo}
+            </button>
+          );
+        })}
+        {lleno && <span className="text-slate-500">Máximo {MAX_ANEXOS} por pregunta.</span>}
+        {error && <span className="text-error">{error}</span>}
+      </div>
     </div>
   );
 }
