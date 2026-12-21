@@ -893,6 +893,8 @@ const profesor: Diccionario["profesor"] = {
     aciertosReactivo: "Acertos por questão",
   },
   evaluacionIndividual: {
+    reeditar: "Reeditar atividade",
+    reeditarAyuda: "Volta ao fluxo de criação para mudar qualquer seção da atividade.",
     vista: "Visualização da avaliação",
     individual: "Individual",
     lista: "Lista geral",

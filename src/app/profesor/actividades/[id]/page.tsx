@@ -1,5 +1,3 @@
-import { EstadoModeloAdaptativo } from "@/components/modelo-adaptativo";
-import { adaptativoActivo, nuevaSeleccion } from "@/lib/modelo-adaptativo";
 import { estadoEnvio } from "@/lib/periodo";
 import { IconoGrafica } from "@/components/iconos";
 import { ConFlujo } from "@/components/flujo-actividad";
@@ -21,12 +19,12 @@ import {
   colorCalificacion,
   fechaLarga,
 } from "@/components/ui";
-import { actividadDe, entregasDe, estadoActividad, grupoDe, leer } from "@/lib/almacen";
+import { actividadDe, entregasDe, estadoActividad, grupoDe } from "@/lib/almacen";
 import { evaluandoAhora } from "@/lib/evaluacion";
 import { enEsperaDeCreditos } from "@/lib/espera-creditos";
 import { datosProfesor } from "@/lib/sesion";
 import { calificacion, calificada, escalaDe, formatoCal } from "@/lib/estadisticas";
-import { configuracionDe, porcentajeAltasBajas, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
+import { configuracionDe, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
 import { fechaHoraLarga, resultadosDisponibles } from "@/lib/resultados";
 import { textos } from "@/lib/i18n/servidor";
 import { listaParaRubrica } from "@/lib/modalidad";
@@ -34,8 +32,6 @@ import { conPuntaje } from "@/lib/modalidad";
 import { formato } from "@/lib/i18n/idiomas";
 import { leerFiltro, leerOrden, ordenarEntregas } from "@/lib/listas";
 import { OrdenLista } from "@/components/orden-lista";
-import { AlumnosEnActividad } from "@/components/administrar-alumnos";
-import { filasAlumnos } from "@/lib/alumnos-grupo";
 import { CopiarActividad } from "@/components/copiar-elemento";
 import { tituloCopia } from "@/lib/copiar";
 import { createHash } from "node:crypto";
@@ -55,22 +51,13 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
   const grupo = grupoDe(db, actividad.grupoId)!;
   const entregas = entregasDe(db, id);
   const recibidas = entregas.filter((e) => e.estado !== "sin_entregar");
-  const liberadas = entregas.filter((e) => e.estado === "aprobada");
+  // Con evaluaciones, la vista se queda limpia: sin la columna de pasos del alta.
+  const conEvaluaciones = entregas.some((e) => calificada(e));
   const evaluando = entregas.filter((e) => e.estado === "entregada" && evaluandoAhora(e.evaluandoDesde));
   // Detenidas por falta de créditos: se reanudan solas en cuanto el profesor vuelve a tener saldo.
   const enEspera = entregas.filter((e) => enEsperaDeCreditos(e) && !evaluandoAhora(e.evaluandoDesde));
   // Las entregas se evalúan solas; el botón queda para reintentar las que fallaron.
   const porEvaluar = entregas.filter((e) => e.estado === "entregada" && e.imagenes?.length && !evaluandoAhora(e.evaluandoDesde));
-  const bajaConfianza = entregas.reduce((s, e) => s + e.resultados.filter((r) => r.confianza === "baja").length, 0);
-  // % de notas altas y bajas con los rangos del profesor (calificaciones llevadas a 100).
-  const rangos = configuracionDe(profesor.config).rangos;
-  const escala = escalaDe(actividad);
-  const desempeno = conPuntaje(actividad)
-    ? porcentajeAltasBajas(
-        recibidas.filter((e) => calificada(e)).map((e) => (calificacion(actividad, e) * 100) / escala),
-        rangos,
-      )
-    : undefined;
   // Entregas que se pueden re-evaluar: ya evaluadas y con sus fotos (las archivadas solo tienen el PDF).
   const reevaluables = entregas.filter((e) => e.estado !== "sin_entregar" && e.resultados.length > 0 && e.imagenes?.length && !evaluandoAhora(e.evaluandoDesde));
   const conf = configuracionDe(profesor.config);
@@ -95,9 +82,6 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
   };
   const posicion = Math.max(0, lista.findIndex((e) => e.matricula === busqueda.alumno));
   const actual = lista[posicion];
-  // Altas, bajas y cambios de alumnos desde la evaluación (aplican a todo el curso).
-  const correosConCuenta = new Set((await leer()).cuentasAlumno.map((c) => c.correo));
-  const filas = filasAlumnos(db, grupo, correosConCuenta, locale);
 
   return (
     <>
@@ -138,6 +122,9 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
         }
         acciones={
           <>
+            <BotonLink href={`/profesor/actividades/${id}/editar`} variante="secundario" title={t.profesor.evaluacionIndividual.reeditarAyuda}>
+              ✎ {t.profesor.evaluacionIndividual.reeditar}
+            </BotonLink>
             <BotonLink href={`/profesor/actividades/${id}/analiticas`} variante="secundario">
               <IconoGrafica /> {ta.analiticas}
             </BotonLink>
@@ -168,7 +155,7 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
           </>
         }
       />
-      <ConFlujo vista={5} db={db} actividad={actividad}>
+      <ConFlujo vista={5} db={db} actividad={actividad} ocultar={conEvaluaciones}>
       <AutoActualizar activo={evaluando.length > 0} />
 
       {enEspera.length > 0 && (
@@ -180,7 +167,7 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
         </div>
       )}
 
-      {actividad.rubricaConfirmada && (
+      {actividad.rubricaConfirmada && (evaluando.length > 0 || !conEvaluaciones) && (
         <p className="mb-4 rounded-lg bg-tinta-50 px-4 py-2.5 text-sm text-tinta-900">
           {evaluando.length > 0
             ? evaluando.length > 1
@@ -192,13 +179,6 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
         </p>
       )}
 
-      {!cuestionario && (
-        <EstadoModeloAdaptativo
-          adaptativo={adaptativoActivo(profesor.config)}
-          seleccion={actividad.seleccionModelo ?? nuevaSeleccion(actividad, Math.max(grupo.alumnos.length, 1), profesor.config?.historialModelos)}
-          fija={precisionEvaluacion(actividad, profesor.config)}
-        />
-      )}
 
       {actividad.rubricaConfirmada && !cuestionario && (
         <ReevaluarActividad
@@ -234,49 +214,6 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
         </Tarjeta>
       )}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Tarjeta>
-          <p className="text-sm text-slate-500">{ta.evaluadas}</p>
-          <p className="mt-1 text-2xl font-semibold">
-            {recibidas.filter((e) => calificada(e)).length} <span className="text-base font-normal text-slate-400">{formato(ta.deRecibidas, { n: recibidas.length })}</span>
-          </p>
-          <p className="text-xs text-slate-500">{entregas.length - recibidas.length === 1 ? ta.sinEntregar1 : formato(ta.sinEntregar, { n: entregas.length - recibidas.length })}</p>
-        </Tarjeta>
-        <Tarjeta>
-          <p className="text-sm text-slate-500">{ta.liberados}</p>
-          <p className="mt-1 text-2xl font-semibold">{liberadas.length}</p>
-          <p className="text-xs text-slate-500">
-            {actividad.resultadosDesde && !resultadosDisponibles(actividad)
-              ? formato(ta.veranDesde, { f: fechaHoraLarga(actividad.resultadosDesde, locale) })
-              : ta.seLiberan}
-          </p>
-        </Tarjeta>
-        <Tarjeta>
-          <p className="text-sm text-slate-500">{ta.bajaConfianza}</p>
-          <p className={`mt-1 text-2xl font-semibold ${bajaConfianza ? "text-aviso" : ""}`}>{bajaConfianza}</p>
-          {bajaConfianza > 0 && <p className="text-xs text-slate-500">{ta.bajaTexto}</p>}
-        </Tarjeta>
-        <Tarjeta className="ring-1 ring-tinta-200">
-          <p className="text-sm text-slate-500">{ta.notasAltas}</p>
-          <p className="mt-1 text-2xl font-semibold text-tinta-600">{desempeno ? `${desempeno.altas} %` : "—"}</p>
-          <p className="text-xs text-slate-500">
-            {desempeno
-              ? formato(ta.notasAltasTexto, { r: formatoCal((rangos.alto * escala) / 100, escala), e: escala })
-              : conPuntaje(actividad)
-                ? ta.sinCalificaciones
-                : ta.sinPuntajeDesempeno}
-          </p>
-        </Tarjeta>
-        <Tarjeta className="ring-1 ring-error/30">
-          <p className="text-sm text-slate-500">{ta.notasBajas}</p>
-          <p className="mt-1 text-2xl font-semibold text-error">{desempeno ? `${desempeno.bajas} %` : "—"}</p>
-          <p className="text-xs text-slate-500">
-            {desempeno ? formato(ta.notasBajasTexto, { r: formatoCal((rangos.medio * escala) / 100, escala), e: escala }) : conPuntaje(actividad) ? ta.sinCalificaciones : ta.sinPuntajeDesempeno}
-          </p>
-        </Tarjeta>
-      </div>
-
-      <AlumnosEnActividad grupoId={grupo.id} alumnos={filas} />
       <div className="flex flex-wrap items-end gap-x-8">
         <SelectorVistaEvaluacion vista={vista} consulta={{ ...consulta, ...(typeof busqueda.alumno === "string" ? { alumno: busqueda.alumno } : {}) }} />
         <OrdenLista orden={orden} filtro={filtro} conteos={conteos} conservar={vista === "lista" ? { vista } : {}} />
