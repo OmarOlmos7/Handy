@@ -18,6 +18,7 @@ import { formato, type Idioma } from "./i18n/idiomas";
 import { idiomaDeActividad } from "./i18n/detectar";
 import { VARIANTES, leerVariante, nombrePais } from "./i18n/variantes";
 import { criteriosDelReactivo, fraccionCriterios, reactivosDelCriterio } from "./elementos";
+import { esTextoLargo, marcasDeTexto, nCriteriosTexto } from "./texto-marcado";
 import { diccionarioDe } from "./i18n/diccionario";
 import type { Actividad, CriterioEvaluacion, Escala, FormatoActividad, PaginaSolucion, PrecisionIA, TipoReactivo, Reactivo, RecomendacionesEstudio, RecursoEstudio, ResultadoReactivo, TipoConsumoIA, VersionActividad } from "./tipos";
 import { coinciden, letraVersion } from "./versiones";
@@ -1251,6 +1252,8 @@ const EsquemaEvaluacionPlataforma = z.object({
       comentario: z.string(),
       pasos: z.array(z.number()),
       criterios: z.array(z.number()),
+      errores: z.array(z.object({ fragmento: z.string(), comentario: z.string() })),
+      fragmentosCriterios: z.array(z.string()),
     }),
   ),
   positivos: z.array(z.string()),
@@ -1267,6 +1270,9 @@ Para cada reactivo que recibes:
 - criterios: solo para respuestas escritas que traen "criterios" en la rúbrica: un valor por cada criterio, en ese orden (1 lo cumple, 0.5 a medias, 0 no). Para los demás, lista vacía.
 - puntosSugeridos: puntos según la rúbrica (entre 0 y el valor del reactivo).
 - comentario: retroalimentación breve para el alumno, en segunda persona, máximo 20 palabras, sin LaTeX.
+- errores y fragmentosCriterios: solo para las PRODUCCIONES ESCRITAS (los reactivos marcados así: redacciones, ensayos, cartas, textos largos). Se corrigen como una hoja escrita a mano: el sistema subraya en el texto del alumno lo que copies y lo numera. Para los demás reactivos, listas vacías.
+  - errores: de 0 a 8 fragmentos con algo que corregir (ortografía, gramática, conjugación, concordancia, vocabulario, puntuación, coherencia o contenido), en el orden en que aparecen. "fragmento" se copia EXACTAMENTE como lo escribió el alumno, con sus errores, de 1 a 8 palabras, sin cambiar ni corregir nada. "comentario": qué está mal y cómo se corrige, en segunda persona, máximo 12 palabras (por ejemplo "Concordancia: «les enfants est» → «les enfants sont»").
+  - fragmentosCriterios: si el reactivo trae "criterios", uno por criterio en ese orden: el fragmento EXACTO del texto del alumno (de 1 a 8 palabras) donde mejor se ve si cumple o no ese criterio; cadena vacía si no hay un lugar concreto.
 
 Si el profesor dio criterios con porcentajes o recomendaciones, síguelos.
 Además:
@@ -1290,11 +1296,21 @@ export interface RespuestaParaIA {
 export async function evaluarRespuestasPlataforma(act: Actividad, respuestas: RespuestaParaIA[], uso: UsoIA): Promise<EvaluacionAlumno> {
   const numeros = new Set(respuestas.map((x) => x.numero));
   const rubrica = rubricaParaIA(act).filter((r) => numeros.has(r.numero));
+  /** Respuestas de texto largo: se corrigen como una hoja escrita, con subrayados y numerales. */
+  const produccion = (x: RespuestaParaIA) => {
+    const r = act.reactivos.find((y) => y.numero === x.numero);
+    return Boolean(r && !x.imagenes?.length && !x.material && esTextoLargo(r, x.texto));
+  };
   const contenido: Anthropic.Beta.BetaContentBlockParam[] = respuestas.flatMap((x): Anthropic.Beta.BetaContentBlockParam[] =>
     x.material
       ? [{ type: "text", text: `Reactivo ${x.numero}: evidencia digital que entregó el alumno.` }, ...bloquesMaterial(x.material, `Reactivo ${x.numero}`)]
       : [
-          { type: "text", text: x.imagenes?.length ? `Reactivo ${x.numero}: desarrollo del alumno en ${x.imagenes.length} archivo(s).` : `Reactivo ${x.numero}, respuesta escrita del alumno:\n${x.texto ?? ""}` },
+          {
+            type: "text",
+            text: x.imagenes?.length
+              ? `Reactivo ${x.numero}: desarrollo del alumno en ${x.imagenes.length} archivo(s).`
+              : `Reactivo ${x.numero}, ${produccion(x) ? "PRODUCCIÓN ESCRITA del alumno (marca errores y fragmentosCriterios)" : "respuesta escrita del alumno"}:\n${x.texto ?? ""}`,
+          },
           ...(x.imagenes?.length ? bloquesImagen(x.imagenes, `Reactivo ${x.numero}`) : []),
         ],
   );
@@ -1331,6 +1347,12 @@ export async function evaluarRespuestasPlataforma(act: Actividad, respuestas: Re
       } else {
         puntos = cuartos(Math.max(0, Math.min(r.puntos, ia.puntosSugeridos)));
       }
+      // Producción escrita: el código ubica en el texto del alumno lo que copió la IA.
+      const enviada = respuestas.find((x) => x.numero === r.numero);
+      const marcasTexto =
+        enviada && produccion(enviada)
+          ? marcasDeTexto(enviada.texto ?? "", ia.errores ?? [], ia.fragmentosCriterios ?? [], criterios ? nCriteriosTexto(act, r) : 0)
+          : undefined;
       return {
         numero: r.numero,
         puntosObtenidos: puntos,
@@ -1339,6 +1361,7 @@ export async function evaluarRespuestasPlataforma(act: Actividad, respuestas: Re
         comentario: ia.comentario,
         pasos,
         ...(criterios ? { criterios } : {}),
+        ...(marcasTexto && (marcasTexto.errores.length || marcasTexto.elementos.some(Boolean)) ? { marcasTexto } : {}),
       };
     });
   return { resultados, positivos: salida.positivos, mejoras: salida.mejoras };

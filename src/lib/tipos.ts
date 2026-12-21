@@ -639,6 +639,18 @@ export interface ResultadoReactivo {
    * alumno, en el orden de la clave. Ahí se dibuja la paloma o el tache con la letra correcta.
    */
   ubicacionesIncisos?: UbicacionInciso[];
+  /**
+   * Producciones escritas en plataforma (texto largo): errores subrayados en el texto del alumno y,
+   * por cada elemento de la rúbrica (mismo orden que `puntosPorElemento`), dónde se ve (o null).
+   */
+  marcasTexto?: { errores: TramoTexto[]; elementos: ({ inicio: number; fin: number } | null)[] };
+}
+
+/** Fragmento del texto que escribió el alumno: posiciones de carácter (fin exclusivo) y la nota. */
+export interface TramoTexto {
+  inicio: number;
+  fin: number;
+  comentario: string;
 }
 
 /** Respuesta de un renglón; si se elige una palabra de un conjunto, también dónde está la correcta. */
