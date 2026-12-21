@@ -884,6 +884,8 @@ const profesor: Diccionario["profesor"] = {
     aciertosReactivo: "每题结果",
   },
   evaluacionIndividual: {
+    reeditar: "重新编辑活动",
+    reeditarAyuda: "返回创建流程，修改活动的任何部分。",
     vista: "评估视图",
     individual: "逐个查看",
     lista: "总列表",

@@ -891,6 +891,8 @@ const profesor = {
     aciertosReactivo: "Aciertos por reactivo",
   },
   evaluacionIndividual: {
+    reeditar: "Re-editar actividad",
+    reeditarAyuda: "Vuelve al flujo de creación para cambiar cualquier sección de la actividad.",
     vista: "Vista de evaluación",
     individual: "Individual",
     lista: "Lista general",

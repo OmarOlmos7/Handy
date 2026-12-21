@@ -77,13 +77,17 @@ export async function ConFlujo({
   db,
   actividad,
   children,
+  ocultar = false,
 }: {
   /** Paso al que corresponde la página que se está viendo. */
   vista: PasoFlujo;
   db?: BaseDeDatos;
   actividad?: Actividad;
   children: ReactNode;
+  /** Sin la columna de pasos (p. ej. en Evaluación cuando ya hay entregas evaluadas). */
+  ocultar?: boolean;
 }) {
+  if (ocultar) return <>{children}</>;
   const { hechos, enCurso, visibles } = avanceFlujo(db, actividad);
   const { t } = await textos();
   const tf = t.profesor.flujo;

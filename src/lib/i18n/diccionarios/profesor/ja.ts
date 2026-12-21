@@ -893,6 +893,8 @@ const profesor: Diccionario["profesor"] = {
     aciertosReactivo: "問題ごとの結果",
   },
   evaluacionIndividual: {
+    reeditar: "アクティビティを再編集",
+    reeditarAyuda: "作成の流れに戻って、アクティビティのどの部分でも変更できます。",
     vista: "評価の表示",
     individual: "1人ずつ",
     lista: "一覧",
