@@ -123,7 +123,7 @@ export function Encabezado({
   );
 }
 
-/** Color de "eskola" en el nombre de la app: naranja del foco del logo, que contrasta con "iEureka" en negro. */
+/** Color de "eskola" en el nombre de la app: naranja del logo, que contrasta con "iEureka" en negro. */
 export const COLOR_ESKOLA = "#ea580c";
 
 /**
@@ -159,7 +159,7 @@ export function Logo({ claro = false, grande = false, src = "/logo.png" }: { cla
     return (
       <span className={`flex items-center gap-3 font-bold tracking-tight md:gap-5 ${color}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" width={330} height={382} className="h-24 w-auto max-w-[9rem] object-contain md:h-40 md:max-w-[14rem]" />
+        <img src={src} alt="" width={390} height={400} className="h-24 w-auto max-w-[9rem] object-contain md:h-40 md:max-w-[14rem]" />
         <NombreApp columna className="text-[26px] leading-[29px] md:text-[43px] md:leading-[48px]" />
       </span>
     );
@@ -167,7 +167,7 @@ export function Logo({ claro = false, grande = false, src = "/logo.png" }: { cla
   return (
     <span className={`flex items-center gap-2 font-semibold ${color}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" width={36} height={42} className="h-10 w-auto max-w-[5rem] object-contain" />
+      <img src={src} alt="" width={39} height={40} className="h-10 w-auto max-w-[5rem] object-contain" />
       <NombreApp />
     </span>
   );
