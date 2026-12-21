@@ -183,6 +183,27 @@ export function marcarTodos(
   return nuevas;
 }
 
+/** Siguiente marca al tocar una casilla de la tabla: sin marca → asistencia → retardo → falta → sin marca. */
+export function siguienteMarca(actual: EstadoAsistencia | undefined): EstadoAsistencia | undefined {
+  if (!actual) return "asistencia";
+  const i = ESTADOS_ASISTENCIA.indexOf(actual);
+  return ESTADOS_ASISTENCIA[i + 1];
+}
+
+/** Una sesión se puede marcar desde la tabla si ya llegó su día (hoy o antes) y no es asueto, o si ya tiene lista. */
+export function sesionEditable(s: Pick<SesionClase, "fecha" | "asueto">, hoy: string, conLista: boolean): boolean {
+  return conLista || (s.fecha <= hoy && !s.asueto);
+}
+
+/**
+ * Pone, cambia o quita (estado undefined) la marca de un alumno en una lista. Las demás marcas no
+ * se tocan. Devuelve una lista nueva.
+ */
+export function cambiarMarca(marcas: MarcaAsistencia[], matricula: string, estado: EstadoAsistencia | undefined): MarcaAsistencia[] {
+  const sin = marcas.filter((m) => m.matricula !== matricula);
+  return estado ? [...sin, { matricula, estado }] : sin;
+}
+
 export interface ConteoAsistencia {
   asistencia: number;
   retardo: number;

@@ -2,7 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AjustesCurso } from "@/components/asesorias";
-import { LeyendaAsistencia, ListaFueraHorario, PuntoEstado, TablaAsistenciaDesplazable } from "@/components/asistencia";
+import {
+  BotonTodosEnTabla,
+  CeldaAsistencia,
+  LeyendaAsistencia,
+  ListaFueraHorario,
+  MarcaCelda,
+  PuntoEstado,
+  TablaAsistenciaDesplazable,
+} from "@/components/asistencia";
 import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
 import { grupoDe } from "@/lib/almacen";
 import { ahoraEnMexico, asuetoDeAgenda, duracionTexto } from "@/lib/asesorias";
@@ -19,13 +27,13 @@ import {
   resumenCurso,
   resumenPorAlumno,
   sesionDeHoy,
+  sesionEditable,
   semanasDeSesiones,
   sesionesDelCurso,
 } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
 import { textos } from "@/lib/i18n/servidor";
 import { datosProfesor } from "@/lib/sesion";
-import type { EstadoAsistencia } from "@/lib/tipos";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
@@ -169,25 +177,26 @@ export default async function AsistenciaCurso({ params }: PageProps<"/profesor/g
                         <th
                           key={s.id}
                           {...(s.id === enfoque ? { "data-hoy": "" } : {})}
-                          className={`border-b border-slate-200 p-0 font-normal ${i === 0 ? "border-l" : ""} ${esHoy ? "bg-tinta-100" : estado === "asueto" ? "bg-slate-100" : "bg-slate-50"}`}
+                          className={`border-b border-slate-200 p-0 font-normal ${i === 0 ? "border-l" : ""} ${esHoy ? "semaforo-hoy text-emerald-950" : estado === "asueto" ? "bg-slate-100" : "bg-slate-50"}`}
                         >
                           <Link
                             href={`${base}/${s.id}`}
-                            title={`${formato(tc.abrirFecha, { fecha: fechaCorta(s.fecha, locale) })} · ${horaTexto(s.inicio)}–${horaTexto(s.fin)}${
+                            title={`${esHoy ? `${tc.hoyTomar} · ` : ""}${formato(tc.abrirFecha, { fecha: fechaCorta(s.fecha, locale) })} · ${horaTexto(s.inicio)}–${horaTexto(s.fin)}${
                               s.asueto ? ` · ${formato(tc.asueto, { nombre: s.asueto })}` : estado === "pendiente" ? ` · ${tc.pendiente}` : ""
                             }`}
-                            className="flex min-w-[2.75rem] flex-col items-center px-1.5 py-1.5 leading-tight hover:bg-tinta-50 hover:text-tinta-800"
+                            className={`flex min-w-[2.75rem] flex-col items-center px-1.5 py-1.5 leading-tight ${esHoy ? "hover:bg-emerald-600/20" : "hover:bg-tinta-50 hover:text-tinta-800"}`}
                           >
-                            <span className={`font-semibold ${esHoy ? "text-tinta-800" : "text-slate-700"}`}>{dia}</span>
-                            <span className="whitespace-nowrap text-slate-500">{diaMes(s.fecha, locale)}</span>
+                            <span className={`font-semibold ${esHoy ? "text-emerald-950" : "text-slate-700"}`}>{esHoy ? tc.hoy : dia}</span>
+                            <span className={`whitespace-nowrap ${esHoy ? "font-semibold text-emerald-950" : "text-slate-500"}`}>{diaMes(s.fecha, locale)}</span>
                             <span className="mt-0.5 h-1.5">
                               {esHoy ? (
-                                <span className="block h-1.5 w-1.5 rounded-full bg-tinta-600" />
+                                <span className="semaforo-luz block h-1.5 w-1.5 rounded-full bg-white" />
                               ) : estado === "pendiente" ? (
                                 <span className="block h-1.5 w-1.5 rounded-full bg-amber-500" />
                               ) : null}
                             </span>
                           </Link>
+                          {esHoy && !s.asueto && porAlumno.length > 0 && <BotonTodosEnTabla grupoId={grupo.id} sesion={s.id} fin={s.fin} />}
                         </th>
                       );
                     }),
@@ -224,10 +233,22 @@ export default async function AsistenciaCurso({ params }: PageProps<"/profesor/g
                             <td
                               key={s.id}
                               className={`border-b border-slate-100 px-1 py-1.5 text-center ${i === 0 ? "border-l border-l-slate-200" : ""} ${
-                                s.fecha === hoy ? "bg-tinta-50/70" : estado === "asueto" ? "bg-slate-100" : estado === "pendiente" ? "bg-amber-50/50" : ""
+                                s.fecha === hoy ? "bg-emerald-50" : estado === "asueto" ? "bg-slate-100" : estado === "pendiente" ? "bg-amber-50/50" : ""
                               } group-hover:bg-slate-50`}
                             >
-                              {lista ? <MarcaCelda estado={lista.get(a.matricula)} nombres={ta.estados} /> : null}
+                              {sesionEditable(s, hoy, !!lista) ? (
+                                <CeldaAsistencia
+                                  grupoId={grupo.id}
+                                  sesion={s.id}
+                                  fin={s.fin}
+                                  matricula={a.matricula}
+                                  estado={lista?.get(a.matricula)}
+                                  etiqueta={`${a.nombre} · ${fechaCorta(s.fecha, locale)}`}
+                                  hoy={s.fecha === hoy}
+                                />
+                              ) : lista ? (
+                                <MarcaCelda estado={lista.get(a.matricula)} nombres={ta.estados} />
+                              ) : null}
                             </td>
                           );
                         }),
@@ -279,26 +300,4 @@ function diaMes(fecha: string, locale: string) {
 
 function colorPorcentaje(p: number | null) {
   return p === null ? "text-slate-400" : p < 80 ? "text-error" : p < 90 ? "text-aviso" : "text-acierto";
-}
-
-const CELDA: Record<EstadoAsistencia, string> = {
-  asistencia: "bg-emerald-500 text-white",
-  retardo: "bg-amber-400 text-amber-950",
-  falta: "bg-red-500 text-white",
-};
-
-/** Marca de un alumno en una sesión con lista: cuadro de color con la inicial del estado, o guion sin marca. */
-function MarcaCelda({ estado, nombres }: { estado: EstadoAsistencia | undefined; nombres: Record<EstadoAsistencia | "sinMarca", string> }) {
-  if (!estado) {
-    return (
-      <span className="text-slate-300" title={nombres.sinMarca}>
-        –
-      </span>
-    );
-  }
-  return (
-    <span title={nombres[estado]} className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold ${CELDA[estado]}`}>
-      {nombres[estado].charAt(0).toUpperCase()}
-    </span>
-  );
 }

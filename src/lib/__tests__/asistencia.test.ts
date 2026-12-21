@@ -15,6 +15,9 @@ import {
   marcasPorSesion,
   semanasDeSesiones,
   marcarTodos,
+  cambiarMarca,
+  sesionEditable,
+  siguienteMarca,
   minutosPorSemana,
   periodoAsistencia,
   porcentajeAsistencia,
@@ -285,5 +288,36 @@ describe("asistenciaDeAlumno", () => {
     const b = asistenciaDeAlumno(g, ses, regs, "A2", "2026-08-12", 400);
     expect(b.semanas.flatMap((w) => w.sesiones.map((s) => s.estado))).toEqual(["falta", "sinMarca", "asistencia", "proxima"]);
     expect(b.porcentaje).toBe(50);
+  });
+});
+
+describe("marcar desde la tabla del curso", () => {
+  it("cada toque pasa a la siguiente marca y regresa a sin marca", () => {
+    expect(siguienteMarca(undefined)).toBe("asistencia");
+    expect(siguienteMarca("asistencia")).toBe("retardo");
+    expect(siguienteMarca("retardo")).toBe("falta");
+    expect(siguienteMarca("falta")).toBeUndefined();
+  });
+
+  it("solo se marcan sesiones de hoy o anteriores que no son asueto, salvo que ya tengan lista", () => {
+    expect(sesionEditable({ fecha: "2026-12-21" }, "2026-12-21", false)).toBe(true);
+    expect(sesionEditable({ fecha: "2026-12-01" }, "2026-12-21", false)).toBe(true);
+    expect(sesionEditable({ fecha: "2026-12-22" }, "2026-12-21", false)).toBe(false);
+    expect(sesionEditable({ fecha: "2026-12-01", asueto: "Asueto" }, "2026-12-21", false)).toBe(false);
+    expect(sesionEditable({ fecha: "2026-12-01", asueto: "Asueto" }, "2026-12-21", true)).toBe(true);
+  });
+
+  it("cambiar una marca no toca las de los demás", () => {
+    const marcas = [
+      { matricula: "A1", estado: "asistencia" as const },
+      { matricula: "A2", estado: "falta" as const },
+    ];
+    expect(cambiarMarca(marcas, "A2", "retardo")).toEqual([
+      { matricula: "A1", estado: "asistencia" },
+      { matricula: "A2", estado: "retardo" },
+    ]);
+    expect(cambiarMarca(marcas, "A3", "asistencia")).toHaveLength(3);
+    expect(cambiarMarca(marcas, "A1", undefined)).toEqual([{ matricula: "A2", estado: "falta" }]);
+    expect(marcas).toHaveLength(2);
   });
 });
