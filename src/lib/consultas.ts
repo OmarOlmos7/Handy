@@ -15,6 +15,11 @@ export interface Diapositiva {
   imagen?: string;
   /** Opciones de respuesta (opción única, múltiple y ranking). V/F y sí/no usan las del idioma. */
   opciones: string[];
+  /**
+   * Imagen de cada opción (opción única y múltiple), en el mismo orden que `opciones`; "" = sin
+   * imagen. Se muestra arriba de la opción en la pantalla del salón y en el teléfono.
+   */
+  imagenesOpciones?: string[];
 }
 
 /** Lo que se está proyectando cuando la consulta está en vivo. */
@@ -62,6 +67,27 @@ export const MAX_TITULO = 120;
 
 /** Tipos que el alumno contesta eligiendo entre opciones fijas o escritas por el profesor. */
 export const conOpciones = (tipo: TipoPregunta) => tipo === "unica" || tipo === "multiple" || tipo === "ranking";
+/** Tipos cuyas opciones pueden llevar imagen. */
+export const conImagenEnOpciones = (tipo: TipoPregunta) => tipo === "unica" || tipo === "multiple";
+
+/** Imagen de la opción i ("" si no tiene o el tipo no las usa). */
+export function imagenDeOpcion(d: Pick<Diapositiva, "tipo" | "imagenesOpciones">, i: number): string {
+  return conImagenEnOpciones(d.tipo) ? (d.imagenesOpciones?.[i] ?? "") : "";
+}
+
+/** Ajusta las imágenes de las opciones al número de opciones (y las quita si todas están vacías). */
+export function ajustarImagenesOpciones(d: Diapositiva): Diapositiva {
+  const { imagenesOpciones, ...resto } = d;
+  if (!conImagenEnOpciones(d.tipo) || !imagenesOpciones?.some(Boolean)) return resto;
+  const lista = d.opciones.map((_, i) => imagenesOpciones[i] ?? "");
+  return lista.some(Boolean) ? { ...resto, imagenesOpciones: lista } : resto;
+}
+
+/** Nombres de archivo de imagen que usa una pregunta (la suya y las de sus opciones). */
+export function imagenesDe(d: Diapositiva): string[] {
+  return [d.imagen ?? "", ...(d.imagenesOpciones ?? [])].filter(Boolean);
+}
+
 /** Tipos con dos opciones fijas (las pone el idioma del profesor). */
 export const deDosOpciones = (tipo: TipoPregunta) => tipo === "vf" || tipo === "sino";
 
@@ -100,10 +126,12 @@ export function limpiarDiapositivas(entrada: unknown): Diapositiva[] {
     const tipo = TIPOS_PREGUNTA.includes(d.tipo as TipoPregunta) ? (d.tipo as TipoPregunta) : "unica";
     const opciones = conOpciones(tipo) && Array.isArray(d.opciones) ? d.opciones.slice(0, MAX_OPCIONES).map((o) => recortar(o, MAX_OPCION)) : [];
     while (conOpciones(tipo) && opciones.length < MIN_OPCIONES) opciones.push("");
-    const imagen = typeof d.imagen === "string" && /^[a-z0-9-]+\.webp$/i.test(d.imagen) ? d.imagen : undefined;
+    const nombreImagen = (v: unknown) => (typeof v === "string" && /^[a-z0-9-]+\.webp$/i.test(v) ? v : "");
+    const imagen = nombreImagen(d.imagen) || undefined;
+    const imagenesOpciones = conImagenEnOpciones(tipo) && Array.isArray(d.imagenesOpciones) ? opciones.map((_, i) => nombreImagen((d.imagenesOpciones as unknown[])[i])) : [];
     // El texto de la pregunta conserva los saltos de renglón (solo se recortan espacios al final).
     const pregunta = typeof d.pregunta === "string" ? d.pregunta.replace(/\r/g, "").slice(0, MAX_PREGUNTA) : "";
-    salida.push({ id, tipo, pregunta, opciones, ...(imagen ? { imagen } : {}) });
+    salida.push({ id, tipo, pregunta, opciones, ...(imagen ? { imagen } : {}), ...(imagenesOpciones.some(Boolean) ? { imagenesOpciones } : {}) });
   }
   return salida;
 }
@@ -262,7 +290,7 @@ export interface VistaAlumno {
   indice: number;
   total: number;
   abierta: boolean;
-  diapositiva?: { id: string; tipo: TipoPregunta; pregunta: string; imagen?: string; opciones: string[] };
+  diapositiva?: { id: string; tipo: TipoPregunta; pregunta: string; imagen?: string; opciones: string[]; imagenesOpciones?: string[] };
 }
 
 /** Arma lo que ve el alumno a partir de la consulta (sin respuestas de nadie). */
@@ -275,7 +303,19 @@ export function vistaAlumno(c: Consulta, fijas: { vf: [string, string]; sino: [s
     total: c.diapositivas.length,
     abierta: Boolean(c.enVivo?.abierta),
     ...(c.enVivo && d
-      ? { diapositiva: { id: d.id, tipo: d.tipo, pregunta: d.pregunta, opciones: opcionesDe(d, fijas), ...(d.imagen ? { imagen: `/api/consultas/${c.id}/imagen/${d.imagen}` } : {}) } }
+      ? {
+          diapositiva: {
+            id: d.id,
+            tipo: d.tipo,
+            pregunta: d.pregunta,
+            opciones: opcionesDe(d, fijas),
+            ...(d.imagen ? { imagen: urlImagen(c.id, d.imagen) } : {}),
+            ...(conImagenEnOpciones(d.tipo) && d.imagenesOpciones?.some(Boolean) ? { imagenesOpciones: d.opciones.map((_, i) => (imagenDeOpcion(d, i) ? urlImagen(c.id, imagenDeOpcion(d, i)) : "")) } : {}),
+          },
+        }
       : {}),
   };
 }
+
+/** Dirección pública de una imagen de la consulta. */
+export const urlImagen = (codigo: string, nombre: string) => `/api/consultas/${codigo}/imagen/${nombre}`;

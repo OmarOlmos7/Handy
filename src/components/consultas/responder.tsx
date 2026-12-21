@@ -204,11 +204,14 @@ function Formulario({
               type="button"
               onClick={() => setUno(i)}
               aria-pressed={uno === i}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-base font-medium transition ${uno === i ? "text-white shadow" : "bg-slate-50 text-slate-800 ring-1 ring-slate-200"}`}
+              className={`flex w-full flex-col gap-2 rounded-xl px-4 py-3 text-left text-base font-medium transition ${uno === i ? "text-white shadow" : "bg-slate-50 text-slate-800 ring-1 ring-slate-200"}`}
               style={uno === i ? { background: colorOpcion(i) } : undefined}
             >
-              <span className="h-4 w-4 shrink-0 rounded-full border-2" style={{ borderColor: uno === i ? "white" : colorOpcion(i), background: uno === i ? "white" : undefined }} />
-              {o}
+              <ImagenOpcion src={d.imagenesOpciones?.[i]} />
+              <span className="flex items-center gap-3">
+                <span className="h-4 w-4 shrink-0 rounded-full border-2" style={{ borderColor: uno === i ? "white" : colorOpcion(i), background: uno === i ? "white" : undefined }} />
+                {o}
+              </span>
             </button>
           ))}
         </fieldset>
@@ -219,10 +222,13 @@ function Formulario({
           {d.opciones.map((o, i) => {
             const marcado = varios.includes(i);
             return (
-              <label key={i} className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-base font-medium ring-1 transition ${marcado ? "bg-tinta-50 ring-tinta-400" : "bg-slate-50 ring-slate-200"}`}>
-                <input type="checkbox" checked={marcado} onChange={() => setVarios((v) => (marcado ? v.filter((x) => x !== i) : [...v, i]))} className="h-5 w-5 accent-tinta-600" />
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: colorOpcion(i) }} />
-                {o}
+              <label key={i} className={`flex w-full cursor-pointer flex-col gap-2 rounded-xl px-4 py-3 text-base font-medium ring-1 transition ${marcado ? "bg-tinta-50 ring-tinta-400" : "bg-slate-50 ring-slate-200"}`}>
+                <ImagenOpcion src={d.imagenesOpciones?.[i]} />
+                <span className="flex items-center gap-3">
+                  <input type="checkbox" checked={marcado} onChange={() => setVarios((v) => (marcado ? v.filter((x) => x !== i) : [...v, i]))} className="h-5 w-5 accent-tinta-600" />
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: colorOpcion(i) }} />
+                  {o}
+                </span>
               </label>
             );
           })}
@@ -292,6 +298,13 @@ function Formulario({
       </Boton>
     </div>
   );
+}
+
+/** Imagen de una opción, arriba de su texto (solo si la tiene). */
+function ImagenOpcion({ src }: { src?: string }) {
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element -- imagen de la opción
+  return <img src={src} alt="" className="max-h-32 w-full rounded-lg bg-white object-contain" />;
 }
 
 function intercambiar(lista: number[], a: number, b: number) {

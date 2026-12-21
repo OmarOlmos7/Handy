@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  ajustarImagenesOpciones,
   cambiarTipo,
+  imagenesDe,
   clavePalabra,
   limpiarDiapositivas,
   nuevoCodigo,
@@ -106,6 +108,36 @@ describe("editor", () => {
   });
   it("la nube pone las palabras grandes al centro", () => {
     expect(ordenNube([1, 2, 3, 4, 5])).toEqual([4, 2, 1, 3, 5]);
+  });
+});
+
+describe("imágenes en las opciones", () => {
+  it("se guardan solo en opción única y múltiple, alineadas a las opciones", () => {
+    const [unica, ranking] = limpiarDiapositivas([
+      { id: "abcd1234", tipo: "unica", opciones: ["a", "b", "c"], imagenesOpciones: ["x1.webp", "../malo.webp", ""] },
+      { id: "efgh5678", tipo: "ranking", opciones: ["a", "b"], imagenesOpciones: ["x1.webp", "x2.webp"] },
+    ]);
+    expect(unica.imagenesOpciones).toEqual(["x1.webp", "", ""]);
+    expect(ranking.imagenesOpciones).toBeUndefined();
+    expect(imagenesDe({ ...unica, imagen: "p.webp" })).toEqual(["p.webp", "x1.webp"]);
+  });
+  it("se ajustan al quitar opciones o cambiar a un tipo sin imágenes", () => {
+    const base: Diapositiva = { id: "p1", tipo: "multiple", pregunta: "", opciones: ["a", "b", "c"], imagenesOpciones: ["", "", "c.webp"] };
+    expect(ajustarImagenesOpciones({ ...base, opciones: ["a", "b"], imagenesOpciones: ["", ""] }).imagenesOpciones).toBeUndefined();
+    expect(ajustarImagenesOpciones({ ...base, opciones: [...base.opciones, "d"] }).imagenesOpciones).toEqual(["", "", "c.webp", ""]);
+    expect(ajustarImagenesOpciones(cambiarTipo(base, "texto")).imagenesOpciones).toBeUndefined();
+  });
+  it("el teléfono recibe la dirección de cada imagen", () => {
+    const c: Consulta = {
+      id: "123456",
+      profesorId: "p",
+      titulo: "",
+      creada: "",
+      actualizada: "",
+      diapositivas: [{ id: "p1", tipo: "unica", pregunta: "", opciones: ["a", "b"], imagenesOpciones: ["", "b.webp"] }],
+      enVivo: { indice: 0, abierta: true, resultados: true, iniciada: "" },
+    };
+    expect(vistaAlumno(c, fijas).diapositiva?.imagenesOpciones).toEqual(["", "/api/consultas/123456/imagen/b.webp"]);
   });
 });
 

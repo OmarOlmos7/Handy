@@ -28,6 +28,7 @@ export function Escenario({
   cerrada = false,
   union,
   imagen,
+  imagenesOpciones,
   miniatura = false,
   pie,
   alAmpliarQr,
@@ -41,6 +42,8 @@ export function Escenario({
   union?: Union;
   /** Dirección de la imagen de la pregunta. */
   imagen?: string;
+  /** Direcciones de las imágenes de las opciones ("" = sin imagen), en el orden de `opciones`. */
+  imagenesOpciones?: string[];
   miniatura?: boolean;
   pie?: ReactNode;
   alAmpliarQr?: () => void;
@@ -95,9 +98,9 @@ export function Escenario({
           )}
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             {mostrarResultados ? (
-              <Grafica diapositiva={diapositiva} opciones={opciones} resultados={resultados} miniatura={miniatura} />
+              <Grafica diapositiva={diapositiva} opciones={opciones} imagenesOpciones={imagenesOpciones} resultados={resultados} miniatura={miniatura} />
             ) : (
-              <SinResultados opciones={opciones} texto={tc.presentador.ocultos} />
+              <SinResultados opciones={opciones} imagenesOpciones={imagenesOpciones} texto={tc.presentador.ocultos} />
             )}
           </div>
         </div>
@@ -116,14 +119,17 @@ export function Escenario({
   );
 }
 
-function SinResultados({ opciones, texto }: { opciones: string[]; texto: string }) {
+function SinResultados({ opciones, imagenesOpciones, texto }: { opciones: string[]; imagenesOpciones?: string[]; texto: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center" style={{ gap: "1.4cqw" }}>
       {opciones.length > 0 && (
         <div className="flex flex-wrap justify-center" style={{ gap: "1cqw" }}>
           {opciones.map((o, i) => (
-            <span key={i} className="rounded-full font-medium text-white" style={{ ...cq(1.8), padding: "0.6cqw 1.6cqw", background: COLORES_CONSULTA[i % COLORES_CONSULTA.length] }}>
-              {o || "…"}
+            <span key={i} className="flex flex-col items-center" style={{ gap: "0.6cqw" }}>
+              {imagenesOpciones?.[i] && <ImagenOpcion src={imagenesOpciones[i]} />}
+              <span className="rounded-full font-medium text-white" style={{ ...cq(1.8), padding: "0.6cqw 1.6cqw", background: COLORES_CONSULTA[i % COLORES_CONSULTA.length] }}>
+                {o || "…"}
+              </span>
             </span>
           ))}
         </div>
@@ -135,7 +141,19 @@ function SinResultados({ opciones, texto }: { opciones: string[]; texto: string 
   );
 }
 
-function Grafica({ diapositiva, opciones, resultados, miniatura }: { diapositiva: Diapositiva; opciones: string[]; resultados?: Resultados | null; miniatura: boolean }) {
+function Grafica({
+  diapositiva,
+  opciones,
+  imagenesOpciones,
+  resultados,
+  miniatura,
+}: {
+  diapositiva: Diapositiva;
+  opciones: string[];
+  imagenesOpciones?: string[];
+  resultados?: Resultados | null;
+  miniatura: boolean;
+}) {
   const { t } = useTextos();
   const tp = t.consultas.presentador;
   const dos = diapositiva.tipo === "vf" || diapositiva.tipo === "sino";
@@ -201,6 +219,7 @@ function Grafica({ diapositiva, opciones, resultados, miniatura }: { diapositiva
   const conteos = resultados?.tipo === "opciones" ? resultados.conteos : opciones.map(() => 0);
   const total = resultados?.total ?? 0;
   const max = Math.max(1, ...conteos);
+  const conImagenes = Boolean(imagenesOpciones?.some(Boolean));
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex min-h-0 flex-1 items-end justify-center" style={{ gap: opciones.length > 5 ? "1.4cqw" : "3cqw" }}>
@@ -208,6 +227,8 @@ function Grafica({ diapositiva, opciones, resultados, miniatura }: { diapositiva
           const veces = conteos[i] ?? 0;
           return (
             <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end" style={{ maxWidth: "16cqw" }}>
+              {/* Imagen de la opción, arriba de su columna. */}
+              {conImagenes && <div className="mb-auto flex w-full shrink-0 justify-center">{imagenesOpciones?.[i] ? <ImagenOpcion src={imagenesOpciones[i]} /> : null}</div>}
               {!miniatura && (
                 <span className="font-semibold text-slate-800" style={cq(1.8)}>
                   {veces}
@@ -219,7 +240,7 @@ function Grafica({ diapositiva, opciones, resultados, miniatura }: { diapositiva
               )}
               <div
                 className="mt-[0.4cqw] w-full rounded-t-[0.8cqw] transition-all duration-500"
-                style={{ height: `${Math.max(2, (veces / max) * 82)}%`, background: colores[i % colores.length] }}
+                style={{ height: `${Math.max(2, (veces / max) * (conImagenes ? 45 : 82))}%`, background: colores[i % colores.length] }}
               />
             </div>
           );
@@ -233,6 +254,14 @@ function Grafica({ diapositiva, opciones, resultados, miniatura }: { diapositiva
         ))}
       </div>
     </div>
+  );
+}
+
+/** Imagen de una opción (cuadrada, recortada sin deformar). */
+function ImagenOpcion({ src }: { src: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- imagen subida por el profesor
+    <img src={src} alt="" className="aspect-square rounded-[0.6cqw] bg-slate-50 object-cover ring-1 ring-slate-200" style={{ width: "min(100%, 11cqw)" }} />
   );
 }
 
@@ -252,6 +281,7 @@ export function Miniatura({
   diapositiva,
   opciones,
   imagen,
+  imagenesOpciones,
   insignia,
   onClick,
 }: {
@@ -260,6 +290,7 @@ export function Miniatura({
   diapositiva: Diapositiva;
   opciones: string[];
   imagen?: string;
+  imagenesOpciones?: string[];
   insignia?: ReactNode;
   onClick: () => void;
 }) {
@@ -273,7 +304,7 @@ export function Miniatura({
         className={`relative block w-full overflow-hidden rounded-md text-left shadow-sm transition ${activa ? "ring-[3px] ring-tinta-500" : "ring-1 ring-slate-300 hover:ring-2 hover:ring-tinta-300"}`}
       >
         <span className="pointer-events-none block">
-          <Escenario diapositiva={diapositiva} opciones={opciones} imagen={imagen} miniatura />
+          <Escenario diapositiva={diapositiva} opciones={opciones} imagen={imagen} imagenesOpciones={imagenesOpciones} miniatura />
         </span>
         {insignia && <span className="absolute right-1 top-1">{insignia}</span>}
       </button>
