@@ -373,6 +373,15 @@ export function puntosSuperiores(p: PrecisionIA): typeof ESCALA {
   return ESCALA.slice(indiceEscala(p) + 1);
 }
 
+/**
+ * Modelo para re-evaluar con un clic: el siguiente modelo (Haiku → Sonnet bajo → Opus bajo); con
+ * Opus, su siguiente esfuerzo. `undefined` si ya se usó el más preciso.
+ */
+export function modeloSuperior(p: PrecisionIA): (typeof ESCALA)[number] | undefined {
+  const arriba = puntosSuperiores(p);
+  return arriba.find((e) => e.precision.motor !== p.motor) ?? arriba[0];
+}
+
 /** Configuración completa con los valores predeterminados donde falte algo. */
 export function configuracionDe(c: ConfiguracionProfesor | undefined) {
   return {

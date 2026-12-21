@@ -1,4 +1,3 @@
-import { estadoEnvio } from "@/lib/periodo";
 import { IconoGrafica } from "@/components/iconos";
 import { ConFlujo } from "@/components/flujo-actividad";
 import { notFound, redirect } from "next/navigation";
@@ -7,8 +6,7 @@ import Link from "next/link";
 import { AutoActualizar } from "@/components/auto-actualizar";
 import { BorrarEntrega } from "@/components/borrar-entrega";
 import { EvaluarTodo } from "@/components/evaluar-todo";
-import { ReevaluarActividad } from "@/components/reevaluar-actividad";
-import { saldoDe } from "@/lib/cuentas";
+import { ReevaluarConIA, ReevaluarTodas, type ReevaluacionEntrega } from "@/components/reevaluar-ia";
 import {
   BotonLink,
   Encabezado,
@@ -24,16 +22,15 @@ import { evaluandoAhora } from "@/lib/evaluacion";
 import { enEsperaDeCreditos } from "@/lib/espera-creditos";
 import { datosProfesor } from "@/lib/sesion";
 import { calificacion, calificada, escalaDe, formatoCal } from "@/lib/estadisticas";
-import { configuracionDe, precisionEvaluacion, usoEvaluacion } from "@/lib/configuracion";
-import { fechaHoraLarga, resultadosDisponibles } from "@/lib/resultados";
+import { INFO_MOTOR, creditosPorPagina, esPrecision, modeloSuperior, precisionEvaluacion, sumarCreditos } from "@/lib/configuracion";
+import { creditosPlataforma } from "@/lib/plataforma";
+import type { PrecisionIA } from "@/lib/tipos";
 import { textos } from "@/lib/i18n/servidor";
 import { listaParaRubrica } from "@/lib/modalidad";
 import { conPuntaje } from "@/lib/modalidad";
 import { formato } from "@/lib/i18n/idiomas";
 import { leerFiltro, leerOrden, ordenarEntregas } from "@/lib/listas";
 import { OrdenLista } from "@/components/orden-lista";
-import { CopiarActividad } from "@/components/copiar-elemento";
-import { tituloCopia } from "@/lib/copiar";
 import { createHash } from "node:crypto";
 import { actividadDeVersion } from "@/lib/versiones";
 import { esPlataforma } from "@/lib/plataforma";
@@ -59,12 +56,25 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
   // Las entregas se evalúan solas; el botón queda para reintentar las que fallaron.
   const porEvaluar = entregas.filter((e) => e.estado === "entregada" && e.imagenes?.length && !evaluandoAhora(e.evaluandoDesde));
   // Entregas que se pueden re-evaluar: ya evaluadas y con sus fotos (las archivadas solo tienen el PDF).
-  const reevaluables = entregas.filter((e) => e.estado !== "sin_entregar" && e.resultados.length > 0 && e.imagenes?.length && !evaluandoAhora(e.evaluandoDesde));
-  const conf = configuracionDe(profesor.config);
+  const reevaluables = entregas.filter(
+    (e) => e.estado !== "sin_entregar" && e.resultados.length > 0 && (esPlataforma(actividad) ? Boolean(e.respuestas) : Boolean(e.imagenes?.length)) && !evaluandoAhora(e.evaluandoDesde),
+  );
   const { t, locale } = await textos();
   const tc = t.profesor.comun;
   const ta = t.profesor.actividad;
   const nombre = (m: string) => grupo.alumnos.find((a) => a.matricula === m)?.nombre ?? m;
+  const nombreModelo = (p: PrecisionIA) => `${INFO_MOTOR[p.motor].nombreCorto} - ${t.esfuerzos[p.esfuerzo]}`;
+  // Re-evaluar con un clic: cada entrega con el modelo superior al que la evaluó (guardado en ella).
+  const reevaluaciones: ReevaluacionEntrega[] = reevaluables.flatMap((e) => {
+    const usado: PrecisionIA = esPrecision(e.modeloEvaluacion) ? e.modeloEvaluacion : precisionEvaluacion(actividad, profesor.config);
+    const sup = modeloSuperior(usado);
+    if (!sup) return [];
+    const version = actividadDeVersion(actividad, e.version);
+    const creditos = esPlataforma(actividad)
+      ? creditosPlataforma(version, e.respuestas ?? [], sup.precision)
+      : sumarCreditos((e.imagenes?.length ?? 0) * creditosPorPagina(sup.precision));
+    return [{ matricula: e.matricula, nombre: nombre(e.matricula), clave: sup.clave, modelo: nombreModelo(sup.precision), usado: nombreModelo(usado), creditos }];
+  });
   const busqueda = await searchParams;
   const orden = leerOrden(busqueda.orden);
   const filtro = leerFiltro(busqueda.ver);
@@ -95,66 +105,32 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
           <span className="flex flex-wrap items-center gap-2">
             {formato(tc.aplicada, { f: fechaLarga(actividad.fechaAplicacion, locale) })}
             <InsigniaActividad estado={estadoActividad(db, actividad)} />
-            {actividad.visibleDesde && (
-              <Insignia tono="azul">{formato(ta.altaDesde, { f: fechaHoraLarga(actividad.visibleDesde, locale) })}</Insignia>
-            )}
-            {(actividad.envioDesde || actividad.envioHasta) && (
-              <Insignia tono={estadoEnvio(actividad) === "cerrado" ? "rojo" : "azul"}>
-                {actividad.envioDesde && actividad.envioHasta
-                  ? formato(ta.recepcion, { desde: fechaHoraLarga(actividad.envioDesde, locale), hasta: fechaHoraLarga(actividad.envioHasta, locale) })
-                  : actividad.envioHasta
-                    ? formato(ta.recepcionHasta, { hasta: fechaHoraLarga(actividad.envioHasta, locale) })
-                    : formato(ta.recepcionDesde, { desde: fechaHoraLarga(actividad.envioDesde!, locale) })}
-              </Insignia>
-            )}
-            {actividad.resultadosDesde && (
-              <Insignia tono={resultadosDisponibles(actividad) ? "verde" : "ambar"}>
-                {formato(ta.resultadosVisibles, { f: fechaHoraLarga(actividad.resultadosDesde, locale) })}
-              </Insignia>
-            )}
-            {actividad.temario && (
-              <span className="basis-full text-xs text-slate-500" title={actividad.temario.temas.join(" · ")}>
-                📚 {actividad.temario.unidad}
-                {actividad.temario.temas.length > 0 && ` · ${actividad.temario.temas.slice(0, 4).join(" · ")}${actividad.temario.temas.length > 4 ? " …" : ""}`}
-              </span>
-            )}
           </span>
         }
-        acciones={
-          <>
-            <BotonLink href={`/profesor/actividades/${id}/editar`} variante="secundario" title={t.profesor.evaluacionIndividual.reeditarAyuda}>
-              ✎ {t.profesor.evaluacionIndividual.reeditar}
-            </BotonLink>
-            <BotonLink href={`/profesor/actividades/${id}/analiticas`} variante="secundario">
-              <IconoGrafica /> {ta.analiticas}
-            </BotonLink>
-            <BotonLink href={`/profesor/actividades/${id}/hoja`} variante="secundario">
-              {tc.hojaQr}
-            </BotonLink>
-            <CopiarActividad
-              actividadId={id}
-              grupoId={grupo.id}
-              cursoActual={`${grupo.materia} · ${grupo.nombre}`}
-              tituloCopia={tituloCopia(actividad.titulo, db.actividades.filter((a) => a.grupoId === grupo.id).map((a) => a.titulo), t.copiar.sufijo)}
-              cursos={db.grupos.filter((g) => g.id !== grupo.id && !g.archivado).map((g) => ({ id: g.id, nombre: `${g.materia} · ${g.nombre}` }))}
-            />
-            {entregas.some((e) => e.resultados.length > 0 && (e.imagenes?.length || e.pdf)) && (
-              <a
-                href={`/api/pdf/${id}/grupo`}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50"
-              >
-                {tc.descargarPdfGrupo}
-              </a>
-            )}
-            {actividad.rubricaConfirmada && (
-              <EvaluarTodo
-                actividadId={id}
-                pendientes={porEvaluar.map((e) => ({ matricula: e.matricula, nombre: nombre(e.matricula) }))}
-              />
-            )}
-          </>
-        }
       />
+      {/* Bajo el título, en un renglón: analíticas, hoja imprimible y PDF del grupo. */}
+      <div className="no-imprimir -mt-3 mb-5 flex flex-wrap gap-2">
+        <BotonLink href={`/profesor/actividades/${id}/analiticas`} variante="secundario">
+          <IconoGrafica /> {ta.analiticas}
+        </BotonLink>
+        <BotonLink href={`/profesor/actividades/${id}/hoja`} variante="secundario">
+          {tc.hojaQr}
+        </BotonLink>
+        {entregas.some((e) => e.resultados.length > 0 && (e.imagenes?.length || e.pdf)) && (
+          <a
+            href={`/api/pdf/${id}/grupo`}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50"
+          >
+            {tc.descargarPdfGrupo}
+          </a>
+        )}
+        {actividad.rubricaConfirmada && (
+          <EvaluarTodo
+            actividadId={id}
+            pendientes={porEvaluar.map((e) => ({ matricula: e.matricula, nombre: nombre(e.matricula) }))}
+          />
+        )}
+      </div>
       <ConFlujo vista={5} db={db} actividad={actividad} ocultar={conEvaluaciones}>
       <AutoActualizar activo={evaluando.length > 0} />
 
@@ -180,26 +156,6 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
       )}
 
 
-      {actividad.rubricaConfirmada && !cuestionario && (
-        <ReevaluarActividad
-          actividadId={id}
-          motor={precisionEvaluacion(actividad, profesor.config).motor}
-          esfuerzos={conf.esfuerzos}
-          esfuerzoActual={precisionEvaluacion(actividad, profesor.config).esfuerzo}
-          general={conf.modelos[usoEvaluacion(actividad)]}
-          instrucciones={actividad.instrucciones ?? ""}
-          evaluadas={entregas.filter((e) => e.estado !== "sin_entregar" && e.resultados.length > 0).length}
-          entregas={reevaluables.map((e) => ({ matricula: e.matricula, nombre: nombre(e.matricula), paginas: e.imagenes?.length ?? 0 }))}
-          saldo={saldoDe(db, profesor.id)}
-          abiertoInicial={busqueda.reevaluar === "1"}
-          conRubricaAnterior={
-            actividad.rubricaEditadaEn
-              ? entregas.filter((e) => e.estado !== "sin_entregar" && e.resultados.length > 0 && (e.evaluadaEn ?? "") < actividad.rubricaEditadaEn!).length
-              : 0
-          }
-        />
-      )}
-
       {!actividad.rubricaConfirmada && (
         <Tarjeta className="mb-6 border-l-4 border-aviso">
           <p className="font-medium">{listaParaRubrica(actividad) ? ta.confirmaRubrica : ta.faltaSolucion}</p>
@@ -217,6 +173,11 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
       <div className="flex flex-wrap items-end gap-x-8">
         <SelectorVistaEvaluacion vista={vista} consulta={{ ...consulta, ...(typeof busqueda.alumno === "string" ? { alumno: busqueda.alumno } : {}) }} />
         <OrdenLista orden={orden} filtro={filtro} conteos={conteos} conservar={vista === "lista" ? { vista } : {}} />
+        {vista === "lista" && actividad.rubricaConfirmada && !cuestionario && (
+          <div className="mb-3">
+            <ReevaluarTodas actividadId={id} entregas={reevaluaciones} />
+          </div>
+        )}
       </div>
       {vista === "individual" ? (
         !actual ? (
@@ -250,6 +211,9 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
                 <Insignia tono="ambar">{formato(ta.conBaja, { n: actual.resultados.filter((r) => r.confianza === "baja").length })}</Insignia>
               )}
               <span className="ml-auto flex items-center gap-3">
+                {actividad.rubricaConfirmada && !cuestionario && actual.resultados.length > 0 && (
+                  <ReevaluarConIA actividadId={id} entrega={reevaluaciones.find((r) => r.matricula === actual.matricula)} />
+                )}
                 {actual.estado !== "sin_entregar" && (
                   <Link
                     href={`/entregar/${id}?m=${encodeURIComponent(actual.matricula)}&n=${encodeURIComponent(nombre(actual.matricula))}`}

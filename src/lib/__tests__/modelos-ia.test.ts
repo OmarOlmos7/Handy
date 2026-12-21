@@ -15,6 +15,7 @@ import {
   precisionInicialEvaluacion,
   precisionPropia,
   puntosSuperiores,
+  modeloSuperior,
 } from "../configuracion";
 import { SinSaldoRespaldo, conRespaldo, sinRespuestaIA } from "../respaldo-ia";
 import type { Actividad, PrecisionIA } from "../tipos";
@@ -96,6 +97,14 @@ describe("nivel de una actividad", () => {
   it("modelos superiores para re-evaluar", () => {
     expect(puntosSuperiores(haikuAlto).map((e) => e.clave)).toEqual(["medio-bajo", "medio-medio", "medio-alto", "preciso-bajo", "preciso-medio"]);
     expect(puntosSuperiores({ motor: "preciso", esfuerzo: "medio" })).toEqual([]);
+  });
+
+  it("modelo superior de un clic: el siguiente modelo, o el siguiente esfuerzo con Opus", () => {
+    expect(modeloSuperior(haikuAlto)?.clave).toBe("medio-bajo");
+    expect(modeloSuperior({ motor: "rapido", esfuerzo: "bajo" })?.clave).toBe("medio-bajo");
+    expect(modeloSuperior({ motor: "medio", esfuerzo: "medio" })?.clave).toBe("preciso-bajo");
+    expect(modeloSuperior({ motor: "preciso", esfuerzo: "bajo" })?.clave).toBe("preciso-medio");
+    expect(modeloSuperior({ motor: "preciso", esfuerzo: "medio" })).toBeUndefined();
   });
 });
 
