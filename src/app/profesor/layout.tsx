@@ -44,6 +44,8 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
           { href: "/profesor/temporizador", texto: tm.temporizador, icono: "temporizador", seccion: tm.herramientas, compacto: true },
           // Consultas en vivo con QR (encuestas que contestan los alumnos desde su teléfono).
           { href: "/profesor/consultas", texto: t.consultas.menu, icono: "consultas", seccion: tm.herramientas, compacto: true },
+          // Juega con Pascal: concurso de preguntas en vivo con carrera hacia la portería y podio.
+          { href: "/profesor/juegos", texto: "Juega con Pascal", icono: "juego", seccion: tm.herramientas, compacto: true },
           // Antes de Crear queda el hueco de la sección Alumnos del curso (solo dentro de un curso).
           { href: "/profesor/actividades/nueva", texto: t.barra.nuevaActividad, destacado: true, icono: "nueva", seccion: tm.crear, ranuraAntes: true, compacto: true },
           // Planeación con IA (ícono de tabla) en el 2.º lugar, donde estaba Proyecto (pedido de Omar, 2026-12-15).
