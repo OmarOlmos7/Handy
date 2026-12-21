@@ -34,3 +34,31 @@ export async function conRespaldo<T>(
   const resultado = await llamar(PRECISION_RESPALDO);
   return { resultado, precision: PRECISION_RESPALDO, respaldo: true };
 }
+
+/** Reactivos que la IA calificó con confianza baja. */
+export function bajasDe(resultados: Pick<ResultadoReactivo, "confianza">[]): number {
+  return resultados.filter((r) => r.confianza === "baja").length;
+}
+
+/**
+ * Refuerzo por baja confianza: si la evaluación trae algún reactivo con confianza baja, se vuelve a
+ * evaluar una vez con el modelo superior (`superior`, p. ej. Haiku → Sonnet bajo → Opus bajo → Opus
+ * medio). Se queda la del superior salvo que no lea nada o dude en más reactivos que la primera.
+ * Sin superior, sin saldo o si la IA falla, queda la primera evaluación.
+ */
+export async function reforzarSiDuda<T extends { resultados: Pick<ResultadoReactivo, "confianza" | "respuestaLeida" | "puntosObtenidos">[] }>(
+  primera: { resultado: T; precision: PrecisionIA },
+  superior: PrecisionIA | undefined,
+  llamar: (p: PrecisionIA) => Promise<T>,
+  puedePagar: (p: PrecisionIA) => boolean,
+): Promise<{ resultado: T; precision: PrecisionIA; reforzada: boolean }> {
+  const bajas = bajasDe(primera.resultado.resultados);
+  if (bajas === 0 || !superior || !puedePagar(superior)) return { ...primera, reforzada: false };
+  try {
+    const otra = await llamar(superior);
+    if (!sinRespuestaIA(otra.resultados) && bajasDe(otra.resultados) <= bajas) return { resultado: otra, precision: superior, reforzada: true };
+  } catch (e) {
+    console.warn("No se pudo reforzar la evaluación con el modelo superior", e);
+  }
+  return { ...primera, reforzada: false };
+}

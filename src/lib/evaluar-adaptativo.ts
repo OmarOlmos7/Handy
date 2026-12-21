@@ -17,7 +17,8 @@ import {
   type LecturaModelo,
   type PlanEvaluacion,
 } from "./modelo-adaptativo";
-import { conRespaldo, sinRespuestaIA } from "./respaldo-ia";
+import { conRespaldo, reforzarSiDuda, sinRespuestaIA } from "./respaldo-ia";
+import { modeloSuperior } from "./configuracion";
 import type { MotorIA, PrecisionIA, ResultadoReactivo } from "./tipos";
 
 export type Plan = { modo: "fija"; precision: PrecisionIA } | PlanEvaluacion;
@@ -27,6 +28,8 @@ export interface EvaluacionUsada<T> {
   precision: PrecisionIA;
   respaldo: boolean;
   adaptativo?: "muestra" | "subida";
+  /** Se volvió a evaluar con el modelo superior porque algún reactivo salió con confianza baja. */
+  reforzada?: boolean;
 }
 
 /**
@@ -82,9 +85,15 @@ export async function evaluarConPlan<T extends { resultados: ResultadoReactivo[]
   llamar: (p: PrecisionIA) => Promise<T>,
   puedePagar: (p: PrecisionIA) => boolean,
 ): Promise<EvaluacionUsada<T>> {
-  if (plan.modo === "fija") return conRespaldo(plan.precision, llamar, (r) => sinRespuestaIA(r.resultados), puedePagar);
-  if (plan.modo === "muestra") return evaluarMuestra(plan.candidatos, contexto, llamar);
-  return evaluarElegido(plan.precision, plan.siguiente, contexto, llamar, puedePagar);
+  const usada =
+    plan.modo === "fija"
+      ? await conRespaldo(plan.precision, llamar, (r) => sinRespuestaIA(r.resultados), puedePagar)
+      : plan.modo === "muestra"
+        ? await evaluarMuestra(plan.candidatos, contexto, llamar)
+        : await evaluarElegido(plan.precision, plan.siguiente, contexto, llamar, puedePagar);
+  // Con algún reactivo en confianza baja, una pasada más con el modelo superior para tener certeza.
+  const r = await reforzarSiDuda(usada, modeloSuperior(usada.precision)?.precision, llamar, puedePagar);
+  return r.reforzada ? { ...usada, resultado: r.resultado, precision: r.precision, reforzada: true } : usada;
 }
 
 /** Entrega de la muestra: la evalúan los tres modelos a la vez; al alumno le queda la de la referencia. */

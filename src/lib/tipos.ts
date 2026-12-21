@@ -698,9 +698,10 @@ export interface Entrega {
   /**
    * Modelo que evaluó la entrega. `respaldo`: Haiku no dio respuesta y pasó a Sonnet. `adaptativo`:
    * "muestra" si fue parte de la muestra de calibración (evaluada con los tres modelos; queda la de
-   * Opus) o "subida" si el modelo elegido dudó y la entrega subió al siguiente.
+   * Opus) o "subida" si el modelo elegido dudó y la entrega subió al siguiente. `reforzada`: algún
+   * reactivo salió con confianza baja y se re-evaluó sola con el modelo superior.
    */
-  modeloEvaluacion?: PrecisionIA & { respaldo?: boolean; adaptativo?: "muestra" | "subida" };
+  modeloEvaluacion?: PrecisionIA & { respaldo?: boolean; adaptativo?: "muestra" | "subida"; reforzada?: boolean };
   /** Último error de evaluación, si lo hubo. */
   error?: string;
   /**
