@@ -164,12 +164,13 @@ async function evaluarAhora(actividadId: string, matricula: string, reevaluar = 
 }
 
 /** Lo que se guarda en la entrega del modelo que la evaluó. */
-function modeloUsado(u: Pick<EvaluacionUsada<unknown>, "precision" | "respaldo" | "adaptativo">): Entrega["modeloEvaluacion"] {
+function modeloUsado(u: Pick<EvaluacionUsada<unknown>, "precision" | "respaldo" | "adaptativo" | "reforzada">): Entrega["modeloEvaluacion"] {
   return {
     motor: u.precision.motor,
     esfuerzo: u.precision.esfuerzo,
     ...(u.respaldo ? { respaldo: true } : {}),
     ...(u.adaptativo ? { adaptativo: u.adaptativo } : {}),
+    ...(u.reforzada ? { reforzada: true } : {}),
   };
 }
 

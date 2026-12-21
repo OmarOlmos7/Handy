@@ -264,13 +264,13 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3 font-medium">{tc.alumno}</th>
-              <th className="px-4 py-3 font-medium">{tc.matricula}</th>
-              <th className="px-4 py-3 font-medium">{tc.estado}</th>
-              <th className="px-4 py-3 font-medium">{tc.paginas}</th>
-              <th className="px-4 py-3 font-medium">{tc.calificacion}</th>
-              <th className="px-4 py-3 font-medium">{te.estatus}</th>
-              <th className="px-4 py-3 font-medium">{te.retroalimentacion}</th>
+              <th className="px-4 py-3 text-center font-medium">{tc.alumno}</th>
+              <th className="px-4 py-3 text-center font-medium">{tc.matricula}</th>
+              <th className="px-4 py-3 text-center font-medium">{tc.estado}</th>
+              <th className="px-4 py-3 text-center font-medium">{tc.paginas}</th>
+              <th className="px-4 py-3 text-center font-medium">{tc.calificacion}</th>
+              <th className="px-4 py-3 text-center font-medium">{te.estatus}</th>
+              <th className="px-4 py-3 text-center font-medium">{te.retroalimentacion}</th>
               <th className="w-12 px-2 py-3">
                 <span className="sr-only">{tc.borrarEntrega}</span>
               </th>
@@ -290,9 +290,9 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
               const evaluada = calificada(e);
               return (
                 <tr key={e.matricula} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{nombre(e.matricula)}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-600">{e.matricula}</td>
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className="px-4 py-3 text-center font-medium">{nombre(e.matricula)}</td>
+                  <td className="px-4 py-3 text-center font-mono text-xs text-slate-600">{e.matricula}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-center">
                     {e.estado === "entregada" && evaluandoAhora(e.evaluandoDesde) ? (
                       <Insignia tono="azul">{ta.evaluandoIA}</Insignia>
                     ) : enEsperaDeCreditos(e) ? (
@@ -302,13 +302,13 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
                     )}
                     {e.error && !enEsperaDeCreditos(e) && <p className="mt-1 max-w-48 text-xs text-error">{e.error}</p>}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{e.paginasRecibidas || "—"}</td>
-                  <td className={`px-4 py-3 font-semibold ${evaluada ? colorCalificacion(cal, escalaDe(actividad)) : "text-slate-400"}`}>
+                  <td className="px-4 py-3 text-center text-slate-600">{e.paginasRecibidas || "—"}</td>
+                  <td className={`px-4 py-3 text-center font-semibold ${evaluada ? colorCalificacion(cal, escalaDe(actividad)) : "text-slate-400"}`}>
                     {!evaluada ? "—" : conPuntaje(actividad) ? `${formatoCal(cal, escalaDe(actividad))} / ${escalaDe(actividad)}` : t.profesor.modalidad.sinPuntaje}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3 text-center">
                     {e.resultados.length > 0 ? (
-                      <span className="inline-flex flex-wrap items-center gap-2">
+                      <span className="inline-flex flex-wrap items-center justify-center gap-2">
                         <Link href={hrefAlumno(e.matricula, true)} className="font-medium text-acierto hover:underline">
                           {te.revisarEvaluacion}
                         </Link>
@@ -323,7 +323,7 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
                       </Link>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 text-center">
                     {e.resultados.length > 0 ? (
                       <a
                         href={`/api/pdf/${id}/${encodeURIComponent(e.matricula)}`}
