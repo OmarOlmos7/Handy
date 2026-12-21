@@ -3,10 +3,10 @@
 // Lista de asistencia de una sesión: a mano (punto verde, amarillo o rojo por alumno, o a todos a
 // la vez) o con el QR en pantalla que escanean los alumnos.
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { borrarAsistencia, guardarAsistencia } from "@/app/acciones-asistencia";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { asistenciaATodosEnTabla, borrarAsistencia, guardarAsistencia, marcarEnTabla } from "@/app/acciones-asistencia";
 import type { AlumnoQr } from "@/app/acciones-asistencia";
-import { ESTADOS_ASISTENCIA, horaCampo, idSesion, marcarTodos } from "@/lib/asistencia";
+import { ESTADOS_ASISTENCIA, horaCampo, idSesion, marcarTodos, siguienteMarca } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
 import type { EstadoAsistencia, MetodoAsistencia } from "@/lib/tipos";
 import { QrAsistencia } from "./asistencia-qr";
@@ -364,5 +364,119 @@ export function TablaAsistenciaDesplazable({ children }: { children: ReactNode }
     <div ref={caja} className="overflow-x-auto overscroll-x-contain rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
       {children}
     </div>
+  );
+}
+
+const CELDA: Record<EstadoAsistencia, string> = {
+  asistencia: "bg-emerald-500 text-white",
+  retardo: "bg-amber-400 text-amber-950",
+  falta: "bg-red-500 text-white",
+};
+
+/** Cuadro de color con la inicial del estado (A, R, F). */
+function CuadroMarca({ estado, nombre }: { estado: EstadoAsistencia; nombre: string }) {
+  return (
+    <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold ${CELDA[estado]}`}>{nombre.charAt(0).toUpperCase()}</span>
+  );
+}
+
+/** Marca de un alumno en una sesión que no se puede cambiar desde la tabla (futura o asueto sin lista). */
+export function MarcaCelda({ estado, nombres }: { estado: EstadoAsistencia | undefined; nombres: Record<EstadoAsistencia | "sinMarca", string> }) {
+  if (!estado) {
+    return (
+      <span className="text-slate-300" title={nombres.sinMarca}>
+        –
+      </span>
+    );
+  }
+  return (
+    <span title={nombres[estado]}>
+      <CuadroMarca estado={estado} nombre={nombres[estado]} />
+    </span>
+  );
+}
+
+/**
+ * Casilla de la tabla del curso que toma o cambia la asistencia de un alumno en una sesión con un
+ * toque: sin marca → asistencia → retardo → falta → sin marca. Se ve al momento y se guarda sola.
+ */
+export function CeldaAsistencia({
+  grupoId,
+  sesion,
+  fin,
+  matricula,
+  estado,
+  etiqueta,
+  hoy = false,
+}: {
+  grupoId: string;
+  sesion: string;
+  fin: number;
+  matricula: string;
+  estado: EstadoAsistencia | undefined;
+  /** "Nombre · fecha", para el aviso al pasar el puntero y los lectores de pantalla. */
+  etiqueta: string;
+  hoy?: boolean;
+}) {
+  const { t } = useTextos();
+  const ta = t.asistencia;
+  const router = useRouter();
+  const [visible, ponerVisible] = useOptimistic(estado);
+  const [, iniciar] = useTransition();
+  const [error, setError] = useState("");
+
+  function tocar() {
+    const nuevo = siguienteMarca(visible);
+    setError("");
+    iniciar(async () => {
+      ponerVisible(nuevo);
+      const r = await marcarEnTabla(grupoId, sesion, { matricula, estado: nuevo ?? null, fin });
+      if ("error" in r) setError(r.error);
+      router.refresh();
+    });
+  }
+
+  const nombre = visible ? ta.estados[visible] : ta.estados.sinMarca;
+  return (
+    <button
+      type="button"
+      onClick={tocar}
+      title={error || formato(ta.curso.celda, { quien: etiqueta, estado: nombre })}
+      aria-label={formato(ta.curso.celda, { quien: etiqueta, estado: nombre })}
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-md align-middle transition focus-visible:ring-2 focus-visible:ring-tinta-500 focus-visible:outline-none ${
+        error ? "ring-2 ring-red-500" : ""
+      } ${visible ? "hover:scale-110" : `border border-dashed ${hoy ? "border-emerald-400 bg-white" : "border-slate-300"} text-transparent hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-600`}`}
+    >
+      {visible ? <CuadroMarca estado={visible} nombre={ta.estados[visible]} /> : <span className="text-xs font-bold">+</span>}
+    </button>
+  );
+}
+
+/** Botón de la columna de hoy: pone asistencia a los alumnos que aún no tienen marca. */
+export function BotonTodosEnTabla({ grupoId, sesion, fin }: { grupoId: string; sesion: string; fin: number }) {
+  const { t } = useTextos();
+  const tc = t.asistencia.curso;
+  const router = useRouter();
+  const [ocupado, iniciar] = useTransition();
+  const [error, setError] = useState("");
+  return (
+    <button
+      type="button"
+      disabled={ocupado}
+      onClick={() =>
+        iniciar(async () => {
+          setError("");
+          const r = await asistenciaATodosEnTabla(grupoId, sesion, { fin });
+          if ("error" in r) setError(r.error);
+          router.refresh();
+        })
+      }
+      title={error || tc.todosAyuda}
+      className={`mx-auto mb-1 block rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap text-emerald-700 shadow-sm ring-1 ring-emerald-300 hover:bg-emerald-50 disabled:opacity-60 ${
+        error ? "ring-red-500" : ""
+      }`}
+    >
+      ✓ {tc.todos}
+    </button>
   );
 }

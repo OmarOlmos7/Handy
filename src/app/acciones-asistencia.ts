@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { modificar } from "@/lib/almacen";
 import { ahoraEnMexico } from "@/lib/asesorias";
 import {
+  ESTADOS_ASISTENCIA,
   ErrorAsistencia,
+  cambiarMarca,
   conservarMarcasQr,
   leerIdSesion,
   leerMarcas,
@@ -16,7 +18,7 @@ import { leerQrAsistencia, ligaQrAsistencia } from "@/lib/firma-asistencia";
 import { textos } from "@/lib/i18n/servidor";
 import { qrDataUrl, urlBase } from "@/lib/qr";
 import { alumnoActual, datosProfesor, matriculaEnCurso, requerirProfesor } from "@/lib/sesion";
-import type { BaseDeDatos, EstadoAsistencia, Grupo, MetodoAsistencia } from "@/lib/tipos";
+import type { BaseDeDatos, EstadoAsistencia, Grupo, MetodoAsistencia, RegistroAsistencia } from "@/lib/tipos";
 
 type Resultado = { ok: true } | { error: string };
 
@@ -73,6 +75,66 @@ export async function guardarAsistencia(
       };
       if (ya) Object.assign(ya, registro);
       else lista.push(registro);
+    });
+    revalidar(grupoId);
+    return { ok: true };
+  } catch (e) {
+    return errorDe(e);
+  }
+}
+
+/**
+ * Lista de la sesión para cambiarla desde la tabla del curso: la que ya existe o una nueva (a mano).
+ * Solo sesiones de hoy o anteriores: las futuras quedan vacías.
+ */
+function listaParaTabla(db: BaseDeDatos, g: Grupo, sesion: string, finPedido: unknown): RegistroAsistencia {
+  const s = leerIdSesion(sesion);
+  if (!s || s.fecha > ahoraEnMexico().fecha) throw new ErrorAsistencia("sesion");
+  const lista = (db.asistencias ??= []);
+  const ya = registroDe(lista, g.id, s.fecha, s.inicio);
+  if (ya) return ya;
+  const fin = Number(finPedido);
+  if (!Number.isInteger(fin) || fin <= s.inicio || fin > 24 * 60) throw new ErrorAsistencia("sesion");
+  const nuevo: RegistroAsistencia = { grupoId: g.id, fecha: s.fecha, inicio: s.inicio, fin, marcas: [], metodo: "manual", actualizadoEn: new Date().toISOString() };
+  lista.push(nuevo);
+  return nuevo;
+}
+
+/**
+ * Marca (o quita la marca de) un alumno en una sesión desde la tabla del curso, sin abrir la lista.
+ * Si la lista se queda sin marcas ni registros del QR, se borra y la sesión vuelve a quedar pendiente.
+ */
+export async function marcarEnTabla(
+  grupoId: string,
+  sesion: string,
+  datos: { matricula: unknown; estado: unknown; fin: unknown },
+): Promise<Resultado> {
+  try {
+    const estado = datos.estado === null || datos.estado === undefined ? undefined : (datos.estado as EstadoAsistencia);
+    if (estado && !ESTADOS_ASISTENCIA.includes(estado)) throw new ErrorAsistencia("marcas");
+    await enCurso(grupoId, (db, g) => {
+      const matricula = typeof datos.matricula === "string" ? datos.matricula : "";
+      if (!g.alumnos.some((a) => a.matricula === matricula)) throw new ErrorAsistencia("marcas");
+      const reg = listaParaTabla(db, g, sesion, datos.fin);
+      reg.marcas = cambiarMarca(reg.marcas, matricula, estado);
+      reg.actualizadoEn = new Date().toISOString();
+      if (!reg.marcas.length && !reg.qr?.length) db.asistencias = (db.asistencias ?? []).filter((r) => r !== reg);
+    });
+    revalidar(grupoId);
+    return { ok: true };
+  } catch (e) {
+    return errorDe(e);
+  }
+}
+
+/** Pone asistencia a todos los alumnos que aún no tienen marca en la sesión (desde la tabla del curso). */
+export async function asistenciaATodosEnTabla(grupoId: string, sesion: string, datos: { fin: unknown }): Promise<Resultado> {
+  try {
+    await enCurso(grupoId, (db, g) => {
+      const reg = listaParaTabla(db, g, sesion, datos.fin);
+      const con = new Set(reg.marcas.map((m) => m.matricula));
+      reg.marcas = [...reg.marcas, ...g.alumnos.filter((a) => !con.has(a.matricula)).map((a) => ({ matricula: a.matricula, estado: "asistencia" as const }))];
+      reg.actualizadoEn = new Date().toISOString();
     });
     revalidar(grupoId);
     return { ok: true };
