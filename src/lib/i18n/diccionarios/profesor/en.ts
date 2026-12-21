@@ -833,6 +833,15 @@ const profesor: Diccionario["profesor"] = {
     tuRespuesta: "Your answer:",
     sinRespuesta: "No answer",
     tusArchivos: "Your files:",
+    textoCorregido: {
+      titulo: "Question {n} · Written production",
+      subtitulo: "Corrected text",
+      retroalimentacion: "Feedback",
+      rubrica: "Rubric elements",
+      alt: "Corrected text for question {n}: underlined and numbered errors, notes and points",
+      abrir: "Open image",
+      descargar: "Download image",
+    },
     tipos: {
       seleccion_multiple: "Multiple select",
       numerica: "Numeric answer",

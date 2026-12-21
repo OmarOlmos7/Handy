@@ -833,6 +833,15 @@ const profesor: Diccionario["profesor"] = {
     tuRespuesta: "あなたの解答：",
     sinRespuesta: "未解答",
     tusArchivos: "提出したファイル：",
+    textoCorregido: {
+      titulo: "問題 {n} · 作文",
+      subtitulo: "添削した文章",
+      retroalimentacion: "フィードバック",
+      rubrica: "ルーブリックの項目",
+      alt: "問題 {n} の添削：下線と番号つきの誤り、メモ、点数",
+      abrir: "画像を開く",
+      descargar: "画像をダウンロード",
+    },
     tipos: {
       seleccion_multiple: "複数選択",
       numerica: "数値回答",

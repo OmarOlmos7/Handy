@@ -6,6 +6,9 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { TextoMat } from "./texto-mat";
 import { srcImagen, valorImagen } from "@/lib/imagen-reactivo";
 import { VisorArchivos, archivoDeRuta, type ArchivoVisor } from "./visor-archivos";
+import { TextoCorregido } from "./texto-corregido";
+import { esTextoLargo } from "@/lib/texto-marcado";
+import { formato } from "@/lib/i18n/idiomas";
 
 const svgUrl = srcImagen;
 
@@ -159,6 +162,17 @@ export function RespuestasEntrega({ actividad, entrega, t, puntaje }: { activida
                 <Respuesta r={r} resp={resp} tr={tr} tx={t.alumno.responder} />
               </div>
             </div>
+            {/* Producción escrita: debajo del texto original, la imagen del texto corregido como en una hoja. */}
+            {res && resp?.texto && esTextoLargo(r, resp.texto) && (
+              <TextoCorregido
+                actividad={actividad}
+                reactivo={r}
+                resultado={res}
+                texto={resp.texto}
+                puntaje={puntaje}
+                tx={{ ...tr.textoCorregido, titulo: formato(tr.textoCorregido.titulo, { n: r.numero }), alt: formato(tr.textoCorregido.alt, { n: r.numero }) }}
+              />
+            )}
             {res?.comentario && (
               <p className={`mt-2 text-sm ${completo ? "text-acierto" : "text-error"}`}>
                 <TextoMat texto={res.comentario} />

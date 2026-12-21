@@ -824,6 +824,15 @@ const profesor: Diccionario["profesor"] = {
     tuRespuesta: "你的答案：",
     sinRespuesta: "未作答",
     tusArchivos: "你的文件：",
+    textoCorregido: {
+      titulo: "第 {n} 题 · 写作",
+      subtitulo: "批改后的文本",
+      retroalimentacion: "反馈",
+      rubrica: "评分量规要素",
+      alt: "第 {n} 题的批改文本：带下划线和编号的错误、批注和分数",
+      abrir: "打开图片",
+      descargar: "下载图片",
+    },
     tipos: {
       seleccion_multiple: "多选题",
       numerica: "数值题",

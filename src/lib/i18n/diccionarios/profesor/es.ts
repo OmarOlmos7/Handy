@@ -831,6 +831,15 @@ const profesor = {
     tuRespuesta: "Tu respuesta:",
     sinRespuesta: "Sin respuesta",
     tusArchivos: "Tus archivos:",
+    textoCorregido: {
+      titulo: "Reactivo {n} · Producción escrita",
+      subtitulo: "Texto corregido",
+      retroalimentacion: "Retroalimentación",
+      rubrica: "Elementos de la rúbrica",
+      alt: "Texto del reactivo {n} corregido: errores subrayados y numerados, notas y puntos",
+      abrir: "Abrir imagen",
+      descargar: "Descargar imagen",
+    },
     tipos: {
       seleccion_multiple: "Selección múltiple",
       numerica: "Respuesta numérica",

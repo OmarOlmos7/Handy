@@ -833,6 +833,15 @@ const profesor: Diccionario["profesor"] = {
     tuRespuesta: "Ta réponse :",
     sinRespuesta: "Pas de réponse",
     tusArchivos: "Tes fichiers :",
+    textoCorregido: {
+      titulo: "Question {n} · Production écrite",
+      subtitulo: "Texte corrigé",
+      retroalimentacion: "Rétroaction",
+      rubrica: "Éléments de la grille",
+      alt: "Texte corrigé de la question {n} : erreurs soulignées et numérotées, notes et points",
+      abrir: "Ouvrir l’image",
+      descargar: "Télécharger l’image",
+    },
     tipos: {
       seleccion_multiple: "Choix multiples (plusieurs réponses)",
       numerica: "Réponse numérique",
