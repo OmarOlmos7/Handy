@@ -36,6 +36,7 @@ const REGLAS: [RegExp, string, ClaseTipo][] = [
   [/lectura|reading|lecture|leitura|lesen|読|阅读/i, "📖", "lectura"],
   [/exposici[oó]n|presentaci[oó]n|presentation|apresenta|vortrag|発表|演讲/i, "🎤", "exposicion"],
   [/participaci[oó]n|participation|participa|beteiligung|参加|参与/i, "🙋", "participacion"],
+  [/secuencia|sequence|s[eé]quence|sequ[eê]ncia|sequenz|シーケンス|序列/i, "🧭", "actividad"],
   [/actividad|activity|activit[eé]|atividade|aktivit[aä]t|アクティビティ|活动/i, "✏️", "actividad"],
 ];
 
@@ -81,6 +82,11 @@ export function iconoTipoActividad(etiqueta: string): string {
 /** true si la etiqueta es la de las actividades de contenido (en cualquier idioma de la app). */
 export function esEtiquetaContenido(etiqueta: string): boolean {
   return /^\s*(contenido|content|contenu|conte[uú]do|inhalt|コンテンツ|内容)\s*$/i.test(etiqueta);
+}
+
+/** true si la etiqueta es la de la secuencia didáctica (en cualquier idioma de la app). */
+export function esEtiquetaSecuencia(etiqueta: string): boolean {
+  return /^\s*(secuencia did[aá]ctica|learning sequence|s[eé]quence didactique|sequ[eê]ncia did[aá]tica|lernsequenz|学習シーケンス|教学序列)\s*$/i.test(etiqueta);
 }
 
 /** true si la etiqueta es la de los proyectos con evaluación por etapas (en cualquier idioma de la app). */
