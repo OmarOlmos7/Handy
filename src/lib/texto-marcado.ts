@@ -2,23 +2,21 @@
 // texto del alumno que tienen errores o que muestran cada criterio de la rúbrica, y aquí el código
 // los ubica en el texto (posición de inicio y fin) para subrayarlos y numerarlos como en una hoja
 // corregida a mano.
-import { criteriosDelReactivo, puntosPorElemento } from "./elementos";
+import { criteriosDelReactivo, produccionesEscritas, puntosPorElemento } from "./elementos";
 import type { Actividad, Reactivo, ResultadoReactivo, TramoTexto } from "./tipos";
 
 /** Máximo de errores subrayados por reactivo (como en las hojas). */
 export const MAX_ERRORES_TEXTO = 8;
 const LARGO_COMENTARIO = 120;
 
-/** Palabras de un texto. */
-const palabras = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
-
 /**
- * true si la respuesta es una producción escrita: reactivo abierto pensado para texto largo
- * (6 renglones o más, como "texto largo" al importar) o una respuesta de 25 palabras o más.
+ * true si la respuesta es una producción escrita: un reactivo abierto que la actividad considera
+ * redacción (ver `produccionesEscritas`) y que el alumno contestó. Las preguntas de comprensión no
+ * se corrigen como redacción.
  */
-export function esTextoLargo(r: Pick<Reactivo, "tipo" | "lineas">, texto: string | undefined): boolean {
+export function esTextoLargo(actividad: Pick<Actividad, "criterios" | "reactivos">, r: Pick<Reactivo, "numero" | "tipo">, texto: string | undefined): boolean {
   if (r.tipo !== "abierto" || !texto?.trim()) return false;
-  return (r.lineas ?? 0) >= 6 || palabras(texto) >= 25;
+  return produccionesEscritas(actividad).has(r.numero);
 }
 
 /** Texto para comparar: minúsculas, sin acentos, comillas rectas y espacios simples; con la posición original de cada letra. */
@@ -133,6 +131,6 @@ export function anotacionesTexto(
 }
 
 /** Cuántos criterios califican el reactivo (para alinear los fragmentos que da la IA). */
-export function nCriteriosTexto(actividad: Pick<Actividad, "criterios">, r: Pick<Reactivo, "numero" | "pasos">) {
+export function nCriteriosTexto(actividad: Pick<Actividad, "criterios" | "reactivos">, r: Pick<Reactivo, "numero" | "pasos">) {
   return r.pasos?.length ? 0 : criteriosDelReactivo(actividad, r.numero).length;
 }

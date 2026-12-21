@@ -163,7 +163,7 @@ export function RespuestasEntrega({ actividad, entrega, t, puntaje }: { activida
               </div>
             </div>
             {/* Producción escrita: debajo del texto original, la imagen del texto corregido como en una hoja. */}
-            {res && resp?.texto && esTextoLargo(r, resp.texto) && (
+            {res && resp?.texto && esTextoLargo(actividad, r, resp.texto) && (
               <TextoCorregido
                 actividad={actividad}
                 reactivo={r}

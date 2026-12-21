@@ -17,7 +17,7 @@ import { normalizarPaginas } from "./graficas";
 import { formato, type Idioma } from "./i18n/idiomas";
 import { idiomaDeActividad } from "./i18n/detectar";
 import { VARIANTES, leerVariante, nombrePais } from "./i18n/variantes";
-import { criteriosDelReactivo, fraccionCriterios, reactivosDelCriterio } from "./elementos";
+import { criteriosDelReactivo, fraccionCriterios, produccionesEscritas, reactivosDelCriterio } from "./elementos";
 import { esTextoLargo, marcasDeTexto, nCriteriosTexto } from "./texto-marcado";
 import { diccionarioDe } from "./i18n/diccionario";
 import type { Actividad, CriterioEvaluacion, Escala, FormatoActividad, PaginaSolucion, PrecisionIA, TipoReactivo, Reactivo, RecomendacionesEstudio, RecursoEstudio, ResultadoReactivo, TipoConsumoIA, VersionActividad } from "./tipos";
@@ -1040,6 +1040,7 @@ Para cada reactivo de la rúbrica:
 - comentario: retroalimentación breve para el alumno, en segunda persona, máximo 15 palabras. En reactivos cerrados con varios renglones no repitas las respuestas ni las opciones: ya se marcan sobre la hoja. Si es correcto, una frase de reconocimiento corta. Sin LaTeX ni signos de dólar: se imprime en el PDF tal cual.
 - pagina, y, x: dónde está la respuesta en la hoja del alumno (página desde 1; y de 0 arriba a 1 abajo; x de 0 izquierda a 1 derecha, al final de la respuesta). Ahí se dibuja la marca de corrección.
 
+Los reactivos abiertos traen "comoEvaluar": síguelo. En las preguntas de contenido o comprensión guíate por la solución propuesta y no descuentes por la forma de escribir.
 Si el profesor dio criterios de evaluación con porcentajes o recomendaciones, síguelos al asignar puntos y al redactar los comentarios.
 
 Además:
@@ -1071,7 +1072,13 @@ function criteriosParaIA(act: Actividad) {
   return t;
 }
 
+/** Cómo se califica un reactivo abierto: redacción con sus criterios o contenido contra la solución. */
+const COMO_EVALUAR_PRODUCCION = "producción escrita: califícala con sus criterios (contenido, coherencia, lenguaje)";
+const COMO_EVALUAR_CONTENIDO =
+  "pregunta de contenido o comprensión: compara lo que respondió con la solución propuesta (respuesta) y califica solo si comprendió y respondió lo que se pregunta; NO califiques ortografía, gramática ni redacción";
+
 function rubricaParaIA(act: Actividad) {
+  const producciones = produccionesEscritas(act);
   return act.reactivos.map((r) => ({
     numero: r.numero,
     tipo: r.tipo,
@@ -1082,6 +1089,7 @@ function rubricaParaIA(act: Actividad) {
     solucionDelProfesor: r.solucionPasos,
     // Solo los criterios que califican este reactivo (los de otros ejercicios no cuentan).
     criterios: r.tipo === "abierto" || r.tipo === "carga_archivo" ? criteriosDelReactivo(act, r.numero).map(({ criterio: c }) => `${c.nombre}${c.porcentaje ? ` (${c.porcentaje} %)` : ""}: ${c.descripcion}`) : undefined,
+    ...(r.tipo === "abierto" ? { comoEvaluar: producciones.has(r.numero) ? COMO_EVALUAR_PRODUCCION : COMO_EVALUAR_CONTENIDO } : {}),
   }));
 }
 
@@ -1274,6 +1282,7 @@ Para cada reactivo que recibes:
   - errores: de 0 a 8 fragmentos con algo que corregir (ortografía, gramática, conjugación, concordancia, vocabulario, puntuación, coherencia o contenido), en el orden en que aparecen. "fragmento" se copia EXACTAMENTE como lo escribió el alumno, con sus errores, de 1 a 8 palabras, sin cambiar ni corregir nada. "comentario": qué está mal y cómo se corrige, en segunda persona, máximo 12 palabras (por ejemplo "Concordancia: «les enfants est» → «les enfants sont»").
   - fragmentosCriterios: si el reactivo trae "criterios", uno por criterio en ese orden: el fragmento EXACTO del texto del alumno (de 1 a 8 palabras) donde mejor se ve si cumple o no ese criterio; cadena vacía si no hay un lugar concreto.
 
+Cada respuesta escrita trae "comoEvaluar": síguelo. En las preguntas de contenido o comprensión guíate por la solución propuesta y no descuentes por la forma de escribir.
 Si el profesor dio criterios con porcentajes o recomendaciones, síguelos.
 Además:
 - positivos: 2 o 3 aspectos que el alumno hizo bien en estas respuestas, concretos.
@@ -1299,7 +1308,7 @@ export async function evaluarRespuestasPlataforma(act: Actividad, respuestas: Re
   /** Respuestas de texto largo: se corrigen como una hoja escrita, con subrayados y numerales. */
   const produccion = (x: RespuestaParaIA) => {
     const r = act.reactivos.find((y) => y.numero === x.numero);
-    return Boolean(r && !x.imagenes?.length && !x.material && esTextoLargo(r, x.texto));
+    return Boolean(r && !x.imagenes?.length && !x.material && esTextoLargo(act, r, x.texto));
   };
   const contenido: Anthropic.Beta.BetaContentBlockParam[] = respuestas.flatMap((x): Anthropic.Beta.BetaContentBlockParam[] =>
     x.material
