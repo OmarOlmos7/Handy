@@ -58,6 +58,7 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
           ...(esAdmin(profesor.correo) ? [{ href: "/admin", texto: t.barra.administracion, icono: "admin" as const, seccion: t.barra.administracion }] : []),
         ]}
         usuario={{ nombre: profesor.nombre, tipo: t.barra.tipos[profesor.tipo], rol: profesor.correo }}
+        ayuda="/profesor/ayuda"
         configuracion="/profesor/configuracion"
         logo={srcLogo(profesor.config)}
         textoConfiguracion={t.comun.configuracion}

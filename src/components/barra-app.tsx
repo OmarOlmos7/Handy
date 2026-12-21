@@ -352,6 +352,8 @@ export function BarraApp({
   usuario,
   extra,
   configuracion,
+  ayuda,
+  textoAyuda = "Ayuda y manual de usuario",
   idioma,
   textoConfiguracion = "Configuración",
   logo,
@@ -365,6 +367,9 @@ export function BarraApp({
   extra?: React.ReactNode;
   /** Ruta de la configuración; muestra un engrane a la izquierda del nombre. */
   configuracion?: string;
+  /** Ruta de la ayuda y el manual de usuario; muestra un signo de interrogación a la izquierda del engrane. */
+  ayuda?: string;
+  textoAyuda?: string;
   /** Selector de idioma (idioma actual y etiqueta). */
   idioma?: { actual: Idioma; etiqueta: string };
   textoConfiguracion?: string;
@@ -477,6 +482,23 @@ export function BarraApp({
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3 md:ml-0">
           {idioma && <SelectorIdioma actual={idioma.actual} etiqueta={idioma.etiqueta} />}
           <div className="hidden items-center gap-2 sm:flex">{extra}</div>
+          {ayuda && (
+            <Link
+              href={ayuda}
+              title={textoAyuda}
+              aria-label={textoAyuda}
+              aria-current={ruta.startsWith(ayuda) ? "page" : undefined}
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                ruta.startsWith(ayuda) ? "bg-tinta-50 text-tinta-700" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              }`}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4" />
+                <circle cx="12" cy="17.4" r="0.6" fill="currentColor" />
+              </svg>
+            </Link>
+          )}
           {configuracion && (
             <Link
               href={configuracion}

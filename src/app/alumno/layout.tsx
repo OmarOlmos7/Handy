@@ -40,6 +40,7 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
         ]}
         usuario={alumno ? { nombre: alumno.nombre, tipo: t.barra.tipos[alumno.tipo], rol: alumno.correo } : { nombre: t.barra.alumno, rol: t.barra.sinSesion }}
         idioma={{ actual: idioma, etiqueta: t.comun.idioma }}
+        ayuda="/alumno/ayuda"
         configuracion={alumno ? "/alumno/configuracion" : undefined}
         textoConfiguracion={t.ajustesAlumno.titulo}
         salir={alumno ? { accion: salirAlumno, texto: t.comun.salir } : undefined}
