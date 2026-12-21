@@ -466,7 +466,7 @@ export function BarraApp({
         <div className={`flex min-w-0 items-center gap-2 ${plegada ? "" : "lg:w-[15.5rem]"}`}>
           <Link href={enlaces[0]?.href ?? "/"} className="flex min-w-0 items-center gap-2.5 font-bold tracking-tight text-slate-900">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo ?? "/logo.png"} alt="" width={330} height={382} className="h-11 w-auto max-w-[4.5rem] object-contain sm:h-14 sm:max-w-[6rem]" />
+            <img src={logo ?? "/logo.png"} alt="" width={390} height={400} className="h-11 w-auto max-w-[4.5rem] object-contain sm:h-14 sm:max-w-[6rem]" />
             <NombreApp columna className="text-[17px] leading-[19px] sm:text-[21px] sm:leading-[23px]" />
           </Link>
           <button
