@@ -28,7 +28,7 @@ const ACEPTA_EXAMEN = `${ACEPTA_FOTOS_PDF},.docx,application/vnd.openxmlformats-
 const ACEPTA_AUDIOS = ACEPTA_ARCHIVOS.split(",")
   .filter((x) => /^(audio|video)\//.test(x) || /^\.(mp3|m4a|wav|ogg|oga|aac|weba|mp4|m4v|webm|mov|ogv)$/.test(x))
   .join(",");
-import { esEtiquetaContenido, esEtiquetaProyecto } from "@/lib/iconos-tipo";
+import { esEtiquetaContenido, esEtiquetaProyecto, esEtiquetaSecuencia } from "@/lib/iconos-tipo";
 import { esEtiquetaEntrega, esEtiquetaQuiz, type TipoQuiz } from "@/lib/alta-reactivos";
 import { CampoInstruccionesActividad, OpcionModalidad, OpcionesEntrega, SubmenuTiposQuiz } from "./opciones-alta";
 
@@ -76,7 +76,9 @@ export function NuevaActividad({
   const [modoElegido, setModo] = useState<Modo>("ia");
   // En plataforma la actividad la arma la IA: con un prompt o transcribiendo un examen ya hecho.
   const enPlataforma = formatoAct === "plataforma";
-  const modo: Modo = enPlataforma && modoElegido === "escaneada" ? "ia" : modoElegido;
+  // "Secuencia didáctica" es un tipo de actividad: al elegirlo, el alta es la de la secuencia.
+  const esSecuencia = esEtiquetaSecuencia(etiqueta);
+  const modo: Modo = esSecuencia ? "secuencia" : enPlataforma && modoElegido === "escaneada" ? "ia" : modoElegido;
   const [archivos, setArchivos] = useState<File[]>([]);
   // "Cargar reactivos a plataforma": el examen (PDF, fotos o Word) y sus audios o videos.
   const [examen, setExamen] = useState<File[]>([]);
@@ -128,7 +130,7 @@ export function NuevaActividad({
 
   // Primero los tipos que ya usa el curso (y su plan de evaluación), luego los de siempre. Los
   // proyectos no se dan de alta aquí: tienen su propia ruta en "Nuevo proyecto".
-  const tiposSugeridos = [...(etiquetasCurso[grupoSel] ?? []), ...t.profesor.etiquetas.sugeridas].filter(
+  const tiposSugeridos = [...(etiquetasCurso[grupoSel] ?? []), ...t.profesor.etiquetas.sugeridas, t.secuencia.tarjeta].filter(
     (e, i, xs) => !esEtiquetaProyecto(e) && xs.findIndex((x) => x.toLowerCase() === e.toLowerCase()) === i,
   );
 
@@ -467,10 +469,14 @@ export function NuevaActividad({
                 {opcionContenido}
                 {opcion("manual", tma.tarjeta, tma.tarjetaTexto, "🛠️")}
               </div>
+            ) : esSecuencia ? (
+              <p className="rounded-xl bg-tinta-50 px-4 py-3 text-sm text-tinta-800 ring-1 ring-tinta-200">
+                <span aria-hidden>🧭 </span>
+                {tsq.tarjetaTexto}
+              </p>
             ) : (
-              <div className={`grid gap-3 sm:grid-cols-2 ${enPlataforma ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+              <div className={`grid gap-3 ${enPlataforma ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
                 {opcion("ia", tn.conIA, tn.conIATexto, "✨")}
-                {opcion("secuencia", tsq.tarjeta, tsq.tarjetaTexto, "🧭")}
                 {!enPlataforma && opcion("escaneada", tn.escaneada, tn.escaneadaTexto, "📄")}
                 {opcion("importar", t.importar.tarjeta, t.importar.tarjetaTexto, "📥")}
                 {opcion("manual", tma.tarjeta, tma.tarjetaTexto, "🛠️")}

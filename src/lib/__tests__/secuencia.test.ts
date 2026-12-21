@@ -110,3 +110,13 @@ describe("lectura de opciones del alta", () => {
     expect(p).toContain("no uses preguntas numéricas");
   });
 });
+
+describe("tipo de actividad «Secuencia didáctica»", () => {
+  it("se reconoce en los idiomas de la app y lleva su ícono", async () => {
+    const { esEtiquetaSecuencia, iconoTipoActividad } = await import("../iconos-tipo");
+    for (const l of ["es", "en", "fr", "de", "pt", "ja", "zh"] as const) expect(esEtiquetaSecuencia(diccionarioDe(l).secuencia.tarjeta)).toBe(true);
+    expect(esEtiquetaSecuencia("secuencia didactica")).toBe(true);
+    expect(esEtiquetaSecuencia("Actividad")).toBe(false);
+    expect(iconoTipoActividad("Secuencia didáctica")).toBe("🧭");
+  });
+});
