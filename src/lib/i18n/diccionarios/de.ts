@@ -27,6 +27,7 @@ import modelosIA from "./modelos-ia/de";
 import planeacion from "./planeacion/de";
 import detonadores from "./detonadores/de";
 import consultas from "./consultas/de";
+import portada from "./portada/de";
 
 const de: Diccionario = {
   comun: {
@@ -514,6 +515,7 @@ const de: Diccionario = {
   planeacion,
   detonadores,
   consultas,
+  portada,
 };
 
 export default de;
