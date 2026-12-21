@@ -20,6 +20,8 @@ export interface IconoCuadricula {
   columna?: number;
   /** Solo en su renglón y centrado en la franja. */
   centrado?: boolean;
+  /** Marca para la guía de primer ingreso (`data-guia`). */
+  guia?: string;
 }
 
 export function CuadriculaIconos({
@@ -49,6 +51,7 @@ export function CuadriculaIconos({
           <Link
             key={`${i}-${e.href}`}
             href={e.href}
+            data-guia={e.guia}
             aria-label={e.avisoTexto ? `${e.texto} · ${e.avisoTexto}` : e.texto}
             aria-current={e.activo ? "page" : undefined}
             style={

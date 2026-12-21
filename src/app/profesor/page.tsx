@@ -106,7 +106,7 @@ export default async function PanelProfesor() {
           />
         </ColumnaAlineada>
       </aside>
-      <div id="cursos-panel" className="min-w-0 xl:col-start-1 xl:row-start-1">
+      <div id="cursos-panel" data-guia="cursos" className="min-w-0 xl:col-start-1 xl:row-start-1">
       {grupos.length === 0 && archivados === 0 && (
         <Tarjeta className="text-sm text-slate-600">
           {tp.sinCursos}{" "}

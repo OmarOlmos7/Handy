@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { InterruptorGuia } from "@/components/interruptor-guia";
 import { cookies } from "next/headers";
 import { COOKIE_CIUDAD_CLIMA, ciudadPorId } from "@/lib/ciudades-clima";
 import { desarchivarGrupo } from "@/app/acciones";
@@ -132,6 +133,13 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
             🌤️ {t.barra.clima.ciudad}
           </h2>
           <ElegirCiudadClima inicial={ciudadClima} className="mt-3 max-w-sm [&>span:first-child]:sr-only" />
+        </Tarjeta>
+
+        <Tarjeta>
+          <h2 id="guia" className="scroll-mt-6 text-lg font-semibold">
+            🧭 Guía de primer ingreso
+          </h2>
+          <InterruptorGuia rol="profesor" activa={profesor.guia} />
         </Tarjeta>
 
         <Tarjeta>

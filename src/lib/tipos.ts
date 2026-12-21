@@ -801,6 +801,8 @@ export interface Profesor {
   config?: ConfiguracionProfesor;
   /** Términos y avisos de privacidad aceptados al crear la cuenta. */
   aceptacion?: AceptacionLegal;
+  /** Guía de primer ingreso encendida (true) o apagada (false); sin dato, depende de la fecha de alta (ver lib/guia.ts). */
+  guiaActiva?: boolean;
 }
 
 /** Versión de los textos legales que aceptó una cuenta y cuándo (ISO, UTC). */
@@ -867,6 +869,8 @@ export interface CuentaAlumno {
   colores?: Record<string, string>;
   /** Cursos que el alumno archivó (id del grupo → fecha ISO). Solo los oculta de su propia vista. */
   archivados?: Record<string, string>;
+  /** Guía de primer ingreso encendida (true) o apagada (false); sin dato, depende de la fecha de alta (ver lib/guia.ts). */
+  guiaActiva?: boolean;
 }
 
 /** Sesión abierta. Se guarda solo el hash SHA-256 del token de la cookie. */

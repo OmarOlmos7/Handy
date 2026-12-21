@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { esAdmin } from "./admin";
 import { leer, modificar } from "./almacen";
 import { cursosDeAlumno, datosDeProfesor, hashToken, nuevoToken } from "./cuentas";
+import { guiaActiva } from "./guia";
 import { licenciasObligatorias, tieneAcceso } from "./licencias";
 import type { Alumno, BaseDeDatos, Grupo } from "./tipos";
 
@@ -59,7 +60,7 @@ export const profesorActual = cache(async () => {
   const db = await leer();
   const sesion = await sesionDe(COOKIE_PROFESOR, db);
   const p = sesion?.profesorId ? db.profesores.find((x) => x.id === sesion.profesorId) : undefined;
-  return p ? { id: p.id, tipo: p.tipo, nombre: p.nombre, correo: p.correo, config: p.config } : undefined;
+  return p ? { id: p.id, tipo: p.tipo, nombre: p.nombre, correo: p.correo, config: p.config, guia: guiaActiva(p) } : undefined;
 });
 
 /** Exige sesión de profesor; si no hay, manda a /ingresar. */
@@ -95,6 +96,8 @@ export interface AlumnoConSesion {
   cursos: { grupo: Grupo; alumno: Alumno }[];
   /** Cursos donde está en la lista pero le falta la licencia (solo con LICENCIAS_OBLIGATORIAS). */
   porActivar: { grupo: Grupo; alumno: Alumno }[];
+  /** Guía de primer ingreso encendida. */
+  guia?: boolean;
 }
 
 /** Alumno con sesión abierta (entró con su correo y clave), o undefined. */
@@ -115,6 +118,7 @@ export const alumnoActual = cache(async (): Promise<AlumnoConSesion | undefined>
     matricula: cuenta.matricula,
     cursos: conAcceso,
     porActivar: todos.filter((c) => !conAcceso.includes(c)),
+    guia: guiaActiva(cuenta),
   };
 });
 
