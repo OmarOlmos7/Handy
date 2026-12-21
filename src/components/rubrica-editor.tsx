@@ -233,7 +233,7 @@ export function RubricaEditor({
           <div className="w-full rounded-lg bg-acierto-suave px-3 py-2 text-sm text-acierto">
             <p>{aviso.evaluadas > 0 ? formato(tr.guardadoEvaluadas, { n: aviso.evaluadas }) : tr.guardado}</p>
             {aviso.evaluadas > 0 && (
-              <Link href={`/profesor/actividades/${actividadId}?reevaluar=1#reevaluar`} className="mt-1 inline-block font-medium underline">
+              <Link href={`/profesor/actividades/${actividadId}?vista=lista`} className="mt-1 inline-block font-medium underline">
                 {tr.recalificar}
               </Link>
             )}
