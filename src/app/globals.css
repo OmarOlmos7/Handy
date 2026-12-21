@@ -335,3 +335,30 @@ body:has([data-ruta-contenido="cuestionario"]) .num-paso-cuestionario {
 @media (prefers-reduced-motion: reduce) {
   .logro-destello, .logro-salta, .logro-confeti { animation: none; }
 }
+
+/* Juega con Pascal: balón que gira al avanzar, letrero de gol y campana de esfuerzo. */
+.juego-balon {
+  animation: juego-gira 1.6s ease-out both;
+}
+@keyframes juego-gira {
+  from { transform: rotate(-540deg); }
+  to { transform: rotate(0); }
+}
+.juego-gol {
+  animation: juego-gol 3.2s ease-out both 1.4s;
+}
+@keyframes juego-gol {
+  0% { transform: scale(0.2); opacity: 0; }
+  20% { transform: scale(1.2); opacity: 1; }
+  30%, 80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.juego-late {
+  animation: juego-late 1s ease-in-out infinite;
+}
+@keyframes juego-late {
+  50% { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .juego-balon, .juego-gol, .juego-late { animation: none; }
+}

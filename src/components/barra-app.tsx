@@ -23,6 +23,7 @@ export type IconoMenu =
   | "calendario"
   | "temporizador"
   | "consultas"
+  | "juego"
   | "avisos"
   | "nueva"
   | "proyecto"
@@ -178,6 +179,15 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
         <svg {...trazo}>
           <path d="M4 4h16v12H10l-5 4v-4H4Z" />
           <path d="M8.5 12.5V10M12 12.5V7.5M15.5 12.5V9" />
+        </svg>
+      );
+    case "juego":
+      // Juega con Pascal: balón de futbol.
+      return (
+        <svg {...trazo}>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="m12 8.2 3.3 2.4-1.3 3.9h-4l-1.3-3.9Z" />
+          <path d="M12 3.5v4.7M15.3 10.6l4.3-1.4M14 14.5l2.7 3.6M10 14.5l-2.7 3.6M8.7 10.6 4.4 9.2" />
         </svg>
       );
     case "ia":
