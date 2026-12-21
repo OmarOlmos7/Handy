@@ -4,7 +4,7 @@ import { consultaDelProfesor, leerRespuestas } from "@/lib/consultas-servidor";
 import { profesorActual } from "@/lib/sesion";
 
 // GET /api/consultas/<código>/resultados?d=<pregunta> → estado en vivo y resultados de una pregunta
-// para la pantalla del profesor (se consulta cada segundo y medio mientras presenta).
+// para la pantalla del profesor (se consulta cada 2 segundos mientras presenta).
 export async function GET(req: Request, ctx: RouteContext<"/api/consultas/[codigo]/resultados">) {
   await connection();
   const { codigo } = await ctx.params;

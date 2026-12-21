@@ -6,7 +6,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { CARPETA_DATOS } from "./almacen";
-import { nuevoCodigo, type Consulta, type RespuestaConsulta } from "./consultas";
+import { imagenesDe, nuevoCodigo, type Consulta, type RespuestaConsulta } from "./consultas";
 
 const CARPETA = path.join(CARPETA_DATOS, "consultas");
 const CODIGO = /^\d{6}$/;
@@ -100,7 +100,7 @@ export function rutaImagen(id: string, nombre: string): string | undefined {
 export function limpiarImagenes(c: Consulta, ahora = Date.now()) {
   const carpeta = path.join(carpetaDe(c.id), "imagenes");
   if (!fs.existsSync(carpeta)) return;
-  const usadas = new Set(c.diapositivas.map((d) => d.imagen).filter(Boolean));
+  const usadas = new Set(c.diapositivas.flatMap(imagenesDe));
   for (const n of fs.readdirSync(carpeta)) {
     const archivo = path.join(carpeta, n);
     if (usadas.has(n) || ahora - fs.statSync(archivo).mtimeMs < 60 * 60_000) continue;

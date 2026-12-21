@@ -3,10 +3,10 @@
 // Presentador de una consulta en vivo: la diapositiva en grande con el QR y el código para entrar,
 // las miniaturas de las preguntas a la izquierda (como el modo presentador de PowerPoint) y una
 // barra con Anterior/Siguiente, recibir respuestas, mostrar resultados y pantalla completa.
-// Los resultados se actualizan solos cada segundo y medio.
+// Los resultados se actualizan solos cada 2 segundos.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
-import { opcionesDe, type Consulta, type EstadoEnVivo, type Resultados } from "@/lib/consultas";
+import { imagenDeOpcion, opcionesDe, urlImagen, type Consulta, type EstadoEnVivo, type Resultados } from "@/lib/consultas";
 import { formato } from "@/lib/i18n/idiomas";
 import { useTextos } from "../proveedor-textos";
 import { Escenario, Miniatura, type Union } from "./escenario";
@@ -21,7 +21,8 @@ interface Datos {
   resultados: Resultados | null;
 }
 
-const CADA_MS = 1500;
+// Cada 2 segundos, para que el salón vea llegar las respuestas casi en vivo.
+const CADA_MS = 2000;
 
 export function Presentador({ consulta, union }: { consulta: Consulta; union: Union }) {
   const { t } = useTextos();
@@ -52,7 +53,7 @@ export function Presentador({ consulta, union }: { consulta: Consulta; union: Un
     void controlar("iniciar");
   }, [controlar]);
 
-  // Resultados de la pregunta en pantalla, cada segundo y medio.
+  // Resultados de la pregunta en pantalla, cada 2 segundos.
   const idActual = d?.id;
   useEffect(() => {
     let vivo = true;
@@ -119,7 +120,8 @@ export function Presentador({ consulta, union }: { consulta: Consulta; union: Un
 
   const abierta = enVivo?.abierta ?? true;
   const resultados = datos?.diapositivaId === d.id ? datos.resultados : null;
-  const src = (x: typeof d) => (x.imagen ? `/api/consultas/${consulta.id}/imagen/${x.imagen}` : undefined);
+  const src = (x: typeof d) => (x.imagen ? urlImagen(consulta.id, x.imagen) : undefined);
+  const srcOpciones = (x: typeof d) => (x.imagenesOpciones?.some(Boolean) ? x.opciones.map((_, i) => (imagenDeOpcion(x, i) ? urlImagen(consulta.id, imagenDeOpcion(x, i)) : "")) : undefined);
   const n = datos?.participantes ?? 0;
 
   return (
@@ -136,6 +138,7 @@ export function Presentador({ consulta, union }: { consulta: Consulta; union: Un
                     diapositiva={x}
                     opciones={opcionesDe(x, tc.fijas)}
                     imagen={src(x)}
+                    imagenesOpciones={srcOpciones(x)}
                     onClick={() => ir(i)}
                     insignia={
                       datos?.porPregunta[x.id] ? <span className="rounded-full bg-tinta-600 px-1.5 text-[10px] font-semibold text-white">{datos.porPregunta[x.id]}</span> : undefined
@@ -152,6 +155,7 @@ export function Presentador({ consulta, union }: { consulta: Consulta; union: Un
               diapositiva={d}
               opciones={opcionesDe(d, tc.fijas)}
               imagen={src(d)}
+              imagenesOpciones={srcOpciones(d)}
               resultados={resultados}
               mostrarResultados={resultadosVisibles}
               cerrada={!abierta}

@@ -7,7 +7,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ajustarImagenesOpciones,
   cambiarTipo,
+  conImagenEnOpciones,
+  imagenDeOpcion,
+  urlImagen,
   conOpciones,
   deDosOpciones,
   MAX_DIAPOSITIVAS,
@@ -40,7 +44,7 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
   const [diapositivas, setDiapositivas] = useState<Diapositiva[]>(consulta.diapositivas);
   const [actual, setActual] = useState(0);
   const [estado, setEstado] = useState<"guardado" | "pendiente" | "guardando" | "error">("guardado");
-  const [subiendo, setSubiendo] = useState(false);
+  const [subiendo, setSubiendo] = useState<"pregunta" | number | null>(null);
   const [errorImagen, setErrorImagen] = useState(false);
   const pendiente = useRef<{ titulo: string; diapositivas: Diapositiva[] } | null>(null);
   const temporizador = useRef<number | undefined>(undefined);
@@ -116,8 +120,9 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
     );
   };
 
-  const subirImagen = async (archivo: File) => {
-    setSubiendo(true);
+  /** Sube una imagen para la pregunta o para la opción `destino` (índice). */
+  const subirImagen = async (archivo: File, destino: "pregunta" | number = "pregunta") => {
+    setSubiendo(destino);
     setErrorImagen(false);
     try {
       const form = new FormData();
@@ -125,11 +130,14 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
       const r = await fetch(`/api/consultas/${consulta.id}/imagen`, { method: "POST", body: form });
       const datos = (await r.json()) as { nombre?: string };
       if (!r.ok || !datos.nombre) throw new Error("imagen");
-      cambiarActual((d) => ({ ...d, imagen: datos.nombre }));
+      const nombre = datos.nombre;
+      cambiarActual((d) =>
+        destino === "pregunta" ? { ...d, imagen: nombre } : ajustarImagenesOpciones({ ...d, imagenesOpciones: d.opciones.map((_, j) => (j === destino ? nombre : (d.imagenesOpciones?.[j] ?? ""))) }),
+      );
     } catch {
       setErrorImagen(true);
     } finally {
-      setSubiendo(false);
+      setSubiendo(null);
     }
   };
 
@@ -138,7 +146,8 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
   };
 
   const d = diapositivas[actual];
-  const src = (x: Diapositiva) => (x.imagen ? `/api/consultas/${consulta.id}/imagen/${x.imagen}` : undefined);
+  const src = (x: Diapositiva) => (x.imagen ? urlImagen(consulta.id, x.imagen) : undefined);
+  const srcOpciones = (x: Diapositiva) => (x.imagenesOpciones?.some(Boolean) ? x.opciones.map((_, i) => (imagenDeOpcion(x, i) ? urlImagen(consulta.id, imagenDeOpcion(x, i)) : "")) : undefined);
   const textoEstado = { guardado: `✓ ${te.guardado}`, pendiente: te.guardando, guardando: te.guardando, error: te.errorGuardar }[estado];
 
   return (
@@ -173,7 +182,7 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
           <ol className="flex gap-2 overflow-x-auto pb-2 lg:max-h-[calc(100vh-15rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:pr-1">
             {diapositivas.map((x, i) => (
               <li key={x.id} className="w-40 shrink-0 lg:w-auto">
-                <Miniatura numero={i + 1} activa={i === actual} diapositiva={x} opciones={opcionesDe(x, tc.fijas)} imagen={src(x)} onClick={() => setActual(i)} />
+                <Miniatura numero={i + 1} activa={i === actual} diapositiva={x} opciones={opcionesDe(x, tc.fijas)} imagen={src(x)} imagenesOpciones={srcOpciones(x)} onClick={() => setActual(i)} />
               </li>
             ))}
           </ol>
@@ -183,7 +192,7 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
         {/* Diapositiva */}
         <section className="order-1 lg:order-2">
           <div className="overflow-hidden rounded-xl shadow-md ring-1 ring-slate-200">
-            <Escenario diapositiva={d} opciones={opcionesDe(d, tc.fijas)} imagen={src(d)} />
+            <Escenario diapositiva={d} opciones={opcionesDe(d, tc.fijas)} imagen={src(d)} imagenesOpciones={srcOpciones(d)} />
           </div>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             <Boton variante="secundario" onClick={() => mover(-1)} disabled={actual === 0} title={te.subir}>
@@ -210,7 +219,7 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
                 <button
                   key={tipo}
                   type="button"
-                  onClick={() => cambiarActual((x) => cambiarTipo(x, tipo))}
+                  onClick={() => cambiarActual((x) => ajustarImagenesOpciones(cambiarTipo(x, tipo)))}
                   aria-pressed={d.tipo === tipo}
                   className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs font-medium transition ${d.tipo === tipo ? "bg-tinta-600 text-white" : "bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-tinta-50"}`}
                 >
@@ -237,8 +246,8 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
           <div>
             <p className="text-sm font-medium text-slate-700">{te.imagen}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <label className={`inline-flex cursor-pointer items-center rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-slate-300 hover:bg-slate-50 ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
-                🖼 {subiendo ? te.subiendo : d.imagen ? te.cambiarImagen : te.subirImagen}
+              <label className={`inline-flex cursor-pointer items-center rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-slate-300 hover:bg-slate-50 ${subiendo !== null ? "pointer-events-none opacity-60" : ""}`}>
+                🖼 {subiendo === "pregunta" ? te.subiendo : d.imagen ? te.cambiarImagen : te.subirImagen}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
@@ -273,12 +282,21 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
                       onChange={(e) => cambiarActual((x) => ({ ...x, opciones: x.opciones.map((y, j) => (j === i ? e.target.value : y)) }))}
                       className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm outline-none focus:border-tinta-500"
                     />
+                    {conImagenEnOpciones(d.tipo) && (
+                      <ImagenDeOpcionEditor
+                        src={imagenDeOpcion(d, i) ? urlImagen(consulta.id, imagenDeOpcion(d, i)) : ""}
+                        subiendo={subiendo === i}
+                        ocupado={subiendo !== null}
+                        alElegir={(f) => void subirImagen(f, i)}
+                        alQuitar={() => cambiarActual((x) => ajustarImagenesOpciones({ ...x, imagenesOpciones: x.imagenesOpciones?.map((y, j) => (j === i ? "" : y)) }))}
+                      />
+                    )}
                     <button
                       type="button"
                       aria-label={te.quitarOpcion}
                       title={te.quitarOpcion}
                       disabled={d.opciones.length <= MIN_OPCIONES}
-                      onClick={() => cambiarActual((x) => ({ ...x, opciones: x.opciones.filter((_, j) => j !== i) }))}
+                      onClick={() => cambiarActual((x) => ajustarImagenesOpciones({ ...x, opciones: x.opciones.filter((_, j) => j !== i), imagenesOpciones: x.imagenesOpciones?.filter((_, j) => j !== i) }))}
                       className="rounded px-1.5 text-slate-400 hover:text-error disabled:opacity-30"
                     >
                       ✕
@@ -286,6 +304,7 @@ export function EditorConsulta({ consulta }: { consulta: Consulta }) {
                   </li>
                 ))}
               </ol>
+              {conImagenEnOpciones(d.tipo) && <p className="mt-1.5 text-xs text-slate-500">🖼 {te.imagenOpcionAyuda}</p>}
               {d.opciones.length < MAX_OPCIONES && (
                 <button type="button" onClick={() => cambiarActual((x) => ({ ...x, opciones: [...x.opciones, ""] }))} className="mt-2 text-sm font-medium text-tinta-700 hover:underline">
                   + {te.agregarOpcion}
@@ -330,5 +349,46 @@ function MenuAgregar({ deshabilitado, alElegir }: { deshabilitado: boolean; alEl
         </ul>
       )}
     </div>
+  );
+}
+
+/** Botón de imagen de una opción: miniatura con ✕ si ya tiene, o botón para subirla. */
+function ImagenDeOpcionEditor({ src, subiendo, ocupado, alElegir, alQuitar }: { src: string; subiendo: boolean; ocupado: boolean; alElegir: (f: File) => void; alQuitar: () => void }) {
+  const te = useTextos().t.consultas.editor;
+  const entrada = (
+    <input
+      type="file"
+      accept="image/jpeg,image/png,image/webp,image/gif"
+      className="sr-only"
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) alElegir(f);
+      }}
+    />
+  );
+  if (src && !subiendo) {
+    return (
+      <span className="relative shrink-0">
+        <label className="block cursor-pointer" title={te.cambiarImagenOpcion}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- imagen subida por el profesor */}
+          <img src={src} alt="" className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-300" />
+          {entrada}
+        </label>
+        <button type="button" onClick={alQuitar} aria-label={te.quitarImagenOpcion} title={te.quitarImagenOpcion} className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] text-error shadow ring-1 ring-slate-300">
+          ✕
+        </button>
+      </span>
+    );
+  }
+  return (
+    <label
+      className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-sm ring-1 ring-slate-300 hover:bg-slate-50 ${ocupado ? "pointer-events-none opacity-50" : ""}`}
+      title={subiendo ? te.subiendo : te.imagenOpcion}
+      aria-label={te.imagenOpcion}
+    >
+      {subiendo ? "…" : "🖼"}
+      {entrada}
+    </label>
   );
 }
