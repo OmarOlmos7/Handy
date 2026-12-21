@@ -31,16 +31,38 @@ export function reactivosDelCriterio(c: Pick<CriterioEvaluacion, "nombre" | "rea
   return m ? [Number(m[1])] : undefined;
 }
 
+// Enunciados que piden redactar un texto: extensión en palabras o un género de escritura.
+const PIDE_REDACCION =
+  /\b\d+\s*(?:a|à|to|bis|-|–)?\s*\d*\s*(?:palabras|mots|words|w[öo]rter|palavras)\b|\b(?:redacci[oó]n|redacta|ensayo|composici[oó]n|r[ée]daction|r[ée]dige[sz]?|essay|aufsatz|reda[çc][aã]o|redija)\b|\b(?:escrib[ea]|[ée]cri[sv]e?z?|write|schreib[et]?|escreva)\s+(?:una?|un|une|a|an|einen?|um|uma)\s+(?:texto|texte|text|carta|lettre|letter|brief|correo|courriel|mail|e-mail|email|art[ií]culo|article|historia|histoire|story|cuento|r[ée]cit|narraci[oó]n|descripci[oó]n|description|opini[oó]n|avis|resumen|r[ée]sum[ée])/i;
+
+/**
+ * Reactivos abiertos que son producciones escritas (redacciones, ensayos, cartas): los que tienen
+ * criterios asignados a ellos o cuyo enunciado pide redactar un texto. Si ninguno lo indica, los
+ * abiertos con espacio de texto largo (6 renglones o más), como antes.
+ */
+export function produccionesEscritas(actividad: Pick<Actividad, "criterios" | "reactivos">): Set<number> {
+  const abiertos = actividad.reactivos.filter((r) => r.tipo === "abierto");
+  const asignados = new Set((actividad.criterios ?? []).flatMap((c) => reactivosDelCriterio(c) ?? []));
+  const porSenal = abiertos.filter((r) => asignados.has(r.numero) || PIDE_REDACCION.test(r.enunciado));
+  return new Set((porSenal.length ? porSenal : abiertos.filter((r) => (r.lineas ?? 0) >= 6)).map((r) => r.numero));
+}
+
 /**
  * Criterios que califican un reactivo, con su posición en la lista de la actividad. Un criterio
- * de otro ejercicio no cuenta para este reactivo.
+ * de otro ejercicio no cuenta para este reactivo. Si la actividad tiene producciones escritas,
+ * los criterios generales (sin reactivos) no califican a los demás abiertos: esos (por ejemplo,
+ * preguntas de comprensión de lectura) se califican con la solución propuesta, no con criterios
+ * de redacción.
  */
-export function criteriosDelReactivo(actividad: Pick<Actividad, "criterios">, numero: number) {
+export function criteriosDelReactivo(actividad: Pick<Actividad, "criterios"> & { reactivos?: Actividad["reactivos"] }, numero: number) {
+  const r = actividad.reactivos?.find((x) => x.numero === numero);
+  const producciones = r?.tipo === "abierto" && actividad.reactivos ? produccionesEscritas({ criterios: actividad.criterios, reactivos: actividad.reactivos }) : undefined;
+  const sinGenerales = Boolean(producciones?.size && !producciones.has(numero));
   return (actividad.criterios ?? [])
     .map((criterio, indice) => ({ criterio, indice }))
     .filter(({ criterio }) => {
       const aplica = reactivosDelCriterio(criterio);
-      return !aplica || aplica.includes(numero);
+      return aplica ? aplica.includes(numero) : !sinGenerales;
     });
 }
 
