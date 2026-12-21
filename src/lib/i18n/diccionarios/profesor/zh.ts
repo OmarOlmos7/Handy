@@ -884,6 +884,10 @@ const profesor: Diccionario["profesor"] = {
     aciertosReactivo: "每题结果",
   },
   evaluacionIndividual: {
+    estatus: "状态",
+    cargarHojas: "上传其作业页",
+    revisarEvaluacion: "查看评估",
+    retroalimentacion: "反馈",
     reevaluarIA: "用 AI 重新评估",
     reevaluarIAAyuda: "已用 {u} 评估。改用 {m} 重新评估（{c} 积分）。",
     confirmarUno: "用 {m} 重新评估 {nombre} 的提交？需要 {c} 积分。",
