@@ -63,6 +63,10 @@ export interface EnlaceMenu {
   columna?: number;
   /** En la cuadrícula, va solo en su renglón y centrado. */
   centrado?: boolean;
+  /** Marca del ícono para la guía de primer ingreso (`data-guia`). */
+  guia?: string;
+  /** En el primero de una serie: marca del grupo completo (rótulo y cuadrícula) para la guía. */
+  guiaSeccion?: string;
 }
 
 const trazo = {
@@ -286,8 +290,9 @@ function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: 
           return (
             <Fragment key={e.href}>
               {e.ranuraAntes && <div ref={ranura} className="empty:hidden" />}
+              <div data-guia={e.guiaSeccion} className={nuevaSeccion ? "!mt-2" : undefined}>
               {nuevaSeccion && (
-                <p className="!mt-2 border-t border-slate-200 px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
+                <p className="border-t border-slate-200 px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{e.seccion}</p>
               )}
               <CuadriculaIconos
                 etiqueta={e.seccion}
@@ -301,8 +306,10 @@ function Menu({ enlaces, ruta, titulo, ranura }: { enlaces: EnlaceMenu[]; ruta: 
                   activo: (x.exacto ? ruta === x.href : ruta === x.href || ruta.startsWith(`${x.href}/`)) || (!!x.activoEn && (ruta === x.activoEn || ruta.startsWith(`${x.activoEn}/`))),
                   aviso: x.aviso,
                   avisoTexto: x.avisoTexto,
+                  guia: x.guia,
                 }))}
               />
+              </div>
             </Fragment>
           );
         }
@@ -477,9 +484,11 @@ export function BarraApp({
         </div>
         {/* Al centro: fecha corta, hora y clima. */}
         <div className="hidden min-w-0 flex-1 justify-center md:flex">
-          <FechaClima grande />
+          <div data-guia="fecha">
+            <FechaClima grande />
+          </div>
         </div>
-        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3 md:ml-0">
+        <div data-guia="cuenta" className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3 md:ml-0">
           {idioma && <SelectorIdioma actual={idioma.actual} etiqueta={idioma.etiqueta} />}
           <div className="hidden items-center gap-2 sm:flex">{extra}</div>
           {ayuda && (
@@ -527,7 +536,7 @@ export function BarraApp({
       <div className="flex min-h-0 flex-1 print:block">
         {/* Franja izquierda fija (computadora). */}
         {!plegada && (
-          <aside className="no-imprimir hidden w-64 flex-none overflow-y-auto border-r border-slate-200 bg-white px-3 py-4 lg:flex lg:flex-col">
+          <aside data-guia="franja" className="no-imprimir hidden w-64 flex-none overflow-y-auto border-r border-slate-200 bg-white px-3 py-4 lg:flex lg:flex-col">
             <Menu enlaces={enlaces} ruta={ruta} titulo={tm.secciones} ranura={setMedioFranja} />
             <div ref={setNodoFranja} className="mt-2 border-t border-slate-200 pt-2 empty:hidden" />
             {/* Salir al fondo de la barra de herramientas. */}
@@ -542,7 +551,7 @@ export function BarraApp({
         {/* Contenido central: lo único que se desplaza. `relative` encierra aquí los elementos con
             posición absoluta (p. ej. los sr-only de los formularios), que si no alargaban la ventana y
             al llegar al final del centro la rueda seguía con la ventana y se llevaba encabezado y franja. */}
-        <main ref={centro} id="contenido" className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain print:static print:overflow-visible">
+        <main ref={centro} id="contenido" data-guia="centro" className="relative min-w-0 flex-1 overflow-y-auto overscroll-contain print:static print:overflow-visible">
           <div className="px-4 py-6 sm:px-6 lg:px-8 print:p-0">{children}</div>
         </main>
 

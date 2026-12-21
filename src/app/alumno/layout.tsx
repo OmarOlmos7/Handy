@@ -1,5 +1,6 @@
 import { salirAlumno } from "@/app/acciones-cuenta";
 import { BarraApp } from "@/components/barra-app";
+import { GuiaPrimerIngreso } from "@/components/guia-primer-ingreso";
 import { CronometroPlataforma } from "@/components/cronometro-plataforma";
 import { leer } from "@/lib/almacen";
 import { sinLeerAlumno } from "@/lib/avisos";
@@ -31,7 +32,7 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
           { href: "/alumno", texto: t.barra.misActividades, exacto: true, icono: "panel" },
           ...(alumno
             ? [
-                { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const, aviso: invitaciones, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: invitaciones }), seccion: tm.herramientas, compacto: true },
+                { href: "/alumno/calendario", texto: t.asesorias.calendario.titulo, icono: "calendario" as const, guiaSeccion: "herramientas", aviso: invitaciones, avisoTexto: formato(t.asesorias.calendario.avisoMenu, { n: invitaciones }), seccion: tm.herramientas, compacto: true },
                 { href: "/alumno/avisos", texto: sinLeer ? `${t.barra.avisos} (${sinLeer})` : t.barra.avisos, icono: "avisos" as const, seccion: tm.herramientas, compacto: true },
                 { href: "/alumno/asesorias", texto: t.tableroAlumno.menu.asesorias, icono: "asesorias" as const, seccion: tm.herramientas, compacto: true },
                 { href: "/alumno/calificaciones", texto: t.tableroAlumno.menu.calificaciones, icono: "calificaciones" as const, seccion: tm.herramientas, compacto: true },
@@ -47,6 +48,15 @@ export default async function LayoutAlumno({ children }: LayoutProps<"/alumno">)
       >
         {children}
       </BarraApp>
+      {/* Guía de primer ingreso (se apaga o se enciende en Ajustes). */}
+      {alumno && (
+        <GuiaPrimerIngreso
+          rol="alumno"
+          activa={!!alumno.guia}
+          hayCurso={alumno.cursos.some(({ grupo }) => !db?.cuentasAlumno.find((c) => c.id === alumno.id)?.archivados?.[grupo.id])}
+          textoAjustes="Ajustes (engrane)"
+        />
+      )}
     </>
   );
 }

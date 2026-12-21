@@ -380,6 +380,7 @@ const configuracionYSeguridad: ParteAyuda = {
         "Cambia el idioma de la aplicación y la ciudad del clima si la automática no es la tuya.",
         "Sube tu logo: aparece en la barra, en las hojas impresas y en los PDF.",
         "Revisa los **Cursos archivados** para desarchivarlos y la conservación de la información por curso.",
+        "En **Guía de primer ingreso** enciendes o apagas el recorrido paso a paso por la pantalla; con **Ver la guía ahora** lo repites desde el principio.",
       ],
       imagenes: [{ archivo: "p-configuracion.webp", pie: "Configuración con créditos, idioma y ciudad del clima." }],
     },
@@ -441,7 +442,7 @@ const guiaAlumno: ParteAyuda[] = [
         pasos: [
           "Da clic en la tarjeta de un curso para entrar.",
           "Herramientas: **Calendario** (entregas, asesorías e invitaciones), **Avisos** (mensajes de su profesor), **Asesorías** (pide una en el horario libre del profesor) y **Calificaciones** (promedio por curso y por tipo).",
-          "El engrane abre sus **Ajustes**: nombre, cambio de clave y cursos archivados. Arriba también puede cambiar el idioma.",
+          "El engrane abre sus **Ajustes**: nombre, cambio de clave, cursos archivados y la **Guía de primer ingreso** (encenderla o apagarla). Arriba también puede cambiar el idioma.",
         ],
         imagenes: [{ archivo: "a-panel.webp", pie: "Panel de Sofía con sus dos cursos, una actividad próxima y Pascal." }],
       },

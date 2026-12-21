@@ -35,6 +35,8 @@ interface GrupoCurso {
   vistas: VistaCurso[];
   /** En la franja izquierda va como cuadrícula de íconos con globo de nombre. */
   compacto?: boolean;
+  /** Marca del grupo para la guía de primer ingreso (`data-guia`). */
+  guia: string;
 }
 
 /**
@@ -48,6 +50,7 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
   return [
     {
       titulo: tm.grupoAlumnos,
+      guia: "alumnos-curso",
       compacto: true,
       vistas: [
         { href: `${base}/alumnos`, texto: tm.alumnos, icono: <IconoAlumnos /> },
@@ -56,6 +59,7 @@ export function gruposCursoProfesor(t: Diccionario, grupoId: string, perfil: boo
     },
     {
       titulo: tm.administracion,
+      guia: "administracion",
       compacto: true,
       vistas: [
         // Planeación académica del curso arriba de Actividades (pedido de Omar, 2026-12-12).
@@ -87,6 +91,7 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
     // Mi aprendizaje va primero (pedido de Omar, 2026-12-05).
     {
       titulo: tm.miAprendizaje,
+      guia: "mi-aprendizaje",
       compacto: true,
       // Orden que pidió Omar (2026-12-15): Perfil de aprendizaje, Ruta, Mapa del temario y Mis actividades.
       vistas: [
@@ -100,6 +105,7 @@ export function gruposCursoAlumno(t: Diccionario, grupoId: string, perfil: boole
     },
     {
       titulo: tm.miCurso,
+      guia: "mi-curso",
       compacto: true,
       vistas: [
         { href: base, texto: tm.actividades, icono: <IconoActividades />, exacto: true },
@@ -123,7 +129,7 @@ function FranjaCurso({ grupos, enMenu = false }: { grupos: GrupoCurso[]; enMenu?
   return (
     <div className={enMenu ? "!mt-2 space-y-2" : "space-y-2"}>
       {grupos.map((g, i) => (
-        <nav key={g.titulo} aria-label={g.titulo} className="space-y-0.5">
+        <nav key={g.titulo} aria-label={g.titulo} data-guia={g.guia} className="space-y-0.5">
           {/* El primer grupo ya queda bajo la línea del menú general (salvo a media franja, que lleva la suya). */}
           <p className={i === 0 && !enMenu ? claseRotulo.replace("border-t border-slate-200 ", "").replace("pt-2", "pt-0") : claseRotulo}>{g.titulo}</p>
           {g.compacto ? (
@@ -181,7 +187,7 @@ export function AccesosCursoMovil({ rol, grupoId, perfil = false, children }: { 
     <div className="no-imprimir mb-6 space-y-3 lg:hidden">
       {children}
       {grupos.map((g) => (
-        <nav key={g.titulo} aria-label={g.titulo}>
+        <nav key={g.titulo} aria-label={g.titulo} data-guia={g.guia}>
           <p className="px-1 pb-1 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">{g.titulo}</p>
           <div className="grid grid-cols-2 gap-2">
             {g.vistas.map((v) => (
