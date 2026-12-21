@@ -891,6 +891,10 @@ const profesor = {
     aciertosReactivo: "Aciertos por reactivo",
   },
   evaluacionIndividual: {
+    estatus: "Estatus",
+    cargarHojas: "Cargar sus hojas",
+    revisarEvaluacion: "Revisar evaluación",
+    retroalimentacion: "Retroalimentación",
     reevaluarIA: "Reevaluar con IA",
     reevaluarIAAyuda: "Evaluada con {u}. Vuelve a evaluar con {m} ({c} créditos).",
     confirmarUno: "¿Reevaluar la entrega de {nombre} con {m}? Cuesta {c} créditos.",

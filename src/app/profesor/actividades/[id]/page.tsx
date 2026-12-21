@@ -62,6 +62,7 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
   const { t, locale } = await textos();
   const tc = t.profesor.comun;
   const ta = t.profesor.actividad;
+  const te = t.profesor.evaluacionIndividual;
   const nombre = (m: string) => grupo.alumnos.find((a) => a.matricula === m)?.nombre ?? m;
   const nombreModelo = (p: PrecisionIA) => `${INFO_MOTOR[p.motor].nombreCorto} - ${t.esfuerzos[p.esfuerzo]}`;
   // Re-evaluar con un clic: cada entrega con el modelo superior al que la evaluó (guardado en ella).
@@ -124,6 +125,9 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
             {tc.descargarPdfGrupo}
           </a>
         )}
+        <BotonLink href={`/profesor/actividades/${id}/editar`} variante="secundario" title={te.reeditarAyuda}>
+          ✎ {te.reeditar}
+        </BotonLink>
         {actividad.rubricaConfirmada && (
           <EvaluarTodo
             actividadId={id}
@@ -265,8 +269,8 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
               <th className="px-4 py-3 font-medium">{tc.estado}</th>
               <th className="px-4 py-3 font-medium">{tc.paginas}</th>
               <th className="px-4 py-3 font-medium">{tc.calificacion}</th>
-              <th className="px-4 py-3 font-medium">{ta.revisar}</th>
-              <th className="px-4 py-3" />
+              <th className="px-4 py-3 font-medium">{te.estatus}</th>
+              <th className="px-4 py-3 font-medium">{te.retroalimentacion}</th>
               <th className="w-12 px-2 py-3">
                 <span className="sr-only">{tc.borrarEntrega}</span>
               </th>
@@ -288,7 +292,7 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
                 <tr key={e.matricula} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium">{nombre(e.matricula)}</td>
                   <td className="px-4 py-3 font-mono text-xs text-slate-600">{e.matricula}</td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     {e.estado === "entregada" && evaluandoAhora(e.evaluandoDesde) ? (
                       <Insignia tono="azul">{ta.evaluandoIA}</Insignia>
                     ) : enEsperaDeCreditos(e) ? (
@@ -302,30 +306,35 @@ export default async function EntregasActividad({ params, searchParams }: PagePr
                   <td className={`px-4 py-3 font-semibold ${evaluada ? colorCalificacion(cal, escalaDe(actividad)) : "text-slate-400"}`}>
                     {!evaluada ? "—" : conPuntaje(actividad) ? `${formatoCal(cal, escalaDe(actividad))} / ${escalaDe(actividad)}` : t.profesor.modalidad.sinPuntaje}
                   </td>
-                  <td className="px-4 py-3">
-                    {baja > 0 ? <Insignia tono="ambar">{formato(ta.conBaja, { n: baja })}</Insignia> : evaluada ? <span className="text-slate-400">—</span> : null}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <td className="whitespace-nowrap px-4 py-3">
                     {e.resultados.length > 0 ? (
-                      <span className="inline-flex items-center gap-3">
-                        <Link href={hrefAlumno(e.matricula, true)} className="font-medium text-tinta-700 hover:underline">
-                          {ta.revisar}
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <Link href={hrefAlumno(e.matricula, true)} className="font-medium text-acierto hover:underline">
+                          {te.revisarEvaluacion}
                         </Link>
-                        {(e.imagenes?.length || e.pdf) && (
-                          <a
-                            href={`/api/pdf/${id}/${encodeURIComponent(e.matricula)}`}
-                            target="_blank"
-                            className="text-xs text-tinta-700 hover:underline"
-                            title={formato(ta.pdfDe, { nombre: nombre(e.matricula) })}
-                          >
-                            PDF
-                          </a>
-                        )}
+                        {baja > 0 && <Insignia tono="ambar">{formato(ta.conBaja, { n: baja })}</Insignia>}
                       </span>
                     ) : (
-                      <Link href={`/entregar/${id}?m=${encodeURIComponent(e.matricula)}&n=${encodeURIComponent(nombre(e.matricula))}`} className="text-xs text-tinta-700 hover:underline">
-                        {e.estado === "sin_entregar" ? tc.subirHojas : tc.reemplazarHojas}
+                      <Link
+                        href={`/entregar/${id}?m=${encodeURIComponent(e.matricula)}&n=${encodeURIComponent(nombre(e.matricula))}`}
+                        className={`font-medium hover:underline ${e.estado === "sin_entregar" ? "text-error" : "text-slate-600"}`}
+                      >
+                        {e.estado === "sin_entregar" ? te.cargarHojas : tc.reemplazarHojas}
                       </Link>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {e.resultados.length > 0 ? (
+                      <a
+                        href={`/api/pdf/${id}/${encodeURIComponent(e.matricula)}`}
+                        target="_blank"
+                        className="font-medium text-tinta-700 hover:underline"
+                        title={formato(ta.pdfDe, { nombre: nombre(e.matricula) })}
+                      >
+                        PDF
+                      </a>
+                    ) : (
+                      <span className="text-slate-400">—</span>
                     )}
                   </td>
                   <td className="px-2 py-2 text-right">

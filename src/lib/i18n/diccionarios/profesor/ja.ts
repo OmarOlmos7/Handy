@@ -893,6 +893,10 @@ const profesor: Diccionario["profesor"] = {
     aciertosReactivo: "問題ごとの結果",
   },
   evaluacionIndividual: {
+    estatus: "ステータス",
+    cargarHojas: "用紙をアップロード",
+    revisarEvaluacion: "評価を確認",
+    retroalimentacion: "フィードバック",
     reevaluarIA: "AIで再評価",
     reevaluarIAAyuda: "{u}で評価済み。{m}で再評価します（{c}クレジット）。",
     confirmarUno: "{nombre}の提出物を{m}で再評価しますか？{c}クレジットかかります。",

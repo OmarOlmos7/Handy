@@ -893,6 +893,10 @@ const profesor: Diccionario["profesor"] = {
     aciertosReactivo: "Résultats par question",
   },
   evaluacionIndividual: {
+    estatus: "Statut",
+    cargarHojas: "Charger ses feuilles",
+    revisarEvaluacion: "Réviser l'évaluation",
+    retroalimentacion: "Rétroaction",
     reevaluarIA: "Réévaluer avec l'IA",
     reevaluarIAAyuda: "Évaluée avec {u}. Réévaluer avec {m} ({c} crédits).",
     confirmarUno: "Réévaluer le rendu de {nombre} avec {m} ? Coût : {c} crédits.",
