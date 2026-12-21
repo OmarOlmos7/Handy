@@ -5,7 +5,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { CARPETA_DATOS } from "./almacen";
-import { nuevoCodigoJuego, type Juego, type Jugador, type PreguntaJuego, type RespuestaJuego } from "./juegos";
+import { archivosDeJuego, NOMBRE_ARCHIVO_JUEGO, nuevoCodigoJuego, type Juego, type Jugador, type PreguntaJuego, type RespuestaJuego } from "./juegos";
 
 const CARPETA = path.join(CARPETA_DATOS, "juegos");
 const CODIGO = /^\d{6}$/;
@@ -93,4 +93,31 @@ export function modificarRespuestasJuego(id: string, cambio: (lista: RespuestaJu
 export function reiniciarPartida(id: string) {
   fs.rmSync(archivoJugadores(id), { force: true });
   fs.rmSync(archivoRespuestas(id), { force: true });
+}
+
+/** Ruta de un archivo del juego (imagen o video; solo nombres que genera el servidor). */
+export function rutaArchivoJuego(id: string, nombre: string): string | undefined {
+  if (!NOMBRE_ARCHIVO_JUEGO.test(nombre)) return undefined;
+  return path.join(carpetaDe(id), "archivos", nombre);
+}
+
+/**
+ * Borra los archivos que ya no usa ninguna pregunta. Respeta los recién subidos (el editor los sube
+ * antes de guardar la pregunta que los usa).
+ */
+export function limpiarArchivosJuego(j: Juego, ahora = Date.now()) {
+  const carpeta = path.join(carpetaDe(j.id), "archivos");
+  if (!fs.existsSync(carpeta)) return;
+  const usados = new Set(archivosDeJuego(j.preguntas));
+  for (const n of fs.readdirSync(carpeta)) {
+    const archivo = path.join(carpeta, n);
+    if (usados.has(n) || ahora - fs.statSync(archivo).mtimeMs < 60 * 60_000) continue;
+    fs.rmSync(archivo, { force: true });
+  }
+}
+
+/** Copia los archivos de un juego a otro (al duplicarlo). */
+export function copiarArchivosJuego(de: string, a: string) {
+  const origen = path.join(carpetaDe(de), "archivos");
+  if (fs.existsSync(origen)) fs.cpSync(origen, path.join(carpetaDe(a), "archivos"), { recursive: true });
 }

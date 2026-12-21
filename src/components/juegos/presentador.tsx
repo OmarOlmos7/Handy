@@ -8,8 +8,10 @@
 // contestaron.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { maximoPorPregunta, PUNTOS_ACIERTO, PUNTOS_ESFUERZO, TOPE_RACHA, type EnVivoJuego, type FilaMarcador, type InsigniaJuego, type Juego, type ResultadoPregunta } from "@/lib/juegos";
+import { anexosVisibles, maximoPorPregunta, PUNTOS_ACIERTO, PUNTOS_ESFUERZO, TOPE_RACHA, type EnVivoJuego, type FilaMarcador, type InsigniaJuego, type Juego, type ResultadoPregunta } from "@/lib/juegos";
+import { TextoMat } from "../texto-mat";
 import { Boton } from "../ui";
+import { AnexosPregunta } from "./anexos";
 import { Cancha } from "./cancha";
 import { COLORES_OPCION, LETRAS, Pascal, pts } from "./comun";
 import { CurvaEsfuerzo } from "./curva";
@@ -232,7 +234,9 @@ export function PresentadorJuego({ juego, union }: { juego: Juego; union: UnionJ
               <p className="text-sm font-semibold tracking-wide text-emerald-700 uppercase">
                 Pregunta {ev!.indice + 1} de {juego.preguntas.length}
               </p>
-              <p className="text-[clamp(22px,3vw,44px)] leading-tight font-bold whitespace-pre-line text-slate-900">{p.pregunta}</p>
+              <p className="text-[clamp(22px,3vw,44px)] leading-tight font-bold whitespace-pre-line text-slate-900">
+                <TextoMat texto={p.pregunta} />
+              </p>
             </div>
             <div className="hidden shrink-0 flex-col items-center sm:flex">
               <Pascal pose="duda" className="h-24 w-24" alt="Pascal piensa" />
@@ -241,16 +245,22 @@ export function PresentadorJuego({ juego, union }: { juego: Juego; union: UnionJ
               </span>
             </div>
           </div>
-          <ul className="grid flex-1 gap-3 sm:grid-cols-2">
-            {p.opciones.map((o, i) =>
-              o.trim() ? (
-                <li key={i} className="flex items-center gap-4 rounded-2xl p-5 text-white shadow-md" style={{ background: COLORES_OPCION[i] }}>
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/25 text-3xl font-black">{LETRAS[i]}</span>
-                  <span className="text-[clamp(18px,2.2vw,34px)] leading-tight font-semibold">{o}</span>
-                </li>
-              ) : null,
-            )}
-          </ul>
+          {/* Con material para ilustrar: el material a la izquierda y las opciones en columna a la derecha. */}
+          <div className={`grid flex-1 gap-4 ${anexosVisibles(p.anexos).length ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}>
+            <AnexosPregunta codigo={juego.id} anexos={p.anexos} />
+            <ul className={`grid gap-3 ${anexosVisibles(p.anexos).length ? "content-start" : "sm:grid-cols-2"}`}>
+              {p.opciones.map((o, i) =>
+                o.trim() ? (
+                  <li key={i} className={`flex items-center gap-4 rounded-2xl text-white shadow-md ${anexosVisibles(p.anexos).length ? "p-4" : "p-5"}`} style={{ background: COLORES_OPCION[i] }}>
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/25 text-3xl font-black">{LETRAS[i]}</span>
+                    <span className="text-[clamp(18px,2.2vw,34px)] leading-tight font-semibold">
+                      <TextoMat texto={o} negritas="font-bold" />
+                    </span>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </div>
           <p className="text-center text-sm text-slate-600 sm:hidden">
             {tablero?.contestaron ?? 0} de {total} contestaron
           </p>
@@ -264,7 +274,9 @@ export function PresentadorJuego({ juego, union }: { juego: Juego; union: UnionJ
             <p className="text-sm font-semibold tracking-wide text-emerald-700 uppercase">
               Pregunta {ev!.indice + 1} de {juego.preguntas.length}
             </p>
-            <p className="text-2xl font-bold whitespace-pre-line text-slate-900">{p.pregunta}</p>
+            <p className="text-2xl font-bold whitespace-pre-line text-slate-900">
+                <TextoMat texto={p.pregunta} />
+              </p>
             <ul className="space-y-2">
               {p.opciones.map((o, i) => {
                 if (!o.trim()) return null;
@@ -278,7 +290,9 @@ export function PresentadorJuego({ juego, union }: { juego: Juego; union: UnionJ
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-black text-white" style={{ background: COLORES_OPCION[i] }}>
                         {LETRAS[i]}
                       </span>
-                      <span className="flex-1 text-lg font-semibold text-slate-900">{o}</span>
+                      <span className="flex-1 text-lg font-semibold text-slate-900">
+                        <TextoMat texto={o} />
+                      </span>
                       {buena && <span className="text-2xl text-emerald-600">✓</span>}
                       <span className="w-10 text-right text-lg font-bold text-slate-700 tabular-nums">{n}</span>
                     </div>

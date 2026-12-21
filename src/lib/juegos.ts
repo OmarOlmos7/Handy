@@ -45,7 +45,53 @@ export interface PreguntaJuego {
   /** Índice de la opción correcta. */
   correcta: number;
   segundos: number;
+  /** Material para ilustrar la pregunta: imágenes, texto, ecuaciones (LaTeX) o un video corto. */
+  anexos?: AnexoJuego[];
 }
+
+export const TIPOS_ANEXO = ["imagen", "texto", "ecuacion", "video"] as const;
+export type TipoAnexo = (typeof TIPOS_ANEXO)[number];
+
+export interface AnexoJuego {
+  tipo: TipoAnexo;
+  /** Imagen y video: nombre del archivo en la carpeta del juego. Texto: el texto. Ecuación: LaTeX. */
+  valor: string;
+}
+
+export const MAX_ANEXOS = 4;
+export const MAX_TEXTO_ANEXO = 600;
+export const MAX_ECUACION = 400;
+/** Video corto: hasta 40 MB (alrededor de un minuto grabado con el teléfono). */
+export const MAX_VIDEO_MB = 40;
+export const NOMBRE_ARCHIVO_JUEGO = /^[a-z0-9-]{6,40}\.(webp|mp4|webm)$/i;
+
+/** Limpia los anexos de una pregunta: tipos válidos, largos, nombres de archivo y un solo video. */
+export function limpiarAnexos(entrada: unknown): AnexoJuego[] {
+  if (!Array.isArray(entrada)) return [];
+  const salida: AnexoJuego[] = [];
+  for (const crudo of entrada) {
+    if (salida.length >= MAX_ANEXOS) break;
+    if (!crudo || typeof crudo !== "object") continue;
+    const a = crudo as Record<string, unknown>;
+    const tipo = TIPOS_ANEXO.includes(a.tipo as TipoAnexo) ? (a.tipo as TipoAnexo) : undefined;
+    if (!tipo || typeof a.valor !== "string") continue;
+    if (tipo === "imagen" && !/\.webp$/i.test(a.valor)) continue;
+    if (tipo === "video" && (!/\.(mp4|webm)$/i.test(a.valor) || salida.some((x) => x.tipo === "video"))) continue;
+    if ((tipo === "imagen" || tipo === "video") && !NOMBRE_ARCHIVO_JUEGO.test(a.valor)) continue;
+    const valor = tipo === "texto" ? a.valor.replace(/\r/g, "").slice(0, MAX_TEXTO_ANEXO) : tipo === "ecuacion" ? a.valor.replace(/\r/g, "").slice(0, MAX_ECUACION) : a.valor;
+    salida.push({ tipo, valor });
+  }
+  return salida;
+}
+
+/** Anexos que sí se muestran (sin textos ni ecuaciones vacíos). */
+export const anexosVisibles = (anexos: AnexoJuego[] | undefined) => (anexos ?? []).filter((a) => a.valor.trim());
+
+/** Archivos (imágenes y video) que usa un juego. */
+export const archivosDeJuego = (preguntas: PreguntaJuego[]) => preguntas.flatMap((p) => (p.anexos ?? []).filter((a) => a.tipo === "imagen" || a.tipo === "video").map((a) => a.valor));
+
+/** Dirección pública de un archivo del juego. */
+export const urlArchivoJuego = (codigo: string, nombre: string) => `/api/juegos/${codigo}/archivo/${nombre}`;
 
 export type Fase = "sala" | "pregunta" | "respuesta" | "carrera" | "final";
 
@@ -112,7 +158,8 @@ export function limpiarPreguntas(entrada: unknown): PreguntaJuego[] {
     const correcta = typeof p.correcta === "number" && Number.isInteger(p.correcta) && p.correcta >= 0 && p.correcta < opciones.length ? p.correcta : 0;
     const segundos = TIEMPOS.includes(p.segundos as (typeof TIEMPOS)[number]) ? (p.segundos as number) : TIEMPO_OMISION;
     const pregunta = typeof p.pregunta === "string" ? p.pregunta.replace(/\r/g, "").slice(0, MAX_PREGUNTA_JUEGO) : "";
-    salida.push({ id, pregunta, opciones, correcta, segundos });
+    const anexos = limpiarAnexos(p.anexos);
+    salida.push({ id, pregunta, opciones, correcta, segundos, ...(anexos.length ? { anexos } : {}) });
   }
   return salida;
 }
@@ -409,7 +456,7 @@ export interface VistaJugador {
   total: number;
   unido: boolean;
   alias?: string;
-  pregunta?: { id: string; texto: string; opciones: string[]; msRestantes: number; segundos: number };
+  pregunta?: { id: string; texto: string; opciones: string[]; msRestantes: number; segundos: number; anexos?: AnexoJuego[] };
   /** Su respuesta a la pregunta actual (si ya contestó). */
   contesto?: number;
   /** Desde "respuesta": la correcta y lo que ganó. */
@@ -428,7 +475,7 @@ export function vistaJugador(j: Juego, jugadores: Jugador[], respuestas: Respues
   const p = j.preguntas[ev.indice];
   if (ev.fase === "pregunta" && p) {
     const mia = respuestas.find((r) => r.preguntaId === p.id && r.jugador === yo.id);
-    return { ...base, pregunta: { id: p.id, texto: p.pregunta, opciones: p.opciones, msRestantes: msRestantes(p, ev.abiertaEn, ahora), segundos: p.segundos }, contesto: mia?.opcion };
+    return { ...base, pregunta: { id: p.id, texto: p.pregunta, opciones: p.opciones, msRestantes: msRestantes(p, ev.abiertaEn, ahora), segundos: p.segundos, anexos: anexosVisibles(p.anexos) }, contesto: mia?.opcion };
   }
   if (ev.fase === "sala") return base;
   const hechas = ev.fase === "final" ? j.preguntas.length : ev.indice + 1;
