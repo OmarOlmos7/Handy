@@ -26,6 +26,8 @@ export interface DatosProyectoCurso {
   /** Entregables ya entregados (solo el alumno): ids por etapa. */
   entregados?: Record<string, string[]>;
   abrir: string;
+  /** iEureka planner: el del equipo del alumno, o el de los equipos (profesor). */
+  planner?: string;
   /** Profesor: vínculo para editar el proyecto (botón verde en lugar de "Abrir proyecto"). */
   editar?: string;
   /** Profesor del curso: puede cerrar (publicar) o reabrir cada etapa desde aquí. */
@@ -108,6 +110,11 @@ function UnProyecto({ d, hoy, t, locale, vista, numero }: { d: DatosProyectoCurs
               </span>
               {linea && (
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{formato(tl.transcurrido, { p: linea.transcurrido })}</span>
+              )}
+              {d.planner && (
+                <BotonLink variante="secundario" href={d.planner} className="px-3 py-1.5">
+                  📅 {t.planner.boton}
+                </BotonLink>
               )}
               {d.editar ? (
                 <BotonLink variante="verde" href={d.editar} className="px-3 py-1.5">

@@ -9,7 +9,7 @@ import type { Diccionario } from "@/lib/i18n/diccionario";
 import { evaluadoresDe } from "@/lib/proyectos";
 import type { Grupo, Proyecto } from "@/lib/tipos";
 
-export type PestanaProyecto = "evaluacion" | "modelo" | "rubrica" | "equipos" | "concentrado";
+export type PestanaProyecto = "evaluacion" | "modelo" | "rubrica" | "equipos" | "planner" | "concentrado";
 
 export function EncabezadoProyecto({
   t,
@@ -35,9 +35,13 @@ export function EncabezadoProyecto({
         { clave: "modelo", href: `/profesor/proyectos/${proyecto.id}/modelo`, texto: `A. ${pasos.informacion[0]}` },
         { clave: "rubrica", href: `/profesor/proyectos/${proyecto.id}/rubrica`, texto: `B. ${pasos.rubrica[0]}` },
         { clave: "equipos", href: `/profesor/proyectos/${proyecto.id}/equipos`, texto: `C. ${pasos.equipos[0]}` },
+        { clave: "planner", href: `/profesor/proyectos/${proyecto.id}/planner`, texto: `📅 ${t.planner.nombre}` },
         { clave: "concentrado", href: `/profesor/proyectos/${proyecto.id}/calificaciones`, texto: tp.pestanas.concentrado },
       ]
-    : [{ clave: "evaluacion", href: `/profesor/proyectos/${proyecto.id}`, texto: tp.pestanas.evaluacion }];
+    : [
+        { clave: "evaluacion", href: `/profesor/proyectos/${proyecto.id}`, texto: tp.pestanas.evaluacion },
+        { clave: "planner", href: `/profesor/proyectos/${proyecto.id}/planner`, texto: `📅 ${t.planner.nombre}` },
+      ];
   return (
     <>
       <Encabezado

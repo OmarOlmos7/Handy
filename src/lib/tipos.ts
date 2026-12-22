@@ -1041,6 +1041,8 @@ export interface BaseDeDatos {
   entregasProyecto?: EntregaProyecto[];
   /** Evaluaciones de cada profesor evaluador, una por etapa y alumno o equipo. */
   evaluacionesProyecto?: EvaluacionProyecto[];
+  /** iEureka planner: actividades del plan de trabajo de cada equipo de un proyecto (ver lib/planner). */
+  planner?: TareaPlanner[];
   /** Avisos (mensajes) de cada curso entre el profesor y sus alumnos (ver lib/avisos). */
   avisos?: Aviso[];
   /** Agenda semanal de cada profesor: clases, comida, reuniones y franjas de asesoría. */
@@ -2061,4 +2063,47 @@ export interface LogrosCurso {
   canjes: CanjePremio[];
   /** Por matrícula: insignias ("id:nivel") que el alumno ya celebró con Pascal. */
   vistas: Record<string, string[]>;
+}
+
+// ---------- iEureka planner (plan de trabajo de cada equipo de un proyecto) ----------
+
+/** Liga a un archivo para editar en línea (OneDrive, Google Drive u otro sitio). */
+export interface LigaPlanner {
+  url: string;
+  titulo: string;
+  servicio: "onedrive" | "drive" | "otra";
+}
+
+/** Comentario del chat de una actividad del planner (para documentar mejoras). */
+export interface ComentarioPlanner {
+  id: string;
+  /** Quién lo escribió: un alumno (por su matrícula en el curso) o un profesor (por su id). */
+  rol: "alumno" | "profesor";
+  autor: string;
+  texto: string;
+  fecha: string;
+}
+
+/** Actividad del plan de trabajo de un equipo (una barra del diagrama de Gantt). */
+export interface TareaPlanner {
+  id: string;
+  proyectoId: string;
+  equipoId: string;
+  /** Nombre corto de la actividad. */
+  nombre: string;
+  descripcion: string;
+  /** Fechas de inicio y de término (ISO yyyy-mm-dd). */
+  inicio: string;
+  fin: string;
+  /** Matrícula del integrante responsable ("" sin asignar). */
+  responsable: string;
+  /** Avance de 0 a 100 (100 = terminada). */
+  avance: number;
+  anexos: AnexoContenido[];
+  ligas: LigaPlanner[];
+  comentarios: ComentarioPlanner[];
+  /** Matrícula de quien la dio de alta. */
+  creadaPor: string;
+  creadaEn: string;
+  actualizadaEn: string;
 }

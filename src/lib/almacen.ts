@@ -81,6 +81,10 @@ export function leerArchivo(relativa: string) {
   return fs.readFileSync(/*turbopackIgnore: true*/ rutaAbsoluta(relativa));
 }
 
+export function borrarArchivo(relativa: string) {
+  fs.rmSync(rutaAbsoluta(relativa), { force: true });
+}
+
 export function borrarCarpeta(relativa: string) {
   fs.rmSync(rutaAbsoluta(relativa), { recursive: true, force: true });
 }

@@ -153,6 +153,7 @@ export default async function CursoAlumno({ params, searchParams }: PageProps<"/
                   ]),
                 ),
                 abrir: proyecto,
+                planner: p.equipos.some((q) => q.matriculas.includes(enCurso.matricula)) ? `${proyecto}/${p.id}/planner` : undefined,
                 accion: (etapa: string) => {
                   const e = p.etapas.find((x) => x.id === etapa);
                   return e?.conEvidencia && !e.cerradaEn ? { texto: tpc.entregar, href: `${proyecto}#etapa-${etapa}` } : { texto: tpc.abrir, href: `${proyecto}#etapa-${etapa}` };

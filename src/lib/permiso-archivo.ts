@@ -50,6 +50,14 @@ async function puedeVerEvidenciaProyecto(db: BaseDeDatos, ruta: string[]): Promi
   const profesor = await profesorActual();
   if (profesor && puedeEvaluar(proyecto, profesor.id)) return "si";
   const relativa = ruta.join("/");
+  // Archivos del iEureka planner (proyectos/<id>/planner/<equipo>/...): los integrantes del equipo.
+  if (ruta[2] === "planner") {
+    const equipo = proyecto.equipos.find((e) => e.id === ruta[3]);
+    const tarea = (db.planner ?? []).find((t) => t.proyectoId === proyecto.id && t.anexos.some((a) => a.ruta === relativa));
+    if (!equipo || !tarea || tarea.equipoId !== equipo.id) return "no";
+    const mia = matriculaEnCurso(await alumnoActual(), proyecto.grupoId);
+    return mia && equipo.matriculas.includes(mia) ? "si" : "no";
+  }
   const entrega = (db.entregasProyecto ?? []).find((e) => e.proyectoId === proyecto.id && e.archivos.includes(relativa));
   if (!entrega) return "no";
   const enCurso = matriculaEnCurso(await alumnoActual(), proyecto.grupoId);

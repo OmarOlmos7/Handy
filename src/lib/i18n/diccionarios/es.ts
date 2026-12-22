@@ -29,6 +29,7 @@ import planeacion from "./planeacion/es";
 import detonadores from "./detonadores/es";
 import consultas from "./consultas/es";
 import portada from "./portada/es";
+import planner from "./planner/es";
 
 const es = {
   comun: {
@@ -518,6 +519,7 @@ const es = {
   detonadores,
   consultas,
   portada,
+  planner,
 };
 
 export default es;
