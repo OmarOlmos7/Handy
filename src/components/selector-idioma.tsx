@@ -24,7 +24,9 @@ export function SelectorIdioma({ actual, etiqueta, claro = false }: { actual: Id
           defaultValue={actual}
           aria-label={etiqueta}
           onChange={() => form.current?.requestSubmit()}
-          className="cursor-pointer rounded-md border-0 bg-transparent py-1 pr-1 text-xs font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-tinta-300"
+          className={`cursor-pointer rounded-md border-0 bg-transparent py-1 pr-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-tinta-300 [&>option]:text-slate-900 ${
+            claro ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-slate-100"
+          }`}
         >
           {IDIOMAS.map((i) => (
             <option key={i} value={i} lang={i}>
