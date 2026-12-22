@@ -138,21 +138,24 @@ export default async function Inicio() {
   return (
     <div className="flex flex-col">
       <header className="cintillo">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 xl:flex-nowrap">
           <Logo grande claro />
-          <nav className="hidden gap-6 text-sm text-white/80 lg:flex">
-            <a href="#plataforma" className="hover:text-white">{p.nav}</a>
-            <a href="#como-funciona" className="hover:text-white">{i.nav.comoFunciona}</a>
-            <a href="#entregables" className="hover:text-white">{i.nav.queRecibes}</a>
-            <Link href="/precios" className="hover:text-white">{i.nav.precios}</Link>
-            <a href="#privacidad" className="hover:text-white">{i.nav.privacidad}</a>
-          </nav>
-          <div className="flex flex-wrap items-center gap-2">
-            <SelectorIdioma actual={idioma} etiqueta={t.comun.idioma} claro />
-            <Link href="/ingresar" className="rounded-lg px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10">
-              {t.comun.ingresar}
-            </Link>
-            <BotonLink href="/registro" className="hidden sm:inline-flex">{t.comun.probarGratis}</BotonLink>
+          {/* Menú, idioma, Ingresar y Probar gratis en una sola línea a la derecha del logo. */}
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 lg:flex-nowrap">
+            <nav className="hidden items-center gap-3 whitespace-nowrap text-sm text-white/80 lg:flex">
+              <a href="#plataforma" className="hover:text-white">{p.nav}</a>
+              <a href="#como-funciona" className="hover:text-white">{i.nav.comoFunciona}</a>
+              <a href="#entregables" className="hover:text-white">{i.nav.queRecibes}</a>
+              <Link href="/precios" className="hover:text-white">{i.nav.precios}</Link>
+              <a href="#privacidad" className="hover:text-white">{i.nav.privacidad}</a>
+            </nav>
+            <div className="flex items-center gap-2 whitespace-nowrap">
+              <SelectorIdioma actual={idioma} etiqueta={t.comun.idioma} claro />
+              <Link href="/ingresar" className="rounded-lg px-2.5 py-2 text-sm font-medium text-white transition hover:bg-white/10">
+                {t.comun.ingresar}
+              </Link>
+              <BotonLink href="/registro" className="hidden sm:inline-flex">{t.comun.probarGratis}</BotonLink>
+            </div>
           </div>
         </div>
       </header>
