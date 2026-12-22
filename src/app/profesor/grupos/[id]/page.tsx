@@ -147,6 +147,7 @@ export default async function VistaCurso({ params, searchParams }: PageProps<"/p
               }),
               abrir: `/profesor/proyectos/${p.id}/modelo`,
               editar: `/profesor/proyectos/${p.id}/modelo`,
+              planner: p.equipos.length ? `/profesor/proyectos/${p.id}/planner` : undefined,
               cerrar: true,
               rubrica: (etapa: string) => `/profesor/proyectos/${p.id}/rubrica?etapa=${etapa}`,
               // Evaluar: solo la rúbrica de la etapa con sus comentarios, equipo por equipo.

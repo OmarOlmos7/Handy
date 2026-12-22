@@ -28,6 +28,7 @@ import planeacion from "./planeacion/en";
 import detonadores from "./detonadores/en";
 import consultas from "./consultas/en";
 import portada from "./portada/en";
+import planner from "./planner/en";
 
 const en: Diccionario = {
   comun: {
@@ -516,6 +517,7 @@ const en: Diccionario = {
   detonadores,
   consultas,
   portada,
+  planner,
 };
 
 export default en;

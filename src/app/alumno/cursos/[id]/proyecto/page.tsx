@@ -91,7 +91,17 @@ export default async function ProyectoAlumno({ params }: PageProps<"/alumno/curs
                     </ul>
                   </div>
                 )}
-                {equipo && <p className="mt-1 text-sm text-slate-600">👥 {equipo.nombre}</p>}
+                {equipo && (
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-slate-600">👥 {equipo.nombre}</p>
+                    <Link
+                      href={`/alumno/cursos/${grupo.id}/proyecto/${p.id}/planner`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-tinta-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-tinta-700"
+                    >
+                      📅 {t.planner.boton}
+                    </Link>
+                  </div>
+                )}
                 <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr_1fr_1fr] sm:items-center">
                   <div className="flex items-center gap-3">
                     <AnilloAvance valor={r.avance} etiqueta={ta.avance} />
