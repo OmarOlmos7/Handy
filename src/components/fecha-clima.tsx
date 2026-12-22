@@ -39,7 +39,15 @@ export function fechaEncabezado(fecha: Date, locale: string) {
   return mayuscula(partes.map((p) => p.value).join(""));
 }
 
-export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande (encabezado). */ grande?: boolean }) {
+export function FechaClima({
+  grande = false,
+  claro = false,
+}: {
+  /** Letra 1.5 veces más grande (encabezado). */
+  grande?: boolean;
+  /** Texto claro sobre el cintillo oscuro del encabezado. */
+  claro?: boolean;
+}) {
   const { t, locale } = useTextos();
   const tick = useSyncExternalStore(suscribirReloj, instante, instanteServidor);
   const [clima, setClima] = useState<Clima | null>(null);
@@ -93,12 +101,12 @@ export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande
   const nombreEstado = clima && textoEstado(clima.estado, clima.noche, t.barra.clima);
 
   return (
-    <div className={`flex min-h-6 items-center justify-center gap-x-3 text-slate-600 ${grande ? "text-lg" : "text-xs"}`} aria-live="off">
+    <div className={`flex min-h-6 items-center justify-center gap-x-3 ${claro ? "text-white/80" : "text-slate-600"} ${grande ? "text-lg" : "text-xs"}`} aria-live="off">
       {/* Primero la fecha, luego la hora y al final el clima. */}
       {ahora && (
         <time dateTime={ahora.toISOString()} className="flex items-center gap-x-3 whitespace-nowrap">
           <span>{fecha}</span>
-          <span className="font-semibold tabular-nums text-slate-800">{hora}</span>
+          <span className={`font-semibold tabular-nums ${claro ? "text-white" : "text-slate-800"}`}>{hora}</span>
         </time>
       )}
       {clima && (
@@ -107,12 +115,12 @@ export function FechaClima({ grande = false }: { /** Letra 1.5 veces más grande
             type="button"
             onClick={() => setAbierto((a) => !a)}
             aria-expanded={abierto}
-            className={`flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-tinta-500 ${grande ? "py-0.5 pl-1 pr-2.5" : "py-0.5 pl-1 pr-2"}`}
+            className={`flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full transition ${claro ? "hover:bg-white/10" : "hover:bg-slate-100"} focus-visible:outline-2 focus-visible:outline-tinta-500 ${grande ? "py-0.5 pl-1 pr-2.5" : "py-0.5 pl-1 pr-2"}`}
             title={`${nombreEstado} · ${t.barra.clima.cambiar} · ${t.barra.clima.fuente}`}
           >
             <IconoClima estado={clima.estado} noche={clima.noche} etiqueta={nombreEstado!} grande={grande} />
-            <span className="font-semibold tabular-nums text-slate-800">{clima.temperatura} °C</span>
-            <span className={`truncate text-slate-600 ${grande ? "max-w-[12rem] xl:max-w-[16rem]" : "max-w-[9rem] sm:max-w-[14rem]"}`}>{clima.ciudad}</span>
+            <span className={`font-semibold tabular-nums ${claro ? "text-white" : "text-slate-800"}`}>{clima.temperatura} °C</span>
+            <span className={`truncate ${claro ? "text-white/80" : "text-slate-600"} ${grande ? "max-w-[12rem] xl:max-w-[16rem]" : "max-w-[9rem] sm:max-w-[14rem]"}`}>{clima.ciudad}</span>
           </button>
           {abierto && (
             <div className="absolute left-1/2 top-full z-50 mt-2 w-72 -translate-x-1/2 rounded-xl bg-white p-4 text-left shadow-lg ring-1 ring-slate-200">

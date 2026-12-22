@@ -137,19 +137,21 @@ export default async function Inicio() {
   const p = t.portada;
   return (
     <div className="flex flex-col">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="cintillo">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-          <Logo grande />
-          <nav className="hidden gap-6 text-sm text-slate-600 lg:flex">
-            <a href="#plataforma" className="hover:text-slate-900">{p.nav}</a>
-            <a href="#como-funciona" className="hover:text-slate-900">{i.nav.comoFunciona}</a>
-            <a href="#entregables" className="hover:text-slate-900">{i.nav.queRecibes}</a>
-            <Link href="/precios" className="hover:text-slate-900">{i.nav.precios}</Link>
-            <a href="#privacidad" className="hover:text-slate-900">{i.nav.privacidad}</a>
+          <Logo grande claro />
+          <nav className="hidden gap-6 text-sm text-white/80 lg:flex">
+            <a href="#plataforma" className="hover:text-white">{p.nav}</a>
+            <a href="#como-funciona" className="hover:text-white">{i.nav.comoFunciona}</a>
+            <a href="#entregables" className="hover:text-white">{i.nav.queRecibes}</a>
+            <Link href="/precios" className="hover:text-white">{i.nav.precios}</Link>
+            <a href="#privacidad" className="hover:text-white">{i.nav.privacidad}</a>
           </nav>
           <div className="flex flex-wrap items-center gap-2">
-            <SelectorIdioma actual={idioma} etiqueta={t.comun.idioma} />
-            <BotonLink href="/ingresar" variante="fantasma">{t.comun.ingresar}</BotonLink>
+            <SelectorIdioma actual={idioma} etiqueta={t.comun.idioma} claro />
+            <Link href="/ingresar" className="rounded-lg px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10">
+              {t.comun.ingresar}
+            </Link>
             <BotonLink href="/registro" className="hidden sm:inline-flex">{t.comun.probarGratis}</BotonLink>
           </div>
         </div>

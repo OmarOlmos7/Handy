@@ -362,3 +362,10 @@ body:has([data-ruta-contenido="cuestionario"]) .num-paso-cuestionario {
 @media (prefers-reduced-motion: reduce) {
   .juego-balon, .juego-gol, .juego-late { animation: none; }
 }
+
+/* Cintillo superior (portada, profesor y alumno) con el degradado del logo: azul noche a verde azulado. */
+@utility cintillo {
+  background-color: #0e233c;
+  background-image: linear-gradient(90deg, #0e233c 0%, #143c57 50%, #1a5c6c 100%);
+  color: #fff;
+}

@@ -76,7 +76,7 @@ export function correoRecuperacion(d: DatosCorreoRecuperacion): { asunto: string
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <tr><td align="center" style="padding:0 0 20px 0;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td style="padding-right:10px;vertical-align:middle;"><img src="${h(d.base)}/logo.png" width="43" height="44" alt="" style="display:block;border:0;"></td>
+      <td style="padding-right:10px;vertical-align:middle;"><img src="${h(d.base)}/logo.png" width="44" height="44" alt="" style="display:block;border:0;"></td>
       <td style="vertical-align:middle;font-size:26px;font-weight:700;letter-spacing:-0.3px;color:${NEGRO};">iEureka <span style="color:${NARANJA};">eskola</span></td>
     </tr></table>
   </td></tr>
