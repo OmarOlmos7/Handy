@@ -20,6 +20,8 @@ import { limpiarEtiqueta } from "@/lib/etiquetas";
 import { NUEVA_ASIGNATURA, asignaturaDelCurso, leerAsignaturaCurso, leerTemarioActividad } from "@/lib/asignaturas";
 import { cambioEstructura, limpiarCriterios, limpiarRecomendaciones, reacomodarValores, type CambiosRubrica } from "@/lib/rubrica";
 import { carpetaCurso } from "@/lib/imagen-curso";
+import { ErrorPeriodos, leerPeriodos } from "@/lib/periodos-evaluacion";
+import { textos } from "@/lib/i18n/servidor";
 
 /** Corre el cambio solo si la actividad es de un curso del profesor con sesión. */
 async function enActividadPropia<T>(actividadId: string, cambio: (db: BaseDeDatos) => T) {
@@ -43,6 +45,15 @@ export async function crearGrupo(form: FormData) {
     .filter(([m, n]) => m && n)
     .map(([matricula, nombreAl, correo]) => ({ matricula: normalizarMatricula(matricula), nombre: nombreAl, correo: correo || "" }));
   if (!materia || !nombre) throw new Error("Faltan datos del grupo");
+  // Periodos de evaluación (1 a 4) con sus fechas; con ellos también quedan las fechas del curso.
+  let periodos: ReturnType<typeof leerPeriodos> = [];
+  try {
+    const crudo = String(form.get("periodos") ?? "");
+    periodos = crudo ? leerPeriodos(JSON.parse(crudo)) : [];
+  } catch (e) {
+    const { t } = await textos();
+    throw new Error(e instanceof ErrorPeriodos ? t.periodos.errores[e.clave] : t.periodos.errores.fechas);
+  }
   const id = slug(`${materia}-${nombre}`);
   // Asignatura (temario) del curso: una existente, ninguna o una nueva que se da de alta enseguida.
   const asignatura = modificar((db) => {
@@ -56,6 +67,7 @@ export async function crearGrupo(form: FormData) {
       ciclo: "2026-2027",
       alumnos,
       ...(elegida !== undefined && elegida !== NUEVA_ASIGNATURA ? { asignaturaId: elegida } : {}),
+      ...(periodos.length ? { periodos, inicio: periodos[0].inicio, fin: periodos.at(-1)!.fin } : {}),
     });
     return elegida;
   });

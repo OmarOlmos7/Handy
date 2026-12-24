@@ -112,7 +112,7 @@ export default async function AsistenciaCurso({ params }: PageProps<"/profesor/g
           </div>
           <div className="flex items-center gap-1 text-sm text-tinta-700">
             <span className="hidden sm:inline">{tc.editar}</span>
-            <AjustesCurso grupoId={grupo.id} inicio={grupo.inicio} fin={grupo.fin} horario={grupo.horario} cadaSemanas={grupo.cadaSemanas} />
+            <AjustesCurso grupoId={grupo.id} inicio={grupo.inicio} fin={grupo.fin} horario={grupo.horario} cadaSemanas={grupo.cadaSemanas} periodos={grupo.periodos ?? []} />
           </div>
         </div>
       </Tarjeta>

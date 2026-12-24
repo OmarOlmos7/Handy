@@ -18,6 +18,7 @@ import { formato } from "@/lib/i18n/idiomas";
 import { ipDeCabeceras, textos } from "@/lib/i18n/servidor";
 import { hoyProfesor, proximosDias } from "@/lib/agenda-hoy";
 import { ahoraEnMexico } from "@/lib/asesorias";
+import { periodoActual } from "@/lib/periodos-evaluacion";
 import { paisDeIp } from "@/lib/clima-servidor";
 import { proyectosComoEvaluador } from "@/lib/proyectos-servidor";
 import { esperaCreditosDe } from "@/lib/espera-creditos";
@@ -146,6 +147,8 @@ export default async function PanelProfesor() {
                       fin={g.fin}
                       horario={g.horario}
                       cadaSemanas={g.cadaSemanas}
+                      periodos={g.periodos ?? []}
+                      periodoEnCurso={periodoActual(g.periodos ?? [], ahoraEnMexico().fecha)}
                       periodo={textoPeriodo(t.asesorias, g.inicio, g.fin, locale)}
                       asesorias={resumenAsesorias(db.asesorias ?? [], g)}
                       asignaturas={asignaturasOpciones}

@@ -29,6 +29,7 @@ import detonadores from "./detonadores/ja";
 import consultas from "./consultas/ja";
 import portada from "./portada/ja";
 import planner from "./planner/ja";
+import periodos from "./periodos/ja";
 
 const ja: Diccionario = {
   comun: {
@@ -517,6 +518,7 @@ const ja: Diccionario = {
   consultas,
   portada,
   planner,
+  periodos,
 };
 
 export default ja;

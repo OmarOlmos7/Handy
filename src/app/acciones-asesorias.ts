@@ -25,6 +25,7 @@ import { ErrorAsistencia, leerFrecuencia, leerHorario } from "@/lib/asistencia";
 import { textos } from "@/lib/i18n/servidor";
 import { alumnoActual, matriculaEnCurso, requerirProfesor } from "@/lib/sesion";
 import { paisDeAsuetos } from "@/lib/asuetos";
+import { ErrorPeriodos, leerPeriodos } from "@/lib/periodos-evaluacion";
 import type { Asesoria, ClaseHorario, EtiquetaAgenda } from "@/lib/tipos";
 
 type Resultado = { ok: true } | { error: string };
@@ -32,6 +33,7 @@ type Resultado = { ok: true } | { error: string };
 async function errorDe(e: unknown): Promise<Resultado> {
   const { t } = await textos();
   if (e instanceof ErrorAsesoriaCurso) return { error: t.asesorias.errores[e.clave] };
+  if (e instanceof ErrorPeriodos) return { error: t.periodos.errores[e.clave] };
   console.error("Asesorías", e);
   return { error: t.asesorias.registrar.noSeGuardo };
 }
@@ -114,14 +116,16 @@ export async function guardarAgenda(
 }
 
 /**
- * Fechas de inicio y fin del curso y, si viene, su horario de clase (engrane de la tarjeta). Con el
- * horario y las fechas se arman las sesiones de la lista de asistencia.
+ * Fechas de inicio y fin del curso y, si vienen, su horario de clase y sus periodos de evaluación
+ * (engrane de la tarjeta). Con el horario y las fechas se arman las sesiones de la lista de
+ * asistencia; sin fechas del curso, las toma de los periodos.
  */
 export async function fechasCurso(
   grupoId: string,
   inicio: string,
   fin: string,
   horario?: { clases: unknown; cadaSemanas: unknown },
+  periodos?: unknown,
 ): Promise<Resultado> {
   const profesor = await requerirProfesor();
   try {
@@ -139,9 +143,18 @@ export async function fechasCurso(
     modificar((db) => {
       const g = db.grupos.find((x) => x.id === grupoId && x.profesorId === profesor.id);
       if (!g) throw new ErrorAsesoriaCurso("noEncontrada");
+      // Se leen antes de tocar el curso: si no cuadran, no se guarda nada.
+      const nuevos = periodos === undefined ? undefined : leerPeriodos(periodos, g.periodos);
       delete g.inicio;
       delete g.fin;
       Object.assign(g, fechas);
+      if (nuevos) {
+        if (nuevos.length) {
+          g.periodos = nuevos;
+          g.inicio ??= nuevos[0].inicio;
+          g.fin ??= nuevos.at(-1)!.fin;
+        } else delete g.periodos;
+      }
       if (clases && horario) {
         if (clases.length) g.horario = clases;
         else delete g.horario;

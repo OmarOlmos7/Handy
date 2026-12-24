@@ -18,7 +18,8 @@ import type { EntregaCalendario } from "@/lib/agenda-hoy";
 import { horaCampo } from "@/lib/asistencia";
 import { formato } from "@/lib/i18n/idiomas";
 import { colorDe, coloresPorMateria } from "@/lib/colores";
-import type { ClaseHorario } from "@/lib/tipos";
+import type { ClaseHorario, PeriodoEvaluacion } from "@/lib/tipos";
+import { CamposPeriodos, periodosIniciales } from "./campos-periodos";
 import { Basculante } from "./basculante";
 import { PanelArrastrable } from "./panel-flotante";
 import { BotonDetonadores } from "./detonadores-actividades";
@@ -150,6 +151,7 @@ export function AjustesCurso({
   fin,
   horario,
   cadaSemanas,
+  periodos,
   encabezado,
   globo,
   angosto = false,
@@ -159,6 +161,8 @@ export function AjustesCurso({
   fin?: string;
   horario?: ClaseHorario[];
   cadaSemanas?: number;
+  /** Periodos de evaluación del curso (número y fechas); [] si no tiene. Sin valor, no se editan aquí. */
+  periodos?: PeriodoEvaluacion[];
   /**
    * Contenido arriba de las fechas (p. ej. en la tarjeta del panel: acciones del curso e imagen).
    * Recibe la función para cerrar el panel.
@@ -178,13 +182,19 @@ export function AjustesCurso({
   const [pendiente, iniciar] = useTransition();
   const inicial = () => (horario ?? []).map((c) => ({ dia: c.dia, inicio: horaCampo(c.inicio), fin: horaCampo(c.fin) }));
   const [clases, setClases] = useState(inicial);
+  const [listaPeriodos, setListaPeriodos] = useState(() => periodosIniciales(periodos));
+  const [fechas, setFechas] = useState({ inicio: inicio ?? "", fin: fin ?? "" });
   const panel = useRef<HTMLDivElement>(null);
 
   // En la tarjeta del panel ("Mis cursos", dentro de una corredera) el panel se pinta sobre la página.
   const ancla = useRef<HTMLSpanElement>(null);
 
   function abrir() {
-    if (!abierto) setClases(inicial());
+    if (!abierto) {
+      setClases(inicial());
+      setListaPeriodos(periodosIniciales(periodos));
+      setFechas({ inicio: inicio ?? "", fin: fin ?? "" });
+    }
     setAbierto((x) => !x);
   }
 
@@ -204,10 +214,13 @@ export function AjustesCurso({
     const d = new FormData(e.currentTarget);
     setError("");
     iniciar(async () => {
-      const r = await fechasCurso(grupoId, String(d.get("inicio") ?? ""), String(d.get("fin") ?? ""), {
-        clases,
-        cadaSemanas: d.get("cadaSemanas"),
-      });
+      const r = await fechasCurso(
+        grupoId,
+        String(d.get("inicio") ?? ""),
+        String(d.get("fin") ?? ""),
+        { clases, cadaSemanas: d.get("cadaSemanas") },
+        periodos ? listaPeriodos : undefined,
+      );
       if ("error" in r) setError(r.error);
       else {
         setAbierto(false);
@@ -234,14 +247,26 @@ export function AjustesCurso({
           <div className="grid grid-cols-2 gap-2">
             <label className="block text-xs font-medium text-slate-500">
               {ta.inicio}
-              <input type="date" name="inicio" defaultValue={inicio} className={`${campo} !px-2 !py-1.5`} autoFocus={!encabezado} />
+              <input
+                type="date"
+                name="inicio"
+                value={fechas.inicio}
+                onChange={(e) => setFechas((f) => ({ ...f, inicio: e.target.value }))}
+                className={`${campo} !px-2 !py-1.5`}
+                autoFocus={!encabezado}
+              />
             </label>
             <label className="block text-xs font-medium text-slate-500">
               {ta.fin}
-              <input type="date" name="fin" defaultValue={fin} className={`${campo} !px-2 !py-1.5`} />
+              <input type="date" name="fin" value={fechas.fin} onChange={(e) => setFechas((f) => ({ ...f, fin: e.target.value }))} className={`${campo} !px-2 !py-1.5`} />
             </label>
           </div>
           <p className="text-xs text-slate-500">{ta.ayuda}</p>
+          {periodos && (
+            <div className="border-t border-slate-200 pt-3">
+              <CamposPeriodos valor={listaPeriodos} alCambiar={setListaPeriodos} inicioCurso={fechas.inicio} finCurso={fechas.fin} chico />
+            </div>
+          )}
           <fieldset className="space-y-2 border-t border-slate-200 pt-3">
             <legend className="sr-only">{th.titulo}</legend>
             <p className="text-sm font-semibold text-slate-900">🕘 {th.titulo}</p>

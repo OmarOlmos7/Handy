@@ -6,6 +6,7 @@ import { ErrorIA, generarPlanEvaluacion, iaDisponible } from "@/lib/ia";
 import { errorPlan, limpiarPesos, normalizarA100, sumaPesos, TOLERANCIA_SUMA } from "@/lib/plan-evaluacion";
 import { requerirProfesor } from "@/lib/sesion";
 import type { PesoTipo } from "@/lib/tipos";
+import { ErrorPeriodos, leerPorcentajesPeriodos } from "@/lib/periodos-evaluacion";
 
 // Las acciones devuelven el error como dato (en producción React oculta los mensajes de las excepciones).
 export type ResultadoPlan = { pesos: PesoTipo[]; notas: string; ajustado: boolean } | { error: string };
@@ -71,6 +72,31 @@ export async function quitarPlan(grupoId: string): Promise<{ ok: true } | { erro
   modificar((d) => {
     const g = d.grupos.find((x) => x.id === grupoId);
     if (g) delete g.planEvaluacion;
+  });
+  revalidatePath("/profesor", "layout");
+  revalidatePath("/alumno", "layout");
+  return { ok: true };
+}
+
+/**
+ * Porcentaje de cada periodo de evaluación en la nota final (plan de evaluación). Deben sumar 100;
+ * las fechas de los periodos se cambian en el engrane del curso.
+ */
+export async function guardarPorcentajesPeriodos(grupoId: string, porcentajes: unknown): Promise<{ ok: true } | { error: string }> {
+  const { grupo } = await grupoPropio(grupoId);
+  if (!grupo) return { error: "noEncontrado" };
+  const n = grupo.periodos?.length ?? 0;
+  if (n < 2) return { error: "sinPeriodos" };
+  let valores: number[];
+  try {
+    valores = leerPorcentajesPeriodos(porcentajes, n);
+  } catch (e) {
+    return { error: e instanceof ErrorPeriodos ? `periodos.${e.clave}` : "periodos.suma" };
+  }
+  modificar((d) => {
+    const g = d.grupos.find((x) => x.id === grupoId);
+    if (!g?.periodos || g.periodos.length !== n) return;
+    g.periodos = g.periodos.map((p, i) => ({ ...p, porcentaje: valores[i] }));
   });
   revalidatePath("/profesor", "layout");
   revalidatePath("/alumno", "layout");
