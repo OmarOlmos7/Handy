@@ -1,6 +1,6 @@
 "use client";
 
-import type { ClaseHorario } from "@/lib/tipos";
+import type { ClaseHorario, PeriodoEvaluacion } from "@/lib/tipos";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
@@ -43,6 +43,8 @@ export function TarjetaCurso({
   fin,
   horario,
   cadaSemanas,
+  periodos = [],
+  periodoEnCurso = -1,
   periodo,
   asesorias,
   asignaturas = [],
@@ -65,6 +67,9 @@ export function TarjetaCurso({
   /** Horario de clase del curso (también en el engrane). */
   horario?: ClaseHorario[];
   cadaSemanas?: number;
+  /** Periodos de evaluación del curso (engrane) y el que va hoy (-1 si ninguno). */
+  periodos?: PeriodoEvaluacion[];
+  periodoEnCurso?: number;
   periodo?: string;
   /** Resumen de asesorías del curso: realizadas, minutos y próximas. */
   asesorias?: { realizadas: number; minutos: number; proximas: number };
@@ -78,6 +83,7 @@ export function TarjetaCurso({
   const { t } = useTextos();
   const c = t.profesor.comun;
   const tc = t.profesor.tarjetaCurso;
+  const tpe = t.periodos;
   const tal = t.alumnosGrupo;
   const ta = t.archivados;
   const tas = t.asesorias;
@@ -349,6 +355,23 @@ export function TarjetaCurso({
             <span className="line-clamp-2 text-xs font-semibold uppercase tracking-wider text-tinta-600">{materia}</span>
             <span className="mt-0.5 block truncate text-lg font-semibold text-slate-900">{nombre}</span>
             <span className={`block truncate text-xs ${periodo ? "text-slate-500" : "text-slate-400 italic"}`}>{periodo ?? tc.sinFechas}</span>
+            {/* Periodos de evaluación: un chip por periodo, el que va hoy resaltado. */}
+            {periodos.length > 1 && (
+              <span className="mt-1 flex flex-wrap items-center gap-1" title={formato(tpe.tarjeta, { n: periodos.length })}>
+                <span className="sr-only">{formato(tpe.tarjeta, { n: periodos.length })}</span>
+                {periodos.map((p, i) => (
+                  <span
+                    key={i}
+                    title={`${formato(tpe.periodo, { n: i + 1 })} · ${p.porcentaje} %${i === periodoEnCurso ? ` · ${tpe.actual}` : ""}`}
+                    className={`rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${
+                      i === periodoEnCurso ? "bg-tinta-600 text-white" : "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
+                    }`}
+                  >
+                    {formato(tpe.corto, { n: i + 1 })} · {p.porcentaje} %
+                  </span>
+                ))}
+              </span>
+            )}
             {porRevisar > 0 && (
               <span className="mt-0.5 block text-xs font-medium text-aviso">
                 {porRevisar} {tc.porRevisar.toLocaleLowerCase()}
@@ -382,6 +405,7 @@ export function TarjetaCurso({
                 fin={fin}
                 horario={horario}
                 cadaSemanas={cadaSemanas}
+                periodos={periodos}
                 globo="abajo-der"
                 angosto
                 encabezado={encabezadoEngrane}

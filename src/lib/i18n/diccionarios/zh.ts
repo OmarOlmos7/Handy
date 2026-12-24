@@ -29,6 +29,7 @@ import detonadores from "./detonadores/zh";
 import consultas from "./consultas/zh";
 import portada from "./portada/zh";
 import planner from "./planner/zh";
+import periodos from "./periodos/zh";
 
 const zh: Diccionario = {
   comun: {
@@ -498,6 +499,7 @@ const zh: Diccionario = {
   consultas,
   portada,
   planner,
+  periodos,
 };
 
 export default zh;

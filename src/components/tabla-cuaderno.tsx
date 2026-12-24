@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cambiarCalificacion } from "@/app/acciones";
 import { cambiarPesoAutoestudio } from "@/app/acciones-autoestudio";
-import { ORDENES, ordenarFilas, type Celda, type Columna, type Cuaderno, type Orden } from "@/lib/cuaderno";
+import { ORDENES, ordenarFilas, type Celda, type Columna, type Cuaderno, type GrupoColumnas, type Orden } from "@/lib/cuaderno";
 import { PREFIJO_COLUMNA_PROYECTO, esColumnaProyecto } from "@/lib/proyectos";
 import { formatoCal, nivelDe, type Nivel } from "@/lib/estadisticas";
 import type { InfoCuaderno } from "@/lib/exportar-cuaderno";
@@ -201,6 +201,17 @@ export interface AutoestudioTabla {
   grupo: { porTipo: Record<TipoAutoactividad, PromedioTipoAuto>; global: PromedioTipoAuto };
 }
 
+/** Un periodo de evaluación en el cuaderno: sus tipos de actividad y la nota del periodo. */
+export interface PeriodoTabla {
+  nombre: string;
+  /** Fechas del periodo ya escritas ("12 ene – 28 feb"). */
+  rango: string;
+  porcentaje: number;
+  grupos: GrupoColumnas[];
+  notas: Record<string, number | null>;
+  notaGrupo: number | null;
+}
+
 /** Nota final calculada en el servidor con el plan de evaluación (por matrícula). */
 export interface NotaFinalTabla {
   porAlumno: Record<string, number | null>;
@@ -213,12 +224,18 @@ export function TablaCuaderno({
   plan,
   final,
   autoestudio,
+  periodos,
+  exportar,
 }: {
   cuaderno: Cuaderno;
   info: InfoCuaderno;
   plan?: PlanEvaluacion;
   final?: NotaFinalTabla;
   autoestudio?: AutoestudioTabla;
+  /** Con periodos de evaluación, los tipos de actividad se separan por periodo, cada uno con su nota. */
+  periodos?: PeriodoTabla[];
+  /** Cuaderno que se descarga (con periodos, sus tipos llevan el nombre del periodo). */
+  exportar?: Cuaderno;
 }) {
   const { t } = useTextos();
   const tq = t.profesor.cuaderno;
@@ -228,7 +245,36 @@ export function TablaCuaderno({
   const tc = useTextos().t.profesor.comun;
   const [orden, setOrden] = useState<Orden>("apellido");
   const filas = ordenarFilas(cuaderno.filas, orden);
-  const grupos = cuaderno.grupos.map((g, i) => ({ ...g, tono: tonoTipo(i) }));
+  const tpe = t.periodos;
+  // El color de cada tipo es el mismo en todos los periodos.
+  const tonoDe = (etiqueta: string) => tonoTipo(Math.max(0, cuaderno.grupos.findIndex((g) => g.etiqueta === etiqueta)));
+  const conTono = (gs: GrupoColumnas[]) => gs.map((g) => ({ ...g, tono: tonoDe(g.etiqueta) }));
+  // Periodo a la vista: todos o uno solo.
+  const [ver, setVer] = useState<number>(-1);
+  const bloques = periodos?.length
+    ? periodos.map((p, i) => ({ clave: `p${i}`, periodo: p, grupos: conTono(p.grupos) })).filter((_, i) => ver === -1 || ver === i)
+    : [{ clave: "todo", periodo: undefined as PeriodoTabla | undefined, grupos: conTono(cuaderno.grupos) }];
+  const grupos = bloques.flatMap((b) => b.grupos.map((g) => ({ ...g, llave: `${b.clave}-${g.etiqueta}` })));
+  const conP = !!periodos?.length;
+  const filasEnc = conP ? 3 : 2;
+  /** Columna con la nota del periodo, al final de sus tipos. */
+  const ancho = (b: (typeof bloques)[number]) => b.grupos.reduce((s, g) => s + g.columnas.length + 1, 0) + 1;
+  /** Encabezado de cada tipo de actividad (con su porcentaje del plan). */
+  const cabezasTipo = (gs: (GrupoColumnas & { llave: string; tono: ReturnType<typeof tonoTipo> })[], enPeriodo = false) =>
+    gs.map((g, i) => (
+      <th
+        key={g.llave}
+        colSpan={g.columnas.length + 1}
+        className={`border-b border-l border-slate-200 px-3 py-2 text-center text-slate-700 ${g.tono.cabeza} ${enPeriodo && i === 0 ? "border-l-tinta-300" : ""}`}
+      >
+        {g.etiqueta}
+        {plan && (
+          <span className="mt-0.5 block text-[11px] font-semibold normal-case tracking-normal text-tinta-700">
+            {pesoDe(plan, g.clave) !== undefined ? formato(tq.plan.porcentajeTipo, { n: pesoDe(plan, g.clave)! }) : tq.plan.sinPeso}
+          </span>
+        )}
+      </th>
+    ));
 
   return (
     <div className="space-y-4">
@@ -251,7 +297,24 @@ export function TablaCuaderno({
           </span>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <DescargarCuaderno cuaderno={cuaderno} orden={orden} info={info} />
+          {conP && (
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              📆 {tpe.cuaderno.ver}
+              <select
+                value={ver}
+                onChange={(e) => setVer(Number(e.target.value))}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-tinta-500 focus:outline-none"
+              >
+                <option value={-1}>{tpe.cuaderno.todos}</option>
+                {periodos!.map((p, i) => (
+                  <option key={i} value={i}>
+                    {p.nombre} · {p.rango}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <DescargarCuaderno cuaderno={exportar ?? cuaderno} orden={orden} info={info} />
           <label className="flex items-center gap-2 text-sm text-slate-600">
             {tq.ordenarPor}
             <select
@@ -273,29 +336,26 @@ export function TablaCuaderno({
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <th rowSpan={2} className="sticky left-0 z-20 border-b border-slate-200 bg-slate-50 px-4 py-2 text-left">
+              <th rowSpan={filasEnc} className="sticky left-0 z-20 border-b border-slate-200 bg-slate-50 px-4 py-2 text-left">
                 {tc.alumno}
               </th>
-              <th rowSpan={2} className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-left">
+              <th rowSpan={filasEnc} className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-left">
                 {tc.matricula}
               </th>
-              {grupos.map((g) => (
-                <th
-                  key={g.etiqueta}
-                  colSpan={g.columnas.length + 1}
-                  className={`border-b border-l border-slate-200 px-3 py-2 text-center text-slate-700 ${g.tono.cabeza}`}
-                >
-                  {g.etiqueta}
-                  {plan && (
-                    <span className="mt-0.5 block text-[11px] font-semibold normal-case tracking-normal text-tinta-700">
-                      {pesoDe(plan, g.clave) !== undefined ? formato(tq.plan.porcentajeTipo, { n: pesoDe(plan, g.clave)! }) : tq.plan.sinPeso}
-                    </span>
-                  )}
-                </th>
-              ))}
+              {conP
+                ? bloques.map((b) => (
+                    <th key={b.clave} colSpan={ancho(b)} className="border-b border-l-2 border-slate-200 border-l-tinta-300 bg-tinta-50 px-3 py-2 text-center text-tinta-900">
+                      📆 {b.periodo!.nombre}
+                      <span className="mt-0.5 block text-[11px] font-medium normal-case tracking-normal text-tinta-700">
+                        {b.periodo!.rango} · {formato(tpe.cuaderno.pesoPeriodo, { n: b.periodo!.porcentaje })}
+                      </span>
+                    </th>
+                  ))
+                : cabezasTipo(grupos)}
               {autoestudio && (
                 <th
                   colSpan={TIPOS_AUTOACTIVIDAD.length + 1}
+                  rowSpan={conP ? 2 : 1}
                   title={ta.porTipoAyuda}
                   className="border-b border-l border-slate-200 bg-violet-50 px-3 py-2 text-center text-violet-900"
                 >
@@ -308,22 +368,37 @@ export function TablaCuaderno({
                   </span>
                 </th>
               )}
-              <th rowSpan={2} className="border-b border-l border-slate-200 bg-slate-50 px-3 py-2 text-center text-slate-700">
+              <th rowSpan={filasEnc} className="border-b border-l border-slate-200 bg-slate-50 px-3 py-2 text-center text-slate-700">
                 {tq.promedio}
                 <span className="block text-[10px] font-normal normal-case">{formato(tq.sobre, { n: cuaderno.escala })}</span>
               </th>
               {final && (
-                <th rowSpan={2} className="border-b border-l border-slate-200 bg-tinta-50 px-3 py-2 text-center text-tinta-800">
+                <th rowSpan={filasEnc} className="border-b border-l border-slate-200 bg-tinta-50 px-3 py-2 text-center text-tinta-800">
                   {tq.plan.notaFinal}
                   <span className="block text-[10px] font-normal normal-case">{formato(tq.sobre, { n: cuaderno.escala })}</span>
                 </th>
               )}
             </tr>
+            {conP && (
+              <tr className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {bloques.map((b) => [
+                  ...cabezasTipo(b.grupos.map((g) => ({ ...g, llave: `${b.clave}-${g.etiqueta}` })), true),
+                  <th
+                    key={`nota-${b.clave}`}
+                    rowSpan={2}
+                    className="border-b border-l border-slate-200 border-l-tinta-300 bg-tinta-100/70 px-2 py-2 text-center align-bottom text-xs font-semibold normal-case tracking-normal text-tinta-900"
+                  >
+                    {tpe.cuaderno.nota}
+                    <span className="block text-[10px] font-normal text-tinta-700">{formato(tq.sobre, { n: cuaderno.escala })}</span>
+                  </th>,
+                ])}
+              </tr>
+            )}
             <tr>
               {grupos.map((g) => [
                 ...g.columnas.map((c, i) => (
                   <th
-                    key={c.id}
+                    key={`${g.llave}-${c.id}`}
                     className={`max-w-36 border-b border-slate-200 px-2 py-2 text-center align-bottom text-xs font-medium text-slate-700 ${g.tono.cabeza} ${i === 0 ? "border-l" : ""}`}
                   >
                     <Link
@@ -338,7 +413,7 @@ export function TablaCuaderno({
                   </th>
                 )),
                 <th
-                  key={`prom-${g.etiqueta}`}
+                  key={`prom-${g.llave}`}
                   className={`border-b border-l border-slate-200 border-l-slate-300/70 px-2 py-2 text-center align-bottom text-xs font-semibold text-slate-800 ${g.tono.promedio}`}
                 >
                   {tq.promedio}
@@ -373,20 +448,27 @@ export function TablaCuaderno({
                   {f.nombre}
                 </td>
                 <td className="whitespace-nowrap border-b border-slate-100 px-3 py-1.5 font-mono text-xs text-slate-600">{f.matricula}</td>
-                {grupos.map((g) => [
-                  ...g.columnas.map((c, i) => (
-                    <td key={c.id} className={`border-b border-slate-100 px-2 py-1.5 text-center ${g.tono.celda} ${i === 0 ? "border-l border-l-slate-200" : ""}`}>
-                      {/* La nota de un proyecto sale de sus evaluaciones: se ve, pero no se edita aquí. */}
-                      {esColumnaProyecto(c.id) ? (
-                        <Promedio valor={f.celdas[c.id].valor} escala={c.escala} />
-                      ) : (
-                        <CeldaEditable celda={f.celdas[c.id]} columna={c} matricula={f.matricula} nombre={f.nombre} />
-                      )}
+                {bloques.map((b) => [
+                  ...b.grupos.map((g) => [
+                    ...g.columnas.map((c, i) => (
+                      <td key={`${b.clave}-${c.id}`} className={`border-b border-slate-100 px-2 py-1.5 text-center ${g.tono.celda} ${i === 0 ? "border-l border-l-slate-200" : ""}`}>
+                        {/* La nota de un proyecto sale de sus evaluaciones: se ve, pero no se edita aquí. */}
+                        {esColumnaProyecto(c.id) ? (
+                          <Promedio valor={f.celdas[c.id]?.valor ?? null} escala={c.escala} />
+                        ) : (
+                          <CeldaEditable celda={f.celdas[c.id] ?? { valor: null, estado: "sin_resultados", manual: false }} columna={c} matricula={f.matricula} nombre={f.nombre} />
+                        )}
+                      </td>
+                    )),
+                    <td key={`prom-${b.clave}-${g.etiqueta}`} className={`border-b border-l border-slate-100 border-l-slate-300/70 px-2 py-1.5 text-center ${g.tono.promedio}`}>
+                      <Promedio valor={g.promedios[f.matricula] ?? null} escala={cuaderno.escala} fuerte />
+                    </td>,
+                  ]),
+                  b.periodo && (
+                    <td key={`nota-${b.clave}`} className="border-b border-l border-slate-100 border-l-tinta-300 bg-tinta-50/60 px-2 py-1.5 text-center">
+                      <Promedio valor={b.periodo.notas[f.matricula] ?? null} escala={cuaderno.escala} fuerte />
                     </td>
-                  )),
-                  <td key={`prom-${g.etiqueta}`} className={`border-b border-l border-slate-100 border-l-slate-300/70 px-2 py-1.5 text-center ${g.tono.promedio}`}>
-                    <Promedio valor={g.promedios[f.matricula] ?? null} escala={cuaderno.escala} fuerte />
-                  </td>,
+                  ),
                 ])}
                 {autoestudio &&
                   TIPOS_AUTOACTIVIDAD.map((tipo, i) => {
@@ -436,15 +518,22 @@ export function TablaCuaderno({
               <td className="sticky left-0 z-10 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600" colSpan={2}>
                 {tq.promedioActividad}
               </td>
-              {grupos.map((g) => [
-                ...g.columnas.map((c, i) => (
-                  <td key={c.id} className={`px-2 py-2.5 text-center ${g.tono.celda} ${i === 0 ? "border-l border-slate-200" : ""}`}>
-                    <Promedio valor={c.promedio} escala={c.escala} fuerte />
+              {bloques.map((b) => [
+                ...b.grupos.map((g) => [
+                  ...g.columnas.map((c, i) => (
+                    <td key={`${b.clave}-${c.id}`} className={`px-2 py-2.5 text-center ${g.tono.celda} ${i === 0 ? "border-l border-slate-200" : ""}`}>
+                      <Promedio valor={c.promedio} escala={c.escala} fuerte />
+                    </td>
+                  )),
+                  <td key={`prom-${b.clave}-${g.etiqueta}`} className={`border-l border-slate-300/70 px-2 py-2.5 text-center ${g.tono.promedio}`}>
+                    <Promedio valor={g.promedioGrupo} escala={cuaderno.escala} fuerte />
+                  </td>,
+                ]),
+                b.periodo && (
+                  <td key={`nota-${b.clave}`} className="border-l border-tinta-300 bg-tinta-100/60 px-2 py-2.5 text-center">
+                    <Promedio valor={b.periodo.notaGrupo} escala={cuaderno.escala} fuerte />
                   </td>
-                )),
-                <td key={`prom-${g.etiqueta}`} className={`border-l border-slate-300/70 px-2 py-2.5 text-center ${g.tono.promedio}`}>
-                  <Promedio valor={g.promedioGrupo} escala={cuaderno.escala} fuerte />
-                </td>,
+                ),
               ])}
               {autoestudio &&
                 TIPOS_AUTOACTIVIDAD.map((tipo, i) => (

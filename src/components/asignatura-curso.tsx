@@ -7,6 +7,7 @@ import { NUEVA_ASIGNATURA, asignaturaDeGrupo } from "@/lib/asignaturas";
 import type { Asignatura } from "@/lib/tipos";
 import { useTextos } from "./proveedor-textos";
 import { campo } from "./ui";
+import { CamposPeriodos, periodosIniciales } from "./campos-periodos";
 
 export type AsignaturaOpcion = Pick<Asignatura, "id" | "nombre"> & { nivel?: string };
 
@@ -54,7 +55,7 @@ export function SelectorAsignaturaCurso({
 }
 
 /**
- * Materia, grupo y asignatura del alta de curso. Mientras el profesor no elija otra, la asignatura
+ * Materia, grupo, asignatura y periodos de evaluación del alta de curso. Mientras el profesor no elija otra, la asignatura
  * sigue a la materia: si escribe "Física" y tiene la asignatura "Física", queda seleccionada.
  */
 export function CamposNuevoCurso({
@@ -71,6 +72,7 @@ export function CamposNuevoCurso({
   const [materia, setMateria] = useState("");
   const [elegida, setElegida] = useState<string | null>(null);
   const valor = elegida ?? asignaturaDeGrupo(asignaturas, { materia })?.id ?? "";
+  const [periodos, setPeriodos] = useState(periodosIniciales);
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -84,6 +86,7 @@ export function CamposNuevoCurso({
         </label>
       </div>
       <SelectorAsignaturaCurso asignaturas={asignaturas} valor={valor} alCambiar={setElegida} />
+      <CamposPeriodos valor={periodos} alCambiar={setPeriodos} nombre="periodos" />
     </>
   );
 }

@@ -71,7 +71,7 @@ export function calificacionCurso(grupo: Grupo, cuaderno: CuadernoAlumno, autoes
     ...(peso > 0 ? { autoestudio: { peso, promedio: autoestudio } } : {}),
     final: cuaderno.final ? cuaderno.final.nota : cuaderno.promedio,
     ponderacionActual: cuaderno.final?.ponderacionActual ?? 100,
-    conPlan: Boolean(grupo.planEvaluacion),
+    conPlan: Boolean(grupo.planEvaluacion) || (grupo.periodos?.length ?? 0) > 1,
   };
 }
 

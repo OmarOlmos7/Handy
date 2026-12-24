@@ -7,7 +7,8 @@ import { grupoDe, leer } from "@/lib/almacen";
 import { columnasDeProyectos } from "@/lib/proyectos";
 import { cuadernoCurso } from "@/lib/cuaderno";
 import { PlanEvaluacionCurso } from "@/components/plan-evaluacion";
-import { notaFinal } from "@/lib/plan-evaluacion";
+import { conPeriodos, cuadernoConPeriodos, cuadernosPorPeriodo, notaFinalCurso, notaPorPeriodos } from "@/lib/periodos-evaluacion";
+import { fechaCorta } from "@/lib/asesorias-vista";
 import { autoestudioGrupo, autoestudioPorTipo, notaConAutoestudio, resumenAutoestudio } from "@/lib/autoestudio";
 import { datosProfesor } from "@/lib/sesion";
 import { textos } from "@/lib/i18n/servidor";
@@ -26,7 +27,7 @@ export default async function CuadernoCurso({ params }: PageProps<"/profesor/gru
   if (!grupo) notFound();
   const actividades = db.actividades.filter((a) => a.grupoId === id);
   const ids = new Set(actividades.map((a) => a.id));
-  const { t } = await textos();
+  const { t, locale } = await textos();
   const tc = t.profesor.comun;
   const tq = t.profesor.cuaderno;
   // Los proyectos del curso entran como columnas (promedio ponderado de sus etapas cerradas).
@@ -36,14 +37,26 @@ export default async function CuadernoCurso({ params }: PageProps<"/profesor/gru
     grupo.alumnos,
     t.proyecto.chip,
   );
-  const cuaderno = cuadernoCurso(
-    grupo,
-    [...actividades, ...deProyectos.actividades],
-    [...db.entregas.filter((e) => ids.has(e.actividadId)), ...deProyectos.entregas],
-    t.profesor.calculo.sinEtiqueta,
-  );
+  const todas = [...actividades, ...deProyectos.actividades];
+  const entregasCurso = [...db.entregas.filter((e) => ids.has(e.actividadId)), ...deProyectos.entregas];
+  const cuaderno = cuadernoCurso(grupo, todas, entregasCurso, t.profesor.calculo.sinEtiqueta);
   const plan = grupo.planEvaluacion;
-  const nf = plan ? notaFinal(cuaderno, plan) : undefined;
+  // Con periodos de evaluación: un cuaderno por periodo y la nota final sale de la de cada periodo.
+  const porPeriodo = cuadernosPorPeriodo(grupo, todas, entregasCurso, cuaderno, t.profesor.calculo.sinEtiqueta);
+  const nf = notaFinalCurso(grupo, cuaderno, porPeriodo);
+  const tpe = t.periodos;
+  const nombrePeriodo = (i: number) => formato(tpe.periodo, { n: i + 1 });
+  const notasPeriodo = conPeriodos(grupo) ? notaPorPeriodos(porPeriodo, grupo.periodos!, plan).periodos : [];
+  const periodosTabla = conPeriodos(grupo)
+    ? grupo.periodos!.map((p, i) => ({
+        nombre: nombrePeriodo(i),
+        rango: `${fechaCorta(p.inicio, locale)} – ${fechaCorta(p.fin, locale)}`,
+        porcentaje: p.porcentaje,
+        grupos: porPeriodo[i].grupos,
+        notas: notasPeriodo[i].porAlumno,
+        notaGrupo: notasPeriodo[i].promedioGrupo,
+      }))
+    : undefined;
   const tp = tq.plan;
   // Actividades autoasignadas por los alumnos: su promedio por alumno y su peso en la nota final.
   const autoactividades = (db.autoactividades ?? []).filter((a) => a.grupoId === grupo.id);
@@ -88,15 +101,23 @@ export default async function CuadernoCurso({ params }: PageProps<"/profesor/gru
         </p>
         </div>
         <div className="shrink-0">
-          <PlanEvaluacionCurso grupoId={grupo.id} plan={plan} etiquetas={etiquetas} />
+          <PlanEvaluacionCurso grupoId={grupo.id} plan={plan} etiquetas={etiquetas} periodos={grupo.periodos} locale={locale} />
         </div>
       </div>
-      {plan && nf && (
+      {(plan || periodosTabla) && nf && (
         <div className="mb-4 rounded-xl bg-tinta-50 px-4 py-3 text-sm text-tinta-900 ring-1 ring-tinta-100">
-          <p>
-            <span className="font-semibold">{tp.titulo}:</span> {plan.pesos.map((p) => `${nombreTipo(p.etiqueta)} ${p.porcentaje} %`).join(" · ")}
-          </p>
-          {nf.sinCalificar.length > 0 && (
+          {periodosTabla && (
+            <p>
+              <span className="font-semibold">📆 {tpe.cuaderno.resumen}:</span> {periodosTabla.map((p) => `${p.nombre} ${p.porcentaje} %`).join(" · ")}
+            </p>
+          )}
+          {plan && (
+            <p className={periodosTabla ? "mt-1" : ""}>
+              <span className="font-semibold">{tp.titulo}:</span> {plan.pesos.map((p) => `${nombreTipo(p.etiqueta)} ${p.porcentaje} %`).join(" · ")}
+            </p>
+          )}
+          {periodosTabla && nf.ponderacionActual < 100 && <p className="mt-1 text-xs text-tinta-800">{formato(tpe.cuaderno.parcial, { n: nf.ponderacionActual })}</p>}
+          {!periodosTabla && nf.sinCalificar.length > 0 && (
             <p className="mt-1 text-xs text-tinta-800">
               {formato(tp.parcial, { n: nf.ponderacionActual, tipos: nf.sinCalificar.map(nombreTipo).join(", ") })}
             </p>
@@ -113,6 +134,8 @@ export default async function CuadernoCurso({ params }: PageProps<"/profesor/gru
           info={{ materia: grupo.materia, grupo: grupo.nombre, ciclo: grupo.ciclo }}
           plan={plan}
           final={final}
+          periodos={periodosTabla}
+          exportar={periodosTabla ? cuadernoConPeriodos(cuaderno, porPeriodo, (i) => formato(tpe.corto, { n: i + 1 })) : undefined}
           autoestudio={{
             grupoId: grupo.id,
             peso,

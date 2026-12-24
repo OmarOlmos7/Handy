@@ -286,6 +286,21 @@ export interface Grupo {
    * antes de su entrega, por tipo de actividad (ver lib/detonadores). Sin valor, ambos encendidos.
    */
   detonadores?: DetonadoresCurso;
+  /**
+   * Periodos de evaluación del curso (1 a 4), en orden y sin traslaparse. Cada actividad cuenta en
+   * el periodo de su fecha de entrega y la nota final suma la de cada periodo por su porcentaje
+   * (ver lib/periodos-evaluacion). Sin valor o con uno solo, el curso se califica completo.
+   */
+  periodos?: PeriodoEvaluacion[];
+}
+
+/** Un periodo de evaluación del curso (parcial, bimestre, trimestre…). */
+export interface PeriodoEvaluacion {
+  /** Fechas AAAA-MM-DD en que empieza y termina. */
+  inicio: string;
+  fin: string;
+  /** Porcentaje de la nota final que aporta (los del curso suman 100). */
+  porcentaje: number;
 }
 
 /** Qué avisos automáticos manda el detonador para un tipo de actividad. */

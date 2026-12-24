@@ -6,7 +6,8 @@ import { cuadernoCurso, type Celda, type Cuaderno } from "./cuaderno";
 import { calificacion, calificada, escalaDe } from "./estadisticas";
 import { conPuntaje } from "./modalidad";
 import { esSoloMaterial } from "./contenido";
-import { notaFinal, pesoDe } from "./plan-evaluacion";
+import { pesoDe } from "./plan-evaluacion";
+import { cuadernosPorPeriodo, notaFinalCurso } from "./periodos-evaluacion";
 import { notaConAutoestudio } from "./autoestudio";
 import { agruparPorUnidad } from "./linea-tiempo";
 import { actividadVisible, estadoEnvio } from "./periodo";
@@ -109,7 +110,8 @@ export function cuadernoAlumno(
   const calificadasPorActividad = new Map(visibles.map((a) => [a.id, liberadas.filter((e) => e.actividadId === a.id && calificada(e)).length]));
   const comparable = c.filas.filter((f) => f.promedio !== null).length >= MINIMO_COMPARACION;
   const plan = grupo.planEvaluacion;
-  const nf = plan ? notaFinal(c, plan) : undefined;
+  // Con periodos de evaluación, la nota final sale de la de cada periodo (igual que en el del profesor).
+  const nf = notaFinalCurso(grupo, c, cuadernosPorPeriodo(grupo, visibles, liberadas, c, sinEtiqueta));
   const peso = grupo.pesoAutoestudio ?? 0;
   return {
     escala: c.escala,
