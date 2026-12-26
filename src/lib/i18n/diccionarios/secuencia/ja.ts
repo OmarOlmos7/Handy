@@ -1,0 +1,56 @@
+import type es from "./es";
+
+const secuencia: typeof es = {
+  tarjeta: "学習シーケンス",
+  tarjetaTexto: "AIが活動の学習シーケンスを作成します：導入、目標、ツールボックス、予想・手順・問いのあるフェーズ、まとめ。そのあとエディターで調整できます。",
+  peticion: "何を、どのように学ばせたいですか？",
+  peticionEjemplo:
+    "例：\n回転運動学の導入。θ、ω、α を v と a に関係づける。半径方向と接線方向の加速度を区別する。°/s を rad/s に換算し v = ωr を計算する。等速円運動に加速度がある理由を説明する。PhETシミュレーションを使用。",
+  peticionAyuda: "テーマ、到達目標、必要なら導入の場面や測定・計算する内容を書いてください。",
+  recursos: "教材・シミュレーション・リンク（任意）",
+  recursosEjemplo: "Motion in 2D: https://phet.colorado.edu/sims/cheerpj/motion-2d/latest/motion-2d.html\nLadybug Revolution: https://phet.colorado.edu/sims/cheerpj/rotation/latest/rotation.html",
+  recursosAyuda: "1行に1つ。AIはあなたが書いたリンクか、確実に知っている公式リンクだけを使います。",
+  enfoque: "シーケンスの方法",
+  enfoques: {
+    simulador: { texto: "シミュレーション", ayuda: "予想・試す・測る・計算・説明" },
+    indagacion: { texto: "探究", ayuda: "問う・予想・観察・説明・結論" },
+    problemas: { texto: "問題解決", ayuda: "理解・計画・解決・確認・伝える" },
+    lectura: { texto: "読解", ayuda: "活性化・読む・分析・論じる・振り返る" },
+  },
+  fases: "フェーズの数",
+  fasesAyuda: "具体から抽象へ。最後のフェーズで学びを統合します。",
+  minutos: "授業時間",
+  minutosAyuda: "AIが時間に合わせて手順と問いの数を調整します。",
+  sinPeticion: "学ばせたい内容を書いてください（10文字以上）",
+  boton: "シーケンスを生成してエディターを開く",
+  botonCargando: "生成中…",
+  creando: "AIがシーケンス（フェーズ、手順、問い）を作成しています。最大2分かかります…",
+  editorSubtitulo: "AIがシーケンスを作成しました。各フェーズを確認し、文章・囲み枠・表・問いを修正したり画像やリンクを追加したりして保存してください。保存するとシートと生徒の画面が更新されます。",
+  rotulos: {
+    paraEmpezar: "考えてみよう",
+    objetivo: "目標",
+    alTerminar: "終わるとできること",
+    comoTrabajar: "取り組み方",
+    recursos: "使う教材",
+    herramientas: "ツールボックス",
+    concepto: "概念",
+    formula: "公式",
+    nota: "いつ・どう使うか",
+    fase: "フェーズ",
+    predice: "予想しよう",
+    tuPrediccion: "観察する前に、予想とその理由を書こう。",
+    criterioPrediccion: "理由のある予想を書いたかを評価し、当たったかどうかは採点しない。",
+    cierre: "まとめ",
+    regresa: "予想にもどろう",
+    responde: "今日学んだことで答えよう。",
+    mision: "ミッション完了！",
+    momentos: {
+      simulador: ["予想", "試す", "測る", "計算", "説明"],
+      indagacion: ["問う", "予想", "観察", "説明", "結論"],
+      problemas: ["理解", "計画", "解決", "確認", "伝える"],
+      lectura: ["活性化", "読む", "分析", "論じる", "振り返る"],
+    },
+  },
+};
+
+export default secuencia;

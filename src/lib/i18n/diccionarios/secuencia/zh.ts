@@ -1,0 +1,56 @@
+import type es from "./es";
+
+const secuencia: typeof es = {
+  tarjeta: "教学序列",
+  tarjetaTexto: "AI 为活动编写教学序列：引入思考、目标、工具箱、包含预测、步骤和问题的阶段，以及总结。之后你可以在编辑器中调整。",
+  peticion: "你希望他们学什么、怎么学？",
+  peticionEjemplo:
+    "示例：\n转动运动学入门。将 θ、ω、α 与 v、a 联系起来；区分径向加速度和切向加速度；把 °/s 换算成 rad/s 并计算 v = ωr。解释匀速圆周运动为何有加速度。使用 PhET 模拟。",
+  peticionAyuda: "写出主题、要达成的目标，如有需要，也可写出引入情境或要测量和计算的内容。",
+  recursos: "资源、模拟或链接（可选）",
+  recursosEjemplo: "Motion in 2D: https://phet.colorado.edu/sims/cheerpj/motion-2d/latest/motion-2d.html\nLadybug Revolution: https://phet.colorado.edu/sims/cheerpj/rotation/latest/rotation.html",
+  recursosAyuda: "每行一个。AI 只使用你写的链接或它确知的官方链接。",
+  enfoque: "序列方式",
+  enfoques: {
+    simulador: { texto: "模拟实验", ayuda: "预测 · 模拟 · 测量 · 计算 · 解释" },
+    indagacion: { texto: "探究", ayuda: "提问 · 预测 · 观察 · 解释 · 结论" },
+    problemas: { texto: "问题解决", ayuda: "理解 · 计划 · 求解 · 验证 · 交流" },
+    lectura: { texto: "阅读", ayuda: "激活 · 阅读 · 分析 · 论证 · 反思" },
+  },
+  fases: "阶段数",
+  fasesAyuda: "从具体到抽象；最后一个阶段整合所学。",
+  minutos: "课时",
+  minutosAyuda: "AI 会根据时间调整步骤和问题的数量。",
+  sinPeticion: "请写出希望他们学习的内容（至少 10 个字符）",
+  boton: "生成序列并打开编辑器",
+  botonCargando: "生成中…",
+  creando: "AI 正在编写序列：阶段、步骤和问题。最多可能需要 2 分钟…",
+  editorSubtitulo: "AI 已写好序列。请检查每个阶段：修改文字、提示框、表格和问题，添加图片或链接后保存。保存后学习单和学生视图会更新。",
+  rotulos: {
+    paraEmpezar: "先想一想",
+    objetivo: "目标",
+    alTerminar: "完成后你将能够…",
+    comoTrabajar: "如何进行",
+    recursos: "你的资源",
+    herramientas: "你的工具箱",
+    concepto: "概念",
+    formula: "公式",
+    nota: "何时及如何使用",
+    fase: "阶段",
+    predice: "预测",
+    tuPrediccion: "观察之前，写下你的预测以及理由。",
+    criterioPrediccion: "只要写出有理由的预测即可得分；不评判是否预测正确。",
+    cierre: "总结",
+    regresa: "回到你的预测",
+    responde: "用今天学到的内容回答。",
+    mision: "任务完成！",
+    momentos: {
+      simulador: ["预测", "模拟", "测量", "计算", "解释"],
+      indagacion: ["提问", "预测", "观察", "解释", "结论"],
+      problemas: ["理解", "计划", "求解", "验证", "交流"],
+      lectura: ["激活", "阅读", "分析", "论证", "反思"],
+    },
+  },
+};
+
+export default secuencia;
