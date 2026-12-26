@@ -43,8 +43,9 @@ export default async function LayoutProfesor({ children }: LayoutProps<"/profeso
           // Asesorías de todos sus cursos (en el curso, el botón de la tarjeta lleva a las de ese curso).
           { href: "/profesor/asesorias", texto: t.asesorias.meta, icono: "asesorias", seccion: tm.herramientas, compacto: true },
           { href: "/profesor/temporizador", texto: tm.temporizador, icono: "temporizador", seccion: tm.herramientas, compacto: true },
-          // Consultas en vivo con QR (encuestas que contestan los alumnos desde su teléfono).
-          { href: "/profesor/consultas", texto: t.consultas.menu, icono: "consultas", seccion: tm.herramientas, compacto: true },
+          // Encuestas en vivo con QR (antes "Consultas"; las contestan los alumnos desde su teléfono).
+          // Encuestas y Juega con Pascal solos en el 2.º renglón, en las columnas 2 y 3: centrados (pedido de Omar, 2026-12-26).
+          { href: "/profesor/consultas", texto: t.consultas.menu, icono: "consultas", seccion: tm.herramientas, compacto: true, columna: 2 },
           // Juega con Pascal: concurso de preguntas en vivo con carrera hacia la portería y podio.
           { href: "/profesor/juegos", texto: "Juega con Pascal", icono: "juego", seccion: tm.herramientas, compacto: true },
           // Antes de Crear queda el hueco de la sección Alumnos del curso (solo dentro de un curso).
