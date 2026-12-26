@@ -45,7 +45,7 @@ const portada = {
           texto: "Concursos en vivo con código QR: preguntas con imágenes, ecuaciones o video, carrera en la cancha y podio de ganadores.",
         },
         {
-          titulo: "Consultas en vivo",
+          titulo: "Encuestas en vivo",
           texto: "Encuestas anónimas que proyectas en el salón: opción múltiple, nube de palabras, ranking y más, desde el teléfono.",
         },
         {

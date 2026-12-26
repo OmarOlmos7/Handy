@@ -66,7 +66,7 @@ export const PASOS_PROFESOR: PasoGuia[] = [
     objetivo: "herramientas",
     titulo: "Panel de herramientas",
     texto:
-      "Calendario, Avisos, Asesorías, Temporizador, Consultas en vivo y Juega con Pascal. Pasa el cursor sobre cada ícono para ver su nombre.",
+      "Calendario, Avisos, Asesorías, Temporizador, Encuestas en vivo y Juega con Pascal. Pasa el cursor sobre cada ícono para ver su nombre.",
   },
   {
     id: "crear",
