@@ -215,6 +215,8 @@ const alumno: Diccionario["alumno"] = {
     imprimir: "打印或另存为 PDF",
     imprimirNota: "在打印窗口中选择“另存为 PDF”即可下载。",
     versionHoja: "你的试卷版本",
+    intentoHoja: "第 {k} 次，共 {n} 次：下载试卷版本 {v}，作答后在此上传照片。",
+    yaEntregasteHoja: "你的试卷已评分。",
     versionAyuda: "就是试卷标题旁边的字母。",
     suspendidas: "老师已暂停本作业的提交。请向老师询问何时重新开放。",
     entregasComo: "提交人：",

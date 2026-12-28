@@ -56,8 +56,16 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
   const logo = srcLogoDeActividad(id, duenio?.config);
   // 1. La actividad completa: en una hoja impresa o manuscrita el alumno ve aquí los problemas
   // (de su versión) antes de entregar; en plataforma los responde en la sección de entrega.
+  // Manuscrita con intentos: ya calificada, el alumno puede hacer otro intento con la siguiente
+  // versión de la hoja (cada intento es una versión distinta, nunca una que ya contestó).
+  const calificadaHoja = !esPlataforma(actividad) && Boolean(entrega && (entrega.estado === "evaluada" || entrega.estado === "aprobada"));
+  const totalHoja = calificadaHoja ? intentosDeEntrega(actividad, entrega) : 1;
+  const otroIntentoHoja = Boolean(alumno && calificadaHoja && puedeOtroIntento(actividad, entrega));
+  const nuevoHoja = otroIntentoHoja && intento === "nuevo";
+  const numeroHoja = entrega ? intentoDe(entrega) + (nuevoHoja ? 1 : 0) : 1;
+  const versionNuevoHoja = nuevoHoja ? (versionDelIntento(actividad, primeraVersion(entrega!), numeroHoja) ?? "A") : undefined;
   const versionAlumno = actividad.versiones?.length
-    ? (versionValida(actividad, v) ?? entrega?.version ?? (alumno ? versionDeAlumno(actividad, grupo, matricula ?? alumno.matricula) : undefined) ?? "A")
+    ? (versionNuevoHoja ?? versionValida(actividad, v) ?? entrega?.version ?? (alumno ? versionDeAlumno(actividad, grupo, matricula ?? alumno.matricula) : undefined) ?? "A")
     : undefined;
   // Con la recepción cerrada, el alumno ya no responde en plataforma: los problemas quedan en la
   // ficha solo para leerlos (sin cuadros ni respuestas), como en una hoja impresa.
@@ -102,7 +110,15 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
           )}
           {esPlataforma(actividad) ? (
             <EnPlataforma />
+          ) : calificadaHoja && totalHoja > 1 && !nuevoHoja && !comoProfesor ? (
+            <IntentosHoja />
           ) : (
+          <>
+          {nuevoHoja && (
+            <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
+              🔁 {formato(t.alumno.entregar.intentoHoja, { k: numeroHoja, n: totalHoja, v: versionNuevoHoja ?? "A" })}
+            </p>
+          )}
           <EntregarForm
             enHoja
             volverA={comoProfesor ? undefined : `/alumno/cursos/${grupo.id}`}
@@ -120,12 +136,14 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
             enEquipo={esEnEquipo(actividad)}
             integrantesIniciales={integrantesPrevios}
             versionInicial={versionValida(actividad, v) ?? (actividad.versiones?.length ? (entrega?.version ?? "A") : undefined)}
+            nuevoIntento={versionNuevoHoja}
             previa={
-              entrega && primera
+              entrega && primera && !nuevoHoja
                 ? { primeraEntregaEn: primera, paginas: entrega.paginasRecibidas, evaluada: entrega.estado === "evaluada" || entrega.estado === "aprobada" }
                 : undefined
             }
           />
+          </>
           )}
         </div>
       );
@@ -141,7 +159,7 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
         <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 ${logo !== LOGO_ORIGINAL ? "mt-4" : ""}`}>
           <p className="text-sm text-slate-600">{t.alumno.entregar.descargarNota}</p>
           <a
-            href={`/api/actividades/${id}/pdf${comoProfesor && versionAlumno ? `?v=${versionAlumno}` : ""}`}
+            href={`/api/actividades/${id}/pdf${comoProfesor && versionAlumno ? `?v=${versionAlumno}` : nuevoHoja ? "?intento=nuevo" : ""}`}
             className="inline-flex items-center gap-2 rounded-lg bg-tinta-600 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700"
           >
             <IconoDescargar /> {t.alumno.entregar.descargar}
@@ -203,6 +221,32 @@ export default async function Entregar({ params, searchParams }: PageProps<"/ent
       )}
     </main>
   );
+
+  // Manuscrita ya calificada con más intentos: cuántos lleva y el botón para el siguiente (otra versión).
+  function IntentosHoja() {
+    const tr = t.alumno.responder;
+    if (!entrega) return null;
+    const quedan = totalHoja - intentoDe(entrega);
+    return (
+      <div className="space-y-4 text-sm">
+        <p className="font-semibold">{t.alumno.formulario.yaEntregaste}</p>
+        <p className="text-slate-600">{t.alumno.entregar.yaEntregasteHoja}</p>
+        <p className="rounded-lg bg-tinta-50 px-3 py-2 text-tinta-800">
+          🔁 {formato(tr.intento, { k: intentoDe(entrega), n: totalHoja })} · {quedan <= 0 ? tr.sinIntentos : quedan === 1 ? tr.quedaIntento : formato(tr.quedanIntentos, { n: quedan })}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          {otroIntentoHoja && (
+            <Link href={`/entregar/${id}?intento=nuevo`} className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
+              🔁 {tr.nuevoIntento}
+            </Link>
+          )}
+          <Link href={`/alumno/reporte/${id}`} className="rounded-lg bg-tinta-600 px-4 py-2 font-semibold text-white hover:bg-tinta-700">
+            {tr.verRetro}
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // Actividad en plataforma: el alumno responde aquí con su sesión; el profesor ve la vista previa.
   function EnPlataforma() {

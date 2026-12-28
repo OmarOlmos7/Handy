@@ -15,6 +15,8 @@ import { hallazgosActividad, nombreArchivoReporte, reporteActividadPdf } from "@
 import { datosProfesor } from "@/lib/sesion";
 import { textos } from "@/lib/i18n/servidor";
 import { formato } from "@/lib/i18n/idiomas";
+import { HistogramaVersionesGrafica } from "@/components/histograma-versiones";
+import { histogramaVersiones } from "@/lib/histograma-versiones";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await textos();
@@ -43,6 +45,11 @@ export default async function AnaliticasActividad({ params }: PageProps<"/profes
 
   const hallazgos = hallazgosActividad(a, rep, t.profesor.calculo);
   const reportePdf = reporteActividadPdf(grupo, actividad, a, rep, { tx: t.profesor.reportePdf, locale, calculo: t.profesor.calculo, niveles });
+
+  // Histograma de calificaciones por versión (final de cada alumno y todos los intentos).
+  const histoFinal = histogramaVersiones(actividad, entregas, "final");
+  const histoTodos = histogramaVersiones(actividad, entregas, "todos");
+  const conIntentos = entregas.some((e) => e.intentosPrevios?.some((ip) => ip.resultados.length > 0));
 
   const sinEntregar = grupo.alumnos.filter((al) => !rep.filas.some((f) => f.alumno.matricula === al.matricula));
 
@@ -112,6 +119,23 @@ export default async function AnaliticasActividad({ params }: PageProps<"/profes
                 />
               </Seccion>
             </div>
+
+            <Seccion titulo={ta.histogramaVersiones} nota={ta.histogramaVersionesNota}>
+              <HistogramaVersionesGrafica
+                final={histoFinal}
+                todos={histoTodos}
+                conIntentos={conIntentos}
+                tx={{
+                  final: ta.histogramaFinal,
+                  todos: ta.histogramaTodos,
+                  frecuencia: ta.histogramaFrecuencia,
+                  calificacion: ta.histogramaCalificacion,
+                  version: ta.histogramaVersion,
+                  resumen: ta.histogramaResumen,
+                  sinDatos: ta.sinActividad,
+                }}
+              />
+            </Seccion>
 
             <Seccion titulo={ta.hallazgos} nota={ta.hallazgosNotaActividad}>
               <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-700">

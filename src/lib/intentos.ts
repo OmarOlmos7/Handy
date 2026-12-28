@@ -1,7 +1,9 @@
-// Timer de actividad e intentos de las actividades en plataforma. Cada intento nuevo trae la
-// siguiente versión de la actividad (A, B, C… con valores diferentes) si la actividad tiene
-// versiones; los reactivos de respuesta cerrada falso/verdadero y sí/no tienen un solo intento:
-// en los intentos siguientes conservan la primera respuesta y su calificación.
+// Timer de actividad (plataforma) e intentos de las actividades. Cada intento nuevo trae la
+// siguiente versión de la actividad (A, B, C…), así que con versiones nunca hay más intentos que
+// versiones: el alumno no vuelve a ver un ejercicio que ya contestó. En manuscrita solo hay
+// intentos si la actividad tiene versiones (cada intento es otra hoja). En plataforma, los
+// reactivos de respuesta cerrada falso/verdadero y sí/no tienen un solo intento: en los intentos
+// siguientes conservan la primera respuesta y su calificación.
 import { esPlataforma } from "./plataforma";
 import type { Actividad, Entrega, ResultadoReactivo, TipoReactivo } from "./tipos";
 import { letrasVersiones } from "./versiones";
@@ -29,12 +31,31 @@ export function leerMinutos(valor: unknown): number | undefined {
   return Number.isFinite(n) && n > 0 ? Math.min(MAX_MINUTOS, n) : undefined;
 }
 
-/** Intentos que tiene el alumno en la actividad (1 si no es de plataforma). */
-export function intentosDe(act: Pick<Actividad, "formato" | "intentos" | "contenido" | "reactivos">): number {
-  if (!esPlataforma(act) || act.contenido) return 1;
+/** Intentos que se pueden elegir en el alta: con versiones, no más que el número de versiones. */
+export function intentosPosibles(versiones: number | undefined): number {
+  return versiones === undefined ? MAX_INTENTOS : Math.max(1, Math.min(MAX_INTENTOS, Math.round(versiones)));
+}
+
+/** Intentos pedidos, sin pasar del número de versiones (si se ofrecen versiones). */
+export function intentosConVersiones(intentos: number, versiones: number | undefined): number {
+  return Math.min(leerIntentos(intentos), intentosPosibles(versiones));
+}
+
+type ActIntentos = Pick<Actividad, "formato" | "intentos" | "contenido" | "reactivos" | "versiones">;
+
+/**
+ * Intentos que tiene el alumno en la actividad. Con versiones, no más que versiones (cada intento
+ * es una versión distinta); manuscrita sin versiones, 1.
+ */
+export function intentosDe(act: ActIntentos): number {
+  if (act.contenido) return 1;
+  const versiones = letrasVersiones(act).length;
+  const plataforma = esPlataforma(act);
+  if (!plataforma && versiones <= 1) return 1;
   // Si todos los reactivos son de un solo intento, no hay nada que volver a responder.
-  if (act.reactivos.length && act.reactivos.every((r) => unSoloIntento(r.tipo))) return 1;
-  return Math.max(1, Math.min(MAX_INTENTOS, Math.round(act.intentos ?? 1)));
+  if (plataforma && act.reactivos.length && act.reactivos.every((r) => unSoloIntento(r.tipo))) return 1;
+  const pedidos = Math.max(1, Math.min(MAX_INTENTOS, Math.round(act.intentos ?? 1)));
+  return versiones > 1 ? Math.min(pedidos, versiones) : pedidos;
 }
 
 /** Número del intento de la entrega (1 el primero). */
@@ -46,16 +67,18 @@ export function intentoDe(entrega: Pick<Entrega, "intentosPrevios"> | undefined)
  * Intentos del alumno en su entrega: los de la actividad más los que ganó con el premio "Segunda
  * oportunidad" (ver lib/logros). Solo actividades en plataforma con reactivos que admiten otro intento.
  */
-export function intentosDeEntrega(act: Parameters<typeof intentosDe>[0], entrega: Pick<Entrega, "intentosExtra"> | undefined): number {
+export function intentosDeEntrega(act: ActIntentos, entrega: Pick<Entrega, "intentosExtra"> | undefined): number {
   const base = intentosDe(act);
   const extra = Math.max(0, Math.round(entrega?.intentosExtra ?? 0));
   if (!extra || !esPlataforma(act) || act.contenido) return base;
   if (act.reactivos.length && act.reactivos.every((r) => unSoloIntento(r.tipo))) return base;
-  return base + extra;
+  // Con versiones, tampoco el premio repite un ejercicio ya contestado.
+  const versiones = letrasVersiones(act).length;
+  return versiones > 1 ? Math.min(base + extra, versiones) : base + extra;
 }
 
 /** true si el alumno ya calificado puede hacer otro intento. */
-export function puedeOtroIntento(act: Parameters<typeof intentosDe>[0], entrega: Pick<Entrega, "estado" | "intentosPrevios" | "intentosExtra"> | undefined): boolean {
+export function puedeOtroIntento(act: ActIntentos, entrega: Pick<Entrega, "estado" | "intentosPrevios" | "intentosExtra"> | undefined): boolean {
   if (!entrega || (entrega.estado !== "evaluada" && entrega.estado !== "aprobada")) return false;
   return intentoDe(entrega) < intentosDeEntrega(act, entrega);
 }

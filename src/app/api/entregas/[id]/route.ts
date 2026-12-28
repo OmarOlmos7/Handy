@@ -2,7 +2,8 @@ import { aperturaEnvio, cierreEntrega, estadoEnvio } from "@/lib/periodo";
 import { fechaHoraLarga } from "@/lib/resultados";
 import { after } from "next/server";
 import { versionValida } from "@/lib/versiones";
-import { actividadDe, borrarCarpeta, grupoDe, guardarArchivo, leer, modificar } from "@/lib/almacen";
+import { intentoDe, primeraVersion, puedeOtroIntento, versionDelIntento } from "@/lib/intentos";
+import { actividadDe, borrarArchivo, borrarCarpeta, grupoDe, guardarArchivo, leer, modificar } from "@/lib/almacen";
 import { alumnoEnGrupo, esDelProfesor, normalizarCorreo, normalizarMatricula } from "@/lib/cuentas";
 import { crearCuentaAlumno, verificarAlumno } from "@/lib/cuentas-alumno";
 import { aceptacionDeFormulario } from "@/lib/legal/aceptacion";
@@ -123,8 +124,22 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
   // Actividad en equipo: si ya entregó un compañero por el equipo, el alumno no entrega aparte.
   const equipo = revisarEquipo(db, grupo, actividad, alumno.matricula, previa, form.get("integrantes"), t, comoProfesor);
   if ("error" in equipo) return errorDe(equipo.error, 409);
-  const permiso = permisoReenvio(previa, comoProfesor);
+  // Intento nuevo (hoja ya calificada con más intentos): va con la siguiente versión de la hoja,
+  // nunca con una que el alumno ya contestó; el intento calificado pasa al historial.
+  const nuevoIntento = !comoProfesor && form.get("intento") === "nuevo" && Boolean(previa) && puedeOtroIntento(actividad, previa);
+  const permiso = nuevoIntento ? ({ ok: true, reemplaza: false } as const) : permisoReenvio(previa, comoProfesor);
   if (!permiso.ok) return error(permiso.error, 409);
+  const versionEntrega = nuevoIntento
+    ? versionDelIntento(actividad, primeraVersion(previa!), intentoDe(previa!) + 1)
+    : previa?.intentosPrevios?.length
+      ? previa.version
+      : versionValida(actividad, form.get("version"));
+  const intentosPrevios = nuevoIntento
+    ? [
+        ...(previa!.intentosPrevios ?? []),
+        { version: previa!.version, respuestas: previa!.respuestas ?? [], imagenes: previa!.imagenes, resultados: previa!.resultados, entregadaEn: previa!.entregadaEn, evaluadaEn: previa!.evaluadaEn },
+      ]
+    : previa?.intentosPrevios;
 
   const carpeta = `actividades/${id}/entregas/${alumno.matricula}`;
   const sello = Date.now().toString(36);
@@ -146,7 +161,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
       }
     }
   }
-  borrarCarpeta(carpeta);
+  // Con intentos anteriores, sus fotos se conservan: solo se reemplazan las del intento en curso.
+  if (intentosPrevios?.length) {
+    if (!nuevoIntento) for (const ruta of [...(previa?.imagenes ?? []), ...(previa?.respuestas ?? []).flatMap((r) => r.archivos ?? [])]) borrarArchivo(ruta);
+  } else borrarCarpeta(carpeta);
   const imagenes = jpgs.map((jpg, i) => guardarArchivo(`${carpeta}/${sello}-p${i + 1}.jpg`, jpg));
   const respuestas: RespuestaPlataforma[] = [];
   for (const [numero, archivos] of porReactivo) {
@@ -154,7 +172,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
       const { anexos, paginasIA } = await guardarArchivosContenido(archivos, carpeta, MAX_EVIDENCIAS, `${sello}-r${numero}-`);
       respuestas.push({ numero, archivos: anexos.map((a) => a.ruta), paginas: paginasIA, nombres: anexos.map((a) => a.nombre) });
     } catch {
-      borrarCarpeta(carpeta);
+      if (!intentosPrevios?.length) borrarCarpeta(carpeta);
       return errorDe(formato(t.altaReactivos.errores.archivo, { n: numero }));
     }
   }
@@ -176,12 +194,14 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
       paginasRecibidas: imagenes.length,
       imagenes,
       ...(respuestas.length ? { respuestas } : {}),
-      version: versionValida(actividad, form.get("version")),
+      version: versionEntrega,
+      ...(intentosPrevios?.length ? { intentosPrevios } : {}),
       resultados: [],
       positivos: [],
       mejoras: [],
       entregadaEn: ahora,
-      primeraEntregaEn: (previa && primeraEntrega(previa)) || ahora,
+      // Cada intento nuevo abre su propio plazo de reenvío.
+      primeraEntregaEn: nuevoIntento ? ahora : (previa && primeraEntrega(previa)) || ahora,
     });
   });
 
@@ -191,5 +211,5 @@ export async function POST(req: Request, ctx: RouteContext<"/api/entregas/[id]">
     marcarEnFila(id, [alumno.matricula]);
     after(() => evaluarYGuardar(id, alumno.matricula));
   }
-  return Response.json({ ok: true, paginas: imagenes.length, matricula: alumno.matricula, automatica, reemplazo: permiso.reemplaza, primeraEntregaEn: (previa && primeraEntrega(previa)) || ahora });
+  return Response.json({ ok: true, paginas: imagenes.length, matricula: alumno.matricula, automatica, reemplazo: permiso.reemplaza, primeraEntregaEn: nuevoIntento ? ahora : (previa && primeraEntrega(previa)) || ahora });
 }

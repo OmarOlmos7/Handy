@@ -216,6 +216,8 @@ const alumno: Diccionario["alumno"] = {
     imprimir: "印刷またはPDFで保存",
     imprimirNota: "印刷画面で「PDFに保存」を選んでダウンロードしてください。",
     versionHoja: "用紙のバージョン",
+    intentoHoja: "{n}回中{k}回目：用紙のバージョン {v} をダウンロードして解き、ここに写真を提出してください。",
+    yaEntregasteHoja: "あなたの用紙は採点済みです。",
     versionAyuda: "用紙のタイトルの横にある文字です。",
     suspendidas: "先生がこの課題の提出を停止しています。再開の時期は先生に確認してください。",
     entregasComo: "提出者：",

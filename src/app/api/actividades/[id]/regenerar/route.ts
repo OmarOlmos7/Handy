@@ -30,7 +30,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
   }
   const prompt = (actividad.prompt ?? "").trim();
   if (prompt.length < 10) return Response.json({ error: "Escribe qué actividad requieres para volver a generarla." }, { status: 400 });
-  const { versiones: pedidas } = (await req.json().catch(() => ({}))) as { versiones?: number };
+  const { versiones: pedidas, tipoVersiones: tipoPedido } = (await req.json().catch(() => ({}))) as { versiones?: number; tipoVersiones?: string };
+  // Cómo cambian las versiones: lo que pidió ahora o lo que ya tenía.
+  const tipoVersiones = tipoPedido === undefined ? actividad.tipoVersiones : tipoPedido === "nuevos" ? "nuevos" : undefined;
   const tipos = esEtiquetaQuiz(actividad.etiqueta) ? leerTiposQuiz(JSON.stringify(actividad.tiposReactivo ?? [])) : [];
   const contexto = [
     prompt,
@@ -56,7 +58,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
       },
       uso,
     );
-    const nueva = { ...actividad, instruccionesAlumno: generada.instrucciones, criterios: generada.criterios, reactivos: generada.reactivos };
+    const nueva = { ...actividad, tipoVersiones, instruccionesAlumno: generada.instrucciones, criterios: generada.criterios, reactivos: generada.reactivos };
     // Versiones B, C…: las que pidió (o las que ya tenía), con los reactivos nuevos.
     const cuantas = actividad.sinSolucion ? 1 : cantidadVersiones(pedidas ?? (actividad.versiones?.length ?? 0) + 1);
     const versiones = cuantas > 1 ? await generarVersiones(nueva, cuantas, uso) : undefined;
@@ -67,6 +69,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/actividades/[id
       a.criterios = generada.criterios;
       a.reactivos = generada.reactivos;
       a.versiones = versiones;
+      a.tipoVersiones = versiones?.length ? tipoVersiones : undefined;
       a.rubricaConfirmada = false;
       a.solucionIA = undefined;
       a.paginasSolucion = undefined;

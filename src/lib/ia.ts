@@ -728,6 +728,29 @@ Reglas:
 - Conserva el formato: LaTeX entre $…$, incisos "a) … b) …", opciones con su letra, columnaA numerada y columnaB con letras. No escribas puntos, espacios para responder ni respuestas.
 - Devuelve todos los reactivos, con el mismo número que en la versión A.`;
 
+const SISTEMA_VERSION_NUEVOS = `Eres un diseñador de actividades para profesores de secundaria y bachillerato en México.
+Recibes una actividad (versión A) y debes escribir otra versión con ejercicios NUEVOS: diferentes a los de la versión A, pero inspirados en el mismo tema. Sirve para que cada intento del alumno sea un ejercicio que no ha contestado y para que quienes se sientan juntos no copien. Todas las versiones se califican con la misma rúbrica.
+
+Reglas:
+- Cada reactivo nuevo evalúa el mismo tema, la misma habilidad y el mismo nivel de dificultad que el reactivo con el mismo número en la versión A, pero con otra situación, otro contexto u otra pregunta (no basta con cambiar los números).
+- Conserva el tipo de reactivo, el número de incisos, el número de opciones y sus letras, el número de elementos en las columnas y una extensión parecida, para que los mismos puntos y los mismos pasos de la rúbrica sigan aplicando.
+- Los datos deben ser realistas y fáciles de trabajar a mano, con solución correcta y bien definida: sin divisiones entre cero, raíces negativas, ángulos imposibles, probabilidades fuera de 0 a 1 ni datos contradictorios. Resuelve mentalmente cada reactivo y verifica que tenga solución.
+- Opción múltiple y selección múltiple: exactamente una opción correcta (o las que correspondan en selección múltiple) y distractores que sean errores típicos.
+- Relación de columnas y paréntesis: la relación correcta debe ser única. Verdadero o falso y sí/no: afirmaciones nuevas del mismo tema.
+- Orden, relación con imágenes y selección de imágenes: si dependen de imágenes que no puedes cambiar, cópialos igual.
+- No repitas ejercicios de la versión A ni de las otras versiones.
+- ilustracion: si el reactivo de la versión A tiene dibujo, haz uno nuevo en SVG para el ejercicio nuevo con el mismo estilo (${REGLA_COTAS}); si el dibujo no depende del ejercicio, escribe "conservar"; si no tiene dibujo, cadena vacía.
+- Conserva el formato: LaTeX entre $…$, incisos "a) … b) …", opciones con su letra, columnaA numerada y columnaB con letras. No escribas puntos, espacios para responder ni respuestas.
+- Devuelve todos los reactivos, con el mismo número que en la versión A.`;
+
+/** Enfoque sugerido de cada versión con ejercicios nuevos, para que no se parezcan entre sí. */
+const ENFOQUE_NUEVOS: Record<string, string> = {
+  B: "usa un contexto de la vida diaria distinto al de la versión A",
+  C: "usa un contexto escolar, científico o de oficios distinto a los de las versiones A y B",
+  D: "plantea el problema desde otro dato desconocido (lo que en A era dato, aquí puede ser incógnita)",
+  E: "usa un contexto de deportes, salud o medio ambiente",
+};
+
 /** Rango sugerido de cambio para cada versión, para que las versiones no repitan valores entre sí. */
 const CAMBIO_VERSION: Record<string, string> = {
   B: "aumenta la mayoría de los datos entre 20 % y 60 %",
@@ -736,8 +759,12 @@ const CAMBIO_VERSION: Record<string, string> = {
   E: "combina datos más grandes y más pequeños que en la versión A (entre −40 % y +100 %)",
 };
 
-/** Escribe otra versión de la hoja con valores numéricos distintos (sin solución todavía). */
+/**
+ * Escribe otra versión de la hoja (sin solución todavía): con valores numéricos distintos o, si el
+ * profesor lo pidió (`tipoVersiones` "nuevos"), con ejercicios nuevos del mismo tema.
+ */
 export async function generarVersion(act: Actividad, letra: string, uso: UsoIA): Promise<VersionActividad> {
+  const nuevos = act.tipoVersiones === "nuevos";
   const original = act.reactivos.map((r) => ({
     numero: r.numero,
     tipo: r.tipo,
@@ -750,12 +777,14 @@ export async function generarVersion(act: Actividad, letra: string, uso: UsoIA):
   const salida = await pedir({
     tipo: "generar",
     uso,
-    system: SISTEMA_VERSION,
+    system: nuevos ? SISTEMA_VERSION_NUEVOS : SISTEMA_VERSION,
     esquema: EsquemaVersion,
     contenido: [
       {
         type: "text",
-        text: `Actividad: ${act.titulo}\nVersión A:\n${JSON.stringify(original, null, 1)}\n\nEscribe la versión ${letra}. Sugerencia para que no se repita con las demás versiones: ${CAMBIO_VERSION[letra] ?? "usa valores distintos a los de las otras versiones"}.`,
+        text: nuevos
+          ? `Actividad: ${act.titulo}\nVersión A:\n${JSON.stringify(original, null, 1)}\n\nEscribe la versión ${letra} con ejercicios nuevos del mismo tema. Sugerencia para que no se parezca a las demás versiones: ${ENFOQUE_NUEVOS[letra] ?? "usa contextos y planteamientos distintos a los de las otras versiones"}.`
+          : `Actividad: ${act.titulo}\nVersión A:\n${JSON.stringify(original, null, 1)}\n\nEscribe la versión ${letra}. Sugerencia para que no se repita con las demás versiones: ${CAMBIO_VERSION[letra] ?? "usa valores distintos a los de las otras versiones"}.`,
       },
     ],
   });
@@ -792,7 +821,11 @@ const EsquemaSolucionVersion = z.object({
 
 const NOTA_VALORES = `- valores: los resultados numéricos finales de la respuesta, como números decimales y en el orden de los incisos (por ejemplo [2.5, 0.75]); lista vacía si la respuesta no es numérica.`;
 
-const SISTEMA_RESOLVER_VERSION = `Eres un profesor experto de secundaria y bachillerato en México. Recibes la solución de la versión A de una actividad y la versión nueva, que solo cambia los valores numéricos. Resuelve la versión nueva siguiendo exactamente el mismo método, los mismos pasos y el mismo formato que la solución de la versión A, con los valores nuevos.
+/** Cómo se relaciona la versión nueva con la A, para resolverla (valores nuevos o ejercicios nuevos). */
+const RESOLVER_VALORES = "La versión nueva solo cambia los valores numéricos: resuélvela siguiendo exactamente el mismo método, los mismos pasos y el mismo formato que la solución de la versión A, con los valores nuevos.";
+const RESOLVER_NUEVOS = "La versión nueva tiene ejercicios distintos del mismo tema: resuélvela con el método que corresponda a cada ejercicio, con el mismo formato y el mismo número de pasos que la solución de la versión A (para que apliquen los mismos pasos de la rúbrica).";
+
+const SISTEMA_RESOLVER_VERSION = `Eres un profesor experto de secundaria y bachillerato en México. Recibes la solución de la versión A de una actividad y la versión nueva que debes resolver.
 - Haz cada cálculo con cuidado y verifícalo. La respuesta debe ser correcta para los valores de la versión nueva.
 - respuesta: con el mismo formato que en la versión A (opción múltiple: letra y texto de la opción correcta de la versión nueva; verdadero o falso: "V" o "F"; relación: pares como "1-c, 2-a"; desarrollo: resultado final con unidades, en LaTeX entre $…$ como en la versión A (exponentes con ^{…}, fracciones con \\dfrac); abierto: los mismos criterios que la versión A, ajustados a los datos nuevos).
 - solucionPasos: solo para desarrollo, una línea por paso como en la versión A, con LaTeX entre $…$; para los demás, lista vacía.
@@ -852,7 +885,7 @@ export async function resolverVersion(act: Actividad, version: VersionActividad,
       contenido: [
         {
           type: "text",
-          text: `Actividad: ${act.titulo}\nCondiciones del profesor para resolver: ${act.condicionesSolucion?.trim() || "ninguna"}\nSolución de la versión A:\n${JSON.stringify(referencia, null, 1)}\n\nVersión ${version.letra} (resuélvela):\n${JSON.stringify(reactivosComoTexto(comoVersion), null, 1)}`,
+          text: `Actividad: ${act.titulo}\n${act.tipoVersiones === "nuevos" ? RESOLVER_NUEVOS : RESOLVER_VALORES}\nCondiciones del profesor para resolver: ${act.condicionesSolucion?.trim() || "ninguna"}\nSolución de la versión A:\n${JSON.stringify(referencia, null, 1)}\n\nVersión ${version.letra} (resuélvela):\n${JSON.stringify(reactivosComoTexto(comoVersion), null, 1)}`,
         },
       ],
     }),

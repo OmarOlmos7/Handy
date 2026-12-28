@@ -64,6 +64,7 @@ export function EntregarForm({
   previa,
   versiones,
   versionInicial,
+  nuevoIntento,
   enHoja = false,
   volverA,
   permite = { archivo: true, foto: true },
@@ -88,6 +89,11 @@ export function EntregarForm({
   versiones?: string[];
   /** Versión que trae el QR de la hoja. */
   versionInicial?: string;
+  /**
+   * Intento nuevo de una hoja ya calificada: la versión que le toca (otra que no ha contestado).
+   * La versión queda fija y la entrega pasa a ser el intento siguiente.
+   */
+  nuevoIntento?: string;
   /** Va dentro de una hoja (página de entrega): sin tarjetas propias, a todo el ancho de la hoja. */
   enHoja?: boolean;
   /** Vista del curso del alumno (con su línea de tiempo), a donde regresa tras entregar. */
@@ -173,7 +179,10 @@ export function EntregarForm({
     datos.append("correo", correo);
     datos.append("clave", clave);
     if (modo === "nuevo" && cuenta === "crear" && acepta) datos.append(CAMPO_ACEPTACION, VERSION_LEGAL);
-    if (versiones?.length) datos.append("version", version);
+    if (nuevoIntento) {
+      datos.append("version", nuevoIntento);
+      datos.append("intento", "nuevo");
+    } else if (versiones?.length) datos.append("version", version);
     if (tipo === "pdf" && pdf) datos.append("pdf", pdf);
     else paginas.forEach((p) => datos.append("fotos", p.archivo));
     for (const n of reactivosArchivo) (anexos[n] ?? []).forEach((f) => datos.append(`archivo-${n}`, f));
@@ -391,7 +400,7 @@ export function EntregarForm({
         <p className={enHoja ? "text-[15px] font-semibold text-slate-900" : "text-sm font-medium text-slate-700"}>
           {modo === "sesion" ? "1." : "2."} {formato(tf.comoEntregas, { titulo })}
         </p>
-        {versiones && versiones.length > 1 && (
+        {!nuevoIntento && versiones && versiones.length > 1 && (
           <fieldset className="mt-3">
             <legend className="text-sm font-medium text-slate-700">{t.alumno.entregar.versionHoja}</legend>
             <div className="mt-1 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">

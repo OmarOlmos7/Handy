@@ -17,7 +17,8 @@ import { Basculante } from "./basculante";
 import { Interruptor } from "./interruptor";
 import { CampoInstruccionesActividad, OpcionModalidad, OpcionesEntrega, SubmenuTiposQuiz, type Modalidad } from "./opciones-alta";
 import { esEtiquetaEntrega, esEtiquetaQuiz, type TipoQuiz } from "@/lib/alta-reactivos";
-import { MAX_INTENTOS, MAX_MINUTOS } from "@/lib/intentos";
+import { MAX_MINUTOS, intentosPosibles } from "@/lib/intentos";
+import type { TipoVersiones } from "@/lib/tipos";
 import { letraVersion } from "@/lib/versiones";
 
 interface ReactivoEditable {
@@ -86,6 +87,7 @@ export function EditarActividad({
     tiempo?: number;
     intentos?: number;
     versiones?: number;
+    tipoVersiones?: TipoVersiones;
   };
 }) {
   const router = useRouter();
@@ -113,6 +115,13 @@ export function EditarActividad({
   const [tiempo, setTiempo] = useState(inicial.tiempo ?? 0);
   const [intentos, setIntentos] = useState(inicial.intentos ?? 1);
   const [versiones, setVersiones] = useState(inicial.versiones ?? 1);
+  const [tipoVersiones, setTipoVersiones] = useState<TipoVersiones>(inicial.tipoVersiones ?? "valores");
+  // Cada intento es una versión distinta: no más intentos que versiones (las que quedarán).
+  const versionesFinales = sinSolucion ? 1 : versiones;
+  const maxIntentos = intentosPosibles(versionesFinales);
+  const intentosElegidos = Math.min(intentos, maxIntentos);
+  // Manuscrita: intentos solo con versiones (cada intento es otra hoja).
+  const conIntentos = inicial.plataforma || versionesFinales > 1;
   // Volver a generar la hoja con IA: se enciende solo al cambiar el prompt o los tipos de reactivo.
   const [regenerar, setRegenerar] = useState(false);
   const puedeRegenerar = Boolean(inicial.origenIA) && !fijo;
@@ -171,7 +180,7 @@ export function EditarActividad({
           permiteFoto: esEntrega ? permiteFoto : true,
           modalidad,
           tiempoMinutos: inicial.plataforma ? tiempo : undefined,
-          intentos: inicial.plataforma ? intentos : undefined,
+          intentos: inicial.origenIA && conIntentos ? intentosElegidos : undefined,
         });
         // Con el prompt guardado, la IA arma la hoja de nuevo (la anterior queda para deshacer).
         if (regenerar && puedeRegenerar) {
@@ -179,7 +188,7 @@ export function EditarActividad({
           const r = await fetch(`/api/actividades/${id}/regenerar`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ versiones: sinSolucion ? 1 : versiones }),
+            body: JSON.stringify({ versiones: sinSolucion ? 1 : versiones, tipoVersiones }),
           });
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.error ?? te.noSeGuardo);
@@ -260,9 +269,10 @@ export function EditarActividad({
             <OpcionModalidad valor={modalidad} onCambio={setModalidad} />
           )}
         </div>
-        {/* En plataforma: timer e intentos, como en el alta. */}
-        {inicial.plataforma && inicial.origenIA && (
+        {/* En plataforma: timer e intentos, como en el alta; en manuscrita con versiones, intentos. */}
+        {conIntentos && inicial.origenIA && (
           <div className="flex flex-wrap items-start gap-x-6 gap-y-4 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            {inicial.plataforma && (
             <Basculante
               etiqueta={`⏱️ ${tn.tiempo}`}
               valor={[0, 15, 30, 45, 60].includes(tiempo) ? String(tiempo) : "otro"}
@@ -275,7 +285,8 @@ export function EditarActividad({
               ayuda={tiempo ? formato(tn.tiempoElegido, { n: tiempo }) : tn.tiempoAyuda}
               className="w-fit max-w-full"
             />
-            {tiempo > 0 && ![15, 30, 45, 60].includes(tiempo) && (
+            )}
+            {inicial.plataforma && tiempo > 0 && ![15, 30, 45, 60].includes(tiempo) && (
               <label className="flex items-center gap-2 self-center text-xs font-medium text-slate-600">
                 {tn.tiempoMinutos}
                 <input
@@ -291,10 +302,10 @@ export function EditarActividad({
             {!fijo && (
               <Basculante
                 etiqueta={`🔁 ${tn.intentos}`}
-                valor={String(intentos)}
+                valor={String(intentosElegidos)}
                 onCambio={(v) => setIntentos(Number(v))}
-                opciones={Array.from({ length: MAX_INTENTOS }, (_, k) => ({ valor: String(k + 1), texto: String(k + 1) }))}
-                ayuda={intentos === 1 ? tn.intentosUno : versiones > 1 ? tn.intentosVersiones : tn.intentosSinVersiones}
+                opciones={Array.from({ length: maxIntentos }, (_, k) => ({ valor: String(k + 1), texto: String(k + 1) }))}
+                ayuda={versionesFinales > 1 ? formato(inicial.plataforma ? tn.intentosVersiones : tn.intentosManuscrita, { n: maxIntentos }) : tn.intentosSinVersiones}
                 className="w-fit max-w-full"
               />
             )}
@@ -336,8 +347,21 @@ export function EditarActividad({
                     valor={String(Math.min(versiones, 4))}
                     onCambio={(v) => setVersiones(Number(v))}
                     opciones={["1", "2", "3", "4"].map((n) => ({ valor: n, texto: n }))}
-                    ayuda={versiones > 1 ? formato(tn.versionesLetras, { l: Array.from({ length: versiones }, (_, k) => letraVersion(k)).join(", ") }) : tn.versionesAyuda}
+                    ayuda={versiones > 1 ? formato(tipoVersiones === "nuevos" ? tn.versionesLetrasNuevos : tn.versionesLetras, { l: Array.from({ length: versiones }, (_, k) => letraVersion(k)).join(", ") }) : tn.versionesAyuda}
                     className="w-fit max-w-[17rem]"
+                  />
+                )}
+                {regenerar && !sinSolucion && versiones > 1 && (
+                  <Basculante
+                    etiqueta={tn.tipoVersiones}
+                    valor={tipoVersiones}
+                    onCambio={(v) => setTipoVersiones(v)}
+                    opciones={[
+                      { valor: "valores", texto: tn.tipoVersionesValores, icono: "🔢", ayuda: tn.tipoVersionesValoresAyuda },
+                      { valor: "nuevos", texto: tn.tipoVersionesNuevos, icono: "✨", ayuda: tn.tipoVersionesNuevosAyuda },
+                    ]}
+                    ayuda={tipoVersiones === "nuevos" ? tn.tipoVersionesNuevosAyuda : tn.tipoVersionesValoresAyuda}
+                    className="w-fit max-w-[28rem]"
                   />
                 )}
               </div>
