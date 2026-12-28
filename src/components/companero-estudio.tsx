@@ -13,6 +13,8 @@ import { CANTIDAD_MAX, CANTIDAD_MIN, CANTIDAD_PREDETERMINADA, LARGO_PETICION, TI
 import { formato } from "@/lib/i18n/idiomas";
 import { gestoPascal } from "@/lib/pascal";
 import type { CursoCompanero } from "@/lib/companero";
+import type { AccionMejora, NivelMejora, RecomendacionMejora } from "@/lib/mejora-alumno";
+import Link from "next/link";
 import type { TipoAutoactividad, TipoEjercicio } from "@/lib/tipos";
 import { Ojitos } from "./ojitos";
 import { Pascal } from "./pascal";
@@ -26,6 +28,12 @@ export interface IdeaCompanero {
   tema?: string;
   grupoId?: string;
 }
+
+const COLOR_NIVEL: Record<Exclude<NivelMejora, "dominio">, string> = {
+  apoyo: "bg-rose-50 text-rose-700 ring-rose-200",
+  construccion: "bg-amber-50 text-amber-800 ring-amber-200",
+  consolidacion: "bg-sky-50 text-sky-700 ring-sky-200",
+};
 
 const ICONO: Record<TipoAutoactividad, string> = { practica: "📝", manuscrita: "✍️", videos: "🎬", lectura: "📖", tarjetas: "🃏" };
 
@@ -64,6 +72,7 @@ export function CompaneroEstudio({
   anclada,
   enColumna = false,
   abrirFormulario = false,
+  mejoras = [],
 }: {
   animo: Animo;
   ideas: IdeaCompanero[];
@@ -86,6 +95,8 @@ export function CompaneroEstudio({
   enColumna?: boolean;
   /** Botón "Mis actividades": llega con el formulario de alta abierto. */
   abrirFormulario?: boolean;
+  /** Recomendaciones de mejora por sus resultados; se muestran solas, sin que el alumno las pida. */
+  mejoras?: RecomendacionMejora[];
 }) {
   const { t } = useTextos();
   const ta = t.autoestudio;
@@ -131,7 +142,11 @@ export function CompaneroEstudio({
     return () => clearTimeout(t);
   }, [ladrando]);
 
-  const idea = ideas[i % Math.max(1, ideas.length)];
+  // Con recomendaciones de mejora, Pascal lo dice primero; el detalle queda a la vista debajo.
+  const todas: IdeaCompanero[] = mejoras.length
+    ? [{ texto: mejoras.length === 1 ? ta.companero.mejora.diceUna : formato(ta.companero.mejora.dice, { n: mejoras.length }), clave: "temaBajo" }, ...ideas]
+    : ideas;
+  const idea = todas[i % Math.max(1, todas.length)];
   // Con Pascal, el saludo ya va arriba: la bienvenida solo dice qué puede pedirle.
   const textoIdea = conCreditos && (!idea || idea.clave === "bienvenida") ? ta.companero.pascal.pide : (idea?.texto ?? ta.companero.mensajes.bienvenida);
   const dicho = useEscritura(aviso ?? (estado === "creando" ? ta.alta.creando : textoIdea));
@@ -154,6 +169,15 @@ export function CompaneroEstudio({
     if (idea.tema) setTema(idea.tema);
     if (idea.grupoId && !grupoFijo && cursos.some((c) => c.id === idea.grupoId)) setGrupoId(idea.grupoId);
     setAbierto(true);
+  }
+
+  /** Practicar o repasar: abre el formulario con el tipo y el tema de la recomendación. */
+  function usarMejora(r: RecomendacionMejora, a: AccionMejora) {
+    if (a.autoactividad) setTipo(a.autoactividad);
+    if (a.tema) setTema(a.tema);
+    if (!grupoFijo && cursos.some((c) => c.id === r.grupoId)) setGrupoId(r.grupoId);
+    setAbierto(true);
+    setTimeout(() => formulario.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
   }
 
   async function crear(e: React.FormEvent) {
@@ -223,7 +247,7 @@ export function CompaneroEstudio({
                   {ta.companero.usarIdea}
                 </button>
               )}
-              {ideas.length > 1 && (
+              {todas.length > 1 && (
                 <button type="button" onClick={() => setI((x) => x + 1)} className="rounded-full px-3 py-1 font-medium text-tinta-700 ring-1 ring-tinta-200 hover:bg-tinta-50">
                   {ta.companero.otraIdea}
                 </button>
@@ -242,6 +266,59 @@ export function CompaneroEstudio({
           )}
         </div>
       </div>
+
+      {mejoras.length > 0 && (
+        <div aria-label={ta.companero.mejora.titulo} role="region" className="mt-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-amber-200">
+          <h3 className="flex items-center gap-1.5 text-sm font-bold text-amber-800">
+            <span aria-hidden>🐾</span> {ta.companero.mejora.titulo}
+          </h3>
+          <ul className={`mt-2 grid gap-2 ${flotante ? "" : "sm:grid-cols-2"}`}>
+            {mejoras.map((r) => {
+              const nivel = r.nivel as Exclude<NivelMejora, "dominio">;
+              const ayuda = { apoyo: ta.companero.mejora.ayudaApoyo, construccion: ta.companero.mejora.ayudaConstruccion, consolidacion: ta.companero.mejora.ayudaConsolidacion }[nivel];
+              return (
+                <li key={r.actividadId} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className={`min-w-0 text-sm font-semibold text-slate-900 ${flotante ? "w-full" : "flex-1"}`}>
+                      {r.titulo}
+                    </span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${COLOR_NIVEL[nivel]}`}>
+                      {ta.companero.mejora[nivel]} · {Math.round(r.sobre100)} %
+                    </span>
+                  </div>
+                  {r.tema && <p className="mt-1 text-xs text-slate-600">{formato(ta.companero.mejora.tema, { tema: r.tema })}</p>}
+                  <p className="mt-0.5 text-xs text-slate-500">{ayuda}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                    {r.acciones.map((a) =>
+                      a.tipo === "reintentar" ? (
+                        <Link key={a.tipo} href={a.href!} className="rounded-full bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-700">
+                          {ta.companero.mejora.reintentar}
+                          {a.quedan ? <span className="font-normal opacity-90"> ({formato(ta.companero.mejora.quedan, { n: a.quedan })})</span> : null}
+                        </Link>
+                      ) : (
+                        <button
+                          key={a.tipo}
+                          type="button"
+                          onClick={() => usarMejora(r, a)}
+                          onPointerEnter={() => setSenalando(true)}
+                          onPointerLeave={() => setSenalando(false)}
+                          className={`rounded-full px-2.5 py-1 font-semibold ring-1 ${a.tipo === "practicar" ? "bg-tinta-600 text-white ring-tinta-600 hover:bg-tinta-700" : "bg-white text-tinta-700 ring-tinta-200 hover:bg-tinta-50"}`}
+                        >
+                          {a.tipo === "practicar" ? ta.companero.mejora.practicar : ta.companero.mejora.repasar}
+                          {a.hecha && <span className="ml-1 font-normal opacity-90">{ta.companero.mejora.hecha}</span>}
+                        </button>
+                      ),
+                    )}
+                    <Link href={`/alumno/reporte/${r.actividadId}`} className="rounded-full px-2.5 py-1 font-medium text-slate-600 ring-1 ring-slate-300 hover:bg-white">
+                      {ta.companero.mejora.verRetro}
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {conChat && (
         <ChatPascal

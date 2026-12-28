@@ -1,6 +1,7 @@
 // Prepara al compañero de estudio en el servidor: calcula su ánimo y traduce lo que dice.
 import type { Sugerencia } from "@/lib/autoestudio";
 import { datosCompanero } from "@/lib/companero";
+import { recomendacionesMejora } from "@/lib/mejora-alumno";
 import { saldoDe } from "@/lib/cuentas";
 import type { Diccionario } from "@/lib/i18n/diccionario";
 import { formato } from "@/lib/i18n/idiomas";
@@ -53,8 +54,11 @@ export async function CompaneroDelAlumno({
   const conCreditos = cursos.some((c) => !!c.grupo.profesorId && hayCreditosAutoestudio(saldoDe(db, c.grupo.profesorId), db.profesores.find((p) => p.id === c.grupo.profesorId)?.config));
   // En la tarjeta flotante del curso, Pascal responde dudas sobre las actividades que el alumno ya ve.
   const actividadesChat = flotante && grupoId && conCreditos ? actividadesParaChat(actividadesVisibles(db.actividades, grupoId)) : undefined;
+  // Recomendaciones de mejora según sus resultados (intentar de nuevo, practicar, repasar): siempre a la vista.
+  const mejoras = recomendacionesMejora(db, alumno.id, cursos);
   return (
     <CompaneroEstudio
+      mejoras={mejoras}
       animo={d.animo}
       ideas={d.sugerencias.map((s) => ({ texto: textoSugerencia(t, s), clave: s.clave, tipo: s.tipo, tema: s.tema, grupoId: s.grupoId }))}
       cursos={d.cursos}
