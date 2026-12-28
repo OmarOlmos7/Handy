@@ -274,8 +274,9 @@ async function evaluarPlataforma(actividad: Actividad, grupo: Grupo, entrega: En
       return { ok: false, error, status: 502 };
     }
   }
-  // En un intento nuevo, falso/verdadero y sí/no conservan la calificación del primer intento.
-  const calificados = conResultadosFijos(actividad, resultados, entrega);
+  // En un intento nuevo en plataforma, falso/verdadero y sí/no conservan la calificación del primer
+  // intento. En manuscrita cada intento es otra hoja completa: todo se califica de nuevo.
+  const calificados = esPlataforma(actividad) ? conResultadosFijos(actividad, resultados, entrega) : resultados;
   modificar((d) => {
     const e = d.entregas.find((x) => x.actividadId === actividadId && x.matricula === matricula);
     // Si el alumno volvió a entregar mientras se evaluaba, no se pisa su entrega nueva.

@@ -216,6 +216,8 @@ const alumno: Diccionario["alumno"] = {
     imprimir: "Imprimer ou enregistrer en PDF",
     imprimirNota: "Choisis « Enregistrer au format PDF » dans la fenêtre d'impression.",
     versionHoja: "Version de ta feuille",
+    intentoHoja: "Tentative {k} sur {n} : téléchargez la version {v} de la feuille, résolvez-la et envoyez vos photos ici.",
+    yaEntregasteHoja: "Votre feuille est déjà notée.",
     versionAyuda: "C'est la lettre à côté du titre de ta feuille.",
     suspendidas: "Votre enseignant a suspendu les rendus de cette activité. Demandez-lui quand ils rouvriront.",
     entregasComo: "Tu rends en tant que",

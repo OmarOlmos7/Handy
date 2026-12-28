@@ -11,6 +11,7 @@ import { versionDeAlumno } from "@/lib/plataforma";
 import { urlBase } from "@/lib/qr";
 import { alumnoActual, matriculaEnCurso, profesorActual } from "@/lib/sesion";
 import { versionValida } from "@/lib/versiones";
+import { intentoDe, primeraVersion, puedeOtroIntento, versionDelIntento } from "@/lib/intentos";
 
 // PDF de la actividad para el alumno del curso (su versión) o el profesor dueño: para imprimirla
 // o trabajarla en digital. Si el servidor no puede imprimir, manda a la página para imprimir.
@@ -28,9 +29,13 @@ export async function GET(req: Request, ctx: RouteContext<"/api/actividades/[id]
 
   // La versión del alumno (la de su entrega, o la que le toca); el profesor elige con ?v=.
   const entrega = matricula ? db.entregas.find((e) => e.actividadId === id && e.matricula === matricula && e.estado !== "sin_entregar") : undefined;
+  // En un intento nuevo (hoja ya calificada), la siguiente versión: nunca una que ya contestó.
+  const nuevoIntento = !comoProfesor && new URL(req.url).searchParams.get("intento") === "nuevo" && puedeOtroIntento(actividad, entrega);
   const version = comoProfesor
     ? versionValida(actividad, new URL(req.url).searchParams.get("v"))
-    : versionValida(actividad, entrega?.version) ?? versionDeAlumno(actividad, grupo, matricula!);
+    : nuevoIntento
+      ? versionDelIntento(actividad, primeraVersion(entrega!), intentoDe(entrega) + 1)
+      : versionValida(actividad, entrega?.version) ?? versionDeAlumno(actividad, grupo, matricula!);
   const base = await urlBase();
   const duenio = grupo.profesorId ? db.profesores.find((p) => p.id === grupo.profesorId) : undefined;
   const nombre = `${nombreArchivo(actividad.titulo)}${version ? `-${version}` : ""}.pdf`;

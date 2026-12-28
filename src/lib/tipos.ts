@@ -469,9 +469,16 @@ export interface Actividad {
   hojaAnterior?: { instruccionesAlumno?: string[]; criterios?: CriterioEvaluacion[]; reactivos: Reactivo[]; rubricaConfirmada?: boolean; versiones?: VersionActividad[] };
   /**
    * Versiones B, C… de la hoja (la A es la actividad misma): los mismos reactivos con otros
-   * valores numéricos y su propia solución. Todas se califican con la misma rúbrica.
+   * valores numéricos (o ejercicios nuevos del mismo tema, ver `tipoVersiones`) y su propia
+   * solución. Todas se califican con la misma rúbrica.
    */
   versiones?: VersionActividad[];
+  /**
+   * Cómo se escriben las versiones B, C…: "valores" (sin valor) cambia solo los valores numéricos;
+   * "nuevos" escribe ejercicios distintos inspirados en el mismo tema, con el mismo tipo de
+   * reactivo, dificultad y rúbrica.
+   */
+  tipoVersiones?: TipoVersiones;
   /** true si la solución la generó la IA en lugar de escanearla. */
   solucionIA?: boolean;
   /**
@@ -551,17 +558,23 @@ export interface Actividad {
    */
   tiempoMinutos?: number;
   /**
-   * Solo en plataforma: intentos que tiene el alumno (1 a 5). Cada intento nuevo trae la siguiente
-   * versión (A, B, C…) si la actividad tiene versiones; los reactivos de falso/verdadero y sí/no
-   * tienen un solo intento. Sin valor, 1.
+   * Intentos que tiene el alumno (1 a 5). Cada intento nuevo trae la siguiente versión (A, B, C…),
+   * así que con versiones no hay más intentos que versiones (no se repite un ejercicio ya
+   * contestado). En manuscrita solo hay intentos con versiones. Los reactivos de falso/verdadero y
+   * sí/no tienen un solo intento en plataforma. Sin valor, 1.
    */
   intentos?: number;
 }
 
-/** Un intento anterior de una actividad en plataforma (lo que respondió y cómo se calificó). */
+/** Cómo se escriben las versiones B, C… de una actividad. */
+export type TipoVersiones = "valores" | "nuevos";
+
+/** Un intento anterior de una actividad (lo que respondió y cómo se calificó). */
 export interface IntentoPrevio {
   version?: string;
   respuestas: RespuestaPlataforma[];
+  /** Manuscrita: fotos de las hojas de ese intento. */
+  imagenes?: string[];
   resultados: ResultadoReactivo[];
   entregadaEn?: string;
   evaluadaEn?: string;

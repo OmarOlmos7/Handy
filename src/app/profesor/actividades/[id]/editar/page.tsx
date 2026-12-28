@@ -87,6 +87,7 @@ export default async function Editar({ params }: PageProps<"/profesor/actividade
           tiempo: actividad.tiempoMinutos ?? 0,
           intentos: actividad.intentos ?? 1,
           versiones: (actividad.versiones?.length ?? 0) + 1,
+          tipoVersiones: actividad.tipoVersiones ?? "valores",
           reactivos: actividad.reactivos.map((r) => ({
             numero: r.numero,
             tipo: r.tipo,

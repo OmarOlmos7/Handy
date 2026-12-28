@@ -216,6 +216,8 @@ const alumno: Diccionario["alumno"] = {
     imprimir: "Imprimir ou salvar como PDF",
     imprimirNota: "Use “Salvar como PDF” na janela de impressão para baixá-la.",
     versionHoja: "Versão da sua folha",
+    intentoHoja: "Tentativa {k} de {n}: baixe a versão {v} da folha, resolva e envie suas fotos aqui.",
+    yaEntregasteHoja: "Sua folha já foi avaliada.",
     versionAyuda: "É a letra ao lado do título da sua folha.",
     suspendidas: "O professor suspendeu as entregas desta atividade. Pergunte quando elas serão reabertas.",
     entregasComo: "Você está entregando como",

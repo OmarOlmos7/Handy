@@ -6,7 +6,7 @@ import { PDFDocument } from "pdf-lib";
 import { borrarCarpeta, guardarArchivo, leer, leerArchivo, modificar, slug } from "@/lib/almacen";
 import { ErrorIA, generarActividad, generarVersiones, preguntasComprension, proponerRubrica } from "@/lib/ia";
 import { cantidadVersiones } from "@/lib/versiones";
-import { leerIntentos, leerMinutos } from "@/lib/intentos";
+import { intentosConVersiones, leerIntentos, leerMinutos } from "@/lib/intentos";
 import { guardarSubidos } from "@/lib/imagenes";
 import { profesorActual } from "@/lib/sesion";
 import type { Actividad } from "@/lib/tipos";
@@ -150,9 +150,15 @@ export async function POST(req: Request) {
         reactivos: generada.reactivos,
         paginas: paginasEstimadas(generada.reactivos, [...generada.instrucciones, ...(instruccionesActividad ? [instruccionesActividad] : [])]),
       });
-      // Versiones B, C…: los mismos reactivos con otros valores numéricos (no aplica a producciones escritas).
+      // Versiones B, C…: los mismos reactivos con otros valores numéricos o ejercicios nuevos del
+      // mismo tema, como elija el profesor (no aplica a producciones escritas).
       const versiones = base.sinSolucion ? 1 : cantidadVersiones(form.get("versiones"));
+      // Cada intento es una versión distinta: no más intentos que versiones. En manuscrita solo
+      // hay intentos con versiones (cada intento es otra hoja).
+      const intentosPedidos = intentosConVersiones(leerIntentos(form.get("intentos")), versiones);
+      base.intentos = intentosPedidos > 1 ? intentosPedidos : base.formato === "plataforma" ? 1 : undefined;
       if (versiones > 1) {
+        base.tipoVersiones = form.get("tipoVersiones") === "nuevos" ? "nuevos" : undefined;
         base.versiones = await generarVersiones(base, versiones, {
           profesorId: profesor.id,
           actividadId: id,

@@ -7,7 +7,8 @@ import { MODELOS_PREDETERMINADOS } from "@/lib/configuracion";
 import { PrecisionConfigurada } from "./precision-ia";
 import { FechasActividad } from "./fechas-actividad";
 import { MAX_VERSIONES, letraVersion } from "@/lib/versiones";
-import { MAX_INTENTOS, MAX_MINUTOS } from "@/lib/intentos";
+import { MAX_INTENTOS, MAX_MINUTOS, intentosPosibles } from "@/lib/intentos";
+import type { TipoVersiones } from "@/lib/tipos";
 import { Basculante } from "./basculante";
 import { Boton, BotonLink, campo } from "./ui";
 import { LARGO_ETIQUETA } from "@/lib/etiquetas";
@@ -87,6 +88,8 @@ export function NuevaActividad({
   const [estilo, setEstilo] = useState<EstiloCorreccion>("margen");
   const [escala, setEscala] = useState<"100" | "10" | "sin">("100");
   const [versiones, setVersiones] = useState(1);
+  // Versiones B, C…: con otros valores numéricos o con ejercicios nuevos del mismo tema.
+  const [tipoVersiones, setTipoVersiones] = useState<TipoVersiones>("valores");
   // En plataforma: minutos del timer (0 = sin límite) e intentos del alumno.
   const [tiempo, setTiempo] = useState(0);
   const [intentos, setIntentos] = useState(1);
@@ -97,6 +100,14 @@ export function NuevaActividad({
   const esContenidoEtiqueta = esEtiquetaContenido(etiqueta) || etiqueta.trim().toLowerCase() === tc.chip.toLowerCase();
   // "Creación manual" también existe para Contenido: entonces se arma como cualquier otra actividad.
   const esContenido = esContenidoEtiqueta && modoElegido !== "manual";
+  // Versiones que se van a pedir (solo con la IA y si la actividad lleva solución).
+  const conVersiones = !esContenido && modo === "ia" && !sinSolucion;
+  const versionesPedidas = conVersiones ? versiones : 1;
+  // Cada intento es una versión distinta: con IA, no más intentos que versiones. En manuscrita
+  // solo hay intentos con 2 o más versiones (cada intento es otra hoja).
+  const maxIntentos = modo === "ia" ? intentosPosibles(versionesPedidas) : MAX_INTENTOS;
+  const intentosElegidos = Math.min(intentos, maxIntentos);
+  const intentosManuscrita = !enPlataforma && conVersiones && versiones > 1;
   const tma = t.manual;
   const tsq = t.secuencia;
   // "Secuencia didáctica": enfoque, número de fases y duración de la clase.
@@ -336,7 +347,7 @@ export function NuevaActividad({
             />
           )}
           {/* Número de versiones (A, B, C…), entre el formato y el idioma; "Otro" para más de 4. */}
-          {!esContenido && modo === "ia" && !sinSolucion && (
+          {conVersiones && (
             <div className="w-fit max-w-[17rem] min-w-0">
               <input type="hidden" name="versiones" value={versiones} />
               <Basculante
@@ -347,7 +358,7 @@ export function NuevaActividad({
                   ...["1", "2", "3", "4"].map((n) => ({ valor: n, texto: n })),
                   { valor: "otro", texto: tn.versionesOtro },
                 ]}
-                ayuda={versiones > 1 ? formato(tn.versionesLetras, { l: Array.from({ length: versiones }, (_, k) => letraVersion(k)).join(", ") }) : tn.versionesAyuda}
+                ayuda={versiones > 1 ? formato(tipoVersiones === "nuevos" ? tn.versionesLetrasNuevos : tn.versionesLetras, { l: Array.from({ length: versiones }, (_, k) => letraVersion(k)).join(", ") }) : tn.versionesAyuda}
               />
               {versiones > 4 && (
                 <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-600">
@@ -365,6 +376,22 @@ export function NuevaActividad({
               )}
             </div>
           )}
+          {/* Con 2 o más versiones, el profesor decide cómo cambian: otros valores o ejercicios nuevos. */}
+          {conVersiones && versiones > 1 && (
+            <div className="w-fit max-w-[28rem] min-w-0">
+              <input type="hidden" name="tipoVersiones" value={tipoVersiones} />
+              <Basculante
+                etiqueta={tn.tipoVersiones}
+                valor={tipoVersiones}
+                onCambio={(v) => setTipoVersiones(v)}
+                opciones={[
+                  { valor: "valores", texto: tn.tipoVersionesValores, icono: "🔢", ayuda: tn.tipoVersionesValoresAyuda },
+                  { valor: "nuevos", texto: tn.tipoVersionesNuevos, icono: "✨", ayuda: tn.tipoVersionesNuevosAyuda },
+                ]}
+                ayuda={tipoVersiones === "nuevos" ? tn.tipoVersionesNuevosAyuda : tn.tipoVersionesValoresAyuda}
+              />
+            </div>
+          )}
           <SelectorIdiomaActividad
             etiqueta={tn.idiomaActividad}
             ayuda={tn.idiomaActividadTexto}
@@ -377,9 +404,11 @@ export function NuevaActividad({
         {/* Modalidad de la actividad: individual o en equipo. */}
         <OpcionModalidad valor={modalidad} onCambio={setModalidad} />
 
-        {/* En plataforma: timer de actividad y número de intentos. */}
-        {enPlataforma && !esContenido && (
+        {/* En plataforma: timer de actividad y número de intentos. En manuscrita con versiones,
+            solo los intentos (cada intento es otra hoja, de otra versión). */}
+        {((enPlataforma && !esContenido) || intentosManuscrita) && (
           <div className="flex flex-wrap items-start gap-x-6 gap-y-4 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            {enPlataforma && (
             <div className="w-fit max-w-full min-w-0">
               <input type="hidden" name="tiempo" value={tiempo} />
               <Basculante
@@ -407,14 +436,23 @@ export function NuevaActividad({
                 </label>
               )}
             </div>
+            )}
             <div className="w-fit max-w-full min-w-0">
-              <input type="hidden" name="intentos" value={intentos} />
+              <input type="hidden" name="intentos" value={intentosElegidos} />
               <Basculante
                 etiqueta={`🔁 ${tn.intentos}`}
-                valor={String(intentos)}
+                valor={String(intentosElegidos)}
                 onCambio={(v) => setIntentos(Number(v))}
-                opciones={Array.from({ length: MAX_INTENTOS }, (_, k) => ({ valor: String(k + 1), texto: String(k + 1) }))}
-                ayuda={intentos === 1 ? tn.intentosUno : versiones > 1 ? tn.intentosVersiones : tn.intentosSinVersiones}
+                opciones={Array.from({ length: maxIntentos }, (_, k) => ({ valor: String(k + 1), texto: String(k + 1) }))}
+                ayuda={
+                  modo === "ia"
+                    ? versionesPedidas > 1
+                      ? formato(enPlataforma ? tn.intentosVersiones : tn.intentosManuscrita, { n: maxIntentos })
+                      : tn.intentosSinVersiones
+                    : intentosElegidos === 1
+                      ? tn.intentosUno
+                      : tn.intentosRepite
+                }
               />
             </div>
           </div>

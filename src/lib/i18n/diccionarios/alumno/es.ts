@@ -216,6 +216,8 @@ const alumno = {
     imprimir: "Imprimir o guardar como PDF",
     imprimirNota: "Usa la opción «Guardar como PDF» del cuadro de impresión para descargarla.",
     versionHoja: "Versión de tu hoja",
+    intentoHoja: "Intento {k} de {n}: descarga la versión {v} de la hoja, resuélvela y entrega aquí tus fotos.",
+    yaEntregasteHoja: "Tu hoja ya está calificada.",
     versionAyuda: "Es la letra que aparece junto al título de tu hoja.",
     suspendidas: "El profesor suspendió las entregas de esta actividad. Pregúntale cuándo se vuelven a abrir.",
     entregasComo: "Entregas como",
