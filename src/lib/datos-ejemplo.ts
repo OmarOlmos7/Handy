@@ -11,7 +11,7 @@ import type {
   ResultadoReactivo,
 } from "./tipos";
 
-const PASOS_ESTANDAR = [
+export const PASOS_ESTANDAR = [
   { nombre: "Datos", peso: 0.15 },
   { nombre: "Ecuación", peso: 0.2 },
   { nombre: "Sustitución", peso: 0.2 },
@@ -50,7 +50,7 @@ export const grupos: Grupo[] = [
   },
 ];
 
-const reactivosCinematica: Reactivo[] = [
+export const reactivosCinematica: Reactivo[] = [
   {
     numero: 1,
     tipo: "verdadero_falso",
@@ -139,7 +139,7 @@ const reactivosCinematica: Reactivo[] = [
   },
 ];
 
-const reactivosVectores: Reactivo[] = [
+export const reactivosVectores: Reactivo[] = [
   {
     numero: 1,
     tipo: "opcion_multiple",
@@ -208,7 +208,7 @@ export const actividades: Actividad[] = [
 ];
 
 // Generador pseudoaleatorio con semilla (mulberry32) para datos estables.
-function aleatorio(semilla: number) {
+export function aleatorio(semilla: number) {
   let a = semilla;
   return () => {
     a |= 0;
@@ -311,10 +311,18 @@ function resumenTexto(actividad: Actividad, resultados: ResultadoReactivo[]) {
 
 function generarEntregas(actividad: Actividad, semilla: number): Entrega[] {
   const grupo = grupos.find((g) => g.id === actividad.grupoId)!;
+  return entregasSimuladas(actividad, grupo.alumnos, semilla);
+}
+
+/**
+ * Entregas manuscritas simuladas (sin fotos: la hoja se dibuja en SVG) para una actividad de
+ * ejemplo. `sinEntregar` cuántos alumnos del final de la lista no entregaron (por omisión, uno).
+ */
+export function entregasSimuladas(actividad: Actividad, lista: Alumno[], semilla: number, sinEntregar = 1): Entrega[] {
   const azar = aleatorio(semilla);
-  return grupo.alumnos.map((alumno, i) => {
-    // El último alumno de la lista no entregó (para mostrar ese caso en la interfaz).
-    if (i === grupo.alumnos.length - 1 || actividad.reactivos.length === 0) {
+  return lista.map((alumno, i) => {
+    // Los últimos alumnos de la lista no entregaron (para mostrar ese caso en la interfaz).
+    if (i >= lista.length - sinEntregar || actividad.reactivos.length === 0) {
       return {
         actividadId: actividad.id,
         matricula: alumno.matricula,

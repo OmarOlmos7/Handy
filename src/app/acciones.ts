@@ -1,5 +1,6 @@
 "use server";
 
+import { quitarCursoDemo } from "@/lib/curso-demo";
 import { esIdioma } from "@/lib/i18n/idiomas";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -201,6 +202,9 @@ export async function renombrarGrupo(grupoId: string, materia: string, nombre: s
 /** Borra el curso con todas sus actividades, entregas y archivos. No se puede deshacer. */
 export async function borrarGrupo(grupoId: string) {
   const ids = await enGrupoPropio(grupoId, (db) => {
+    // El Curso Demo 01 se quita con todo lo de ejemplo (calendario, agenda, insignias, analíticas).
+    const g = db.grupos.find((x) => x.id === grupoId);
+    if (g?.demo && g.profesorId) return quitarCursoDemo(db, g.profesorId);
     const acts = db.actividades.filter((a) => a.grupoId === grupoId).map((a) => a.id);
     db.actividades = db.actividades.filter((a) => a.grupoId !== grupoId);
     db.entregas = db.entregas.filter((e) => !acts.includes(e.actividadId));

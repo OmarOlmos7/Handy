@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { InterruptorGuia } from "@/components/interruptor-guia";
+import { CursoDemoConfig } from "@/components/curso-demo-config";
+import { cursoDemoDe } from "@/lib/curso-demo";
 import { cookies } from "next/headers";
 import { COOKIE_CIUDAD_CLIMA, ciudadPorId } from "@/lib/ciudades-clima";
 import { desarchivarGrupo } from "@/app/acciones";
@@ -140,6 +142,18 @@ export default async function Configuracion({ searchParams }: PageProps<"/profes
             🧭 Guía de primer ingreso
           </h2>
           <InterruptorGuia rol="profesor" activa={profesor.guia} />
+        </Tarjeta>
+
+        <Tarjeta>
+          <h2 id="demo" className="scroll-mt-6 text-lg font-semibold">
+            🎓 Curso Demo 01
+          </h2>
+          <p className="mt-1 max-w-3xl text-sm text-slate-500">
+            Curso de demostración con todos los elementos de la plataforma: asignatura con temario, actividades impresas y en plataforma
+            ya evaluadas, proyecto por etapas con equipos y planner, avisos, asesorías, asistencia, insignias, calendario y analíticas.
+            Los alumnos son ficticios: no reciben correos y no se gastan créditos.
+          </p>
+          <CursoDemoConfig grupoId={cursoDemoDe(db, profesor.id)?.id} />
         </Tarjeta>
 
         <Tarjeta>
