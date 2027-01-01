@@ -1,0 +1,56 @@
+import type es from "./es";
+
+const secuencia: typeof es = {
+  tarjeta: "Séquence didactique",
+  tarjetaTexto: "L’IA construit la séquence de l’activité : accroche, objectif, boîte à outils, phases avec prédiction, étapes et questions, et clôture. Ensuite, tu l’ajustes dans l’éditeur.",
+  peticion: "Que doivent-ils apprendre, et comment ?",
+  peticionEjemplo:
+    "Exemple :\nIntroduction à la cinématique de rotation. Relier θ, ω et α à v et a ; distinguer accélération radiale et tangentielle ; convertir °/s en rad/s et calculer v = ωr. Expliquer pourquoi un MCU a une accélération. Avec des simulations PhET.",
+  peticionAyuda: "Écris le thème, ce qu’ils doivent atteindre et, si tu veux, la situation de départ ou ce qu’ils doivent mesurer et calculer.",
+  recursos: "Ressources, simulations ou liens (facultatif)",
+  recursosEjemplo: "Motion in 2D : https://phet.colorado.edu/sims/cheerpj/motion-2d/latest/motion-2d.html\nLadybug Revolution : https://phet.colorado.edu/sims/cheerpj/rotation/latest/rotation.html",
+  recursosAyuda: "Un par ligne. L’IA n’utilise que les liens que tu écris ou des liens officiels qu’elle connaît avec certitude.",
+  enfoque: "Approche de la séquence",
+  enfoques: {
+    simulador: { texto: "Avec simulation", ayuda: "Prédis · Simule · Mesure · Calcule · Explique" },
+    indagacion: { texto: "Investigation", ayuda: "Questionne · Prédis · Observe · Explique · Conclus" },
+    problemas: { texto: "Problèmes", ayuda: "Comprends · Planifie · Résous · Vérifie · Communique" },
+    lectura: { texto: "Lecture", ayuda: "Active · Lis · Analyse · Argumente · Réfléchis" },
+  },
+  fases: "Nombre de phases",
+  fasesAyuda: "Du concret à l’abstrait ; la dernière intègre ce qui a été appris.",
+  minutos: "Durée du cours",
+  minutosAyuda: "L’IA adapte le nombre d’étapes et de questions au temps.",
+  sinPeticion: "Écris ce qu’ils doivent apprendre (au moins 10 caractères)",
+  boton: "Générer la séquence et ouvrir l’éditeur",
+  botonCargando: "Génération…",
+  creando: "L’IA rédige la séquence : phases, étapes et questions. Cela peut prendre jusqu’à 2 minutes…",
+  editorSubtitulo: "L’IA a rédigé la séquence. Relis chaque phase : modifie textes, encadrés, tableaux et questions, ajoute des images ou des liens et enregistre. La feuille et la vue de l’élève se mettent à jour.",
+  rotulos: {
+    paraEmpezar: "Pour commencer à réfléchir",
+    objetivo: "Objectif",
+    alTerminar: "À la fin, tu pourras…",
+    comoTrabajar: "Comment travailler",
+    recursos: "Tes ressources",
+    herramientas: "Ta boîte à outils",
+    concepto: "Notion",
+    formula: "Formule",
+    nota: "Quand et comment l’utiliser",
+    fase: "Phase",
+    predice: "Prédis",
+    tuPrediccion: "Avant d’observer, écris ta prédiction et pourquoi tu le penses.",
+    criterioPrediccion: "On valorise une prédiction notée avec une raison ; on ne note pas si elle est juste.",
+    cierre: "Clôture",
+    regresa: "Retour à ta prédiction",
+    responde: "Réponds avec ce que tu as appris aujourd’hui.",
+    mision: "Mission accomplie !",
+    momentos: {
+      simulador: ["Prédis", "Simule", "Mesure", "Calcule", "Explique"],
+      indagacion: ["Questionne", "Prédis", "Observe", "Explique", "Conclus"],
+      problemas: ["Comprends", "Planifie", "Résous", "Vérifie", "Communique"],
+      lectura: ["Active", "Lis", "Analyse", "Argumente", "Réfléchis"],
+    },
+  },
+};
+
+export default secuencia;
