@@ -292,6 +292,11 @@ export interface Grupo {
    * (ver lib/periodos-evaluacion). Sin valor o con uno solo, el curso se califica completo.
    */
   periodos?: PeriodoEvaluacion[];
+  /**
+   * true en el "Curso Demo 01": curso de demostración con alumnos ficticios (sin correo) y datos de
+   * ejemplo de cada herramienta, para que el profesor nuevo explore la plataforma (ver lib/curso-demo).
+   */
+  demo?: boolean;
 }
 
 /** Un periodo de evaluación del curso (parcial, bimestre, trimestre…). */

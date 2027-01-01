@@ -200,6 +200,7 @@ export async function renombrarGrupo(grupoId: string, materia: string, nombre: s
 
 /** Borra el curso con todas sus actividades, entregas y archivos. No se puede deshacer. */
 export async function borrarGrupo(grupoId: string) {
+  // quitarGrupo reconoce el Curso Demo 01 y quita también todo lo de ejemplo.
   const ids = await enGrupoPropio(grupoId, (db) => quitarGrupo(db, grupoId));
   ids.forEach((carpeta) => borrarCarpeta(carpeta));
   revalidatePath("/profesor", "layout");

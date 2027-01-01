@@ -6,6 +6,8 @@ import crypto from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { leer, modificar } from "@/lib/almacen";
+import { agregarCursoDemo } from "@/lib/curso-demo";
+import { crearHerramientasDemo } from "@/lib/curso-demo-servidor";
 import { adoptarSinDueno, correoValido, cuentaAlumnoPorCorreo, hashContrasena, normalizarCorreo, verificarContrasena } from "@/lib/cuentas";
 import { LARGO_MINIMO_CLAVE, crearCuentaAlumno, verificarAlumno } from "@/lib/cuentas-alumno";
 import { ErrorCorreo, correoConfigurado, enviarCorreo } from "@/lib/correo";
@@ -18,6 +20,9 @@ import { ipDeCabeceras } from "@/lib/i18n/servidor";
 import { urlBase } from "@/lib/qr";
 import { buscarRecuperacion, crearRecuperacion, usarRecuperacion } from "@/lib/recuperacion";
 import { cerrarSesionAlumno, cerrarSesionProfesor, iniciarSesionAlumno, iniciarSesionProfesor } from "@/lib/sesion";
+
+/** Con CURSO_DEMO=0 los profesores nuevos no reciben el Curso Demo 01 (pueden crearlo en Configuración). */
+const CURSO_DEMO = process.env.CURSO_DEMO !== "0";
 
 /** Vuelve al formulario con el error: una clave de cuenta.errores (profesor) o de alumno.errores (alumno). */
 function volver(ruta: string, error: string): never {
@@ -44,12 +49,21 @@ export async function registrarProfesor(form: FormData) {
     const primero = db.profesores.length === 0;
     db.profesores.push({ id, tipo: tipoDeProfesor(correo), nombre, correo, contrasena: contrasenaHash, creadoEn: new Date().toISOString(), aceptacion });
     if (primero) adoptarSinDueno(db, id);
+    // Curso Demo 01: un curso con todos los elementos de la plataforma para explorarla.
+    if (CURSO_DEMO) agregarCursoDemo(db, id);
     // Créditos de prueba: los que fijó el administrador en Cuentas (o CREDITOS_INICIALES).
     const prueba = movimientoPrueba(id, creditosPrueba(db));
     if (prueba) db.movimientos.unshift(prueba);
     return true;
   });
   if (!creado) volver("/registro", "yaExiste");
+  if (CURSO_DEMO) {
+    try {
+      crearHerramientasDemo(id);
+    } catch (e) {
+      console.error("No se pudieron crear las herramientas del Curso Demo 01", e);
+    }
+  }
   await iniciarSesionProfesor(id);
   redirect("/profesor");
 }

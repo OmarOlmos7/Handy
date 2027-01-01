@@ -1,5 +1,7 @@
 "use server";
 
+import { agregarCursoDemo } from "@/lib/curso-demo";
+import { crearHerramientasDemo } from "@/lib/curso-demo-servidor";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -140,9 +142,18 @@ export async function crearUsuario(form: FormData) {
       const cantidad = creditos ?? creditosPrueba(db);
       const prueba = movimientoPrueba(id, cantidad);
       if (prueba) db.movimientos.unshift(prueba);
+      // Curso Demo 01, igual que al registrarse (CURSO_DEMO=0 lo apaga).
+      if (process.env.CURSO_DEMO !== "0") agregarCursoDemo(db, id);
       return cantidad;
     });
     if (dados === undefined) aCuentas(`Ya existe un profesor con el correo ${correo}.`, form, "#alta");
+    if (process.env.CURSO_DEMO !== "0") {
+      try {
+        crearHerramientasDemo(id);
+      } catch (e) {
+        console.error("No se pudieron crear las herramientas del Curso Demo 01", e);
+      }
+    }
     aCuentas(`Cuenta de profesor creada para ${nombre} con ${dados} créditos de prueba. Comparte la contraseña temporal por un medio seguro.`, form, "#alta");
   }
 

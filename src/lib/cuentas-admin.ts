@@ -1,5 +1,6 @@
 // Apartado "Cuentas" del administrador: cuentas nuevas, créditos de prueba, alta y baja de usuarios.
 // Funciones puras sobre la base para poder probarlas; las acciones del servidor solo las llaman.
+import { quitarCursoDemo } from "./curso-demo";
 import type { BaseDeDatos } from "./tipos";
 
 /** Tope de créditos que el administrador puede fijar o dar de una vez. */
@@ -55,6 +56,9 @@ export function cuentasDelPeriodo<T extends { creadoEn: string }>(lista: T[], pe
  * de asistencia. Devuelve las carpetas de archivos que hay que borrar del disco.
  */
 export function quitarGrupo(db: BaseDeDatos, grupoId: string): string[] {
+  // El Curso Demo 01 se quita con todo lo de ejemplo (calendario, agenda, insignias, analíticas).
+  const demo = db.grupos.find((g) => g.id === grupoId && g.demo && g.profesorId);
+  if (demo) return quitarCursoDemo(db, demo.profesorId!);
   const acts = new Set(db.actividades.filter((a) => a.grupoId === grupoId).map((a) => a.id));
   db.actividades = db.actividades.filter((a) => a.grupoId !== grupoId);
   db.entregas = db.entregas.filter((e) => !acts.has(e.actividadId));
