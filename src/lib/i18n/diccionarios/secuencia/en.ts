@@ -1,0 +1,56 @@
+import type es from "./es";
+
+const secuencia: typeof es = {
+  tarjeta: "Learning sequence",
+  tarjetaTexto: "AI builds the activity's learning sequence: a hook, objective, toolbox, phases with predictions, steps and questions, and a wrap-up. Then you fine-tune it in the editor.",
+  peticion: "What should they learn, and how?",
+  peticionEjemplo:
+    "Example:\nIntroduction to rotational kinematics. Relate θ, ω and α to v and a; tell radial from tangential acceleration; convert °/s to rad/s and compute v = ωr. Explain why uniform circular motion has acceleration. Using PhET simulations.",
+  peticionAyuda: "Write the topic, what students should achieve and, if you like, the opening situation or what they should measure and calculate.",
+  recursos: "Resources, simulations or links (optional)",
+  recursosEjemplo: "Motion in 2D: https://phet.colorado.edu/sims/cheerpj/motion-2d/latest/motion-2d.html\nLadybug Revolution: https://phet.colorado.edu/sims/cheerpj/rotation/latest/rotation.html",
+  recursosAyuda: "One per line. AI only uses links you write or official ones it knows for sure.",
+  enfoque: "Sequence approach",
+  enfoques: {
+    simulador: { texto: "With a simulation", ayuda: "Predict · Simulate · Measure · Calculate · Explain" },
+    indagacion: { texto: "Inquiry", ayuda: "Ask · Predict · Observe · Explain · Conclude" },
+    problemas: { texto: "Problem solving", ayuda: "Understand · Plan · Solve · Check · Communicate" },
+    lectura: { texto: "Reading", ayuda: "Activate · Read · Analyze · Argue · Reflect" },
+  },
+  fases: "Number of phases",
+  fasesAyuda: "From concrete to abstract; the last one brings it all together.",
+  minutos: "Class length",
+  minutosAyuda: "AI fits the number of steps and questions to the time.",
+  sinPeticion: "Write what they should learn (at least 10 characters)",
+  boton: "Generate sequence and open the editor",
+  botonCargando: "Generating…",
+  creando: "AI is writing the sequence: phases, steps and questions. It may take up to 2 minutes…",
+  editorSubtitulo: "AI wrote the sequence. Review each phase: change text, boxes, tables and questions, add images or links and save. The sheet and the student view update when you save.",
+  rotulos: {
+    paraEmpezar: "Start thinking",
+    objetivo: "Objective",
+    alTerminar: "By the end you will…",
+    comoTrabajar: "How to work",
+    recursos: "Your resources",
+    herramientas: "Your toolbox",
+    concepto: "Concept",
+    formula: "Formula",
+    nota: "When and how to use it",
+    fase: "Phase",
+    predice: "Predict",
+    tuPrediccion: "Before you observe, write your prediction and why you think so.",
+    criterioPrediccion: "Credit a recorded prediction with a reason; do not grade whether it is right.",
+    cierre: "Wrap-up",
+    regresa: "Back to your prediction",
+    responde: "Answer with what you learned today.",
+    mision: "Mission accomplished!",
+    momentos: {
+      simulador: ["Predict", "Simulate", "Measure", "Calculate", "Explain"],
+      indagacion: ["Ask", "Predict", "Observe", "Explain", "Conclude"],
+      problemas: ["Understand", "Plan", "Solve", "Check", "Communicate"],
+      lectura: ["Activate", "Read", "Analyze", "Argue", "Reflect"],
+    },
+  },
+};
+
+export default secuencia;

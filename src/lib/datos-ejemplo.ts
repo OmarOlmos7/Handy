@@ -2,6 +2,7 @@
 // determinista para que cada recarga muestre lo mismo.
 import type {
   Actividad,
+  BaseDeDatos,
   Alumno,
   Confianza,
   Entrega,
@@ -10,7 +11,7 @@ import type {
   ResultadoReactivo,
 } from "./tipos";
 
-const PASOS_ESTANDAR = [
+export const PASOS_ESTANDAR = [
   { nombre: "Datos", peso: 0.15 },
   { nombre: "Ecuación", peso: 0.2 },
   { nombre: "Sustitución", peso: 0.2 },
@@ -38,9 +39,10 @@ const alumnos: Alumno[] = [
 }));
 
 export const grupos: Grupo[] = [
-  { id: "fis-3b", nombre: "3° B", materia: "Física", ciclo: "2026-2027", alumnos },
+  { id: "fis-3b", codigo: "FIS-3B7K", nombre: "3° B", materia: "Física", ciclo: "2026-2027", alumnos },
   {
     id: "mat-2a",
+    codigo: "MAT-2A4Q",
     nombre: "2° A",
     materia: "Matemáticas",
     ciclo: "2026-2027",
@@ -48,7 +50,7 @@ export const grupos: Grupo[] = [
   },
 ];
 
-const reactivosCinematica: Reactivo[] = [
+export const reactivosCinematica: Reactivo[] = [
   {
     numero: 1,
     tipo: "verdadero_falso",
@@ -137,7 +139,7 @@ const reactivosCinematica: Reactivo[] = [
   },
 ];
 
-const reactivosVectores: Reactivo[] = [
+export const reactivosVectores: Reactivo[] = [
   {
     numero: 1,
     tipo: "opcion_multiple",
@@ -206,7 +208,7 @@ export const actividades: Actividad[] = [
 ];
 
 // Generador pseudoaleatorio con semilla (mulberry32) para datos estables.
-function aleatorio(semilla: number) {
+export function aleatorio(semilla: number) {
   let a = semilla;
   return () => {
     a |= 0;
@@ -309,10 +311,18 @@ function resumenTexto(actividad: Actividad, resultados: ResultadoReactivo[]) {
 
 function generarEntregas(actividad: Actividad, semilla: number): Entrega[] {
   const grupo = grupos.find((g) => g.id === actividad.grupoId)!;
+  return entregasSimuladas(actividad, grupo.alumnos, semilla);
+}
+
+/**
+ * Entregas manuscritas simuladas (sin fotos: la hoja se dibuja en SVG) para una actividad de
+ * ejemplo. `sinEntregar` cuántos alumnos del final de la lista no entregaron (por omisión, uno).
+ */
+export function entregasSimuladas(actividad: Actividad, lista: Alumno[], semilla: number, sinEntregar = 1): Entrega[] {
   const azar = aleatorio(semilla);
-  return grupo.alumnos.map((alumno, i) => {
-    // El último alumno de la lista no entregó (para mostrar ese caso en la interfaz).
-    if (i === grupo.alumnos.length - 1 || actividad.reactivos.length === 0) {
+  return lista.map((alumno, i) => {
+    // Los últimos alumnos de la lista no entregaron (para mostrar ese caso en la interfaz).
+    if (i >= lista.length - sinEntregar || actividad.reactivos.length === 0) {
       return {
         actividadId: actividad.id,
         matricula: alumno.matricula,
@@ -340,28 +350,21 @@ function generarEntregas(actividad: Actividad, semilla: number): Entrega[] {
 
 export const entregas: Entrega[] = actividades.flatMap((a, i) => generarEntregas(a, 2026 + i * 17));
 
-// Consultas. Al conectar la API, estas funciones harán fetch al backend.
-export function obtenerGrupo(id: string) {
-  return grupos.find((g) => g.id === id);
+/** Datos iniciales de la demo: un grupo con actividades de ejemplo ya evaluadas. */
+export function semilla(): BaseDeDatos {
+  return structuredClone({
+    version: 3,
+    profesores: [],
+    cuentasAlumno: [],
+    sesiones: [],
+    grupos,
+    actividades: actividades.map((a) => ({ ...a, demo: true, rubricaConfirmada: a.reactivos.length > 0 })),
+    entregas,
+    movimientos: [
+      { fecha: "2026-10-23", concepto: "Evaluación · Vectores y suma de fuerzas", cantidad: -22 },
+      { fecha: "2026-10-20", concepto: "Compra paquete Básico", cantidad: 300 },
+      { fecha: "2026-10-15", concepto: "Evaluación · Diagnóstico de álgebra", cantidad: -33 },
+      { fecha: "2026-10-01", concepto: "Créditos de bienvenida", cantidad: 200 },
+    ],
+  } satisfies BaseDeDatos);
 }
-export function obtenerActividad(id: string) {
-  return actividades.find((a) => a.id === id);
-}
-export function actividadesDeGrupo(grupoId: string) {
-  return actividades.filter((a) => a.grupoId === grupoId);
-}
-export function entregasDeActividad(actividadId: string) {
-  return entregas.filter((e) => e.actividadId === actividadId);
-}
-export function obtenerEntrega(actividadId: string, matricula: string) {
-  return entregas.find((e) => e.actividadId === actividadId && e.matricula === matricula);
-}
-export function obtenerAlumno(matricula: string) {
-  for (const g of grupos) {
-    const a = g.alumnos.find((x) => x.matricula === matricula);
-    if (a) return a;
-  }
-  return undefined;
-}
-
-export const saldoCreditos = 412;

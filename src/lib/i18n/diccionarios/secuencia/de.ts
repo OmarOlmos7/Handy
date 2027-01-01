@@ -1,0 +1,56 @@
+import type es from "./es";
+
+const secuencia: typeof es = {
+  tarjeta: "Lernsequenz",
+  tarjetaTexto: "Die KI erstellt die Lernsequenz der Aufgabe: Einstieg, Ziel, Werkzeugkasten, Phasen mit Vorhersage, Schritte und Fragen sowie Abschluss. Danach passt du sie im Editor an.",
+  peticion: "Was sollen sie lernen und wie?",
+  peticionEjemplo:
+    "Beispiel:\nEinführung in die Rotationskinematik. θ, ω und α mit v und a verknüpfen; Radial- und Tangentialbeschleunigung unterscheiden; °/s in rad/s umrechnen und v = ωr berechnen. Erklären, warum eine gleichförmige Kreisbewegung beschleunigt ist. Mit PhET-Simulationen.",
+  peticionAyuda: "Schreibe das Thema, was sie erreichen sollen und, wenn du willst, die Einstiegssituation oder was sie messen und berechnen sollen.",
+  recursos: "Materialien, Simulationen oder Links (optional)",
+  recursosEjemplo: "Motion in 2D: https://phet.colorado.edu/sims/cheerpj/motion-2d/latest/motion-2d.html\nLadybug Revolution: https://phet.colorado.edu/sims/cheerpj/rotation/latest/rotation.html",
+  recursosAyuda: "Einer pro Zeile. Die KI nutzt nur Links, die du angibst, oder offizielle, die sie sicher kennt.",
+  enfoque: "Ansatz der Sequenz",
+  enfoques: {
+    simulador: { texto: "Mit Simulation", ayuda: "Vorhersagen · Simulieren · Messen · Berechnen · Erklären" },
+    indagacion: { texto: "Forschend", ayuda: "Fragen · Vorhersagen · Beobachten · Erklären · Folgern" },
+    problemas: { texto: "Problemlösen", ayuda: "Verstehen · Planen · Lösen · Prüfen · Mitteilen" },
+    lectura: { texto: "Lesen", ayuda: "Aktivieren · Lesen · Analysieren · Begründen · Reflektieren" },
+  },
+  fases: "Anzahl der Phasen",
+  fasesAyuda: "Vom Konkreten zum Abstrakten; die letzte bündelt das Gelernte.",
+  minutos: "Unterrichtsdauer",
+  minutosAyuda: "Die KI passt die Zahl der Schritte und Fragen an die Zeit an.",
+  sinPeticion: "Schreibe, was sie lernen sollen (mindestens 10 Zeichen)",
+  boton: "Sequenz erstellen und Editor öffnen",
+  botonCargando: "Wird erstellt…",
+  creando: "Die KI schreibt die Sequenz: Phasen, Schritte und Fragen. Das kann bis zu 2 Minuten dauern…",
+  editorSubtitulo: "Die KI hat die Sequenz geschrieben. Prüfe jede Phase: Texte, Kästen, Tabellen und Fragen ändern, Bilder oder Links ergänzen und speichern. Blatt und Schüleransicht werden beim Speichern aktualisiert.",
+  rotulos: {
+    paraEmpezar: "Zum Nachdenken",
+    objetivo: "Ziel",
+    alTerminar: "Am Ende kannst du…",
+    comoTrabajar: "So arbeitest du",
+    recursos: "Deine Materialien",
+    herramientas: "Dein Werkzeugkasten",
+    concepto: "Begriff",
+    formula: "Formel",
+    nota: "Wann und wie",
+    fase: "Phase",
+    predice: "Vorhersage",
+    tuPrediccion: "Schreibe vor dem Beobachten deine Vorhersage und warum du das glaubst.",
+    criterioPrediccion: "Gewertet wird eine begründete Vorhersage, nicht ob sie stimmt.",
+    cierre: "Abschluss",
+    regresa: "Zurück zu deiner Vorhersage",
+    responde: "Antworte mit dem, was du heute gelernt hast.",
+    mision: "Mission erfüllt!",
+    momentos: {
+      simulador: ["Vorhersagen", "Simulieren", "Messen", "Berechnen", "Erklären"],
+      indagacion: ["Fragen", "Vorhersagen", "Beobachten", "Erklären", "Folgern"],
+      problemas: ["Verstehen", "Planen", "Lösen", "Prüfen", "Mitteilen"],
+      lectura: ["Aktivieren", "Lesen", "Analysieren", "Begründen", "Reflektieren"],
+    },
+  },
+};
+
+export default secuencia;

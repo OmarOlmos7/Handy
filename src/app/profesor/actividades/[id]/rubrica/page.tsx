@@ -1,58 +1,81 @@
 import { notFound } from "next/navigation";
-import { Hoja } from "@/components/hoja";
-import { PestanasActividad } from "@/components/pestanas-actividad";
+import { ConFlujo } from "@/components/flujo-actividad";
+import { ElegirPuntaje } from "@/components/elegir-puntaje";
+import { PropuestaEvaluacion } from "@/components/propuesta-evaluacion";
 import { RubricaEditor } from "@/components/rubrica-editor";
-import { Encabezado, Tarjeta } from "@/components/ui";
-import { actividades, obtenerActividad, obtenerGrupo } from "@/lib/datos-ejemplo";
+import { BotonLink, Encabezado, Tarjeta } from "@/components/ui";
+import { actividadDe, entregasDe, grupoDe } from "@/lib/almacen";
+import { datosProfesor } from "@/lib/sesion";
+import { textos } from "@/lib/i18n/servidor";
+import { listaParaRubrica } from "@/lib/modalidad";
 
-export function generateStaticParams() {
-  return actividades.map((a) => ({ id: a.id }));
-}
-
+/** Paso 3 del flujo: la propuesta de evaluación y la rúbrica, para revisarla y confirmarla. */
 export default async function Rubrica({ params }: PageProps<"/profesor/actividades/[id]/rubrica">) {
   const { id } = await params;
-  const actividad = obtenerActividad(id);
+  const { db } = await datosProfesor();
+  const actividad = actividadDe(db, id);
   if (!actividad) notFound();
-  const grupo = obtenerGrupo(actividad.grupoId)!;
+  const grupo = grupoDe(db, actividad.grupoId)!;
+  const { t } = await textos();
+  const tr = t.profesor.rubrica;
+  // La rúbrica existe cuando los reactivos ya tienen respuesta (los generados en el paso 1 llegan sin
+  // ella) o cuando la actividad no requiere solución.
+  const conSolucion = listaParaRubrica(actividad);
+  const recibidas = entregasDe(db, id).filter((e) => e.estado !== "sin_entregar");
+  const evaluadas = recibidas.filter((e) => e.resultados.length > 0).length;
 
   return (
     <>
       <Encabezado
         migas={[
-          { texto: "Panel", href: "/profesor" },
-          { texto: `${grupo.materia} · ${grupo.nombre}`, href: "/profesor" },
+          { texto: t.profesor.comun.panel, href: "/profesor" },
+          { texto: `${grupo.materia} · ${grupo.nombre}`, href: `/profesor/grupos/${grupo.id}` },
         ]}
         titulo={actividad.titulo}
+        acciones={
+          <>
+            {!actividad.sinSolucion && (
+              <BotonLink href={`/profesor/actividades/${id}/solucion`} variante="secundario">
+                {tr.verSolucion}
+              </BotonLink>
+            )}
+            {actividad.rubricaConfirmada && <BotonLink href={`/profesor/actividades/${id}/entregas`} variante="paso">{tr.siguiente}</BotonLink>}
+          </>
+        }
       />
-      <PestanasActividad id={id} activa="rubrica" />
-
-      {actividad.reactivos.length === 0 ? (
-        <Tarjeta className="mx-auto max-w-xl text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-tinta-50 text-2xl text-tinta-600">
-            ⇪
+      <ConFlujo vista={3} db={db} actividad={actividad}>
+        {!conSolucion ? (
+          <Tarjeta className="mx-auto max-w-2xl">
+            <h2 className="text-lg font-semibold">{tr.primero}</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              {tr.primeroTexto}
+            </p>
+            <BotonLink href={`/profesor/actividades/${id}/solucion`} className="mt-4">
+              {tr.irSolucion}
+            </BotonLink>
+          </Tarjeta>
+        ) : (
+          <div className="space-y-6">
+            <ElegirPuntaje actividadId={id} sinPuntajeInicial={!!actividad.sinPuntaje} />
+            <RubricaEditor
+              // Al confirmar desde la propuesta, el editor se vuelve a montar con el estado nuevo.
+              key={actividad.rubricaConfirmada ? "confirmada" : "pendiente"}
+              actividadId={id}
+              reactivosIniciales={actividad.reactivos}
+              confirmadaInicial={!!actividad.rubricaConfirmada}
+              sinPuntaje={!!actividad.sinPuntaje}
+              criteriosIniciales={actividad.criterios ?? []}
+              recomendacionesIniciales={actividad.recomendaciones ?? []}
+              instruccionesIniciales={actividad.instrucciones ?? ""}
+              evaluadas={evaluadas}
+              conEntregas={recibidas.length > 0}
+            >
+              {/* La rúbrica se ve aquí; la línea de mejoras con IA queda arriba y el ajuste a mano, plegado abajo. */}
+              <PropuestaEvaluacion actividad={actividad} />
+            </RubricaEditor>
           </div>
-          <h2 className="mt-4 text-lg font-semibold">Sube tu solución</h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Resuelve la actividad a mano en la hoja impresa y escanéala con la app, o sube aquí un PDF o fotos. La IA
-            leerá tus respuestas y propondrá la rúbrica: tipo de reactivo, respuesta, puntos y pasos esperados.
-          </p>
-          <label className="mt-5 block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-8 text-sm text-slate-500 hover:border-tinta-500 hover:bg-tinta-50">
-            Arrastra aquí el PDF o las fotos de tu solución
-            <input type="file" accept="application/pdf,image/*" multiple className="sr-only" />
-          </label>
-          <p className="mt-3 text-xs text-slate-400">Generar la rúbrica no consume créditos.</p>
-        </Tarjeta>
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="space-y-4">
-            <p className="text-sm text-slate-500">Tu solución escaneada</p>
-            {Array.from({ length: actividad.paginas }, (_, i) => (
-              <Hoja key={i} actividad={actividad} pagina={i + 1} modo="solucion" grupoTexto={`${grupo.materia} · ${grupo.nombre}`} />
-            ))}
-          </div>
-          <RubricaEditor reactivosIniciales={actividad.reactivos} />
-        </div>
-      )}
+        )}
+      </ConFlujo>
     </>
   );
 }

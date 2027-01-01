@@ -1,0 +1,56 @@
+import type es from "./es";
+
+const secuencia: typeof es = {
+  tarjeta: "Sequência didática",
+  tarjetaTexto: "A IA monta a sequência da atividade: para começar a pensar, objetivo, caixa de ferramentas, fases com previsão, passos e perguntas, e fechamento. Depois você ajusta no editor.",
+  peticion: "O que você quer que aprendam e como?",
+  peticionEjemplo:
+    "Exemplo:\nIntrodução à cinemática rotacional. Relacionar θ, ω e α com v e a; distinguir aceleração radial e tangencial; converter °/s em rad/s e calcular v = ωr. Explicar por que um MCU tem aceleração. Com simuladores PhET.",
+  peticionAyuda: "Escreva o tema, o que devem alcançar e, se quiser, a situação inicial ou o que devem medir e calcular.",
+  recursos: "Recursos, simuladores ou links (opcional)",
+  recursosEjemplo: "Motion in 2D: https://phet.colorado.edu/sims/cheerpj/motion-2d/latest/motion-2d.html\nLadybug Revolution: https://phet.colorado.edu/sims/cheerpj/rotation/latest/rotation.html",
+  recursosAyuda: "Um por linha. A IA só usa links que você escrever ou oficiais que conhece com certeza.",
+  enfoque: "Abordagem da sequência",
+  enfoques: {
+    simulador: { texto: "Com simulador", ayuda: "Preveja · Simule · Meça · Calcule · Explique" },
+    indagacion: { texto: "Investigação", ayuda: "Pergunte · Preveja · Observe · Explique · Conclua" },
+    problemas: { texto: "Problemas", ayuda: "Compreenda · Planeje · Resolva · Verifique · Comunique" },
+    lectura: { texto: "Leitura", ayuda: "Ative · Leia · Analise · Argumente · Reflita" },
+  },
+  fases: "Número de fases",
+  fasesAyuda: "Do concreto ao abstrato; a última integra o que foi aprendido.",
+  minutos: "Duração da aula",
+  minutosAyuda: "A IA ajusta a quantidade de passos e perguntas ao tempo.",
+  sinPeticion: "Escreva o que devem aprender (pelo menos 10 caracteres)",
+  boton: "Gerar sequência e abrir o editor",
+  botonCargando: "Gerando…",
+  creando: "A IA está escrevendo a sequência: fases, passos e perguntas. Pode levar até 2 minutos…",
+  editorSubtitulo: "A IA escreveu a sequência. Revise cada fase: altere textos, quadros, tabelas e perguntas, adicione imagens ou links e salve. A folha e a visão do aluno são atualizadas ao salvar.",
+  rotulos: {
+    paraEmpezar: "Para começar a pensar",
+    objetivo: "Objetivo",
+    alTerminar: "Ao terminar você poderá…",
+    comoTrabajar: "Como trabalhar",
+    recursos: "Seus recursos",
+    herramientas: "Sua caixa de ferramentas",
+    concepto: "Conceito",
+    formula: "Fórmula",
+    nota: "Quando e como usar",
+    fase: "Fase",
+    predice: "Preveja",
+    tuPrediccion: "Antes de observar, escreva sua previsão e por que acredita nisso.",
+    criterioPrediccion: "Valoriza-se registrar uma previsão com uma razão; não se avalia se acertou.",
+    cierre: "Fechamento",
+    regresa: "Volte à sua previsão",
+    responde: "Responda com o que aprendeu hoje.",
+    mision: "Missão cumprida!",
+    momentos: {
+      simulador: ["Preveja", "Simule", "Meça", "Calcule", "Explique"],
+      indagacion: ["Pergunte", "Preveja", "Observe", "Explique", "Conclua"],
+      problemas: ["Compreenda", "Planeje", "Resolva", "Verifique", "Comunique"],
+      lectura: ["Ative", "Leia", "Analise", "Argumente", "Reflita"],
+    },
+  },
+};
+
+export default secuencia;
