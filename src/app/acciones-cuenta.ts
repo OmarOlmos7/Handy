@@ -1,6 +1,7 @@
 "use server";
 
 import { tipoDeProfesor } from "@/lib/admin";
+import { creditosPrueba, movimientoPrueba } from "@/lib/cuentas-admin";
 import crypto from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,8 +18,6 @@ import { ipDeCabeceras } from "@/lib/i18n/servidor";
 import { urlBase } from "@/lib/qr";
 import { buscarRecuperacion, crearRecuperacion, usarRecuperacion } from "@/lib/recuperacion";
 import { cerrarSesionAlumno, cerrarSesionProfesor, iniciarSesionAlumno, iniciarSesionProfesor } from "@/lib/sesion";
-
-const CREDITOS_INICIALES = Number(process.env.CREDITOS_INICIALES ?? 50);
 
 /** Vuelve al formulario con el error: una clave de cuenta.errores (profesor) o de alumno.errores (alumno). */
 function volver(ruta: string, error: string): never {
@@ -45,14 +44,9 @@ export async function registrarProfesor(form: FormData) {
     const primero = db.profesores.length === 0;
     db.profesores.push({ id, tipo: tipoDeProfesor(correo), nombre, correo, contrasena: contrasenaHash, creadoEn: new Date().toISOString(), aceptacion });
     if (primero) adoptarSinDueno(db, id);
-    if (CREDITOS_INICIALES > 0) {
-      db.movimientos.unshift({
-        profesorId: id,
-        fecha: new Date().toISOString().slice(0, 10),
-        concepto: "Créditos de bienvenida",
-        cantidad: CREDITOS_INICIALES,
-      });
-    }
+    // Créditos de prueba: los que fijó el administrador en Cuentas (o CREDITOS_INICIALES).
+    const prueba = movimientoPrueba(id, creditosPrueba(db));
+    if (prueba) db.movimientos.unshift(prueba);
     return true;
   });
   if (!creado) volver("/registro", "yaExiste");

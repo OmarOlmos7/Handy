@@ -19,7 +19,7 @@ import { leerFechas } from "@/lib/periodo";
 import { limpiarEtiqueta } from "@/lib/etiquetas";
 import { NUEVA_ASIGNATURA, asignaturaDelCurso, leerAsignaturaCurso, leerTemarioActividad } from "@/lib/asignaturas";
 import { cambioEstructura, limpiarCriterios, limpiarRecomendaciones, reacomodarValores, type CambiosRubrica } from "@/lib/rubrica";
-import { carpetaCurso } from "@/lib/imagen-curso";
+import { quitarGrupo } from "@/lib/cuentas-admin";
 import { ErrorPeriodos, leerPeriodos } from "@/lib/periodos-evaluacion";
 import { textos } from "@/lib/i18n/servidor";
 
@@ -200,29 +200,7 @@ export async function renombrarGrupo(grupoId: string, materia: string, nombre: s
 
 /** Borra el curso con todas sus actividades, entregas y archivos. No se puede deshacer. */
 export async function borrarGrupo(grupoId: string) {
-  const ids = await enGrupoPropio(grupoId, (db) => {
-    const acts = db.actividades.filter((a) => a.grupoId === grupoId).map((a) => a.id);
-    db.actividades = db.actividades.filter((a) => a.grupoId !== grupoId);
-    db.entregas = db.entregas.filter((e) => !acts.includes(e.actividadId));
-    db.grupos = db.grupos.filter((g) => g.id !== grupoId);
-    // Proyectos del curso con sus evidencias y evaluaciones.
-    const proyectos = (db.proyectos ?? []).filter((p) => p.grupoId === grupoId).map((p) => p.id);
-    db.proyectos = (db.proyectos ?? []).filter((p) => p.grupoId !== grupoId);
-    db.entregasProyecto = (db.entregasProyecto ?? []).filter((e) => !proyectos.includes(e.proyectoId));
-    db.evaluacionesProyecto = (db.evaluacionesProyecto ?? []).filter((e) => !proyectos.includes(e.proyectoId));
-    // Avisos del curso con sus anexos.
-    const avisos = (db.avisos ?? []).filter((a) => a.grupoId === grupoId).map((a) => a.id);
-    db.avisos = (db.avisos ?? []).filter((a) => a.grupoId !== grupoId);
-    db.asesorias = (db.asesorias ?? []).filter((a) => a.grupoId !== grupoId);
-    // Listas de asistencia del curso.
-    db.asistencias = (db.asistencias ?? []).filter((a) => a.grupoId !== grupoId);
-    return [
-      ...acts.map((id) => `actividades/${id}`),
-      ...proyectos.map((id) => `proyectos/${id}`),
-      ...avisos.map((id) => `avisos/${id}`),
-      carpetaCurso(grupoId),
-    ];
-  });
+  const ids = await enGrupoPropio(grupoId, (db) => quitarGrupo(db, grupoId));
   ids.forEach((carpeta) => borrarCarpeta(carpeta));
   revalidatePath("/profesor", "layout");
 }

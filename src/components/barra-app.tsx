@@ -31,6 +31,7 @@ export type IconoMenu =
   | "asignaturas"
   | "creditos"
   | "admin"
+  | "cuentas"
   | "actividades"
   | "profesor"
   | "asesorias"
@@ -154,6 +155,14 @@ function Icono({ nombre }: { nombre: IconoMenu }) {
         <svg {...trazo}>
           <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z" />
           <path d="m9 12 2 2 4-4" />
+        </svg>
+      );
+    case "cuentas":
+      return (
+        <svg {...trazo}>
+          <circle cx="9" cy="8" r="3.2" />
+          <path d="M3 19.5c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+          <path d="M16 5.2a3 3 0 0 1 0 5.6M18 13.8c1.8.8 3 2.6 3 4.7" />
         </svg>
       );
     case "actividades":
