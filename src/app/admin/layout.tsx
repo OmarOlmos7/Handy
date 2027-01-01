@@ -16,6 +16,7 @@ export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
       <BarraApp
         enlaces={[
           { href: "/admin", texto: "Administración", exacto: true, icono: "admin" },
+          { href: "/admin/cuentas", texto: "Cuentas", icono: "cuentas" },
           { href: "/profesor", texto: "Mi panel de profesor", icono: "profesor" },
         ]}
         usuario={{ nombre: admin.nombre, tipo: t.barra.tipos.administrador, rol: admin.correo }}

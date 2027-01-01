@@ -1108,6 +1108,14 @@ export interface BaseDeDatos {
   asistencias?: RegistroAsistencia[];
   /** Insignias, puntos y premios de cada curso (ver lib/logros). */
   logros?: LogrosCurso[];
+  /** Ajustes generales que fija el administrador (ver lib/cuentas-admin). */
+  plataforma?: AjustesPlataforma;
+}
+
+/** Ajustes generales de la plataforma que cambia el administrador. */
+export interface AjustesPlataforma {
+  /** Créditos de prueba (experimentación) que recibe cada profesor nuevo al registrarse. */
+  creditosPrueba?: number;
 }
 
 // ---------- Asistencia ----------

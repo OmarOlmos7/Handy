@@ -1,6 +1,7 @@
 "use server";
 
 import { tipoDeProfesor } from "@/lib/admin";
+import { creditosPrueba, movimientoPrueba } from "@/lib/cuentas-admin";
 import crypto from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -20,7 +21,6 @@ import { urlBase } from "@/lib/qr";
 import { buscarRecuperacion, crearRecuperacion, usarRecuperacion } from "@/lib/recuperacion";
 import { cerrarSesionAlumno, cerrarSesionProfesor, iniciarSesionAlumno, iniciarSesionProfesor } from "@/lib/sesion";
 
-const CREDITOS_INICIALES = Number(process.env.CREDITOS_INICIALES ?? 50);
 /** Con CURSO_DEMO=0 los profesores nuevos no reciben el Curso Demo 01 (pueden crearlo en Configuración). */
 const CURSO_DEMO = process.env.CURSO_DEMO !== "0";
 
@@ -51,14 +51,9 @@ export async function registrarProfesor(form: FormData) {
     if (primero) adoptarSinDueno(db, id);
     // Curso Demo 01: un curso con todos los elementos de la plataforma para explorarla.
     if (CURSO_DEMO) agregarCursoDemo(db, id);
-    if (CREDITOS_INICIALES > 0) {
-      db.movimientos.unshift({
-        profesorId: id,
-        fecha: new Date().toISOString().slice(0, 10),
-        concepto: "Créditos de bienvenida",
-        cantidad: CREDITOS_INICIALES,
-      });
-    }
+    // Créditos de prueba: los que fijó el administrador en Cuentas (o CREDITOS_INICIALES).
+    const prueba = movimientoPrueba(id, creditosPrueba(db));
+    if (prueba) db.movimientos.unshift(prueba);
     return true;
   });
   if (!creado) volver("/registro", "yaExiste");

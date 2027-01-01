@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agregarCursoDemo, armarCursoDemo, cursoDemoDe, quitarCursoDemo, NOMBRE_CURSO_DEMO } from "../curso-demo";
 import { sumaPesos } from "../proyectos";
+import { quitarGrupo } from "../cuentas-admin";
 import type { BaseDeDatos } from "../tipos";
 
 const ahora = new Date("2027-01-15T18:00:00Z");
@@ -101,5 +102,16 @@ describe("Curso Demo 01", () => {
     expect((db.avisos ?? []).every((a) => a.grupoId === otro)).toBe(true);
     expect((db.asignaturas ?? []).every((a) => a.profesorId === "p-2")).toBe(true);
     expect(db.agendas!.find((a) => a.profesorId === "p-1")!.bloques.some((b) => b.grupoId === id)).toBe(false);
+  });
+
+  it("borrar el curso desde el engrane o la baja del admin quita también lo de ejemplo", () => {
+    const db = baseVacia();
+    const id = agregarCursoDemo(db, "p-1", ahora);
+    quitarGrupo(db, id);
+    expect(db.grupos).toHaveLength(0);
+    expect(db.logros ?? []).toHaveLength(0);
+    expect(db.accesos ?? []).toHaveLength(0);
+    expect(db.eventosCalendario ?? []).toHaveLength(0);
+    expect(db.planner ?? []).toHaveLength(0);
   });
 });
